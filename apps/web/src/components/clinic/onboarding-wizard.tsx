@@ -2,6 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  MapsLocationFields,
+  type MapsLocationValue,
+} from "@/components/location/maps-location-fields";
+import {
+  WizardActions,
+  WizardShell,
+} from "@/components/onboarding/wizard-shell";
 
 type CatalogItem = { id: string; name: string; slug: string };
 
@@ -27,6 +35,9 @@ type ClinicDto = {
     city: string;
     state: string;
     pinCode: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    googleMapsUrl?: string | null;
     contactPhone: string | null;
     isPrimary: boolean;
   }>;
@@ -44,6 +55,9 @@ type BranchForm = {
   pinCode: string;
   contactPhone: string;
   isPrimary: boolean;
+  googleMapsUrl: string;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 const emptyBranch = (): BranchForm => ({
@@ -55,6 +69,9 @@ const emptyBranch = (): BranchForm => ({
   pinCode: "",
   contactPhone: "",
   isPrimary: true,
+  googleMapsUrl: "",
+  latitude: null,
+  longitude: null,
 });
 
 export function ClinicOnboardingWizard() {
@@ -111,6 +128,9 @@ export function ClinicOnboardingWizard() {
           pinCode: b.pinCode,
           contactPhone: b.contactPhone ?? "",
           isPrimary: b.isPrimary || i === 0,
+          googleMapsUrl: b.googleMapsUrl ?? "",
+          latitude: b.latitude ?? null,
+          longitude: b.longitude ?? null,
         })),
       );
     }
@@ -215,30 +235,14 @@ export function ClinicOnboardingWizard() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <ol className="flex flex-wrap gap-2 uv-label text-muted-foreground">
-        {STEPS.map((s) => (
-          <li
-            key={s}
-            className={
-              s === step ? "text-foreground" : "text-muted-foreground"
-            }
-          >
-            {s.toLowerCase()}
-          </li>
-        ))}
-      </ol>
-
-      <p className="text-sm text-muted-foreground">
-        Status: {clinic.verificationStatus}
-        {clinic.rejectionReason ? ` — ${clinic.rejectionReason}` : ""}
-      </p>
-
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+    <WizardShell
+      steps={STEPS}
+      current={String(step)}
+      statusLabel={`Status: ${clinic.verificationStatus}${
+        clinic.rejectionReason ? ` — ${clinic.rejectionReason}` : ""
+      }`}
+      error={error}
+    >
 
       {step === "ORGANIZATION" ? (
         <form
@@ -358,13 +362,15 @@ export function ClinicOnboardingWizard() {
               onChange={(e) => setOrg({ ...org, websiteUrl: e.target.value })}
             />
           </label>
-          <button
-            type="submit"
-            disabled={pending}
-            className="uv-btn-primary w-fit disabled:opacity-50"
-          >
-            Save & continue
-          </button>
+          <WizardActions>
+            <button
+              type="submit"
+              disabled={pending}
+              className="uv-btn-primary min-h-12 w-full touch-manipulation disabled:opacity-50"
+            >
+              Save & continue
+            </button>
+          </WizardActions>
         </form>
       ) : null}
 
@@ -373,6 +379,18 @@ export function ClinicOnboardingWizard() {
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
+            const invalid = branches.find(
+              (b) =>
+                b.latitude == null ||
+                b.longitude == null ||
+                !b.googleMapsUrl.trim(),
+            );
+            if (invalid) {
+              setError(
+                "Every branch needs a Google Maps location for patient directions.",
+              );
+              return;
+            }
             void put("/api/v1/clinics/me/branches", {
               branches: branches.map((b) => ({
                 name: b.name,
@@ -383,6 +401,9 @@ export function ClinicOnboardingWizard() {
                 pinCode: b.pinCode,
                 contactPhone: b.contactPhone || undefined,
                 isPrimary: b.isPrimary,
+                latitude: b.latitude,
+                longitude: b.longitude,
+                googleMapsUrl: b.googleMapsUrl.trim(),
               })),
             });
           }}
@@ -451,7 +472,7 @@ export function ClinicOnboardingWizard() {
                   State / UT
                   <select
                     required
-                    className="uv-field"
+                    className="uv-field min-h-12 text-base"
                     value={branch.state}
                     onChange={(e) => {
                       const next = [...branches];
@@ -467,6 +488,24 @@ export function ClinicOnboardingWizard() {
                     ))}
                   </select>
                 </label>
+                <MapsLocationFields
+                  label={`Branch ${index + 1} Google Maps location`}
+                  value={{
+                    googleMapsUrl: branch.googleMapsUrl,
+                    latitude: branch.latitude,
+                    longitude: branch.longitude,
+                  }}
+                  onChange={(maps: MapsLocationValue) => {
+                    const next = [...branches];
+                    next[index] = {
+                      ...branch,
+                      googleMapsUrl: maps.googleMapsUrl,
+                      latitude: maps.latitude,
+                      longitude: maps.longitude,
+                    };
+                    setBranches(next);
+                  }}
+                />
                 <label className="flex flex-col gap-1 text-sm">
                   PIN
                   <input
@@ -535,13 +574,15 @@ export function ClinicOnboardingWizard() {
           >
             Add another branch
           </button>
-          <button
-            type="submit"
-            disabled={pending}
-            className="uv-btn-primary w-fit disabled:opacity-50"
-          >
-            Save & continue
-          </button>
+          <WizardActions>
+            <button
+              type="submit"
+              disabled={pending}
+              className="uv-btn-primary min-h-12 w-full touch-manipulation disabled:opacity-50"
+            >
+              Save & continue
+            </button>
+          </WizardActions>
         </form>
       ) : null}
 
@@ -628,6 +669,6 @@ export function ClinicOnboardingWizard() {
           </Link>
         </div>
       ) : null}
-    </div>
+    </WizardShell>
   );
 }

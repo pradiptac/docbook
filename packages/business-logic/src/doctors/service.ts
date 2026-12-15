@@ -288,6 +288,7 @@ export async function savePracticeLocation(
         pinCode: input.pinCode,
         latitude: input.latitude,
         longitude: input.longitude,
+        googleMapsUrl: input.googleMapsUrl,
         contactPhone: input.contactPhone,
         isPrimary: true,
       },
@@ -454,6 +455,17 @@ export function canSubmitDoctor(doctor: DoctorWithRelations): {
   if (doctor.specialities.length === 0) missing.push("specialities");
   if (doctor.qualifications.length === 0) missing.push("qualifications");
   if (doctor.locations.length === 0) missing.push("practiceLocation");
+  else {
+    const primary = doctor.locations[0];
+    if (
+      primary == null ||
+      primary.latitude == null ||
+      primary.longitude == null ||
+      !primary.googleMapsUrl
+    ) {
+      missing.push("chamberGoogleMapsLocation");
+    }
+  }
   if (doctor.consultationFeePaise == null) missing.push("consultationFee");
   if (!doctor.weeklyAvailability) missing.push("weeklyAvailability");
   const hasRegDoc = doctor.documents.some(
@@ -601,6 +613,7 @@ export function toDoctorDto(doctor: DoctorWithRelations, opts?: { public?: boole
       pinCode: l.pinCode,
       latitude: l.latitude,
       longitude: l.longitude,
+      googleMapsUrl: l.googleMapsUrl,
       contactPhone: isPublic ? l.contactPhone : l.contactPhone,
     })),
     documents: isPublic

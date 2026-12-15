@@ -86,6 +86,9 @@ describe("clinic onboarding integration", () => {
           city: "Bengaluru",
           state: "Karnataka",
           pinCode: "560038",
+            latitude: 12.9716,
+            longitude: 77.5946,
+            googleMapsUrl: "https://www.google.com/maps?q=12.9716,77.5946",
           isPrimary: true,
         },
         {
@@ -94,6 +97,9 @@ describe("clinic onboarding integration", () => {
           city: "Bengaluru",
           state: "Karnataka",
           pinCode: "560095",
+            latitude: 12.9716,
+            longitude: 77.5946,
+            googleMapsUrl: "https://www.google.com/maps?q=12.9716,77.5946",
         },
       ],
     });

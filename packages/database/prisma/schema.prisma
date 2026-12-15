@@ -419,6 +419,8 @@ model DoctorPracticeLocation {
   pinCode         String
   latitude        Float?
   longitude       Float?
+  /// Canonical Google Maps link for this chamber (required at onboarding).
+  googleMapsUrl   String?
   contactPhone    String?
   timezone        String        @default("Asia/Kolkata")
   isPrimary       Boolean       @default(true)
@@ -694,6 +696,8 @@ model ClinicBranch {
   pinCode      String
   latitude     Float?
   longitude    Float?
+  /// Canonical Google Maps link for this branch (required at onboarding).
+  googleMapsUrl String?
   contactPhone String?
   isPrimary    Boolean  @default(false)
   isActive     Boolean  @default(true)

@@ -265,6 +265,7 @@ export async function saveClinicBranches(
           pinCode: branch.pinCode,
           latitude: branch.latitude,
           longitude: branch.longitude,
+          googleMapsUrl: branch.googleMapsUrl,
           contactPhone: branch.contactPhone,
           isPrimary: i === resolvedPrimary,
           isActive: branch.isActive ?? true,
@@ -369,6 +370,13 @@ export function canSubmitClinic(clinic: ClinicWithRelations): {
     missing.push("contactEmailOrPhone");
   }
   if (clinic.branches.length === 0) missing.push("branches");
+  else if (
+    clinic.branches.some(
+      (b) => b.latitude == null || b.longitude == null || !b.googleMapsUrl,
+    )
+  ) {
+    missing.push("branchGoogleMapsLocation");
+  }
   const hasGstOrLicense = clinic.documents.some(
     (d) => d.type === "GST_CERTIFICATE" || d.type === "TRADE_LICENSE",
   );
@@ -502,6 +510,7 @@ export function toClinicDto(
         pinCode: b.pinCode,
         latitude: b.latitude,
         longitude: b.longitude,
+        googleMapsUrl: b.googleMapsUrl,
         contactPhone: b.contactPhone,
         isPrimary: b.isPrimary,
         isActive: b.isActive,

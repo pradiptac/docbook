@@ -211,6 +211,19 @@ async function Content({ params }: Props) {
                     </>
                   ) : null}
                 </p>
+                {b.latitude != null && b.longitude != null ? (
+                  <a
+                    href={
+                      b.googleMapsUrl ||
+                      `https://www.google.com/maps/dir/?api=1&destination=${b.latitude},${b.longitude}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
+                  >
+                    Get directions
+                  </a>
+                ) : null}
               </li>
             ))}
             {branches.length === 0 ? (

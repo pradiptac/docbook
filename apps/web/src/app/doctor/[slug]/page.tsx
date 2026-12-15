@@ -226,6 +226,19 @@ async function Content({ params }: Props) {
                   <br />
                   {l.city}, {l.state} {l.pinCode}
                 </p>
+                {l.latitude != null && l.longitude != null ? (
+                  <a
+                    href={
+                      l.googleMapsUrl ||
+                      `https://www.google.com/maps/dir/?api=1&destination=${l.latitude},${l.longitude}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
+                  >
+                    Get directions
+                  </a>
+                ) : null}
               </li>
             ))}
             {doctor.locations.length === 0 ? (

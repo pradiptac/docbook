@@ -2,6 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  MapsLocationFields,
+  type MapsLocationValue,
+} from "@/components/location/maps-location-fields";
+import {
+  WizardActions,
+  WizardShell,
+} from "@/components/onboarding/wizard-shell";
 
 type CatalogItem = { id: string; name: string; slug: string };
 
@@ -29,6 +37,9 @@ type DoctorDto = {
     city: string;
     state: string;
     pinCode: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    googleMapsUrl?: string | null;
     contactPhone: string | null;
   }>;
   documents: Array<{ id: string; type: string; fileName: string }>;
@@ -63,6 +74,11 @@ export function DoctorOnboardingWizard() {
     "English",
     "Hindi",
   ]);
+  const [maps, setMaps] = useState<MapsLocationValue>({
+    googleMapsUrl: "",
+    latitude: null,
+    longitude: null,
+  });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -80,12 +96,24 @@ export function DoctorOnboardingWizard() {
       const json = (await created.json()) as DoctorDto;
       setDoctor(json);
       if (json.languages?.length) setSelectedLanguages(json.languages);
+      syncMapsFromDoctor(json);
       return;
     }
     if (!res.ok) throw new Error("Could not load doctor profile");
     const json = (await res.json()) as DoctorDto;
     setDoctor(json);
     if (json.languages?.length) setSelectedLanguages(json.languages);
+    syncMapsFromDoctor(json);
+  }
+
+  function syncMapsFromDoctor(json: DoctorDto) {
+    const loc = json.locations[0];
+    if (!loc) return;
+    setMaps({
+      googleMapsUrl: loc.googleMapsUrl ?? "",
+      latitude: loc.latitude ?? null,
+      longitude: loc.longitude ?? null,
+    });
   }
 
   useEffect(() => {
@@ -185,28 +213,14 @@ export function DoctorOnboardingWizard() {
     "";
 
   return (
-    <div className="flex flex-col gap-6">
-      <ol className="flex flex-wrap gap-2 text-xs">
-        {STEPS.map((s) => (
-          <li
-            key={s}
-            className={`rounded-full border px-2.5 py-1 ${
-              s === step
-                ? "border-foreground bg-foreground text-background"
-                : "border-border text-muted-foreground"
-            }`}
-          >
-            {s.toLowerCase()}
-          </li>
-        ))}
-      </ol>
-
-      <p className="text-sm text-muted-foreground">
-        Status: <strong>{doctor.verificationStatus}</strong>
-        {doctor.rejectionReason ? ` — ${doctor.rejectionReason}` : ""}
-      </p>
-
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+    <WizardShell
+      steps={STEPS}
+      current={String(step)}
+      statusLabel={`Status: ${doctor.verificationStatus}${
+        doctor.rejectionReason ? ` — ${doctor.rejectionReason}` : ""
+      }`}
+      error={error}
+    >
 
       {step === "PROFESSIONAL" ? (
         <form
@@ -395,6 +409,16 @@ export function DoctorOnboardingWizard() {
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
+            if (
+              maps.latitude == null ||
+              maps.longitude == null ||
+              !maps.googleMapsUrl.trim()
+            ) {
+              setError(
+                "Add a Google Maps location so patients can get directions.",
+              );
+              return;
+            }
             const fd = new FormData(e.currentTarget);
             void put("/api/v1/doctors/me/practice", {
               name: String(fd.get("name")),
@@ -404,6 +428,9 @@ export function DoctorOnboardingWizard() {
               state: String(fd.get("state")),
               pinCode: String(fd.get("pinCode")),
               contactPhone: String(fd.get("contactPhone") || "") || undefined,
+              latitude: maps.latitude,
+              longitude: maps.longitude,
+              googleMapsUrl: maps.googleMapsUrl.trim(),
             });
           }}
         >
@@ -435,7 +462,7 @@ export function DoctorOnboardingWizard() {
             <select
               name="state"
               required
-              className="h-10 rounded-lg border border-border px-3"
+              className="uv-field min-h-12 text-base"
               defaultValue={doctor.locations[0]?.state ?? ""}
             >
               <option value="">Select…</option>
@@ -457,7 +484,14 @@ export function DoctorOnboardingWizard() {
             name="contactPhone"
             defaultValue={doctor.locations[0]?.contactPhone ?? ""}
           />
-          <Submit pending={pending} label="Save & continue" />
+          <MapsLocationFields
+            label="Chamber Google Maps location"
+            value={maps}
+            onChange={setMaps}
+          />
+          <WizardActions>
+            <Submit pending={pending} label="Save & continue" />
+          </WizardActions>
         </form>
       ) : null}
 
@@ -632,7 +666,7 @@ export function DoctorOnboardingWizard() {
           </Link>
         </div>
       ) : null}
-    </div>
+    </WizardShell>
   );
 }
 
@@ -657,7 +691,7 @@ function Field({
         type={type}
         required={required}
         defaultValue={defaultValue}
-        className="h-10 rounded-lg border border-border px-3"
+        className="uv-field min-h-12 text-base"
       />
     </label>
   );
@@ -668,7 +702,7 @@ function Submit({ pending, label }: { pending: boolean; label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="uv-btn-primary w-fit disabled:opacity-50"
+      className="uv-btn-primary min-h-12 w-full touch-manipulation disabled:opacity-50"
     >
       {pending ? "Saving…" : label}
     </button>

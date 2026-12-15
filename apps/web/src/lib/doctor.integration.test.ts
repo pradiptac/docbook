@@ -77,6 +77,9 @@ describe("doctor onboarding integration", () => {
       city: "Bengaluru",
       state: "Karnataka",
       pinCode: "560001",
+      latitude: 12.9716,
+      longitude: 77.5946,
+      googleMapsUrl: "https://www.google.com/maps?q=12.9716,77.5946",
       contactPhone: "+919876543210",
     });
 
