@@ -8,7 +8,7 @@
 Route Handler → Auth → Authz → Zod validation → Domain Service → Prisma → PostgreSQL
 ```
 
-Expo mobile and Next.js web consume the same versioned REST API under `/api/v1`. External HIS/partners use the same surface with session or Bearer API keys (D-043); outbound webhooks are the next platform track — see `docs/INTEGRATIONS.md`.
+Expo mobile and Next.js web consume the same versioned REST API under `/api/v1`. External HIS/partners use the same surface with session or Bearer API keys (D-043), outbound webhooks (D-044), and rate limits / partner CORS (D-047) — see `docs/INTEGRATIONS.md`.
 
 ## Target monorepo
 

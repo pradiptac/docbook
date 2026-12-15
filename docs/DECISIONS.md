@@ -248,3 +248,8 @@ _(none)_
 - **Decision:** Verify HMAC signature **before** inserting `webhook_event`. Reject missing signatures and missing/unstable event ids (`anon_*` / empty / `unknown`) with no ledger write, so forged requests cannot poison `(provider, eventId)` uniqueness and block a later genuine delivery. Route returns `WEBHOOK_UNSIGNED` / `WEBHOOK_MISSING_EVENT_ID` / `WEBHOOK_REJECTED` as appropriate. Valid signed events continue to be idempotent on `(provider, eventId)`.
 - **Date:** 2026-12-15
 
+### D-047 — API rate limits + partner CORS
+
+- **Decision:** Apply IP rate limits to `/api/v1/*` via Next middleware (in-process on Edge; defaults `API_RATE_LIMIT=120` / `API_RATE_WINDOW_MS=60000`) with `X-RateLimit-Limit|Remaining|Reset` and `429 RATE_LIMITED` + `Retry-After`. Skip health, OpenAPI, and Razorpay inbound webhook. Partner API keys get a separate Redis-aware quota (`API_KEY_RATE_LIMIT=600` / window) keyed by `apikey:{id}` in `requireAuthedUser`. Partner browser origins come from `DOCBOOK_CORS_ORIGINS` (alias `DOCBOOK_TRUSTED_ORIGINS`) — middleware CORS for `/api/v1` and Better Auth `trustedOrigins` via `resolveTrustedOrigins()`. Login/register keep their existing tighter limits (D-032).
+- **Date:** 2026-12-15
+

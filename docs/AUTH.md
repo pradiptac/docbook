@@ -31,6 +31,7 @@ On user create (`databaseHooks.user.create.after`):
 - Client-supplied `roles` on register → `ROLE_ESCALATION_REJECTED`.
 - Resource access: owner or `SUPER_ADMIN` (`requireUserResourceAccess`).
 - Rate limits on register/login via `takeRateLimitAsync` (Redis when `REDIS_URL` is set; in-process memory fallback) — D-032.
+- General `/api/v1` IP rate limits + per-API-key quotas; partner CORS via `DOCBOOK_CORS_ORIGINS` — D-047.
 - Login UI honours same-origin `?next=` redirect after sign-in (open-redirect safe) — D-038.
 
 ## UI shells

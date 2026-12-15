@@ -58,7 +58,15 @@ Internal package `@docbook/api-client` wraps common paths for the Expo app. Part
 Logout: `POST /api/v1/auth/logout`.  
 Current principal: `GET /api/v1/me`.
 
-Login/register are rate-limited (`takeRateLimitAsync`; Redis when `REDIS_URL` is set). **Other API routes are not rate-limited yet.**
+### Rate limits (D-047)
+
+| Layer | Default | Scope | Notes |
+| --- | --- | --- |
+| Login / register | Existing D-032 limits | Per IP + action | Redis when `REDIS_URL` is set |
+| `/api/v1/*` IP | `API_RATE_LIMIT=120` / 60s | Client IP (`X-Forwarded-For`) | Middleware; skips `/health`, `/openapi`, Razorpay webhook |
+| Partner API key | `API_KEY_RATE_LIMIT=600` / 60s | Per key id | Redis-aware via `takeRateLimitAsync` |
+
+Successful `/api/v1` responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` (unix seconds). Over limit → `429` with `code: RATE_LIMITED` and `Retry-After`.
 
 ### Partner API keys (D-043) — **available**
 
@@ -92,7 +100,7 @@ Authorization: Bearer dbk_live_<64 hex chars>
 | Cookie header injection (mobile pattern) | **Available** |
 | Machine API keys (`Authorization: Bearer dbk_live_…`) | **Available** (D-043) |
 | OAuth2 client credentials / clinic-scoped tokens | **Planned** |
-| Partner CORS / `trustedOrigins` for third-party browsers | **Planned** (not configured today) |
+| Partner CORS / `trustedOrigins` for third-party browsers | **Available** — set `DOCBOOK_CORS_ORIGINS` (D-047) |
 | Outbound signed webhooks | **Available** (D-044) |
 | mTLS | Out of scope for near-term |
 
@@ -301,6 +309,7 @@ Deep links: `/book/{slug}?date&startsAt&associationId|locationId&modality&from=w
 - Verify Razorpay signatures if you proxy webhooks (prefer pointing Razorpay directly at Docbook).
 - Treat Docbook error `code` as stable; `message` may change.
 - Respect plan entitlement errors (`PLAN_LIMIT_REACHED`) instead of retrying blindly.
+- Honour `429 RATE_LIMITED` / `Retry-After` and `X-RateLimit-*` (D-047); back off before retrying.
 - Public lobby and review endpoints omit or minimise PII — do not scrape for patient identity.
 - DPDP / healthcare compliance remains the partner’s responsibility for data they store after export.
 
@@ -316,6 +325,8 @@ See `docs/SECURITY_AND_PRIVACY.md`.
 | `BETTER_AUTH_URL` / secrets | Session auth |
 | `DATABASE_URL` | API persistence |
 | `REDIS_URL` | Rate limits, BullMQ (hold expiry, email retry) |
+| `DOCBOOK_CORS_ORIGINS` | Comma-separated partner browser origins (CORS + Better Auth) |
+| `API_RATE_LIMIT` / `API_KEY_RATE_LIMIT` | Optional quota overrides (per-minute windows) |
 | `RAZORPAY_*` + `RAZORPAY_WEBHOOK_SECRET` | Live payments + inbound webhook |
 | `ABDM_CLIENT_*` | Optional ABDM sandbox adapter |
 | `TWILIO_*` | Optional live video tokens |
@@ -332,7 +343,7 @@ Ordered engineering track for partner-grade integration:
 2. ~~**Outbound webhooks**~~ — **Done** (D-044).
 3. ~~**OpenAPI completeness**~~ — **Done** (D-045, doc v1.1.0).
 4. ~~**Inbound webhook hardening**~~ — **Done** (D-046).
-5. **API rate limits / CORS** — per-key quotas, `X-RateLimit-*`, partner origins in Better Auth `trustedOrigins`.
+5. ~~**API rate limits / CORS**~~ — **Done** (D-047).
 6. **OAuth2 / SSO** — optional IdP for enterprise clinics.
 7. **ABDM inbound callbacks** — HIP/HIU as credentials allow.
 8. **GST IRN / e-invoice** — finance system handoff.

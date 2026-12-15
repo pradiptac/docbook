@@ -5,9 +5,9 @@
 ## Minimum controls
 
 - HTTPS; secure sessions; Argon2id or provider-supported hashing
-- OTP/login rate limiting
+- OTP/login rate limiting; `/api/v1` IP + API-key quotas (`X-RateLimit-*`, D-047)
 - Server-side RBAC + resource ownership; org isolation
-- Zod at API boundaries; CSRF appropriate to auth design; strict CORS
+- Zod at API boundaries; CSRF appropriate to auth design; allowlisted partner CORS (`DOCBOOK_CORS_ORIGINS`)
 - Private document buckets + short-lived signed URLs; upload validation
 - Payment webhook signature verification; idempotent processing
 - Audit logs for sensitive actions

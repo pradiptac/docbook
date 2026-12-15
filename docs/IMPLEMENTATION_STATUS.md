@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Inbound Razorpay webhook ledger hardening (D-046); API rate limits + partner CORS next
+**Current phase:** API rate limits + partner CORS (D-047); OAuth2 / clinic SSO next
 
 ## Phase checklist
 
@@ -83,6 +83,7 @@
 | 15 Outbound signed webhooks | **Done** (D-044) |
 | 16 OpenAPI completeness (v1.1.0 response DTOs + partner paths) | **Done** (D-045) |
 | 17 Inbound Razorpay webhook ledger hardening | **Done** (D-046) |
+| 18 API rate limits + partner CORS | **Done** (D-047) |
 
 ## Partner platform (next)
 
@@ -92,7 +93,7 @@
 | 2 Outbound signed webhooks + retry/replay | **Done** |
 | 3 OpenAPI completeness (responses, webhook, partner paths) | **Done** |
 | 4 Inbound Razorpay webhook ledger hardening | **Done** |
-| 5 API rate limits + partner CORS | Planned |
+| 5 API rate limits + partner CORS | **Done** (D-047) |
 | 6 OAuth2 / clinic SSO | Planned |
 | 7 ABDM HIU/HIP inbound callbacks | Planned |
 | 8 GST IRN / e-invoice handoff | Planned |

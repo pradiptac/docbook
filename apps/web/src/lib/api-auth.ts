@@ -10,6 +10,11 @@ import {
 } from "@docbook/business-logic";
 import type { MeResponse, UserRole } from "@docbook/shared-types";
 import { auth } from "@/lib/auth";
+import {
+  apiKeyRateLimitConfig,
+  rateLimitedResponse,
+  takeApiRateLimit,
+} from "@/lib/api-rate-limit";
 
 export type AuthedPrincipal = {
   userId: string;
@@ -85,6 +90,12 @@ async function fromApiKey(
       { code: "UNAUTHORIZED", message: "Invalid or revoked API key." },
       { status: 401, headers: { "cache-control": "private, no-store" } },
     );
+  }
+
+  const { limit, windowMs } = apiKeyRateLimitConfig();
+  const quota = await takeApiRateLimit(`apikey:${key.apiKeyId}`, limit, windowMs);
+  if (!quota.allowed) {
+    return rateLimitedResponse(quota);
   }
 
   const me = await getMePayload(prisma, key.createdByUserId);
