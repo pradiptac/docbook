@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Phase 4 implemented (clinic onboarding + branches). Association and later domain tables remain planned.  
+**Status:** Phase 5 implemented (doctor–clinic associations). Subscriptions and later domain tables remain planned.  
 **ORM:** Prisma 7 · **DB:** PostgreSQL
 
 ## Implemented
@@ -19,21 +19,31 @@
 
 | Table / enum | Notes |
 | --- | --- |
-| `doctor_profile` | Full fields: slug, bio, languages, fees (paise), experience, weekly availability JSON draft, verification |
-| `speciality` | Catalog; seeded |
-| `doctor_speciality` | M2M |
+| `doctor_profile` | Full fields + verification |
+| `speciality` / `doctor_speciality` | Catalog + M2M |
 | `doctor_qualification` | Degree / institution / year |
-| `doctor_practice_location` | Chamber / clinic address |
-| `doctor_document` + `DoctorDocumentType` | Private uploads (local store path) |
+| `doctor_practice_location` | Chamber address |
+| `doctor_document` | Private uploads |
 
 ### Clinic onboarding (Phase 4)
 
 | Table / enum | Notes |
 | --- | --- |
-| `clinic` | Org fields, GSTIN, contacts, onboarding step, verification |
-| `clinic_branch` | Branch-scoped addresses; unique `(clinicId, slug)` |
-| `clinic_document` + `ClinicDocumentType` | Private uploads |
-| `clinic_membership` + `ClinicMembershipRole` | `OWNER` / `STAFF`; MVP creates OWNER |
+| `clinic` | Org fields + verification |
+| `clinic_branch` | Unique `(clinicId, slug)` |
+| `clinic_document` | Private uploads |
+| `clinic_membership` | `OWNER` / `STAFF` |
+
+### Associations (Phase 5)
+
+| Table / enum | Notes |
+| --- | --- |
+| `clinic_doctor_association` | Branch-scoped; invite/request lifecycle |
+| `AssociationStatus` | `INVITED \| REQUESTED \| ACTIVE \| REJECTED \| CANCELLED \| ENDED \| SUSPENDED \| EXPIRED` |
+| `AssociationType` | `VISITING \| PERMANENT \| CONSULTANT \| OTHER` |
+| Partial unique index | One open (`INVITED`/`REQUESTED`/`ACTIVE`) row per doctor + branch |
+| `association_permission` | Schedule / appointments / bookings flags |
+| `clinic_doctor_schedule` | Shell for Phase 7 weekly hours |
 
 ## Still planned
 
@@ -47,35 +57,23 @@
 
 ### Clinic extras
 
-`clinic_invitations` (staff invites; Phase 5+)
+`clinic_invitations` (staff invites)
 
 ### Platform
 
 `user_devices` (Expo push)
 
-## Associations (Phase 5)
-
-`clinic_doctor_associations` (branch-scoped) · `clinic_doctor_schedules` · `association_permissions`
-
-Association status: `INVITED | REQUESTED | ACTIVE | REJECTED | CANCELLED | ENDED | SUSPENDED`  
-Types: `VISITING | PERMANENT | CONSULTANT | OTHER`
-
-## Scheduling & appointments
+## Scheduling & appointments (Phase 7)
 
 `availability_schedules` · `availability_breaks` · `schedule_exceptions` · `doctor_time_blocks` · `appointment_holds` · `appointments` · `appointment_status_history` · `appointment_cancellations` · `appointment_notes`
 
-Appointment status separate from payment status.  
-Hard rule: no overlapping active holds/confirmed appointments for the same doctor across locations (exclusion / locking — see `APPOINTMENT_ENGINE.md`).
+Hard rule: no overlapping active holds/confirmed appointments for the same doctor across locations.
 
-## Subscriptions & billing
+## Subscriptions & billing (Phase 6)
 
 `subscription_plans` · `plan_features` · `subscriptions` · `subscription_events` · `usage_counters` · `usage_events` · `payments` · `invoices` · `refunds` · `webhook_events`
 
 Constraint: subscription owner is exactly one of `doctor_id` XOR `clinic_id`.
-
-## Platform
-
-`notifications` · `notification_templates` · `notification_logs` · `platform_settings` · `support_tickets`
 
 ## Soft delete / retention
 

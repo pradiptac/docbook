@@ -3,6 +3,7 @@ import { z } from "zod";
 export * from "./auth";
 export * from "./doctor";
 export * from "./clinic";
+export * from "./association";
 
 /** Shared Zod schemas. */
 

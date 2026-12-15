@@ -46,6 +46,12 @@ async function Content() {
           </Link>
         ) : null}
         <Link
+          href="/clinic/associations"
+          className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm"
+        >
+          Doctor associations
+        </Link>
+        <Link
           href="/api/v1/clinics/me"
           className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm"
         >

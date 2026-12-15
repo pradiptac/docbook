@@ -1,4 +1,4 @@
-// Phase 4: clinic org onboarding + branches on top of Phase 3 doctor models.
+// Phase 5: doctor–clinic associations on top of Phase 4 clinic models.
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("4")
+  phase     String   @default("5")
   updatedAt DateTime @updatedAt
 }
 
@@ -34,6 +34,8 @@ model User {
   patientProfile    PatientProfile?
   doctorProfile     DoctorProfile?
   clinicMemberships ClinicMembership[]
+  associationsInvited  ClinicDoctorAssociation[] @relation("AssociationInviter")
+  associationsRequested ClinicDoctorAssociation[] @relation("AssociationRequester")
   auditLogs         AuditLog[]         @relation("AuditActor")
 
   @@unique([email])
@@ -187,6 +189,7 @@ model DoctorProfile {
   qualifications  DoctorQualification[]
   locations       DoctorPracticeLocation[]
   documents       DoctorDocument[]
+  associations    ClinicDoctorAssociation[]
 
   @@index([verificationStatus])
   @@map("doctor_profile")
@@ -301,9 +304,10 @@ model Clinic {
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
 
-  memberships ClinicMembership[]
-  branches    ClinicBranch[]
-  documents   ClinicDocument[]
+  memberships  ClinicMembership[]
+  branches     ClinicBranch[]
+  documents    ClinicDocument[]
+  associations ClinicDoctorAssociation[]
 
   @@index([verificationStatus])
   @@map("clinic")
@@ -327,6 +331,7 @@ model ClinicBranch {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  associations ClinicDoctorAssociation[]
 
   @@unique([clinicId, slug])
   @@index([clinicId])
@@ -368,6 +373,88 @@ model ClinicMembership {
   @@unique([clinicId, userId])
   @@index([userId])
   @@map("clinic_membership")
+}
+
+enum AssociationStatus {
+  INVITED
+  REQUESTED
+  ACTIVE
+  REJECTED
+  CANCELLED
+  ENDED
+  SUSPENDED
+  EXPIRED
+}
+
+enum AssociationType {
+  VISITING
+  PERMANENT
+  CONSULTANT
+  OTHER
+}
+
+/// Branch-scoped doctor↔clinic link. One open row per doctor+branch (partial unique index).
+model ClinicDoctorAssociation {
+  id              String            @id @default(cuid())
+  clinicId        String
+  clinicBranchId  String
+  doctorProfileId String
+  status          AssociationStatus
+  type            AssociationType   @default(VISITING)
+  message         String?
+  invitedByUserId String?
+  requestedByUserId String?
+  /// SHA-256 of one-time accept token; cleared after use (replay protection).
+  inviteTokenHash String?
+  expiresAt       DateTime?
+  respondedAt     DateTime?
+  activatedAt     DateTime?
+  endedAt         DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  clinic       Clinic                 @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  branch       ClinicBranch           @relation(fields: [clinicBranchId], references: [id], onDelete: Cascade)
+  doctor       DoctorProfile          @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  invitedBy    User?                  @relation("AssociationInviter", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+  requestedBy  User?                  @relation("AssociationRequester", fields: [requestedByUserId], references: [id], onDelete: SetNull)
+  permissions  AssociationPermission?
+  schedules    ClinicDoctorSchedule[]
+
+  @@index([clinicId, status])
+  @@index([doctorProfileId, status])
+  @@index([clinicBranchId, status])
+  @@index([expiresAt])
+  @@map("clinic_doctor_association")
+}
+
+model AssociationPermission {
+  id                        String                  @id @default(cuid())
+  associationId             String                  @unique
+  canManageOwnSchedule      Boolean                 @default(true)
+  canViewBranchAppointments Boolean                 @default(true)
+  canReceiveBookings        Boolean                 @default(true)
+  createdAt                 DateTime                @default(now())
+  updatedAt                 DateTime                @updatedAt
+  association               ClinicDoctorAssociation @relation(fields: [associationId], references: [id], onDelete: Cascade)
+
+  @@map("association_permission")
+}
+
+/// Placeholder for Phase 7 branch schedules tied to an active association.
+model ClinicDoctorSchedule {
+  id                 String                  @id @default(cuid())
+  associationId      String
+  /// Simple weekly hours draft: [{day:0-6,start:"09:00",end:"13:00"}]
+  weeklyAvailability Json?
+  timezone           String                  @default("Asia/Kolkata")
+  isActive           Boolean                 @default(true)
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  association        ClinicDoctorAssociation @relation(fields: [associationId], references: [id], onDelete: Cascade)
+
+  @@index([associationId])
+  @@map("clinic_doctor_schedule")
 }
 
 model AuditLog {
