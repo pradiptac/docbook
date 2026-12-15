@@ -100,7 +100,7 @@ Weekly hours live on `doctor_profile.weeklyAvailability` and `clinic_doctor_sche
 | `webhook_event` | Unique `(provider, eventId)`; signature + processing status |
 | `subscription_plan.pricePaise` | Paid plan pricing (paise) |
 
-Still planned (later): richer tax lines, PDF invoice objects
+Tax lines + PDF: `invoice_line` + `Invoice.pdfObjectKey` (D-026)
 
 ## Soft delete / retention
 

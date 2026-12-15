@@ -635,6 +635,65 @@ export function buildOpenApiDocument(options?: {
           },
         },
       },
+      "/api/v1/invoices": {
+        get: {
+          tags: ["Payments"],
+          summary: "List my invoices",
+          responses: {
+            ...jsonResponse("Invoice list with tax lines", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/invoices/{id}": {
+        get: {
+          tags: ["Payments"],
+          summary: "Get invoice",
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            ...jsonResponse("Invoice detail", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/invoices/{id}/pdf": {
+        get: {
+          tags: ["Payments"],
+          summary: "Download invoice PDF",
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "PDF bytes",
+              content: {
+                "application/pdf": {
+                  schema: { type: "string", format: "binary" },
+                },
+              },
+            },
+            ...errorResponses,
+          },
+        },
+      },
       "/api/v1/openapi": {
         get: {
           tags: ["System"],

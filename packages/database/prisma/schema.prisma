@@ -945,10 +945,32 @@ model Invoice {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  payment Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  lines   InvoiceLine[]
 
   @@index([issuedAt])
   @@map("invoice")
+}
+
+/// Tax / item lines for an issued invoice (immutable after create).
+model InvoiceLine {
+  id              String   @id @default(cuid())
+  invoiceId       String
+  /// LINE_ITEM | CGST | SGST | IGST | NOTE
+  kind            String
+  description     String
+  quantity        Int      @default(1)
+  unitAmountPaise Int      @default(0)
+  /// Basis points — 1800 = 18%.
+  taxRateBps      Int      @default(0)
+  amountPaise     Int
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_line")
 }
 
 model Refund {

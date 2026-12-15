@@ -143,3 +143,8 @@ _(none)_
 - **Decision:** Generate OpenAPI 3.1 with Zod 4 `z.toJSONSchema` (`io: "input"`) in `packages/validation`. Serve JSON at `/api/v1/openapi` and Scalar UI at `/api-docs`. Document core product paths with Zod request schemas; response DTOs stay lightly typed until handlers share response schemas. No separate codegen pipeline in this slice.
 - **Date:** 2026-12-15
 
+### D-026 — PDF invoices with GST tax lines
+
+- **Decision:** On payment capture, issue an `invoice` with `invoice_line` rows. Amounts are tax-inclusive; GST is back-calculated via `INVOICE_GST_RATE_BPS` (default 1800) and `INVOICE_GST_MODE` (`cgst_sgst` | `igst` | `none`). PDF is generated on first download (minimal Helvetica PDF, stored via object store `pdfObjectKey`). Not a full e-invoicing / IRN integration.
+- **Date:** 2026-12-15
+

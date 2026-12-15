@@ -39,6 +39,7 @@ Highlights (Phases 7–8):
 - Reviews: `GET|POST /api/v1/reviews`, `GET /api/v1/doctors/:slug/reviews`
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
 - Payments: `POST /api/v1/payments/appointments/checkout`, `…/subscriptions/checkout`, `GET /api/v1/payments/:id`, `POST …/refund`, `POST /api/v1/payments/razorpay/webhook`
+- Invoices: `GET /api/v1/invoices`, `GET /api/v1/invoices/:id`, `GET /api/v1/invoices/:id/pdf`
 
 ### Admin (Phase 10, SUPER_ADMIN only)
 

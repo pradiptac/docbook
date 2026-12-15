@@ -11,9 +11,10 @@ import {
   getPaymentProvider,
   razorpayWebhookSignature,
 } from "./provider";
+import { createInvoiceForPayment } from "../invoices/service";
 
 const paymentInclude = {
-  invoice: true,
+  invoice: { include: { lines: { orderBy: { sortOrder: "asc" as const } } } },
   refunds: true,
   appointment: {
     select: {
@@ -282,20 +283,16 @@ async function issueInvoice(
     currency: string;
     billingName?: string;
     planSnapshot?: Prisma.InputJsonValue;
+    lineDescription: string;
   },
 ) {
-  const existing = await db.invoice.findUnique({ where: { paymentId } });
-  if (existing) return existing;
-  return db.invoice.create({
-    data: {
-      paymentId,
-      invoiceNumber: nextInvoiceNumber(),
-      amountPaise: opts.amountPaise,
-      currency: opts.currency,
-      status: "ISSUED",
-      billingName: opts.billingName,
-      planSnapshot: opts.planSnapshot,
-    },
+  return createInvoiceForPayment(db, paymentId, {
+    amountPaise: opts.amountPaise,
+    currency: opts.currency,
+    billingName: opts.billingName,
+    planSnapshot: opts.planSnapshot,
+    lineDescription: opts.lineDescription,
+    invoiceNumber: nextInvoiceNumber(),
   });
 }
 
@@ -396,6 +393,7 @@ async function markAppointmentPaidOrRefund(
   await issueInvoice(db, payment.id, {
     amountPaise: payment.amountPaise,
     currency: "INR",
+    lineDescription: "Consultation fee",
   });
 
   if (appointment.status === "HELD") {
@@ -452,6 +450,7 @@ async function activateSubscriptionFromPayment(
   await issueInvoice(db, payment.id, {
     amountPaise: payment.amountPaise,
     currency: payment.currency,
+    lineDescription: plan ? `${plan.name} subscription` : "Subscription",
     planSnapshot: plan
       ? {
           code: plan.code,
@@ -727,9 +726,21 @@ export function toPaymentDto(row: PaymentWithRelations) {
           id: row.invoice.id,
           invoiceNumber: row.invoice.invoiceNumber,
           amountPaise: row.invoice.amountPaise,
+          taxPaise: row.invoice.taxPaise,
           currency: row.invoice.currency,
           status: row.invoice.status,
+          pdfAvailable: Boolean(row.invoice.pdfObjectKey),
           issuedAt: row.invoice.issuedAt.toISOString(),
+          lines: row.invoice.lines.map((l) => ({
+            id: l.id,
+            kind: l.kind,
+            description: l.description,
+            quantity: l.quantity,
+            unitAmountPaise: l.unitAmountPaise,
+            taxRateBps: l.taxRateBps,
+            amountPaise: l.amountPaise,
+            sortOrder: l.sortOrder,
+          })),
         }
       : null,
     refunds: row.refunds.map((r) => ({

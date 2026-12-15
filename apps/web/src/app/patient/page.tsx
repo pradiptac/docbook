@@ -111,6 +111,15 @@ async function PatientHomeContent() {
             Rate completed visits
           </span>
         </Link>
+        <Link href="/patient/invoices" className="uv-tile">
+          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+            Billing
+          </span>
+          <span className="font-heading text-lg font-semibold">Invoices</span>
+          <span className="text-xs text-muted-foreground">
+            Tax invoices &amp; PDFs
+          </span>
+        </Link>
         <Link href="/patient/abha" className="uv-tile">
           <span className="text-xs font-semibold tracking-wide text-primary uppercase">
             ABDM

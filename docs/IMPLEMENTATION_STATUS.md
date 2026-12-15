@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Post-foundation product tracks (telemedicine → …)
+**Current phase:** Product extensions 1–5 complete; credential-gated live providers deferred
 
 ## Phase checklist
 
@@ -49,7 +49,7 @@
 | 2 Prescriptions | **Done** |
 | 3 Patient reviews | **Done** |
 | 4 OpenAPI | **Done** |
-| 5 PDF invoices | Pending |
+| 5 PDF invoices | **Done** |
 
 ## Verification
 

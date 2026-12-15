@@ -21,7 +21,8 @@
 ## Tables
 
 - `payment` — order/payment refs, purpose (`APPOINTMENT` \| `SUBSCRIPTION`), idempotency key
-- `invoice` — immutable plan snapshot for subscription invoices
+- `invoice` — amount, tax, optional plan snapshot, `pdfObjectKey`
+- `invoice_line` — LINE_ITEM + CGST/SGST or IGST (D-026)
 - `refund` — refund attempts + provider refund id
 - `webhook_event` — signature result + processing status
 
@@ -33,6 +34,16 @@
 - `POST /api/v1/payments/:id/refund`
 - `POST /api/v1/payments/razorpay/webhook` — header `x-razorpay-signature`
 - `POST /api/v1/payments/:id/simulate-capture` — sandbox only
+- `GET /api/v1/invoices`, `GET /api/v1/invoices/:id`, `GET /api/v1/invoices/:id/pdf`
+
+## Tax / PDF (D-026)
+
+| Env | Default | Meaning |
+| --- | --- | --- |
+| `INVOICE_GST_RATE_BPS` | `1800` | GST rate in basis points (18%) |
+| `INVOICE_GST_MODE` | `cgst_sgst` | `cgst_sgst` · `igst` · `none` |
+
+Gross payment amounts are treated as tax-inclusive. PDF is rendered on first download and cached in the object store.
 
 ## Production checklist
 
@@ -40,4 +51,4 @@
 2. Point Razorpay dashboard webhook to `/api/v1/payments/razorpay/webhook`.
 3. Subscribe to at least `payment.captured` (and optionally `payment.failed`).
 4. Disable or protect `simulate-capture` in production (auto-rejected when Razorpay keys are set).
-5. Confirm GST/tax invoice fields with finance before going live (MVP stores amount + optional plan snapshot only).
+5. Confirm GST rate/mode and seller legal details with finance before going live (no IRN/e-invoice yet).

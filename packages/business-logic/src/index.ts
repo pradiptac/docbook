@@ -11,6 +11,7 @@ export const DOMAIN_MODULES = [
   "availability",
   "appointments",
   "payments",
+  "invoices",
   "subscriptions",
   "notifications",
   "reviews",
@@ -62,3 +63,6 @@ export * from "./telemedicine/provider";
 export * from "./telemedicine/service";
 export * from "./prescriptions/service";
 export * from "./reviews/service";
+export * from "./invoices/tax";
+export * from "./invoices/pdf";
+export * from "./invoices/service";
