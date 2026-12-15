@@ -1,6 +1,6 @@
 # Subscriptions and Entitlements
 
-**Status:** Spec only (Phase 6). Critical product module.
+**Status:** Phase 6 implemented (config-driven service + placeholder Free seeds). Critical product module.
 
 ## Rules
 
@@ -39,4 +39,4 @@ Clinic-oriented: `max_branches`, `max_doctors`, `max_staff`, `custom_branding`, 
 
 ## Numeric Free limits
 
-Blueprint requires product-owner approval before seeding concrete Free/Basic limits. Seed placeholders only after approval; do not hard-code commercial numbers in services.
+Blueprint requires product-owner approval before seeding concrete Free/Basic limits. **Interim:** `doctor_free` / `clinic_free` seeded with `isPlaceholder=true` provisional caps for engineering. Services never hard-code commercial numbers — they read `plan_feature` rows. D-003 remains open until product owner approves final values.

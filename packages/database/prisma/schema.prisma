@@ -1,4 +1,4 @@
-// Phase 5: doctor–clinic associations on top of Phase 4 clinic models.
+// Phase 6: subscriptions & entitlements on top of Phase 5 associations.
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("5")
+  phase     String   @default("6")
   updatedAt DateTime @updatedAt
 }
 
@@ -190,6 +190,9 @@ model DoctorProfile {
   locations       DoctorPracticeLocation[]
   documents       DoctorDocument[]
   associations    ClinicDoctorAssociation[]
+  subscriptions   Subscription[]
+  usageCounters   UsageCounter[]
+  usageEvents     UsageEvent[]
 
   @@index([verificationStatus])
   @@map("doctor_profile")
@@ -306,8 +309,11 @@ model Clinic {
 
   memberships  ClinicMembership[]
   branches     ClinicBranch[]
-  documents    ClinicDocument[]
-  associations ClinicDoctorAssociation[]
+  documents     ClinicDocument[]
+  associations  ClinicDoctorAssociation[]
+  subscriptions Subscription[]
+  usageCounters UsageCounter[]
+  usageEvents   UsageEvent[]
 
   @@index([verificationStatus])
   @@map("clinic")
@@ -455,6 +461,135 @@ model ClinicDoctorSchedule {
 
   @@index([associationId])
   @@map("clinic_doctor_schedule")
+}
+
+enum PlanAudience {
+  DOCTOR
+  CLINIC
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+model SubscriptionPlan {
+  id           String       @id @default(cuid())
+  code         String       @unique
+  name         String
+  audience     PlanAudience
+  description  String?
+  isActive     Boolean      @default(true)
+  /// Exactly one default free plan per audience (enforced in seed/service).
+  isDefaultFree Boolean     @default(false)
+  sortOrder    Int          @default(0)
+  /// When true, numeric limits are provisional (D-003 still open).
+  isPlaceholder Boolean     @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  features      PlanFeature[]
+  subscriptions Subscription[]
+
+  @@index([audience, isActive])
+  @@map("subscription_plan")
+}
+
+model PlanFeature {
+  id         String           @id @default(cuid())
+  planId     String
+  featureKey String
+  /// false = feature off. true with null limitValue = boolean on / unlimited.
+  enabled    Boolean          @default(true)
+  /// Numeric cap when feature is a limit; null means unlimited when enabled.
+  limitValue Int?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  plan       SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureKey])
+  @@index([featureKey])
+  @@map("plan_feature")
+}
+
+/// Owner is exactly one of doctorProfileId XOR clinicId (DB check constraint).
+model Subscription {
+  id              String             @id @default(cuid())
+  doctorProfileId String?
+  clinicId        String?
+  planId          String
+  status          SubscriptionStatus @default(ACTIVE)
+  startsAt        DateTime           @default(now())
+  endsAt          DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  plan   SubscriptionPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  doctor DoctorProfile?      @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic Clinic?             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  events SubscriptionEvent[]
+
+  @@index([doctorProfileId, status])
+  @@index([clinicId, status])
+  @@index([planId])
+  @@map("subscription")
+}
+
+model SubscriptionEvent {
+  id             String       @id @default(cuid())
+  subscriptionId String
+  type           String
+  metadata       Json?
+  actorId        String?
+  createdAt      DateTime     @default(now())
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+  @@index([createdAt])
+  @@map("subscription_event")
+}
+
+/// Monthly (or custom) usage meter. Owner XOR same as subscription.
+model UsageCounter {
+  id              String   @id @default(cuid())
+  doctorProfileId String?
+  clinicId        String?
+  featureKey      String
+  periodStart     DateTime
+  periodEnd       DateTime
+  count           Int      @default(0)
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+
+  doctor DoctorProfile? @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic Clinic?        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([featureKey, periodStart])
+  @@index([doctorProfileId, featureKey])
+  @@index([clinicId, featureKey])
+  @@map("usage_counter")
+}
+
+model UsageEvent {
+  id              String   @id @default(cuid())
+  doctorProfileId String?
+  clinicId        String?
+  featureKey      String
+  delta           Int
+  metadata        Json?
+  createdAt       DateTime @default(now())
+
+  doctor DoctorProfile? @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic Clinic?        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([featureKey, createdAt])
+  @@index([doctorProfileId])
+  @@index([clinicId])
+  @@map("usage_event")
 }
 
 model AuditLog {

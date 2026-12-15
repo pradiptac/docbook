@@ -54,6 +54,12 @@ async function Content() {
           Clinic associations
         </Link>
         <Link
+          href="/doctor/subscription"
+          className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm"
+        >
+          Subscription
+        </Link>
+        <Link
           href="/api/v1/doctors/me"
           className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm"
         >

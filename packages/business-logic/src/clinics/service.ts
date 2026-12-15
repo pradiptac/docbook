@@ -11,6 +11,10 @@ import type {
 } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
 import { getObjectStore } from "../storage/object-store";
+import {
+  assertWithinLimit,
+  ensureFreeSubscription,
+} from "../subscriptions/service";
 import { slugifyClinicName, withSlugSuffix } from "./slug";
 
 const clinicInclude = {
@@ -204,6 +208,13 @@ export async function saveClinicBranches(
   const clinic = await requireOwnedClinic(db, userId);
   assertEditable(clinic.verificationStatus);
 
+  await assertWithinLimit(
+    db,
+    { kind: "clinic", clinicId: clinic.id },
+    "max_branches",
+    input.branches.length,
+  );
+
   const primaryIndex = input.branches.findIndex((b) => b.isPrimary);
   const resolvedPrimary = primaryIndex >= 0 ? primaryIndex : 0;
 
@@ -391,8 +402,8 @@ export async function setClinicVerificationStatus(
   actorId?: string,
   rejectionReason?: string,
 ): Promise<ClinicWithRelations> {
-  return db.$transaction(async (tx) => {
-    const updated = await tx.clinic.update({
+  const updated = await db.$transaction(async (tx) => {
+    const row = await tx.clinic.update({
       where: { id: clinicId },
       data: {
         verificationStatus: status,
@@ -411,8 +422,18 @@ export async function setClinicVerificationStatus(
         metadata: rejectionReason ? { rejectionReason } : undefined,
       },
     });
-    return updated;
+    return row;
   });
+
+  if (status === "APPROVED") {
+    await ensureFreeSubscription(
+      db,
+      { kind: "clinic", clinicId },
+      actorId,
+    );
+  }
+
+  return updated;
 }
 
 export function toClinicDto(

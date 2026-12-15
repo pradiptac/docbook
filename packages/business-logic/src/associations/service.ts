@@ -12,6 +12,7 @@ import type {
 import { AuthorizationError } from "../authz/permissions";
 import { requireOwnedClinic } from "../clinics/service";
 import { getDoctorByUserId } from "../doctors/service";
+import { assertWithinLimit } from "../subscriptions/service";
 
 const OPEN_STATUSES: AssociationStatus[] = ["INVITED", "REQUESTED", "ACTIVE"];
 
@@ -164,6 +165,26 @@ export async function clinicInviteDoctor(
     );
   }
 
+  const clinicOpenCount = await db.clinicDoctorAssociation.count({
+    where: { clinicId: clinic.id, status: { in: OPEN_STATUSES } },
+  });
+  await assertWithinLimit(
+    db,
+    { kind: "clinic", clinicId: clinic.id },
+    "max_doctors",
+    clinicOpenCount + 1,
+  );
+
+  const doctorOpenCount = await db.clinicDoctorAssociation.count({
+    where: { doctorProfileId: doctor.id, status: { in: OPEN_STATUSES } },
+  });
+  await assertWithinLimit(
+    db,
+    { kind: "doctor", doctorProfileId: doctor.id },
+    "max_clinic_associations",
+    doctorOpenCount + 1,
+  );
+
   const expiresInDays = input.expiresInDays ?? 7;
   const expiresAt = new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000);
   const { token, hash } = mintInviteToken();
@@ -263,6 +284,26 @@ export async function doctorRequestAssociation(
       409,
     );
   }
+
+  const clinicOpenCount = await db.clinicDoctorAssociation.count({
+    where: { clinicId: clinic.id, status: { in: OPEN_STATUSES } },
+  });
+  await assertWithinLimit(
+    db,
+    { kind: "clinic", clinicId: clinic.id },
+    "max_doctors",
+    clinicOpenCount + 1,
+  );
+
+  const doctorOpenCount = await db.clinicDoctorAssociation.count({
+    where: { doctorProfileId: doctor.id, status: { in: OPEN_STATUSES } },
+  });
+  await assertWithinLimit(
+    db,
+    { kind: "doctor", doctorProfileId: doctor.id },
+    "max_clinic_associations",
+    doctorOpenCount + 1,
+  );
 
   const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
 

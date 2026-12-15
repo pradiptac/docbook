@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Phase 5 implemented (doctor–clinic associations). Subscriptions and later domain tables remain planned.  
+**Status:** Phase 6 implemented (subscriptions & entitlements). Appointment engine and later domain tables remain planned.  
 **ORM:** Prisma 7 · **DB:** PostgreSQL
 
 ## Implemented
@@ -69,11 +69,17 @@
 
 Hard rule: no overlapping active holds/confirmed appointments for the same doctor across locations.
 
-## Subscriptions & billing (Phase 6)
+### Subscriptions & entitlements (Phase 6)
 
-`subscription_plans` · `plan_features` · `subscriptions` · `subscription_events` · `usage_counters` · `usage_events` · `payments` · `invoices` · `refunds` · `webhook_events`
+| Table / enum | Notes |
+| --- | --- |
+| `subscription_plan` + `PlanAudience` | Doctor/clinic plans; `isDefaultFree`, `isPlaceholder` |
+| `plan_feature` | Feature keys + enabled + optional `limitValue` |
+| `subscription` + `SubscriptionStatus` | XOR owner check; one ACTIVE/TRIALING per owner |
+| `subscription_event` | Audit trail for grants/assignments |
+| `usage_counter` / `usage_event` | Monthly meters; XOR owner |
 
-Constraint: subscription owner is exactly one of `doctor_id` XOR `clinic_id`.
+Still planned (Phase 9): `payments` · `invoices` · `refunds` · `webhook_events`
 
 ## Soft delete / retention
 

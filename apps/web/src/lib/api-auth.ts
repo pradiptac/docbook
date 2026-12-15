@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { prisma } from "@docbook/database";
 import {
   AuthorizationError,
+  EntitlementError,
   getMePayload,
   requireRoles,
 } from "@docbook/business-logic";
@@ -9,6 +10,12 @@ import type { MeResponse, UserRole } from "@docbook/shared-types";
 import { auth } from "@/lib/auth";
 
 export function jsonError(error: unknown) {
+  if (error instanceof EntitlementError) {
+    return Response.json(error.toJSON(), {
+      status: error.status,
+      headers: { "cache-control": "private, no-store" },
+    });
+  }
   if (error instanceof AuthorizationError) {
     return Response.json(
       { code: error.code, message: error.message },

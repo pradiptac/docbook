@@ -1,5 +1,5 @@
 /**
- * Domain services. Phase 2–5: authz, doctors, clinics, associations.
+ * Domain services. Phase 2–6: authz, doctors, clinics, associations, subscriptions.
  */
 
 export const DOMAIN_MODULES = [
@@ -30,3 +30,6 @@ export { slugifyDoctorName } from "./doctors/slug";
 export * from "./clinics/service";
 export { slugifyClinicName } from "./clinics/slug";
 export * from "./associations/service";
+export * from "./subscriptions/errors";
+export * from "./subscriptions/feature-keys";
+export * from "./subscriptions/service";

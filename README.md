@@ -12,7 +12,7 @@ Multi-tenant doctor discovery, appointment booking, and clinic SaaS (India-first
 
 ## Status
 
-Phases 0–5 complete (auth, doctor/clinic onboarding, associations). See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+Phases 0–6 complete (auth, onboarding, associations, subscriptions). See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ## Quick start
 

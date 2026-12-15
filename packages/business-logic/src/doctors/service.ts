@@ -13,6 +13,7 @@ import type {
 } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
 import { getObjectStore } from "../storage/object-store";
+import { ensureFreeSubscription } from "../subscriptions/service";
 import { slugifyDoctorName, withSlugSuffix } from "./slug";
 
 const doctorInclude = {
@@ -440,8 +441,8 @@ export async function setDoctorVerificationStatus(
   actorId?: string,
   rejectionReason?: string,
 ): Promise<DoctorWithRelations> {
-  return db.$transaction(async (tx) => {
-    const updated = await tx.doctorProfile.update({
+  const updated = await db.$transaction(async (tx) => {
+    const row = await tx.doctorProfile.update({
       where: { id: doctorId },
       data: {
         verificationStatus: status,
@@ -459,8 +460,18 @@ export async function setDoctorVerificationStatus(
         metadata: rejectionReason ? { rejectionReason } : undefined,
       },
     });
-    return updated;
+    return row;
   });
+
+  if (status === "APPROVED") {
+    await ensureFreeSubscription(
+      db,
+      { kind: "doctor", doctorProfileId: doctorId },
+      actorId,
+    );
+  }
+
+  return updated;
 }
 
 export function toDoctorDto(doctor: DoctorWithRelations, opts?: { public?: boolean }) {

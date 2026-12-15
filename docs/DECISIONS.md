@@ -7,8 +7,9 @@ Format: open → decided. Update this file whenever a decision lands.
 ### D-003 — Free plan numeric limits
 
 - Blueprint forbids hard-coding commercial limits without product-owner approval.
-- **Blocks:** Seed data in Phase 6 (interfaces can ship earlier with config-driven limits)
-- **Status:** Open
+- **Phase 6 interim:** Seeded `doctor_free` / `clinic_free` with `isPlaceholder=true` provisional numbers for engineering (branches/doctors/bookings). Services read limits from DB feature rows only — never plan-name branches.
+- **Still open:** Product owner must approve final Free/Basic numeric caps before treating seeds as commercial.
+- **Status:** Open (placeholders only)
 
 ## Decided
 
