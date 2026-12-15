@@ -37,6 +37,9 @@ async function Content() {
         <Link href="/register/clinic" className="uv-btn-ghost h-10">
           Edit / resume onboarding
         </Link>
+        <Link href="/clinic/appointments" className="uv-btn-primary h-10">
+          OPD queue
+        </Link>
         <Link href="/clinic/associations" className="uv-btn-ghost h-10">
           Doctor associations
         </Link>

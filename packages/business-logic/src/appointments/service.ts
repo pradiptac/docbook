@@ -23,19 +23,32 @@ import {
 
 export const HOLD_TTL_MS = 5 * 60 * 1000;
 const HOLD_EXPIRY_JOB_BUFFER_MS = 2_000;
-const ACTIVE_STATUSES: AppointmentStatus[] = [
+/** Statuses that reserve the doctor's calendar (overlap exclusion). */
+export const ACTIVE_STATUSES: AppointmentStatus[] = [
   "HELD",
   "PENDING_CONFIRMATION",
   "CONFIRMED",
+  "CHECKED_IN",
+  "IN_CONSULTATION",
 ];
+/** Alias used by OPD queue helpers. */
+export const ACTIVE_QUEUE_STATUSES = ACTIVE_STATUSES;
 
-const appointmentInclude = {
+export const appointmentInclude = {
   doctor: {
     select: {
       id: true,
       slug: true,
       displayName: true,
       consultationFeePaise: true,
+    },
+  },
+  patient: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
     },
   },
   familyMember: {
@@ -346,7 +359,7 @@ export async function listAvailableSlots(
   };
 }
 
-function isExclusionConflict(error: unknown): boolean {
+export function isExclusionConflict(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const e = error as { code?: string; meta?: { code?: string }; message?: string };
   if (e.code === "P2002") return true;
@@ -637,7 +650,8 @@ export async function cancelAppointment(
   if (
     appointment.status !== "HELD" &&
     appointment.status !== "CONFIRMED" &&
-    appointment.status !== "PENDING_CONFIRMATION"
+    appointment.status !== "PENDING_CONFIRMATION" &&
+    appointment.status !== "CHECKED_IN"
   ) {
     throw new AuthorizationError(
       "INVALID_STATE",
@@ -677,7 +691,7 @@ export async function cancelAppointment(
     return row;
   });
 
-  if (priorStatus === "CONFIRMED") {
+  if (priorStatus === "CONFIRMED" || priorStatus === "CHECKED_IN") {
     await notifyAppointmentCancelled(db, updated, reason);
   }
   return updated;
@@ -783,6 +797,7 @@ export function toAppointmentDto(row: AppointmentWithRelations) {
   return {
     id: row.id,
     status: row.status,
+    source: row.source,
     paymentStatus: row.paymentStatus,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
@@ -793,7 +808,14 @@ export function toAppointmentDto(row: AppointmentWithRelations) {
     cancelledAt: row.cancelledAt?.toISOString() ?? null,
     cancellationReason: row.cancellationReason,
     idempotencyKey: row.idempotencyKey,
+    tokenNumber: row.tokenNumber,
+    queueDate: row.queueDate
+      ? row.queueDate.toISOString().slice(0, 10)
+      : null,
+    checkedInAt: row.checkedInAt?.toISOString() ?? null,
+    completedAt: row.completedAt?.toISOString() ?? null,
     doctor: row.doctor,
+    patient: row.patient,
     familyMember: row.familyMember,
     practiceLocation: row.practiceLocation,
     clinicBranch: row.clinicBranch,

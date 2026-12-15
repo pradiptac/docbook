@@ -40,3 +40,9 @@ All under `/api/v1/admin/*` with `requireAuthedUser(["SUPER_ADMIN"])`:
 - `/admin/tickets` — support ticket triage (`POST /api/v1/support/tickets`, public `/support`)
 
 Still deferred: rich usage analytics UI.
+
+## OPD queue (clinic / doctor — not Super Admin)
+
+- `/clinic/appointments` — branch day board, walk-ins, check-in → consult → complete / no-show
+- `/doctor/appointments` — same day board for the doctor’s own practice locations
+- Decision: D-017

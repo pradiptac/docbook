@@ -98,3 +98,8 @@ _(none)_
 - **Decision:** Injectable `SmsProvider` (console by default; Twilio when `TWILIO_*` env set). Confirm/cancel send SMS when `user.phone` is present. `SMS_CHANNEL=whatsapp` switches to WhatsApp addressing. No India DLT registration automation in-app.
 - **Date:** 2026-12-15
 
+### D-017 — Clinic OPD queue
+
+- **Decision:** OPD/walk-in queue reuses `appointment` rows (no parallel queue table). Add `CHECKED_IN` / `IN_CONSULTATION` statuses (still overlap-active), `AppointmentSource` (`SLOT`|`WALK_IN`), per-doctor-per-venue-per-IST-day `tokenNumber`, and desk walk-in create (find-or-create patient by email/phone). Clinic staff/owners use `/clinic/appointments`; doctors use the day board on `/doctor/appointments`. Out of scope: lobby displays, multi-counter routing, EMR, ABDM.
+- **Date:** 2026-12-15
+

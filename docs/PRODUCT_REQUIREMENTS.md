@@ -18,7 +18,7 @@
 - Full HIS / EMR
 - Prescriptions
 - Telemedicine
-- Queue management, ABDM, AI booking assistant (later releases)
+- ABDM, AI booking assistant (later releases); OPD queue shipped as later-release track 1
 
 ## Core principles
 

@@ -520,10 +520,17 @@ enum AppointmentStatus {
   HELD
   PENDING_CONFIRMATION
   CONFIRMED
+  CHECKED_IN
+  IN_CONSULTATION
   CANCELLED
   EXPIRED
   COMPLETED
   NO_SHOW
+}
+
+enum AppointmentSource {
+  SLOT
+  WALK_IN
 }
 
 enum AppointmentPaymentStatus {
@@ -539,6 +546,8 @@ enum AppointmentPaymentStatus {
 /// Holds and confirmed bookings share one table (status HELD → CONFIRMED).
 /// Overlap prevention: Postgres EXCLUDE USING gist on (doctorProfileId, during)
 /// for active statuses — see migration SQL (btree_gist).
+/// OPD queue: CHECKED_IN / IN_CONSULTATION keep the slot reserved; tokenNumber is
+/// assigned on walk-in create or check-in (per doctor + venue + IST day).
 model Appointment {
   id                 String                   @id @default(cuid())
   doctorProfileId    String
@@ -551,11 +560,18 @@ model Appointment {
   endsAt             DateTime
   timezone           String                   @default("Asia/Kolkata")
   status             AppointmentStatus
+  source             AppointmentSource        @default(SLOT)
   paymentStatus      AppointmentPaymentStatus @default(NOT_REQUIRED)
   feePaise           Int?
   /// Hold TTL; null after confirm.
   expiresAt          DateTime?
   idempotencyKey     String                   @unique
+  /// OPD token for the IST queue day (null until check-in / walk-in).
+  tokenNumber        Int?
+  /// Calendar date (IST) used for token sequencing.
+  queueDate          DateTime?                @db.Date
+  checkedInAt        DateTime?
+  completedAt        DateTime?
   confirmedAt        DateTime?
   cancelledAt        DateTime?
   cancellationReason String?
@@ -577,6 +593,8 @@ model Appointment {
   @@index([practiceLocationId])
   @@index([associationId])
   @@index([familyMemberId])
+  @@index([clinicBranchId, queueDate])
+  @@index([doctorProfileId, queueDate])
   @@map("appointment")
 }
 

@@ -29,8 +29,18 @@ Every bookable schedule is scoped to either:
 
 ## Statuses
 
-Appointments: `HELD | PENDING_CONFIRMATION | CONFIRMED | CANCELLED | EXPIRED | COMPLETED | NO_SHOW`  
+Appointments: `HELD | PENDING_CONFIRMATION | CONFIRMED | CHECKED_IN | IN_CONSULTATION | CANCELLED | EXPIRED | COMPLETED | NO_SHOW`  
 Payments: `NOT_REQUIRED | PENDING | PAID | FAILED | REFUND_PENDING | PARTIALLY_REFUNDED | REFUNDED`
+
+Overlap-active (gist exclusion): `HELD`, `PENDING_CONFIRMATION`, `CONFIRMED`, `CHECKED_IN`, `IN_CONSULTATION`.
+
+## OPD queue (later release)
+
+- Source: `SLOT` (default) or `WALK_IN`
+- Token: `tokenNumber` + `queueDate` (IST day), unique per doctor + venue (branch or practice location)
+- Transitions: `CONFIRMED → check_in → CHECKED_IN → start_consult → IN_CONSULTATION → complete → COMPLETED`; `no_show` from `CONFIRMED`/`CHECKED_IN`
+- Walk-in: desk create as `CHECKED_IN` with immediate token; patient find-or-create by email/phone
+- Surfaces: `/clinic/appointments`, `/doctor/appointments`; APIs under `/api/v1/clinics/me/appointments`, `/api/v1/appointments/walk-ins`, `/api/v1/appointments/:id/queue`
 
 ## Locking strategy
 

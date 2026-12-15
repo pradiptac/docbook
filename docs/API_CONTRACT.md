@@ -29,7 +29,8 @@ Highlights (Phases 7–8):
 - Holds: `POST /api/v1/appointments/holds` → `POST /api/v1/appointments/holds/:id/confirm`
 - Cancel / reschedule: `POST /api/v1/appointments/:id/cancel`, `…/reschedule`
 - Family: `GET|POST /api/v1/patients/me/family`
-- Lists: `GET /api/v1/appointments/me`, `GET /api/v1/doctors/me/appointments`
+- Lists: `GET /api/v1/appointments/me`, `GET /api/v1/doctors/me/appointments` (`?date=` day queue)
+- OPD queue: `GET /api/v1/clinics/me/appointments?date&branchId`, `POST /api/v1/appointments/walk-ins`, `POST /api/v1/appointments/:id/queue` (`check_in`|`start_consult`|`complete`|`no_show`)
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
 - Payments: `POST /api/v1/payments/appointments/checkout`, `…/subscriptions/checkout`, `GET /api/v1/payments/:id`, `POST …/refund`, `POST /api/v1/payments/razorpay/webhook`
 

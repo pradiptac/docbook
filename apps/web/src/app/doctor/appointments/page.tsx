@@ -3,26 +3,23 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
-  listDoctorAppointments,
+  listDoctorDayQueue,
   requireRoles,
-  toAppointmentDto,
+  todayIstDateString,
+  toQueueAppointmentDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import {
+  QueueBoard,
+  type WalkInTarget,
+} from "@/app/clinic/appointments/queue-board";
 
-function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
-}
-
-async function Content() {
+async function Content({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor/appointments");
 
@@ -32,8 +29,25 @@ async function Content() {
     redirect("/register/doctor");
   }
 
-  const rows = await listDoctorAppointments(prisma, ctx.me.user.id);
-  const appointments = rows.map(toAppointmentDto);
+  const doctor = await prisma.doctorProfile.findUnique({
+    where: { userId: ctx.me.user.id },
+    include: {
+      locations: { orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }] },
+    },
+  });
+  if (!doctor) redirect("/register/doctor");
+
+  const sp = await searchParams;
+  const date = sp.date ?? todayIstDateString();
+  const rows = await listDoctorDayQueue(prisma, ctx.me.user.id, { date });
+  const initial = rows.map(toQueueAppointmentDto);
+
+  const walkInTargets: WalkInTarget[] = doctor.locations.map((loc) => ({
+    kind: "location",
+    id: loc.id,
+    doctorProfileId: doctor.id,
+    label: loc.name,
+  }));
 
   return (
     <div className="flex flex-col gap-8">
@@ -42,43 +56,35 @@ async function Content() {
           Schedule
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Appointments
+          Day queue
         </h1>
         <p className="text-muted-foreground">
-          Holds and confirmed visits for your practice.
+          Check in patients, run consults, and register walk-ins at your
+          chambers.
         </p>
       </div>
 
-      {appointments.length === 0 ? (
-        <p className="uv-fade-up-delay text-muted-foreground">
-          No appointments yet.
-        </p>
-      ) : (
-        <ul className="uv-fade-up-delay flex flex-col gap-4">
-          {appointments.map((a) => (
-            <li key={a.id} className="uv-panel flex flex-col gap-1 p-5">
-              <p className="font-heading text-lg font-medium">
-                {formatIst(a.startsAt)}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {a.status}
-                {a.feePaise != null
-                  ? ` · ₹${(a.feePaise / 100).toFixed(0)}`
-                  : ""}
-              </p>
-              {a.practiceLocation ? (
-                <p className="text-sm text-muted-foreground">
-                  {a.practiceLocation.name}
-                </p>
-              ) : a.clinicBranch ? (
-                <p className="text-sm text-muted-foreground">
-                  {a.clinicBranch.name}
-                </p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+      <form className="flex flex-wrap items-end gap-3 text-sm">
+        <label className="flex flex-col gap-1">
+          Date (IST)
+          <input
+            className="uv-input h-10"
+            type="date"
+            name="date"
+            defaultValue={date}
+          />
+        </label>
+        <button type="submit" className="uv-btn-secondary h-10">
+          Apply
+        </button>
+      </form>
+
+      <QueueBoard
+        initial={initial}
+        date={date}
+        walkInTargets={walkInTargets}
+        mode="doctor"
+      />
 
       <Link href="/doctor" className="uv-btn-ghost h-10 w-fit">
         Back to dashboard
@@ -87,11 +93,15 @@ async function Content() {
   );
 }
 
-export default function DoctorAppointmentsPage() {
+export default function DoctorAppointmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
   return (
     <PageShell width="lg">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </PageShell>
   );

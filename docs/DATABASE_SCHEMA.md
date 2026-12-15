@@ -68,11 +68,11 @@
 
 | Table / enum | Notes |
 | --- | --- |
-| `appointment` | Holds + confirmed; optional `familyMemberId`; trigger-maintained `during` tstzrange |
+| `appointment` | Holds + confirmed + OPD; `source`, `tokenNumber`, `queueDate`, check-in/complete timestamps; optional `familyMemberId`; trigger-maintained `during` tstzrange |
 | `appointment_status_history` | Status transitions |
 | `schedule_exception` | Closed / override days per doctor (+ optional location/association) |
-| `AppointmentStatus` / `AppointmentPaymentStatus` | Separate concerns |
-| Exclusion constraint | `appointment_no_overlap_per_doctor` (gist) for active statuses |
+| `AppointmentStatus` / `AppointmentSource` / `AppointmentPaymentStatus` | Lifecycle vs booking channel vs payment |
+| Exclusion constraint | `appointment_no_overlap_per_doctor` (gist) for active statuses incl. `CHECKED_IN` / `IN_CONSULTATION` |
 
 Weekly hours live on `doctor_profile.weeklyAvailability` and `clinic_doctor_schedule` (slot duration / notice / advance columns). Hard rule: no overlapping active holds/confirmed appointments for the same doctor across locations.
 

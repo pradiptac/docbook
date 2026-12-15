@@ -34,6 +34,7 @@ export * from "./subscriptions/errors";
 export * from "./subscriptions/feature-keys";
 export * from "./subscriptions/service";
 export * from "./appointments/service";
+export * from "./appointments/queue";
 export * from "./appointments/time";
 export * from "./discovery/service";
 export * from "./discovery/booking-contexts";

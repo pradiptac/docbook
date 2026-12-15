@@ -1,0 +1,142 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { prisma } from "@docbook/database";
+import {
+  listClinicDayQueue,
+  requireRoles,
+  todayIstDateString,
+  toQueueAppointmentDto,
+} from "@docbook/business-logic";
+import { getCurrentUserContext } from "@/lib/session";
+import { PageShell } from "@/components/layout/page-shell";
+import { QueueBoard } from "./queue-board";
+
+async function Content({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string; branchId?: string }>;
+}) {
+  const ctx = await getCurrentUserContext();
+  if (!ctx) redirect("/login?next=/clinic/appointments");
+
+  try {
+    requireRoles(ctx.roles, ["CLINIC_OWNER", "CLINIC_STAFF", "SUPER_ADMIN"]);
+  } catch {
+    redirect("/register/clinic");
+  }
+
+  const membership = await prisma.clinicMembership.findFirst({
+    where: { userId: ctx.me.user.id },
+    include: {
+      clinic: {
+        include: {
+          branches: { orderBy: [{ isPrimary: "desc" }, { name: "asc" }] },
+        },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  if (!membership) redirect("/register/clinic");
+
+  const sp = await searchParams;
+  const date = sp.date ?? todayIstDateString();
+  const branchId = sp.branchId;
+
+  const rows = await listClinicDayQueue(prisma, ctx.me.user.id, {
+    date,
+    branchId,
+  });
+  const initial = rows.map(toQueueAppointmentDto);
+
+  const associations = await prisma.clinicDoctorAssociation.findMany({
+    where: {
+      clinicId: membership.clinicId,
+      status: "ACTIVE",
+      ...(branchId ? { clinicBranchId: branchId } : {}),
+    },
+    include: {
+      doctor: { select: { id: true, displayName: true, slug: true } },
+      branch: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const walkInTargets = associations.map((a) => ({
+    kind: "association" as const,
+    id: a.id,
+    doctorProfileId: a.doctorProfileId,
+    label: `${a.doctor.displayName ?? a.doctor.slug} · ${a.branch.name}`,
+  }));
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="uv-fade-up flex flex-col gap-2">
+        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+          {membership.clinic.name}
+        </p>
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
+          OPD queue
+        </h1>
+        <p className="text-muted-foreground">
+          Check in slot bookings, add walk-ins, and advance the day queue.
+        </p>
+      </div>
+
+      <form className="flex flex-wrap items-end gap-3 text-sm">
+        <label className="flex flex-col gap-1">
+          Date (IST)
+          <input
+            className="uv-input h-10"
+            type="date"
+            name="date"
+            defaultValue={date}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          Branch
+          <select
+            className="uv-input h-10"
+            name="branchId"
+            defaultValue={branchId ?? ""}
+          >
+            <option value="">All branches</option>
+            {membership.clinic.branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className="uv-btn-secondary h-10">
+          Apply
+        </button>
+      </form>
+
+      <QueueBoard
+        initial={initial}
+        date={date}
+        walkInTargets={walkInTargets}
+        mode="clinic"
+      />
+
+      <Link href="/clinic" className="uv-btn-ghost h-10 w-fit">
+        Back to clinic dashboard
+      </Link>
+    </div>
+  );
+}
+
+export default function ClinicAppointmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string; branchId?: string }>;
+}) {
+  return (
+    <PageShell width="lg">
+      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+        <Content searchParams={searchParams} />
+      </Suspense>
+    </PageShell>
+  );
+}

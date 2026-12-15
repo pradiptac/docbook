@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Post-12 tracks 1–5 complete
+**Current phase:** Later-release track 1 (OPD queue) complete
 
 ## Phase checklist
 
@@ -31,13 +31,19 @@
 | 4 SMS / WhatsApp | **Done** |
 | 5 Polish (Playwright, Free plan limits) | **Done** |
 
-## Deferred further
+## Later releases (PRD)
 
-- Queue management UI, ABDM, AI booking assistant (PRD later releases)
-- Rich usage analytics UI; India DLT registration automation
+| Track | Status |
+| --- | --- |
+| 1 Clinic OPD / walk-in queue | **Done** |
+| 2 ABDM | Pending |
+| 3 AI booking assistant | Pending |
+| 4 Rich usage analytics UI | Pending |
+| 5 India DLT registration automation | Pending |
 
 ## Verification
 
 - typecheck / web lint/build
-- business-logic / queue / workers unit tests
+- business-logic / queue / workers unit tests (incl. OPD helpers)
 - Playwright: booking flow + support/SEO surfaces
+- OPD: migrate `opd_queue_enums` + `opd_queue_exclusion`
