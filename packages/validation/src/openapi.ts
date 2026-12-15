@@ -505,6 +505,48 @@ export function buildOpenApiDocument(options?: {
           },
         },
       },
+      "/api/v1/clinics/{slug}/promo/{templateId}": {
+        get: {
+          tags: ["Discovery"],
+          summary: "Clinic social promo PNG (t01–t10)",
+          description:
+            "Renders a branded social media template for the public clinic page. templateId is t01…t10.",
+          parameters: [
+            pathId("slug"),
+            {
+              name: "templateId",
+              in: "path",
+              required: true,
+              schema: {
+                type: "string",
+                enum: [
+                  "t01",
+                  "t02",
+                  "t03",
+                  "t04",
+                  "t05",
+                  "t06",
+                  "t07",
+                  "t08",
+                  "t09",
+                  "t10",
+                ],
+              },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "PNG image",
+              content: {
+                "image/png": {
+                  schema: { type: "string", format: "binary" },
+                },
+              },
+            },
+            ...errorResponses,
+          },
+        },
+      },
       "/api/v1/doctors/{slug}/reviews": {
         get: {
           tags: ["Care"],

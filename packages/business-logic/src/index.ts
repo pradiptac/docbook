@@ -35,6 +35,7 @@ export * from "./clinics/inventory";
 export * from "./clinics/lab";
 export * from "./clinics/opd-counters";
 export * from "./clinics/domains";
+export * from "./clinics/promo-templates";
 export * from "./privacy/service";
 export * from "./notifications/whatsapp-inbound";
 export * from "./webhooks/sla";

@@ -33,15 +33,16 @@
 | Visit notes (EMR lite) | **Done** |
 | Live DLT/IRN/ABDM FHIR | Credential-gated stubs (prior); full portal deferred |
 
-## Doctor landing & promos (D-053)
+## Doctor & clinic landings / promos (D-053)
 
 | Track | Status |
 | --- | --- |
 | Booking-first `/doctor/[slug]` landing | **Done** |
-| Ten social promo PNG templates (`t01`–`t10`) | **Done** |
-| Promo gallery + download / share on doctor page | **Done** |
-| OG image from template `t10` | **Done** |
-| OpenAPI 1.3.0 promo path | **Done** |
+| Booking-first `/clinic/[slug]` landing | **Done** |
+| Ten social promo PNG templates (`t01`–`t10`) each | **Done** |
+| Promo gallery + WhatsApp / share (mobile carousel) | **Done** |
+| OG image from template `t10` (doctor + clinic) | **Done** |
+| OpenAPI 1.3.0 promo paths | **Done** |
 
 ## Verification
 

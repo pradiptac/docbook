@@ -275,10 +275,12 @@ async function Content({ params }: Props) {
 
       <PromoGallery
         slug={doctor.slug}
-        doctorName={doctor.displayName ?? doctor.slug}
+        titleName={doctor.displayName ?? doctor.slug}
         templates={PROMO_TEMPLATES}
         isOwner={isOwner}
         profilePath={`/doctor/${doctor.slug}`}
+        promoApiBase={`/api/v1/doctors/${encodeURIComponent(doctor.slug)}/promo`}
+        entityLabel="doctor"
       />
 
       <div className="doctor-landing-sticky-cta">
