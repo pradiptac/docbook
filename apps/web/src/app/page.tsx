@@ -11,7 +11,7 @@ export default function HomePage() {
           Book care with confidence
         </h1>
         <p className="max-w-xl text-lg text-muted-foreground text-pretty">
-          Phase 2 unlocks central authentication. Discover and booking land
+          Register as a patient, doctor, or clinic. Discovery and booking land
           next.
         </p>
       </div>
@@ -27,6 +27,12 @@ export default function HomePage() {
           className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
         >
           Doctor onboarding
+        </Link>
+        <Link
+          href="/register/clinic"
+          className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
+        >
+          Clinic onboarding
         </Link>
         <Link
           href="/login"

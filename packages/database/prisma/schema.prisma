@@ -1,4 +1,4 @@
-// Phase 3: doctor onboarding models on top of Better Auth identity.
+// Phase 4: clinic org onboarding + branches on top of Phase 3 doctor models.
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("3")
+  phase     String   @default("4")
   updatedAt DateTime @updatedAt
 }
 
@@ -265,16 +265,89 @@ model DoctorDocument {
   @@map("doctor_document")
 }
 
-model Clinic {
-  id                 String             @id @default(cuid())
-  name               String
-  slug               String             @unique
-  verificationStatus VerificationStatus @default(DRAFT)
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  memberships        ClinicMembership[]
+enum ClinicOnboardingStep {
+  ORGANIZATION
+  BRANCHES
+  DOCUMENTS
+  REVIEW
+  SUBMITTED
+}
 
+enum ClinicDocumentType {
+  LOGO
+  GST_CERTIFICATE
+  TRADE_LICENSE
+  CLINIC_PHOTO
+  OTHER
+}
+
+model Clinic {
+  id                 String               @id @default(cuid())
+  name               String
+  slug               String               @unique
+  legalName          String?
+  description        String?
+  gstin              String?
+  registrationNumber String?
+  contactEmail       String?
+  contactPhone       String?
+  websiteUrl         String?
+  logoObjectKey      String?
+  onboardingStep     ClinicOnboardingStep @default(ORGANIZATION)
+  verificationStatus VerificationStatus   @default(DRAFT)
+  rejectionReason    String?
+  submittedAt        DateTime?
+  reviewedAt         DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  memberships ClinicMembership[]
+  branches    ClinicBranch[]
+  documents   ClinicDocument[]
+
+  @@index([verificationStatus])
   @@map("clinic")
+}
+
+model ClinicBranch {
+  id           String   @id @default(cuid())
+  clinicId     String
+  name         String
+  slug         String
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  pinCode      String
+  latitude     Float?
+  longitude    Float?
+  contactPhone String?
+  isPrimary    Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, slug])
+  @@index([clinicId])
+  @@index([city, state])
+  @@map("clinic_branch")
+}
+
+model ClinicDocument {
+  id          String             @id @default(cuid())
+  clinicId    String
+  type        ClinicDocumentType
+  fileName    String
+  contentType String
+  sizeBytes   Int
+  objectKey   String
+  isPrivate   Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  clinic      Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
+  @@map("clinic_document")
 }
 
 enum ClinicMembershipRole {

@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Phase 3 implemented (doctor onboarding). Clinic branches and later domain tables remain planned.  
+**Status:** Phase 4 implemented (clinic onboarding + branches). Association and later domain tables remain planned.  
 **ORM:** Prisma 7 · **DB:** PostgreSQL
 
 ## Implemented
@@ -12,9 +12,8 @@
 | `user`, `session`, `account`, `verification` | Better Auth |
 | `user_role` + `UserRoleName` | Multi-role; server-resolved only |
 | `patient_profile` | Unique `userId`; auto-provisioned |
-| `clinic`, `clinic_membership` | Shells for Phase 4 |
 | `audit_log` | Foundation |
-| `VerificationStatus` | `DRAFT \| SUBMITTED \| UNDER_REVIEW \| APPROVED \| REJECTED \| SUSPENDED` |
+| `VerificationStatus` | `DRAFT \| PENDING \| UNDER_REVIEW \| APPROVED \| REJECTED \| SUSPENDED` |
 
 ### Doctor onboarding (Phase 3)
 
@@ -26,6 +25,15 @@
 | `doctor_qualification` | Degree / institution / year |
 | `doctor_practice_location` | Chamber / clinic address |
 | `doctor_document` + `DoctorDocumentType` | Private uploads (local store path) |
+
+### Clinic onboarding (Phase 4)
+
+| Table / enum | Notes |
+| --- | --- |
+| `clinic` | Org fields, GSTIN, contacts, onboarding step, verification |
+| `clinic_branch` | Branch-scoped addresses; unique `(clinicId, slug)` |
+| `clinic_document` + `ClinicDocumentType` | Private uploads |
+| `clinic_membership` + `ClinicMembershipRole` | `OWNER` / `STAFF`; MVP creates OWNER |
 
 ## Still planned
 
@@ -39,13 +47,13 @@
 
 ### Clinic extras
 
-`clinic_branches` · `clinic_invitations` · `clinic_documents`
+`clinic_invitations` (staff invites; Phase 5+)
 
 ### Platform
 
 `user_devices` (Expo push)
 
-## Associations
+## Associations (Phase 5)
 
 `clinic_doctor_associations` (branch-scoped) · `clinic_doctor_schedules` · `association_permissions`
 

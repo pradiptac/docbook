@@ -12,7 +12,7 @@ Multi-tenant doctor discovery, appointment booking, and clinic SaaS (India-first
 
 ## Status
 
-Phases 0–3 complete (monorepo, Better Auth, doctor onboarding). See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+Phases 0–4 complete (monorepo, Better Auth, doctor + clinic onboarding). See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ## Quick start
 
@@ -31,7 +31,8 @@ pnpm db:seed
 pnpm --filter @docbook/web dev
 # http://localhost:3000
 # Doctor onboarding: /register/doctor
-# Public profile (APPROVED only): /doctor/[slug]
+# Clinic onboarding: /register/clinic
+# Public profiles (APPROVED only): /doctor/[slug], /clinic/[slug]
 
 pnpm --filter @docbook/mobile start
 ```
