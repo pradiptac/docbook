@@ -11,6 +11,7 @@ import type { MeResponse, UserRole } from "@docbook/shared-types";
 import { ApiClientError } from "@docbook/api-client";
 import { api } from "./api";
 import { authClient } from "./auth-client";
+import { registerForPushNotifications, unregisterPushToken } from "./push";
 
 type SessionState = {
   loading: boolean;
@@ -25,6 +26,7 @@ const SessionContext = createContext<SessionState | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [me, setMe] = useState<MeResponse | null>(null);
+  const [pushToken, setPushToken] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -61,7 +63,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    if (!me) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const token = await registerForPushNotifications();
+        if (!cancelled) setPushToken(token);
+      } catch {
+        // Push is optional — simulators / denied permission are fine.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [me?.user.id]);
+
   const signOut = useCallback(async () => {
+    await unregisterPushToken(pushToken);
+    setPushToken(null);
     try {
       await authClient.signOut();
     } catch {
@@ -73,7 +93,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // cookie may already be gone
     }
     setMe(null);
-  }, []);
+  }, [pushToken]);
 
   const value = useMemo<SessionState>(
     () => ({

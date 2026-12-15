@@ -1,4 +1,4 @@
-// Phase 12: notifications are code-side email templates + audit_log (no CMS tables).
+// Post-12: UserDevice for Expo push; email templates remain code-side + audit_log.
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("12")
+  phase     String   @default("13")
   updatedAt DateTime @updatedAt
 }
 
@@ -38,11 +38,27 @@ model User {
   associationsRequested ClinicDoctorAssociation[] @relation("AssociationRequester")
   appointments      Appointment[]
   payments          Payment[]
+  devices           UserDevice[]
   auditLogs         AuditLog[]         @relation("AuditActor")
 
   @@unique([email])
   @@unique([phone])
   @@map("user")
+}
+
+model UserDevice {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String
+  platform   String
+  appVersion String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([token])
+  @@index([userId])
+  @@map("user_device")
 }
 
 model Session {

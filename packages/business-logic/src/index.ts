@@ -42,5 +42,8 @@ export * from "./payments/provider";
 export * from "./payments/service";
 export * from "./administration/service";
 export * from "./notifications/provider";
+export * from "./notifications/push-provider";
+export * from "./notifications/push";
 export * from "./notifications/service";
 export * from "./notifications/templates";
+export * from "./devices/service";

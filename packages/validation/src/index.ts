@@ -9,6 +9,7 @@ export * from "./discovery";
 export * from "./patient";
 export * from "./payment";
 export * from "./admin";
+export * from "./device";
 
 /** Shared Zod schemas. */
 

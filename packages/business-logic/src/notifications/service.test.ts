@@ -4,6 +4,11 @@ vi.mock("@docbook/queue", () => ({
   enqueueEmailRetry: vi.fn(async () => false),
 }));
 
+vi.mock("./push", () => ({
+  pushAppointmentConfirmed: vi.fn(async () => undefined),
+  pushAppointmentCancelled: vi.fn(async () => undefined),
+}));
+
 import { enqueueEmailRetry } from "@docbook/queue";
 import {
   createConsoleEmailProvider,

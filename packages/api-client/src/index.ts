@@ -259,6 +259,24 @@ export function createApiClient(options: ApiClientOptions) {
     async listDoctorAppointments() {
       return request<AppointmentDto[]>("/api/v1/doctors/me/appointments");
     },
+
+    async registerDevice(input: {
+      token: string;
+      platform: "ios" | "android" | "web" | "unknown";
+      appVersion?: string;
+    }) {
+      return request<{ id: string; platform: string; token: string }>(
+        "/api/v1/devices",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async unregisterDevice(token: string) {
+      return request<void>("/api/v1/devices", {
+        method: "DELETE",
+        body: JSON.stringify({ token }),
+      });
+    },
   };
 }
 

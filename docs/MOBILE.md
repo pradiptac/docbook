@@ -1,6 +1,6 @@
 # Expo mobile
 
-**Status:** Phase 11 implemented (basic patient + doctor flows).
+**Status:** Phase 11 + Expo push device registration (post-12 track 2).
 
 ## Principles
 
@@ -27,7 +27,14 @@ On a physical device, set `EXPO_PUBLIC_API_URL` to your machine’s LAN URL (and
 | Auth | `/(auth)/login`, `/(auth)/register` |
 | Patient | Home, Search, Doctor detail, Book, Visits, Family, Account |
 | Doctor | Doctor tab + schedule list (when `DOCTOR` role present) |
-| Deferred | Clinic console, Super Admin, push, Razorpay Checkout UI |
+| Push | Registers Expo push token via `POST /api/v1/devices` after login (physical device + permission) |
+| Deferred | Clinic console, Super Admin, Razorpay Checkout UI |
+
+## Push notes
+
+- Tokens stored in `user_device`; confirm/cancel booking emails also trigger Expo push when devices exist.
+- Set `PUSH_PROVIDER=console` to log instead of calling Expo’s HTTP API.
+- Simulators typically cannot obtain a real Expo push token.
 
 ## Packages
 

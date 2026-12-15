@@ -83,3 +83,8 @@ Format: open → decided. Update this file whenever a decision lands.
 - **Decision:** Optional Redis (`REDIS_URL`) powers `@docbook/queue` producers and `@docbook/workers`. Soft hold expiry on read paths remains; workers add periodic sweep + delayed per-hold expiry and email retry with exponential backoff. Without Redis, behavior matches Phase 12.
 - **Date:** 2026-12-15
 
+### D-014 — Expo push
+
+- **Decision:** Store Expo push tokens in `user_device`. Mobile registers after login via `POST /api/v1/devices`. Appointment confirm/cancel send push through an injectable `PushProvider` (Expo HTTP by default; `PUSH_PROVIDER=console` for local/tests). No FCM/APNs native certs in MVP.
+- **Date:** 2026-12-15
+
