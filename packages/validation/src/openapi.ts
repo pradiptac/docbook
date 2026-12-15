@@ -406,8 +406,15 @@ export function buildOpenApiDocument(options?: {
             },
           ],
           responses: {
-            ...jsonResponse("Video join payload", {
+            ...jsonResponse("Appointment DTO plus optional Twilio accessToken", {
               type: "object",
+              properties: {
+                id: { type: "string" },
+                videoRoomId: { type: ["string", "null"] },
+                videoJoinUrl: { type: ["string", "null"] },
+                videoProvider: { type: ["string", "null"] },
+                accessToken: { type: ["string", "null"] },
+              },
               additionalProperties: true,
             }),
             ...errorResponses,

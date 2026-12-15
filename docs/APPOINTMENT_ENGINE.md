@@ -42,7 +42,7 @@ Overlap-active (gist exclusion): `HELD`, `PENDING_CONFIRMATION`, `CONFIRMED`, `C
 - Walk-in: desk create as `CHECKED_IN` with immediate token; patient find-or-create by email/phone
 - Surfaces: `/clinic/appointments`, `/doctor/appointments`; APIs under `/api/v1/clinics/me/appointments`, `/api/v1/appointments/walk-ins`, `/api/v1/appointments/:id/queue`
 - Lobby board (public, no PII): `/lobby/:clinicSlug/:branchSlug` — D-034
-- Waitlist: patients join day preferences; cancel notifies matching entries once — D-035
+- Waitlist: patients join day preferences; cancel notifies matching entries once with one-tap `/book` deep links — D-035, D-038
 
 ## Locking strategy
 

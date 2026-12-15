@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
 import { LoginForm } from "./login-form";
@@ -17,7 +18,9 @@ export default function LoginPage() {
         </p>
       </div>
       <div className="uv-fade-up-delay uv-panel p-6 sm:p-8">
-        <LoginForm />
+        <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+          <LoginForm />
+        </Suspense>
       </div>
       <p className="uv-fade-up-delay-2 text-sm text-muted-foreground">
         No account yet?{" "}

@@ -79,6 +79,28 @@ export async function listMyWaitlist(db: PrismaClient, patientUserId: string) {
  * After a confirmed/checked-in cancel, notify waitlist subscribers for that
  * doctor + IST day who have not yet been notified.
  */
+export async function leaveWaitlist(
+  db: PrismaClient,
+  patientUserId: string,
+  waitlistId: string,
+) {
+  const row = await db.appointmentWaitlist.findUnique({
+    where: { id: waitlistId },
+  });
+  if (!row || row.patientUserId !== patientUserId) {
+    throw new AuthorizationError("NOT_FOUND", "Waitlist entry not found.", 404);
+  }
+  await db.appointmentWaitlist.delete({ where: { id: waitlistId } });
+  await db.auditLog.create({
+    data: {
+      actorId: patientUserId,
+      action: "waitlist.left",
+      entityType: "appointment_waitlist",
+      entityId: waitlistId,
+    },
+  });
+}
+
 export async function notifyWaitlistForFreedSlot(
   db: PrismaClient,
   appointment: {
@@ -87,6 +109,7 @@ export async function notifyWaitlistForFreedSlot(
     practiceLocationId: string | null;
     associationId: string | null;
     clinicBranchId: string | null;
+    modality?: string | null;
     doctor: { slug: string; displayName: string | null };
   },
 ) {
@@ -133,10 +156,17 @@ export async function notifyWaitlistForFreedSlot(
       doctor: appointment.doctor,
       startsAt: appointment.startsAt,
       waitlistId: entry.id,
+      practiceLocationId: appointment.practiceLocationId,
+      associationId: appointment.associationId,
+      modality: appointment.modality,
     });
     await db.appointmentWaitlist.update({
       where: { id: entry.id },
-      data: { notifiedAt: new Date() },
+      data: {
+        notifiedAt: new Date(),
+        // Persist the freed slot so patient UI can deep-link one-tap book.
+        startsAtPref: entry.startsAtPref ?? appointment.startsAt,
+      },
     });
   }
 
@@ -151,6 +181,8 @@ export function toWaitlistDto(
     preferredDate: row.preferredDate.toISOString().slice(0, 10),
     practiceLocationId: row.practiceLocationId,
     associationId: row.associationId,
+    startsAtPref: row.startsAtPref?.toISOString() ?? null,
+    endsAtPref: row.endsAtPref?.toISOString() ?? null,
     notifiedAt: row.notifiedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     doctor: row.doctor,

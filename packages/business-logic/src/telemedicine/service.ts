@@ -42,6 +42,11 @@ async function assertCanJoinVideo(
   );
 }
 
+/** Per-participant Twilio identity so doctor + patient can share one room. */
+function videoIdentity(actorUserId: string) {
+  return `user_${actorUserId.slice(0, 28)}`;
+}
+
 export async function joinVideoConsult(
   db: PrismaClient,
   actorUserId: string,
@@ -78,6 +83,7 @@ export async function joinVideoConsult(
   }
 
   await assertCanJoinVideo(db, actorUserId, appointment);
+  const identity = videoIdentity(actorUserId);
 
   if (appointment.videoJoinUrl && appointment.videoRoomId) {
     const provider = getVideoRoomProvider();
@@ -85,12 +91,16 @@ export async function joinVideoConsult(
       ? await provider.mintAccessToken(
           appointment.id,
           appointment.videoRoomId,
+          identity,
         )
       : undefined;
     return { appointment, accessToken };
   }
 
-  const room = await getVideoRoomProvider().createRoom(appointment.id);
+  const room = await getVideoRoomProvider().createRoom(
+    appointment.id,
+    identity,
+  );
   const updated = await db.$transaction(async (tx) => {
     const row = await tx.appointment.update({
       where: { id: appointment.id },

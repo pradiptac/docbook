@@ -7,11 +7,13 @@ import {
 import {
   pushAppointmentCancelled,
   pushAppointmentConfirmed,
+  pushWaitlistSlotAvailable,
 } from "./push";
 import { resolveEmailTemplate } from "./resolve-template";
 import {
   smsAppointmentCancelled,
   smsAppointmentConfirmed,
+  smsWaitlistSlotAvailable,
 } from "./sms";
 import {
   appointmentCancelledEmail,
@@ -266,7 +268,39 @@ export async function notifyAppointmentCancelled(
   }
 }
 
-/** Notify a waitlist subscriber that a slot opened (email + push). */
+/** Build /book deep-link with prefilled slot for waitlist one-tap book. */
+export function buildWaitlistBookPath(input: {
+  doctorSlug: string;
+  startsAt: Date;
+  practiceLocationId?: string | null;
+  associationId?: string | null;
+  modality?: string | null;
+  waitlistId: string;
+}) {
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(input.startsAt);
+  const params = new URLSearchParams({
+    date,
+    startsAt: input.startsAt.toISOString(),
+    from: "waitlist",
+    waitlistId: input.waitlistId,
+  });
+  if (input.associationId) {
+    params.set("associationId", input.associationId);
+  } else if (input.practiceLocationId) {
+    params.set("locationId", input.practiceLocationId);
+  }
+  if (input.modality === "TELEMEDICINE") {
+    params.set("modality", "TELEMEDICINE");
+  }
+  return `/book/${encodeURIComponent(input.doctorSlug)}?${params.toString()}`;
+}
+
+/** Notify a waitlist subscriber that a slot opened (email + SMS + push). */
 export async function notifyWaitlistSlotAvailable(
   db: PrismaClient,
   input: {
@@ -274,6 +308,9 @@ export async function notifyWaitlistSlotAvailable(
     doctor: { slug: string; displayName: string | null };
     startsAt: Date;
     waitlistId: string;
+    practiceLocationId?: string | null;
+    associationId?: string | null;
+    modality?: string | null;
   },
   provider: EmailProvider = getEmailProvider(),
 ): Promise<void> {
@@ -281,9 +318,17 @@ export async function notifyWaitlistSlotAvailable(
     const patient = await loadPatient(db, input.patientUserId);
     if (!patient) return;
     const doctorName = input.doctor.displayName ?? input.doctor.slug;
-    const bookUrl = `${appUrl()}/book/${encodeURIComponent(input.doctor.slug)}`;
+    const bookPath = buildWaitlistBookPath({
+      doctorSlug: input.doctor.slug,
+      startsAt: input.startsAt,
+      practiceLocationId: input.practiceLocationId,
+      associationId: input.associationId,
+      modality: input.modality,
+      waitlistId: input.waitlistId,
+    });
+    const bookUrl = `${appUrl()}${bookPath}`;
     const subject = `A slot opened with ${doctorName}`;
-    const text = `Hi ${patient.name || "there"},\n\nA previously held time near ${formatIst(input.startsAt)} IST with ${doctorName} is now available. Book soon: ${bookUrl}\n`;
+    const text = `Hi ${patient.name || "there"},\n\nA previously held time at ${formatIst(input.startsAt)} IST with ${doctorName} is now available. Book now (one tap): ${bookUrl}\n`;
     const result = await provider.send({
       to: patient.email,
       subject,
@@ -300,14 +345,23 @@ export async function notifyWaitlistSlotAvailable(
           provider: result.provider,
           messageId: result.messageId,
           doctorSlug: input.doctor.slug,
+          bookPath,
         },
       },
     });
-    await pushAppointmentConfirmed(db, {
-      id: input.waitlistId,
+    await smsWaitlistSlotAvailable(db, {
+      waitlistId: input.waitlistId,
       patientUserId: input.patientUserId,
-      startsAt: input.startsAt,
       doctor: input.doctor,
+      startsAt: input.startsAt,
+      bookUrl,
+    });
+    await pushWaitlistSlotAvailable(db, {
+      waitlistId: input.waitlistId,
+      patientUserId: input.patientUserId,
+      doctor: input.doctor,
+      startsAt: input.startsAt,
+      bookPath,
     });
   } catch (err) {
     await db.auditLog

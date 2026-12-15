@@ -198,3 +198,13 @@ _(none)_
 - **Decision:** ABDM session HTTP when credentials set; DLT operator POST submit; Twilio Video mints HS256 Access Tokens (`accessToken` on video join). Console providers remain default without env keys.
 - **Date:** 2026-12-15
 
+### D-037 — Live telemedicine join UI
+
+- **Decision:** `/video/:roomId` re-calls join API for a fresh per-user Access Token, then connects via `twilio-video` when `videoProvider=twilio`. Console stays a mock panel. Identities are `user_<actorId>` so doctor and patient can share one room. Join actions on patient visits and doctor/clinic OPD queues.
+- **Date:** 2026-12-15
+
+### D-038 — Waitlist one-tap book
+
+- **Decision:** Waitlist notify emails/SMS/push include a prefilled `/book/:slug?date&startsAt&venue&from=waitlist` deep link. Book UI auto-loads the slot and offers “Book this slot” (hold+confirm). Login honours safe `?next=`. Freed `startsAt` is persisted on the waitlist row at notify time. No server-side hold on notify (avoids email-scanner holds and 5-min TTL races).
+- **Date:** 2026-12-15
+

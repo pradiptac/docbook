@@ -7,6 +7,7 @@ export type QueueRow = {
   id: string;
   status: string;
   source: string;
+  modality?: string;
   tokenNumber: number | null;
   startsAt: string;
   feePaise: number | null;
@@ -106,6 +107,27 @@ export function QueueBoard({
     startTransition(() => router.refresh());
   }
 
+  async function joinVideo(id: string) {
+    setError(null);
+    const res = await fetch(
+      `/api/v1/appointments/${encodeURIComponent(id)}/video/join`,
+      { method: "POST" },
+    );
+    const body = (await res.json().catch(() => null)) as {
+      videoJoinUrl?: string;
+      message?: string;
+    } | null;
+    if (!res.ok) {
+      setError(body?.message ?? "Could not join video.");
+      return;
+    }
+    if (body?.videoJoinUrl) {
+      window.location.href = body.videoJoinUrl;
+      return;
+    }
+    startTransition(() => router.refresh());
+  }
+
   async function submitWalkIn(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -172,14 +194,32 @@ export function QueueBoard({
                   ? ` · ${row.practiceLocation.name}`
                   : ""}
               {row.source === "WALK_IN" ? " · Walk-in" : ""}
+              {row.modality === "TELEMEDICINE" ? " · Video" : ""}
             </p>
           </div>
           <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
             {row.status}
           </span>
         </div>
-        {actions.length > 0 ? (
+        {actions.length > 0 ||
+        (row.modality === "TELEMEDICINE" &&
+          ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"].includes(
+            row.status,
+          )) ? (
           <div className="flex flex-wrap gap-2 pt-1">
+            {row.modality === "TELEMEDICINE" &&
+            ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"].includes(
+              row.status,
+            ) ? (
+              <button
+                type="button"
+                className="uv-btn-primary h-8 px-3 text-xs"
+                disabled={pending}
+                onClick={() => void joinVideo(row.id)}
+              >
+                Join video
+              </button>
+            ) : null}
             {actions.map((a) => (
               <button
                 key={a.action}

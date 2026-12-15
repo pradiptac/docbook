@@ -73,6 +73,8 @@
 | 5 OPD lobby display board | **Done** |
 | 6 Waitlist on cancel | **Done** |
 | 7 Deeper ABDM / DLT / Twilio adapters | **Done** |
+| 8 Live telemedicine join UI (`twilio-video`) | **Done** |
+| 9 Waitlist one-tap book deep links | **Done** |
 
 ## Verification
 

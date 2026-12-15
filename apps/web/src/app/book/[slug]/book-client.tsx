@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -106,6 +106,12 @@ export function BookClient({
   contexts,
   isAuthed,
   initialAssociationId,
+  initialLocationId = null,
+  initialDate = null,
+  initialStartsAt = null,
+  initialModality = "IN_PERSON",
+  fromWaitlist = false,
+  waitlistId = null,
 }: {
   slug: string;
   doctorName: string;
@@ -113,20 +119,28 @@ export function BookClient({
   contexts: BookingContext;
   isAuthed: boolean;
   initialAssociationId?: string | null;
+  initialLocationId?: string | null;
+  initialDate?: string | null;
+  initialStartsAt?: string | null;
+  initialModality?: "IN_PERSON" | "TELEMEDICINE";
+  fromWaitlist?: boolean;
+  waitlistId?: string | null;
 }) {
   const router = useRouter();
   const defaultContextKey = initialAssociationId
     ? `assoc:${initialAssociationId}`
-    : contexts.locations[0]
-      ? `loc:${contexts.locations[0].id}`
-      : contexts.associations[0]
-        ? `assoc:${contexts.associations[0].id}`
-        : "";
+    : initialLocationId
+      ? `loc:${initialLocationId}`
+      : contexts.locations[0]
+        ? `loc:${contexts.locations[0].id}`
+        : contexts.associations[0]
+          ? `assoc:${contexts.associations[0].id}`
+          : "";
 
   const [contextKey, setContextKey] = useState(defaultContextKey);
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(initialDate ?? "");
   const [availability, setAvailability] = useState<Availability | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialStartsAt);
   const [hold, setHold] = useState<AppointmentDto | null>(null);
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
   const [familyMemberId, setFamilyMemberId] = useState<string>("");
@@ -136,8 +150,34 @@ export function BookClient({
   const [loadedOnce, setLoadedOnce] = useState(false);
   const [familyLoaded, setFamilyLoaded] = useState(false);
   const [modality, setModality] = useState<"IN_PERSON" | "TELEMEDICINE">(
-    "IN_PERSON",
+    offersTelemedicine && initialModality === "TELEMEDICINE"
+      ? "TELEMEDICINE"
+      : "IN_PERSON",
   );
+  const [slotGone, setSlotGone] = useState(false);
+  const prefillsApplied = useRef(false);
+
+  const loginNext = useMemo(() => {
+    const params = new URLSearchParams();
+    if (initialAssociationId) params.set("associationId", initialAssociationId);
+    if (initialLocationId) params.set("locationId", initialLocationId);
+    if (initialDate) params.set("date", initialDate);
+    if (initialStartsAt) params.set("startsAt", initialStartsAt);
+    if (initialModality === "TELEMEDICINE") params.set("modality", "TELEMEDICINE");
+    if (fromWaitlist) params.set("from", "waitlist");
+    if (waitlistId) params.set("waitlistId", waitlistId);
+    const q = params.toString();
+    return `/book/${encodeURIComponent(slug)}${q ? `?${q}` : ""}`;
+  }, [
+    slug,
+    initialAssociationId,
+    initialLocationId,
+    initialDate,
+    initialStartsAt,
+    initialModality,
+    fromWaitlist,
+    waitlistId,
+  ]);
 
   const selectedContext = useMemo(() => {
     if (contextKey.startsWith("loc:")) {
@@ -167,13 +207,15 @@ export function BookClient({
     setFamilyLoaded(true);
   }
 
-  async function loadSlots(nextDate: string) {
+  async function loadSlots(
+    nextDate: string,
+    preferStartsAt?: string | null,
+  ) {
     if (!selectedContext) {
       setError("Select a practice location or clinic branch.");
       return;
     }
     setError(null);
-    setSelected(null);
     setHold(null);
     setLoading(true);
     try {
@@ -185,6 +227,18 @@ export function BookClient({
       );
       setAvailability(result);
       setLoadedOnce(true);
+      if (preferStartsAt) {
+        const stillOpen = result.slots.some((s) => s.startsAt === preferStartsAt);
+        if (stillOpen) {
+          setSelected(preferStartsAt);
+          setSlotGone(false);
+        } else {
+          setSelected(null);
+          setSlotGone(true);
+        }
+      } else {
+        setSelected(null);
+      }
       await ensureFamily();
     } catch (err) {
       setAvailability(null);
@@ -194,21 +248,33 @@ export function BookClient({
     }
   }
 
+  useEffect(() => {
+    if (prefillsApplied.current) return;
+    if (!initialDate || !selectedContext) return;
+    prefillsApplied.current = true;
+    void loadSlots(initialDate, initialStartsAt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot waitlist/deep-link prefill
+  }, [initialDate, initialStartsAt, selectedContext]);
+
   const selectedSlot = useMemo(
     () => availability?.slots.find((s) => s.startsAt === selected) ?? null,
     [availability, selected],
   );
 
-  async function createHold() {
+  async function createHold(opts?: { andConfirm?: boolean }) {
     if (!selectedSlot || !selectedContext) return;
     if (!isAuthed) {
-      router.push(`/login?next=/book/${encodeURIComponent(slug)}`);
+      router.push(`/login?next=${encodeURIComponent(loginNext)}`);
       return;
     }
     setPending(true);
     setError(null);
     try {
       await ensureFamily();
+      const idempotencyKey =
+        waitlistId && selectedSlot.startsAt
+          ? `wl_${waitlistId}_${selectedSlot.startsAt}`
+          : crypto.randomUUID();
       const res = await fetch("/api/v1/appointments/holds", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -219,7 +285,7 @@ export function BookClient({
           associationId: selectedContext.associationId ?? undefined,
           familyMemberId: familyMemberId || undefined,
           modality,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey,
         }),
       });
       const body = (await res.json().catch(() => null)) as
@@ -231,22 +297,27 @@ export function BookClient({
           (body && "message" in body && body.message) ||
             "Could not hold this slot.",
         );
-        void loadSlots(date);
+        void loadSlots(date, selectedSlot.startsAt);
         return;
       }
-      setHold(body as AppointmentDto);
+      const held = body as AppointmentDto;
+      setHold(held);
+      if (opts?.andConfirm) {
+        await confirmHold(held);
+      }
     } finally {
       setPending(false);
     }
   }
 
-  async function confirmHold() {
-    if (!hold) return;
+  async function confirmHold(target?: AppointmentDto) {
+    const held = target ?? hold;
+    if (!held) return;
     setPending(true);
     setError(null);
     try {
       const res = await fetch(
-        `/api/v1/appointments/holds/${encodeURIComponent(hold.id)}/confirm`,
+        `/api/v1/appointments/holds/${encodeURIComponent(held.id)}/confirm`,
         { method: "POST" },
       );
       const body = (await res.json().catch(() => null)) as
@@ -336,6 +407,16 @@ export function BookClient({
           Choose a location, day, and patient. Hold a slot for five minutes,
           then confirm. Times in IST.
         </p>
+        {fromWaitlist ? (
+          <p className="max-w-xl text-sm text-primary">
+            Waitlist offer — this slot opened after a cancellation. Book soon.
+          </p>
+        ) : null}
+        {slotGone ? (
+          <p className="max-w-xl text-sm text-destructive" role="alert">
+            That exact time is no longer open. Pick another slot below.
+          </p>
+        ) : null}
       </div>
 
       <section className="uv-fade-up-delay flex flex-col gap-4">
@@ -482,11 +563,25 @@ export function BookClient({
           </div>
           {!hold ? (
             <div className="flex flex-wrap gap-3">
+              {fromWaitlist && isAuthed ? (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void createHold({ andConfirm: true })}
+                  className="uv-btn-primary h-10"
+                >
+                  {pending ? "Booking…" : "Book this slot"}
+                </button>
+              ) : null}
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => void createHold()}
-                className="uv-btn-primary h-10"
+                className={
+                  fromWaitlist && isAuthed
+                    ? "uv-btn-ghost h-10"
+                    : "uv-btn-primary h-10"
+                }
               >
                 {isAuthed
                   ? pending
@@ -496,7 +591,7 @@ export function BookClient({
               </button>
               {!isAuthed ? (
                 <Link
-                  href={`/login?next=/book/${encodeURIComponent(slug)}`}
+                  href={`/login?next=${encodeURIComponent(loginNext)}`}
                   className="uv-btn-ghost h-10"
                 >
                   Sign in

@@ -1,10 +1,19 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+
+/** Same-origin relative path only (open-redirect safe). */
+function safeNextPath(raw: string | null): string {
+  if (!raw) return "/patient";
+  if (!raw.startsWith("/") || raw.startsWith("//")) return "/patient";
+  if (raw.includes("://")) return "/patient";
+  return raw;
+}
 
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -29,7 +38,7 @@ export function LoginForm() {
         setError(body?.message ?? "Sign in failed.");
         return;
       }
-      router.push("/patient");
+      router.push(safeNextPath(searchParams.get("next")));
       router.refresh();
     } finally {
       setPending(false);

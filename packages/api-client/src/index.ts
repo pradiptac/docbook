@@ -414,6 +414,25 @@ export function createApiClient(options: ApiClientOptions) {
       );
     },
 
+    async leaveWaitlist(id: string) {
+      return request<void>(`/api/v1/waitlist/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+    },
+
+    async joinVideo(appointmentId: string) {
+      return request<{
+        id: string;
+        videoRoomId: string | null;
+        videoJoinUrl: string | null;
+        videoProvider: string | null;
+        accessToken: string | null;
+      }>(
+        `/api/v1/appointments/${encodeURIComponent(appointmentId)}/video/join`,
+        { method: "POST" },
+      );
+    },
+
     async registerDevice(input: {
       token: string;
       platform: "ios" | "android" | "web" | "unknown";

@@ -10,11 +10,12 @@ export type VideoRoom = {
 
 export type VideoRoomProvider = {
   name: string;
-  createRoom(appointmentId: string): Promise<VideoRoom>;
+  createRoom(appointmentId: string, identity: string): Promise<VideoRoom>;
   /** Mint a join token for an existing room (Twilio); optional for console. */
   mintAccessToken?(
     appointmentId: string,
     roomId: string,
+    identity: string,
   ): Promise<string | undefined>;
 };
 
@@ -98,13 +99,13 @@ export function createTwilioVideoRoomProvider(
 
   return {
     name: "twilio",
-    async createRoom(appointmentId) {
+    async createRoom(appointmentId, identity) {
       const roomId = `tw_${appointmentId.slice(0, 10)}_${Date.now().toString(36)}`;
       const accessToken = mintTwilioAccessToken({
         accountSid,
         apiKeySid,
         apiKeySecret,
-        identity: `appt_${appointmentId.slice(0, 16)}`,
+        identity,
         roomName: roomId,
       });
       const joinUrl = `${base}/video/${encodeURIComponent(roomId)}?appointmentId=${encodeURIComponent(appointmentId)}&provider=twilio`;
@@ -113,12 +114,12 @@ export function createTwilioVideoRoomProvider(
       );
       return { provider: "twilio", roomId, joinUrl, accessToken };
     },
-    async mintAccessToken(appointmentId, roomId) {
+    async mintAccessToken(_appointmentId, roomId, identity) {
       return mintTwilioAccessToken({
         accountSid,
         apiKeySid,
         apiKeySecret,
-        identity: `appt_${appointmentId.slice(0, 16)}`,
+        identity,
         roomName: roomId,
       });
     },

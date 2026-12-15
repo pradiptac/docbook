@@ -8,7 +8,15 @@ import { BookClient } from "./book-client";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ associationId?: string }>;
+  searchParams: Promise<{
+    associationId?: string;
+    locationId?: string;
+    date?: string;
+    startsAt?: string;
+    modality?: string;
+    from?: string;
+    waitlistId?: string;
+  }>;
 };
 
 async function Content({ params, searchParams }: Props) {
@@ -29,6 +37,8 @@ async function Content({ params, searchParams }: Props) {
   }
 
   const ctx = await getCurrentUserContext();
+  const modality =
+    query.modality === "TELEMEDICINE" ? "TELEMEDICINE" : "IN_PERSON";
 
   return (
     <BookClient
@@ -41,6 +51,12 @@ async function Content({ params, searchParams }: Props) {
       }}
       isAuthed={Boolean(ctx)}
       initialAssociationId={query.associationId ?? null}
+      initialLocationId={query.locationId ?? null}
+      initialDate={query.date ?? null}
+      initialStartsAt={query.startsAt ?? null}
+      initialModality={modality}
+      fromWaitlist={query.from === "waitlist"}
+      waitlistId={query.waitlistId ?? null}
     />
   );
 }

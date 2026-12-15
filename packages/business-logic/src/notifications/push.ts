@@ -68,6 +68,66 @@ export async function pushAppointmentConfirmed(
   }
 }
 
+export async function pushWaitlistSlotAvailable(
+  db: PrismaClient,
+  input: {
+    waitlistId: string;
+    patientUserId: string;
+    doctor: { slug: string; displayName: string | null };
+    startsAt: Date;
+    bookPath: string;
+  },
+  provider: PushProvider = getPushProvider(),
+): Promise<void> {
+  try {
+    const devices = await listUserDeviceTokens(db, input.patientUserId);
+    if (devices.length === 0) return;
+
+    const doctor = input.doctor.displayName ?? input.doctor.slug;
+    const results = await provider.send(
+      devices.map((d) => ({
+        to: d.token,
+        title: "Slot available",
+        body: `${doctor} · ${formatIst(input.startsAt)} IST — book now`,
+        data: {
+          type: "waitlist_slot_available",
+          waitlistId: input.waitlistId,
+          doctorSlug: input.doctor.slug,
+          path: input.bookPath,
+        },
+      })),
+    );
+
+    await db.auditLog.create({
+      data: {
+        actorId: input.patientUserId,
+        action: "notification.push_waitlist_slot_available",
+        entityType: "appointment_waitlist",
+        entityId: input.waitlistId,
+        metadata: {
+          provider: results[0]?.provider ?? provider.name,
+          deviceCount: devices.length,
+          ticketIds: results.map((r) => r.ticketId),
+        },
+      },
+    });
+  } catch (err) {
+    await db.auditLog
+      .create({
+        data: {
+          actorId: input.patientUserId,
+          action: "notification.push_waitlist_slot_available_failed",
+          entityType: "appointment_waitlist",
+          entityId: input.waitlistId,
+          metadata: {
+            error: err instanceof Error ? err.message : "unknown",
+          },
+        },
+      })
+      .catch(() => undefined);
+  }
+}
+
 export async function pushAppointmentCancelled(
   db: PrismaClient,
   appointment: NotifiableAppointment,
