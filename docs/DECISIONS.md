@@ -58,3 +58,8 @@ Format: open → decided. Update this file whenever a decision lands.
 - **Decision:** Use PostgreSQL `btree_gist` + `EXCLUDE USING gist` on `(doctorProfileId, during)` for active `HELD` / `PENDING_CONFIRMATION` / `CONFIRMED` rows. Single `appointment` table for holds and bookings; hold TTL 5 minutes; idempotency key required on hold create.
 - **Date:** 2026-12-15
 
+### D-009 — Payment provider
+
+- **Decision:** Razorpay behind a `PaymentProvider` interface. Sandbox provider used when Razorpay env keys are absent (local/CI). Paid plan/subscription activation and appointment payment confirmation happen only after signature-verified webhooks. Late capture after expired hold triggers refund, not confirmation.
+- **Date:** 2026-12-15
+

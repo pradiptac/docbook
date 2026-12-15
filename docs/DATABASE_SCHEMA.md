@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Phase 8 implemented (discovery UX + family members). Payments and later domain tables remain planned.  
+**Status:** Phase 9 implemented (payments, invoices, refunds, webhooks). Admin and later domain tables remain planned.  
 **ORM:** Prisma 7 · **DB:** PostgreSQL
 
 ## Implemented
@@ -86,7 +86,17 @@ Weekly hours live on `doctor_profile.weeklyAvailability` and `clinic_doctor_sche
 | `subscription_event` | Audit trail for grants/assignments |
 | `usage_counter` / `usage_event` | Monthly meters; XOR owner |
 
-Still planned (Phase 9): `payments` · `invoices` · `refunds` · `webhook_events`
+### Payments (Phase 9)
+
+| Table / enum | Notes |
+| --- | --- |
+| `payment` | Provider order/payment ids; purpose appointment/subscription; idempotency key |
+| `invoice` | Invoice number + optional immutable `planSnapshot` |
+| `refund` | Refund attempts linked to payment |
+| `webhook_event` | Unique `(provider, eventId)`; signature + processing status |
+| `subscription_plan.pricePaise` | Paid plan pricing (paise) |
+
+Still planned (later): richer tax lines, PDF invoice objects
 
 ## Soft delete / retention
 

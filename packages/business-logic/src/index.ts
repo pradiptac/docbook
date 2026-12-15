@@ -1,5 +1,5 @@
 /**
- * Domain services. Phase 2–8: authz through patient discovery.
+ * Domain services. Phase 2–9: authz through payments.
  */
 
 export const DOMAIN_MODULES = [
@@ -38,3 +38,5 @@ export * from "./appointments/time";
 export * from "./discovery/service";
 export * from "./discovery/booking-contexts";
 export * from "./patients/family";
+export * from "./payments/provider";
+export * from "./payments/service";

@@ -1,4 +1,4 @@
-// Phase 8: patient discovery & booking web on top of Phase 7 appointments.
+// Phase 9: payments & Razorpay on top of Phase 8 discovery.
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("8")
+  phase     String   @default("9")
   updatedAt DateTime @updatedAt
 }
 
@@ -37,6 +37,7 @@ model User {
   associationsInvited  ClinicDoctorAssociation[] @relation("AssociationInviter")
   associationsRequested ClinicDoctorAssociation[] @relation("AssociationRequester")
   appointments      Appointment[]
+  payments          Payment[]
   auditLogs         AuditLog[]         @relation("AuditActor")
 
   @@unique([email])
@@ -552,6 +553,7 @@ model Appointment {
   association      ClinicDoctorAssociation?  @relation(fields: [associationId], references: [id], onDelete: SetNull)
   clinicBranch     ClinicBranch?             @relation(fields: [clinicBranchId], references: [id], onDelete: SetNull)
   statusHistory    AppointmentStatusHistory[]
+  payments         Payment[]
 
   @@index([doctorProfileId, startsAt])
   @@index([patientUserId, startsAt])
@@ -621,6 +623,11 @@ model SubscriptionPlan {
   isActive     Boolean      @default(true)
   /// Exactly one default free plan per audience (enforced in seed/service).
   isDefaultFree Boolean     @default(false)
+  /// Null/0 = free. Amount in paise for paid plans.
+  pricePaise   Int?
+  currency     String       @default("INR")
+  /// e.g. MONTHLY — informational for invoices.
+  billingInterval String?
   sortOrder    Int          @default(0)
   /// When true, numeric limits are provisional (D-003 still open).
   isPlaceholder Boolean     @default(false)
@@ -629,6 +636,7 @@ model SubscriptionPlan {
 
   features      PlanFeature[]
   subscriptions Subscription[]
+  payments      Payment[]
 
   @@index([audience, isActive])
   @@map("subscription_plan")
@@ -664,10 +672,11 @@ model Subscription {
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
 
-  plan   SubscriptionPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
-  doctor DoctorProfile?      @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
-  clinic Clinic?             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  events SubscriptionEvent[]
+  plan     SubscriptionPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  doctor   DoctorProfile?      @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic   Clinic?             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  events   SubscriptionEvent[]
+  payments Payment[]
 
   @@index([doctorProfileId, status])
   @@index([clinicId, status])
@@ -726,6 +735,135 @@ model UsageEvent {
   @@index([doctorProfileId])
   @@index([clinicId])
   @@map("usage_event")
+}
+
+enum PaymentPurpose {
+  APPOINTMENT
+  SUBSCRIPTION
+}
+
+enum PaymentRecordStatus {
+  CREATED
+  PENDING
+  PAID
+  FAILED
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
+  REFUNDED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  VOID
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum WebhookProcessingStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+/// Gateway payment intent — never store card data.
+model Payment {
+  id                String              @id @default(cuid())
+  provider          String
+  providerOrderId   String?
+  providerPaymentId String?
+  amountPaise       Int
+  currency          String              @default("INR")
+  status            PaymentRecordStatus @default(CREATED)
+  purpose           PaymentPurpose
+  idempotencyKey    String              @unique
+  payerUserId       String
+  appointmentId     String?
+  subscriptionId    String?
+  /// Target plan for subscription checkout before activation.
+  planId            String?
+  metadata          Json?
+  paidAt            DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  payer        User           @relation(fields: [payerUserId], references: [id], onDelete: Cascade)
+  appointment  Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  subscription Subscription?  @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  plan         SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  invoice      Invoice?
+  refunds      Refund[]
+
+  @@index([payerUserId, createdAt])
+  @@index([provider, providerOrderId])
+  @@index([appointmentId])
+  @@index([subscriptionId])
+  @@index([status])
+  @@map("payment")
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  paymentId     String        @unique
+  invoiceNumber String        @unique
+  amountPaise   Int
+  taxPaise      Int           @default(0)
+  currency      String        @default("INR")
+  status        InvoiceStatus @default(ISSUED)
+  billingName   String?
+  /// Immutable plan snapshot for subscription invoices.
+  planSnapshot  Json?
+  pdfObjectKey  String?
+  issuedAt      DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([issuedAt])
+  @@map("invoice")
+}
+
+model Refund {
+  id               String       @id @default(cuid())
+  paymentId        String
+  amountPaise      Int
+  status           RefundStatus @default(PENDING)
+  providerRefundId String?
+  reason           String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  processedAt      DateTime?
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([status])
+  @@map("refund")
+}
+
+/// Idempotent webhook ledger — unique (provider, eventId).
+model WebhookEvent {
+  id              String                  @id @default(cuid())
+  provider        String
+  eventId         String
+  eventType       String?
+  signatureValid  Boolean                 @default(false)
+  payload         Json
+  status          WebhookProcessingStatus @default(RECEIVED)
+  error           String?
+  receivedAt      DateTime                @default(now())
+  processedAt     DateTime?
+
+  @@unique([provider, eventId])
+  @@index([status, receivedAt])
+  @@map("webhook_event")
 }
 
 model AuditLog {

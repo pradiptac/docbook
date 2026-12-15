@@ -10,6 +10,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { SubscriptionCheckoutButton } from "./checkout-button";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -27,6 +28,15 @@ async function Content() {
   const { plan, subscription, entitlements } = await getEntitlements(prisma, {
     kind: "doctor",
     doctorProfileId: doctor.id,
+  });
+
+  const paidPlans = await prisma.subscriptionPlan.findMany({
+    where: {
+      audience: "DOCTOR",
+      isActive: true,
+      pricePaise: { gt: 0 },
+    },
+    orderBy: { sortOrder: "asc" },
   });
 
   return (
@@ -68,8 +78,32 @@ async function Content() {
           ))}
         </ul>
       </section>
+      {paidPlans.length > 0 ? (
+        <section className="uv-fade-up-delay-2 uv-panel flex flex-col gap-4 p-6">
+          <h2 className="font-heading text-lg font-medium">Upgrade</h2>
+          <p className="text-sm text-muted-foreground">
+            Paid activation happens only after a verified payment webhook — never
+            from a browser redirect alone.
+          </p>
+          {paidPlans.map((p) => (
+            <div key={p.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-medium">{p.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  ₹{((p.pricePaise ?? 0) / 100).toFixed(0)}
+                  {p.billingInterval ? ` / ${p.billingInterval.toLowerCase()}` : ""}
+                </p>
+              </div>
+              <SubscriptionCheckoutButton
+                planCode={p.code}
+                label={`Checkout ${p.name}`}
+              />
+            </div>
+          ))}
+        </section>
+      ) : null}
       {plan ? (
-        <pre className="uv-fade-up-delay-2 overflow-auto rounded-xl border border-border bg-white/50 p-3 text-xs">
+        <pre className="overflow-auto rounded-xl border border-border bg-white/50 p-3 text-xs">
           {JSON.stringify(toPlanDto(plan), null, 2)}
         </pre>
       ) : null}

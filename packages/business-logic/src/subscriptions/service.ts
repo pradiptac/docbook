@@ -454,6 +454,9 @@ export function toPlanDto(plan: PlanWithFeatures) {
     description: plan.description,
     isDefaultFree: plan.isDefaultFree,
     isPlaceholder: plan.isPlaceholder,
+    pricePaise: plan.pricePaise,
+    currency: plan.currency,
+    billingInterval: plan.billingInterval,
     features: plan.features.map((f) => ({
       featureKey: f.featureKey,
       enabled: f.enabled,

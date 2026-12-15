@@ -65,6 +65,8 @@ async function upsertPlan(input: {
   description: string;
   isDefaultFree: boolean;
   sortOrder: number;
+  pricePaise?: number | null;
+  billingInterval?: string | null;
   features: Array<{
     featureKey: string;
     enabled: boolean;
@@ -82,6 +84,9 @@ async function upsertPlan(input: {
       isPlaceholder: true,
       sortOrder: input.sortOrder,
       isActive: true,
+      pricePaise: input.pricePaise ?? null,
+      billingInterval: input.billingInterval ?? null,
+      currency: "INR",
     },
     update: {
       name: input.name,
@@ -90,6 +95,9 @@ async function upsertPlan(input: {
       isPlaceholder: true,
       sortOrder: input.sortOrder,
       isActive: true,
+      pricePaise: input.pricePaise ?? null,
+      billingInterval: input.billingInterval ?? null,
+      currency: "INR",
     },
   });
 
@@ -147,7 +155,39 @@ async function main() {
     features: CLINIC_FREE_FEATURES,
   });
 
-  console.log("seed: doctor_free + clinic_free plans (placeholder limits)");
+  await upsertPlan({
+    code: "doctor_basic",
+    name: "Doctor Basic",
+    audience: "DOCTOR",
+    description: "Paid doctor plan (placeholder pricing — sandbox checkout).",
+    isDefaultFree: false,
+    sortOrder: 10,
+    pricePaise: 49900,
+    billingInterval: "MONTHLY",
+    features: DOCTOR_FREE_FEATURES.map((f) =>
+      f.featureKey === "max_monthly_bookings"
+        ? { ...f, limitValue: 200 }
+        : f,
+    ),
+  });
+
+  await upsertPlan({
+    code: "clinic_basic",
+    name: "Clinic Basic",
+    audience: "CLINIC",
+    description: "Paid clinic plan (placeholder pricing — sandbox checkout).",
+    isDefaultFree: false,
+    sortOrder: 10,
+    pricePaise: 199900,
+    billingInterval: "MONTHLY",
+    features: CLINIC_FREE_FEATURES.map((f) =>
+      f.featureKey === "max_branches" ? { ...f, limitValue: 5 } : f,
+    ),
+  });
+
+  console.log(
+    "seed: free + basic paid plans (placeholder limits/pricing)",
+  );
 }
 
 main()

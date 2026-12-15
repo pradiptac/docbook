@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Prompt 8 complete — ready for Phase 9
+**Current phase:** Prompt 9 complete — ready for Phase 10
 
 ## Phase checklist
 
@@ -15,27 +15,26 @@
 | 5 | Doctor–clinic associations | Done |
 | 6 | Subscriptions & entitlements | Done |
 | 7 | Availability & appointment engine | Done |
-| 8 | Patient discovery & booking web | **Done** |
-| 9 | Payments & Razorpay | Not started |
+| 8 | Patient discovery & booking web | Done |
+| 9 | Payments & Razorpay | **Done** |
 | 10 | Admin panel | Not started |
 | 11 | Expo mobile | Shell only (Phase 1) |
 | 12 | Notifications, SEO, production readiness | Not started |
 
-## Phase 8 deliverables
+## Phase 9 deliverables
 
-- Public doctor/clinic search (name, city, speciality)
-- `/search`, enhanced home CTA, clinic doctor list + branch booking
-- Booking UX: location/branch, family member, hold → confirm → `/book/confirmed`
-- Patient appointments cancel/reschedule entry; family members CRUD (self auto)
-- APIs: `GET /doctors`, `GET /clinics`, booking-contexts, family, reschedule
-- Playwright booking flow (`pnpm --filter @docbook/web test:e2e`)
+- `payment` / `invoice` / `refund` / `webhook_event`
+- Provider abstraction: Razorpay + sandbox
+- Appointment & subscription checkout; webhook signature + idempotency
+- Late capture after expired hold → refund (no double-book)
+- Doctor subscription upgrade UI (sandbox capture)
+- Docs: `docs/PAYMENTS.md`
 
 ## Verification
 
 - typecheck / lint / build
-- unit + integration tests
-- Playwright e2e against local web
+- provider unit tests + payment integration (webhook idempotency, late refund)
 
 ## Next action
 
-**Prompt 9 — Payments & Razorpay**
+**Prompt 10 — Admin panel**

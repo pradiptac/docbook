@@ -1,6 +1,6 @@
 # API Contract
 
-**Status:** Phases 2–8 surfaces implemented under `/api/v1`.  
+**Status:** Phases 2–9 surfaces implemented under `/api/v1`.  
 **Validation:** Zod at boundaries. **Docs:** OpenAPI generated from schemas/handlers (later).
 
 ## Conventions
@@ -31,7 +31,7 @@ Highlights (Phases 7–8):
 - Family: `GET|POST /api/v1/patients/me/family`
 - Lists: `GET /api/v1/appointments/me`, `GET /api/v1/doctors/me/appointments`
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
-- Checkout / Razorpay webhook: Phase 9
+- Payments: `POST /api/v1/payments/appointments/checkout`, `…/subscriptions/checkout`, `GET /api/v1/payments/:id`, `POST …/refund`, `POST /api/v1/payments/razorpay/webhook`
 
 ### Entitlement errors
 
