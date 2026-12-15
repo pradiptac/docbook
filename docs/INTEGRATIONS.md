@@ -45,27 +45,32 @@ Internal package `@docbook/api-client` wraps common paths for the Expo app. Part
 
 ## 3. Authentication & authorisation
 
-### Current auth (session)
+### Current auth (session only)
 
 1. Register / login via:
    - `POST /api/v1/auth/register`
    - `POST /api/v1/auth/login`
    - Better Auth handler: `/api/auth/[...all]`
-2. Session cookie is set; subsequent `/api/v1/*` calls must include cookies (`credentials: include`).
-3. Roles are **server-resolved** from `user_role` (`PATIENT`, `DOCTOR`, `CLINIC_OWNER`, `CLINIC_STAFF`, `SUPER_ADMIN`). Never send roles in the body to escalate.
+2. Session cookie (`better-auth.session_token`) is set; subsequent `/api/v1/*` calls must include cookies (`credentials: include` on web).
+3. Expo / native clients inject the same session via the `Cookie` header (`@docbook/api-client` + Better Auth Expo). That is **not** an `Authorization: Bearer` token.
+4. Roles are **server-resolved** from `user_role` (`PATIENT`, `DOCTOR`, `CLINIC_OWNER`, `CLINIC_STAFF`, `SUPER_ADMIN`). Never send roles in the body to escalate.
 
 Logout: `POST /api/v1/auth/logout`.  
 Current principal: `GET /api/v1/me`.
 
-Login/register are rate-limited (`takeRateLimitAsync`; Redis when `REDIS_URL` is set).
+Login/register are rate-limited (`takeRateLimitAsync`; Redis when `REDIS_URL` is set). **Other API routes are not rate-limited yet.**
+
+OpenAPI declares only the `sessionCookie` scheme. Do not send `Authorization: Bearer` expecting it to work — machine keys are not implemented.
 
 ### Partner auth (roadmap)
 
 | Capability | Status |
 | --- | --- |
 | Session cookie (user-delegated) | **Available** |
+| Cookie header injection (mobile pattern) | **Available** |
 | Machine API keys (`Authorization: Bearer dbk_…`) | **Planned** |
 | OAuth2 client credentials / clinic-scoped tokens | **Planned** |
+| Partner CORS / `trustedOrigins` for third-party browsers | **Planned** (not configured today) |
 | mTLS | Out of scope for near-term |
 
 Until API keys ship, server-to-server partners must either:
@@ -128,12 +133,15 @@ Full narrative contract: `docs/API_CONTRACT.md`. Below is the integrator-oriente
 
 | Area | Examples |
 | --- | --- |
+| System | `GET /health`, `GET /openapi` |
+| Catalog | `GET /specialities`, `GET /plans` |
 | Discovery | `GET /doctors`, `GET /clinics`, `GET /doctors/:slug`, `GET /clinics/:slug` |
 | Booking context | `GET /doctors/:slug/booking-contexts`, `GET /doctors/:slug/availability` |
 | Reviews | `GET /doctors/:slug/reviews`, `GET /clinics/:slug/reviews` |
 | Lobby board | `GET /public/lobby/:clinicSlug/:branchSlug` |
 | Assistant | `POST /assistant/booking` (suggestions only; does not create holds) |
-| Docs | `GET /openapi` |
+
+OpenAPI lists a **subset** of routes (~core booking/care paths). Admin, most `/doctors/me` and `/clinics/me`, waitlist, lobby, and the Razorpay webhook path exist in the app but may be missing from the generated document — use this guide + `API_CONTRACT.md` for the full map.
 
 ### Patient
 
@@ -172,13 +180,15 @@ x-razorpay-signature: <HMAC hex>
 | Raw body | Signature is computed on the **raw** request body (do not re-serialize JSON). |
 | Header | `x-razorpay-signature` (sandbox may also accept `x-docbook-signature`). |
 | Secret | `RAZORPAY_WEBHOOK_SECRET` (or `PAYMENT_WEBHOOK_SECRET` / default sandbox secret locally). |
-| Idempotency | Rows in `webhook_event` unique on `(provider, eventId)`. Retries are safe. |
+| Idempotency | Rows in `webhook_event` unique on `(provider, eventId)`. Duplicate deliveries return safely. |
+| Handled events | `payment.captured` and `payment.authorized` drive capture/activation; other types are recorded as `IGNORED`. |
 | Trust model | Browser/Checkout success is **not** authoritative. Capture/activation follows verified webhook processing. |
+| Hardening backlog | Prefer signature verification before ledger insert; avoid anonymous event-id fallbacks — tracked under partner platform polish. |
 
 **Configure in Razorpay dashboard**
 
 1. URL: `https://{your-domain}/api/v1/payments/razorpay/webhook`
-2. Subscribe at least: `payment.captured` (optional: `payment.failed`, refund events as supported).
+2. Subscribe at least: `payment.captured` (and `payment.authorized` if used).
 3. Set the same webhook secret in Docbook env.
 
 **Local / CI:** without Razorpay keys, sandbox provider is used; `POST /api/v1/payments/:id/simulate-capture` exists for tests and is rejected when live keys are configured.
@@ -297,13 +307,15 @@ Local Compose Postgres and seed: `docs/DEPLOYMENT.md`.
 
 Ordered engineering track for partner-grade integration:
 
-1. **Partner API keys** — clinic/doctor/org-scoped keys, hashed at rest, `Authorization: Bearer`, last-used audit.
+1. **Partner API keys** — clinic/doctor/org-scoped keys, hashed at rest, `Authorization: Bearer`, last-used audit; restore a real `bearerAuth` scheme in OpenAPI only when the guard exists.
 2. **Outbound webhooks** — subscription CRUD, signed delivery, retries, replay UI (event catalog in §7).
-3. **OpenAPI completeness** — response schemas for all v1 paths; partner changelog.
-4. **OAuth2 / SSO** — optional IdP for enterprise clinics.
-5. **ABDM inbound callbacks** — HIP/HIU as credentials allow.
-6. **GST IRN / e-invoice** — finance system handoff.
-7. **Sandbox tenant** — disposable clinic + webhook tester.
+3. **OpenAPI completeness** — response schemas, error component, webhook + admin/`me` paths; partner changelog.
+4. **Inbound webhook hardening** — verify signature before `webhook_event` insert; drop weak event-id fallbacks.
+5. **API rate limits / CORS** — per-key quotas, `X-RateLimit-*`, partner origins in Better Auth `trustedOrigins`.
+6. **OAuth2 / SSO** — optional IdP for enterprise clinics.
+7. **ABDM inbound callbacks** — HIP/HIU as credentials allow.
+8. **GST IRN / e-invoice** — finance system handoff.
+9. **Sandbox tenant** — disposable clinic + webhook tester.
 
 Track status in `docs/IMPLEMENTATION_STATUS.md`. New decisions will be recorded as D-042+.
 

@@ -86,11 +86,13 @@
 | --- | --- |
 | 1 Partner API keys (Bearer, org-scoped) | Planned |
 | 2 Outbound signed webhooks + retry/replay | Planned |
-| 3 OpenAPI response schemas completeness | Planned |
-| 4 OAuth2 / clinic SSO | Planned |
-| 5 ABDM HIU/HIP inbound callbacks | Planned |
-| 6 GST IRN / e-invoice handoff | Planned |
-| 7 Sandbox tenant + webhook tester | Planned |
+| 3 OpenAPI completeness (responses, webhook, admin/`me`) | Planned |
+| 4 Inbound Razorpay webhook ledger hardening | Planned |
+| 5 API rate limits + partner CORS | Planned |
+| 6 OAuth2 / clinic SSO | Planned |
+| 7 ABDM HIU/HIP inbound callbacks | Planned |
+| 8 GST IRN / e-invoice handoff | Planned |
+| 9 Sandbox tenant + webhook tester | Planned |
 
 ## Verification
 

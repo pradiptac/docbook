@@ -225,6 +225,6 @@ _(none)_
 
 ### D-042 — Partner integrations documentation & platform track
 
-- **Decision:** Publish `docs/INTEGRATIONS.md` as the partner-facing guide for `/api/v1`, OpenAPI discovery, session auth today, and the inbound Razorpay webhook. Outbound Docbook→partner webhooks and machine API keys are **documented as roadmap**, not implemented in this slice. One public REST surface remains the contract; no separate partner gateway until keys + signed outbound delivery ship.
+- **Decision:** Publish `docs/INTEGRATIONS.md` as the partner-facing guide for `/api/v1`, OpenAPI discovery, session auth today, and the inbound Razorpay webhook. Outbound Docbook→partner webhooks and machine API keys are **documented as roadmap**, not implemented in this slice. One public REST surface remains the contract; no separate partner gateway until keys + signed outbound delivery ship. OpenAPI advertises only `sessionCookie` (remove unimplemented `bearerAuth` until a real Bearer/API-key guard exists).
 - **Date:** 2026-12-15
 

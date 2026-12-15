@@ -179,16 +179,12 @@ export function buildOpenApiDocument(options?: {
           type: "apiKey",
           in: "cookie",
           name: "better-auth.session_token",
-          description: "Better Auth session cookie (web).",
-        },
-        bearerAuth: {
-          type: "http",
-          scheme: "bearer",
-          description: "Bearer session token (mobile / API clients).",
+          description:
+            "Better Auth session cookie. Web uses credentials:include; Expo injects the Cookie header. Machine Bearer API keys are not implemented yet — see docs/INTEGRATIONS.md.",
         },
       },
     },
-    security: [{ sessionCookie: [] }, { bearerAuth: [] }],
+    security: [{ sessionCookie: [] }],
     paths: {
       "/api/v1/health": {
         get: {

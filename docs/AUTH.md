@@ -1,5 +1,7 @@
 # Authentication & Authorisation (Phase 2)
 
+**Partner / HIS auth:** session cookies only today; API keys and outbound webhooks are roadmap — `docs/INTEGRATIONS.md` (D-042).
+
 ## Provider
 
 **Better Auth** with Prisma adapter (PostgreSQL). Password hashing uses Better Auth’s provider-supported **scrypt** (Node `crypto.scrypt`). Blueprint allows Argon2id *or* provider-supported hashing — see D-007.

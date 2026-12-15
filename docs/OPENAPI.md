@@ -11,6 +11,12 @@
 | Interactive docs | `/api-docs` (Scalar) |
 | Generator | `buildOpenApiDocument()` in `@docbook/validation` |
 
+## Security schemes
+
+Only `sessionCookie` is declared. A previous `bearerAuth` scheme was removed because no Bearer/API-key guard exists yet (D-042). Mobile still authenticates by injecting the session **Cookie** header via `@docbook/api-client`.
+
+The document covers core product paths (~27); many admin/`me`/webhook routes exist in the app but are not yet listed — see `API_CONTRACT.md` and `INTEGRATIONS.md`.
+
 ## How it stays in sync
 
 Request bodies and query params in the document are produced from the same Zod schemas route handlers call (`safeParse`). Response bodies are intentionally generic objects until shared response DTOs exist.
