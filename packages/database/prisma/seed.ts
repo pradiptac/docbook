@@ -188,6 +188,39 @@ async function main() {
   console.log(
     "seed: free + basic paid plans (placeholder limits/pricing)",
   );
+
+  const adminEmail = process.env.DOCBOOK_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+  if (adminEmail) {
+    const user = await prisma.user.findUnique({ where: { email: adminEmail } });
+    if (user) {
+      await prisma.userRole.upsert({
+        where: { userId_role: { userId: user.id, role: "SUPER_ADMIN" } },
+        create: { userId: user.id, role: "SUPER_ADMIN" },
+        update: {},
+      });
+      await prisma.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: "admin.super_admin_seeded",
+          entityType: "user",
+          entityId: user.id,
+          metadata: { email: adminEmail },
+        },
+      });
+      console.log(`seed: SUPER_ADMIN granted to ${adminEmail}`);
+    } else {
+      console.log(
+        `seed: DOCBOOK_SUPER_ADMIN_EMAIL=${adminEmail} set but user not found — register first`,
+      );
+    }
+  }
+
+  await prisma.schemaMeta.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton", phase: "10" },
+    update: { phase: "10" },
+  });
+  console.log("seed: schema phase=10");
 }
 
 main()

@@ -1,4 +1,4 @@
-// Phase 9: payments & Razorpay on top of Phase 8 discovery.
+// Phase 10: Super Admin panel (verification, plans, audits).
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("9")
+  phase     String   @default("10")
   updatedAt DateTime @updatedAt
 }
 

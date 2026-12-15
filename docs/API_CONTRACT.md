@@ -1,6 +1,6 @@
 # API Contract
 
-**Status:** Phases 2–9 surfaces implemented under `/api/v1`.  
+**Status:** Phases 2–10 surfaces implemented under `/api/v1`.  
 **Validation:** Zod at boundaries. **Docs:** OpenAPI generated from schemas/handlers (later).
 
 ## Conventions
@@ -32,6 +32,16 @@ Highlights (Phases 7–8):
 - Lists: `GET /api/v1/appointments/me`, `GET /api/v1/doctors/me/appointments`
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
 - Payments: `POST /api/v1/payments/appointments/checkout`, `…/subscriptions/checkout`, `GET /api/v1/payments/:id`, `POST …/refund`, `POST /api/v1/payments/razorpay/webhook`
+
+### Admin (Phase 10, SUPER_ADMIN only)
+
+- `GET /api/v1/admin/overview`
+- Verifications: `GET /api/v1/admin/verifications/doctors|clinics`, `POST …/doctors|clinics/:id` (`approve`/`reject`/`suspend`/`under_review`)
+- Users: `GET /api/v1/admin/users`, `POST|DELETE /api/v1/admin/users/:id/roles`
+- Specialities: `GET|POST /api/v1/admin/specialities`, `PATCH|DELETE …/:id`
+- Plans: `GET|POST /api/v1/admin/plans`, `PATCH …/:id`
+- Subscriptions: `GET /api/v1/admin/subscriptions`, `POST …/grant`
+- Oversight: `GET /api/v1/admin/appointments`, `…/payments`, `…/audit-logs`
 
 ### Entitlement errors
 

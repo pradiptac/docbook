@@ -8,6 +8,7 @@ export * from "./appointment";
 export * from "./discovery";
 export * from "./patient";
 export * from "./payment";
+export * from "./admin";
 
 /** Shared Zod schemas. */
 

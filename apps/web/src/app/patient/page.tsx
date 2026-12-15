@@ -53,6 +53,11 @@ async function PatientHomeContent() {
         <Link href="/register/clinic" className="uv-btn-ghost h-10">
           Clinic onboarding
         </Link>
+        {ctx.roles.includes("SUPER_ADMIN") ? (
+          <Link href="/admin" className="uv-btn-ghost h-10">
+            Admin panel
+          </Link>
+        ) : null}
         <Link href="/api/v1/me" className="uv-btn-ghost h-10">
           View /api/v1/me
         </Link>

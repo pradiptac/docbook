@@ -63,3 +63,8 @@ Format: open → decided. Update this file whenever a decision lands.
 - **Decision:** Razorpay behind a `PaymentProvider` interface. Sandbox provider used when Razorpay env keys are absent (local/CI). Paid plan/subscription activation and appointment payment confirmation happen only after signature-verified webhooks. Late capture after expired hold triggers refund, not confirmation.
 - **Date:** 2026-12-15
 
+### D-010 — Admin panel scope
+
+- **Decision:** Phase 10 ships SUPER_ADMIN verification, plans/features, specialities, complimentary grants, and audit browser. Notification templates, SEO CMS, and support tickets deferred to Phase 12. Plan catalogue edits never rewrite issued `Invoice.planSnapshot` rows.
+- **Date:** 2026-12-15
+

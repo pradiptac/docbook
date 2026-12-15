@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Phase 9 implemented (payments, invoices, refunds, webhooks). Admin and later domain tables remain planned.  
+**Status:** Phase 10 implemented (admin uses existing `audit_log` + domain tables). Notification/SEO/support tables remain planned for Phase 12.  
 **ORM:** Prisma 7 · **DB:** PostgreSQL
 
 ## Implemented

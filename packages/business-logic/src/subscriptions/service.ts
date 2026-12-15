@@ -425,7 +425,7 @@ export async function grantPlanByCode(
       },
     });
 
-    return tx.subscription.create({
+    const created = await tx.subscription.create({
       data: {
         planId: plan.id,
         status: "ACTIVE",
@@ -442,6 +442,23 @@ export async function grantPlanByCode(
       },
       include: subscriptionInclude,
     });
+
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "subscription.plan_granted",
+        entityType: "subscription",
+        entityId: created.id,
+        metadata: {
+          planCode,
+          ownerKind: owner.kind,
+          ownerId:
+            owner.kind === "doctor" ? owner.doctorProfileId : owner.clinicId,
+        },
+      },
+    });
+
+    return created;
   });
 }
 

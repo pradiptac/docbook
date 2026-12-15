@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Prompt 9 complete — ready for Phase 10
+**Current phase:** Prompt 10 complete — ready for Phase 11
 
 ## Phase checklist
 
@@ -16,25 +16,26 @@
 | 6 | Subscriptions & entitlements | Done |
 | 7 | Availability & appointment engine | Done |
 | 8 | Patient discovery & booking web | Done |
-| 9 | Payments & Razorpay | **Done** |
-| 10 | Admin panel | Not started |
+| 9 | Payments & Razorpay | Done |
+| 10 | Admin panel | **Done** |
 | 11 | Expo mobile | Shell only (Phase 1) |
 | 12 | Notifications, SEO, production readiness | Not started |
 
-## Phase 9 deliverables
+## Phase 10 deliverables
 
-- `payment` / `invoice` / `refund` / `webhook_event`
-- Provider abstraction: Razorpay + sandbox
-- Appointment & subscription checkout; webhook signature + idempotency
-- Late capture after expired hold → refund (no double-book)
-- Doctor subscription upgrade UI (sandbox capture)
-- Docs: `docs/PAYMENTS.md`
+- SUPER_ADMIN gate on `/admin` + `/api/v1/admin/*`
+- Verification queue (approve / reject / suspend / claim review)
+- Users role management; speciality CRUD; plan catalogue editor
+- Complimentary subscription grants with audit trail
+- Audit log browser; appointments/payments oversight
+- Seed bootstrap via `DOCBOOK_SUPER_ADMIN_EMAIL`
+- Docs: `docs/ADMIN.md`
 
 ## Verification
 
 - typecheck / lint / build
-- provider unit tests + payment integration (webhook idempotency, late refund)
+- admin integration (approve + grant + plan snapshot immutability + speciality)
 
 ## Next action
 
-**Prompt 10 — Admin panel**
+**Prompt 11 — Expo mobile**
