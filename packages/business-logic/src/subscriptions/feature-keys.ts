@@ -10,6 +10,7 @@ export const DOCTOR_FEATURE_KEYS = [
   "data_export",
   "priority_support",
   "sms_reminders",
+  "telemedicine",
 ] as const;
 
 export const CLINIC_FEATURE_KEYS = [

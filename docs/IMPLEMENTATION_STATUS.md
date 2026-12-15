@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Later-release tracks 1–5 complete
+**Current phase:** Post-foundation product tracks (telemedicine → …)
 
 ## Phase checklist
 
@@ -40,6 +40,16 @@
 | 3 AI booking assistant (heuristic) | **Done** |
 | 4 Rich usage analytics UI | **Done** |
 | 5 India DLT SMS registration foundation | **Done** |
+
+## Product extensions
+
+| Track | Status |
+| --- | --- |
+| 1 Telemedicine scaffolding | **Done** |
+| 2 Prescriptions | Pending |
+| 3 Patient reviews | Pending |
+| 4 OpenAPI | Pending |
+| 5 PDF invoices | Pending |
 
 ## Verification
 

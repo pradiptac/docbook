@@ -249,6 +249,9 @@ export async function saveConsultationConfig(
       appointmentDurationMin: input.appointmentDurationMin,
       bookingNoticeHours: input.bookingNoticeHours,
       advanceBookingDays: input.advanceBookingDays,
+      ...(input.offersTelemedicine !== undefined
+        ? { offersTelemedicine: input.offersTelemedicine }
+        : {}),
       onboardingStep: "AVAILABILITY",
     },
     include: doctorInclude,
@@ -489,6 +492,7 @@ export function toDoctorDto(doctor: DoctorWithRelations, opts?: { public?: boole
     languages: doctor.languages,
     consultationFeePaise: doctor.consultationFeePaise,
     followUpFeePaise: doctor.followUpFeePaise,
+    offersTelemedicine: doctor.offersTelemedicine,
     appointmentDurationMin: doctor.appointmentDurationMin,
     bookingNoticeHours: isPublic ? undefined : doctor.bookingNoticeHours,
     advanceBookingDays: isPublic ? undefined : doctor.advanceBookingDays,

@@ -53,6 +53,7 @@ export const doctorConsultationSchema = z.object({
   appointmentDurationMin: z.number().int().min(5).max(180),
   bookingNoticeHours: z.number().int().min(0).max(168),
   advanceBookingDays: z.number().int().min(1).max(365),
+  offersTelemedicine: z.boolean().optional(),
 });
 
 export const doctorAvailabilitySchema = z.object({

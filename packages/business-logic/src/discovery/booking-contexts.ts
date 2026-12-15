@@ -37,6 +37,7 @@ export async function listDoctorBookingContexts(
       slug: doctor.slug,
       displayName: doctor.displayName,
       consultationFeePaise: doctor.consultationFeePaise,
+      offersTelemedicine: doctor.offersTelemedicine,
     },
     locations: doctor.locations.map((l) => ({
       id: l.id,

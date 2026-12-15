@@ -16,9 +16,9 @@
 ## Explicitly out of MVP
 
 - Full HIS / EMR
-- Prescriptions
-- Telemedicine
-- Live ABDM sandbox / TRAI DLT operator APIs / LLM assistant (when credentials allow); later-release tracks 1–5 foundations shipped (OPD, ABHA, assistant, analytics, DLT workflow)
+- Live video media (WebRTC/Twilio) — telemedicine scaffolding shipped (mock rooms)
+- Live ABDM sandbox / TRAI DLT operator APIs / LLM assistant (when credentials allow)
+- Prescriptions, reviews, OpenAPI, PDF invoices — product extension tracks
 
 ## Core principles
 

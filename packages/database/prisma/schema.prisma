@@ -229,6 +229,8 @@ model DoctorProfile {
   photoObjectKey       String?
   /// Future ABDM HIP facility id (sandbox/production registry).
   abdmFacilityId       String?
+  /// When true, patients may book TELEMEDICINE modality (also needs plan feature).
+  offersTelemedicine   Boolean              @default(false)
   onboardingStep       DoctorOnboardingStep @default(PROFESSIONAL)
   verificationStatus   VerificationStatus   @default(DRAFT)
   rejectionReason      String?
@@ -545,6 +547,11 @@ enum AppointmentSource {
   WALK_IN
 }
 
+enum AppointmentModality {
+  IN_PERSON
+  TELEMEDICINE
+}
+
 enum AppointmentPaymentStatus {
   NOT_REQUIRED
   PENDING
@@ -573,6 +580,7 @@ model Appointment {
   timezone           String                   @default("Asia/Kolkata")
   status             AppointmentStatus
   source             AppointmentSource        @default(SLOT)
+  modality           AppointmentModality      @default(IN_PERSON)
   paymentStatus      AppointmentPaymentStatus @default(NOT_REQUIRED)
   feePaise           Int?
   /// Hold TTL; null after confirm.
@@ -584,6 +592,11 @@ model Appointment {
   queueDate          DateTime?                @db.Date
   checkedInAt        DateTime?
   completedAt        DateTime?
+  /// Console/mock (or later Twilio) video room for TELEMEDICINE visits.
+  videoRoomId        String?
+  videoJoinUrl       String?
+  videoProvider      String?
+  videoStartedAt     DateTime?
   confirmedAt        DateTime?
   cancelledAt        DateTime?
   cancellationReason String?

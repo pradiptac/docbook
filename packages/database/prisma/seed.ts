@@ -40,6 +40,7 @@ const DOCTOR_FREE_FEATURES: Array<{
   { featureKey: "data_export", enabled: false, limitValue: null },
   { featureKey: "priority_support", enabled: false, limitValue: null },
   { featureKey: "sms_reminders", enabled: false, limitValue: null },
+  { featureKey: "telemedicine", enabled: false, limitValue: null },
 ];
 
 const CLINIC_FREE_FEATURES: Array<{
@@ -167,11 +168,15 @@ async function main() {
     sortOrder: 10,
     pricePaise: 49900,
     billingInterval: "MONTHLY",
-    features: DOCTOR_FREE_FEATURES.map((f) =>
-      f.featureKey === "max_monthly_bookings"
-        ? { ...f, limitValue: 200 }
-        : f,
-    ),
+    features: DOCTOR_FREE_FEATURES.map((f) => {
+      if (f.featureKey === "max_monthly_bookings") {
+        return { ...f, limitValue: 200 };
+      }
+      if (f.featureKey === "telemedicine") {
+        return { ...f, enabled: true };
+      }
+      return f;
+    }),
   });
 
   await upsertPlan({

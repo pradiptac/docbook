@@ -11,7 +11,7 @@ import {
   notifyAppointmentConfirmed,
 } from "../notifications/service";
 import { assertFamilyMemberOwned } from "../patients/family";
-import { recordUsage } from "../subscriptions/service";
+import { hasFeature, recordUsage } from "../subscriptions/service";
 import {
   type WeeklySlot,
   istDateDayOfWeek,
@@ -404,6 +404,29 @@ export async function createHold(
     familyMemberId = member.id;
   }
 
+  const modality = input.modality ?? "IN_PERSON";
+  if (modality === "TELEMEDICINE") {
+    if (!doctor.offersTelemedicine) {
+      throw new AuthorizationError(
+        "TELEMEDICINE_UNAVAILABLE",
+        "This doctor does not offer video consults.",
+        400,
+      );
+    }
+    const allowed = await hasFeature(
+      db,
+      { kind: "doctor", doctorProfileId: doctor.id },
+      "telemedicine",
+    );
+    if (!allowed) {
+      throw new AuthorizationError(
+        "PLAN_FEATURE_DISABLED",
+        "Telemedicine is not enabled on this doctor's plan.",
+        402,
+      );
+    }
+  }
+
   const schedule = await resolveSchedule(db, doctor, {
     locationId: input.practiceLocationId,
     associationId: input.associationId,
@@ -456,6 +479,8 @@ export async function createHold(
           endsAt,
           timezone: schedule.timezone,
           status: "HELD",
+          source: "SLOT",
+          modality,
           paymentStatus: "NOT_REQUIRED",
           feePaise: schedule.feePaise,
           expiresAt: new Date(Date.now() + HOLD_TTL_MS),
@@ -767,6 +792,7 @@ export async function rescheduleAppointment(
     practiceLocationId: input.practiceLocationId,
     associationId: input.associationId,
     familyMemberId: existing.familyMemberId ?? undefined,
+    modality: existing.modality,
   });
   return confirmHold(db, patientUserId, hold.id);
 }
@@ -798,6 +824,7 @@ export function toAppointmentDto(row: AppointmentWithRelations) {
     id: row.id,
     status: row.status,
     source: row.source,
+    modality: row.modality,
     paymentStatus: row.paymentStatus,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
@@ -814,6 +841,10 @@ export function toAppointmentDto(row: AppointmentWithRelations) {
       : null,
     checkedInAt: row.checkedInAt?.toISOString() ?? null,
     completedAt: row.completedAt?.toISOString() ?? null,
+    videoRoomId: row.videoRoomId,
+    videoJoinUrl: row.videoJoinUrl,
+    videoProvider: row.videoProvider,
+    videoStartedAt: row.videoStartedAt?.toISOString() ?? null,
     doctor: row.doctor,
     patient: row.patient,
     familyMember: row.familyMember,

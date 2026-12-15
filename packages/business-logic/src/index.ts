@@ -58,3 +58,5 @@ export * from "./assistant/service";
 export * from "./analytics/service";
 export * from "./dlt/provider";
 export * from "./dlt/service";
+export * from "./telemedicine/provider";
+export * from "./telemedicine/service";

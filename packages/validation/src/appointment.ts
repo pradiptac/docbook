@@ -14,6 +14,7 @@ export const createHoldSchema = z
     practiceLocationId: z.string().min(1).optional(),
     associationId: z.string().min(1).optional(),
     familyMemberId: z.string().min(1).optional(),
+    modality: z.enum(["IN_PERSON", "TELEMEDICINE"]).optional(),
   })
   .superRefine((v, ctx) => {
     const hasLoc = Boolean(v.practiceLocationId);

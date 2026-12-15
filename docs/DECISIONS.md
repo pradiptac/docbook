@@ -123,3 +123,8 @@ _(none)_
 - **Decision:** Add DLT fields on SMS `notification_template` rows and a Super Admin `/admin/dlt` draft→submit workflow with injectable `DltProvider` (console auto-approve by default; `DLT_PROVIDER=manual` for SUBMITTED). Live TRAI/operator portal APIs remain out of scope until credentials exist.
 - **Date:** 2026-12-15
 
+### D-022 — Telemedicine scaffolding
+
+- **Decision:** Add `AppointmentModality` (`IN_PERSON`|`TELEMEDICINE`), doctor `offersTelemedicine`, plan feature `telemedicine`, and console `VideoRoomProvider` with join API + mock room page. No live WebRTC. Twilio/Zoom adapters deferred until credentials exist.
+- **Date:** 2026-12-15
+

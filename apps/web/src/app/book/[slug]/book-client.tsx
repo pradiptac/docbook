@@ -101,12 +101,14 @@ async function fetchAvailability(
 export function BookClient({
   slug,
   doctorName,
+  offersTelemedicine = false,
   contexts,
   isAuthed,
   initialAssociationId,
 }: {
   slug: string;
   doctorName: string;
+  offersTelemedicine?: boolean;
   contexts: BookingContext;
   isAuthed: boolean;
   initialAssociationId?: string | null;
@@ -132,6 +134,9 @@ export function BookClient({
   const [loading, setLoading] = useState(false);
   const [loadedOnce, setLoadedOnce] = useState(false);
   const [familyLoaded, setFamilyLoaded] = useState(false);
+  const [modality, setModality] = useState<"IN_PERSON" | "TELEMEDICINE">(
+    "IN_PERSON",
+  );
 
   const selectedContext = useMemo(() => {
     if (contextKey.startsWith("loc:")) {
@@ -212,6 +217,7 @@ export function BookClient({
           practiceLocationId: selectedContext.practiceLocationId ?? undefined,
           associationId: selectedContext.associationId ?? undefined,
           familyMemberId: familyMemberId || undefined,
+          modality,
           idempotencyKey: crypto.randomUUID(),
         }),
       });
@@ -277,6 +283,21 @@ export function BookClient({
       </div>
 
       <section className="uv-fade-up-delay flex flex-col gap-4">
+        {offersTelemedicine ? (
+          <label className="flex max-w-xl flex-col gap-1.5 text-sm font-medium">
+            Visit type
+            <select
+              className="uv-field"
+              value={modality}
+              onChange={(e) =>
+                setModality(e.target.value as "IN_PERSON" | "TELEMEDICINE")
+              }
+            >
+              <option value="IN_PERSON">In person</option>
+              <option value="TELEMEDICINE">Video consult</option>
+            </select>
+          </label>
+        ) : null}
         <label className="flex max-w-xl flex-col gap-1.5 text-sm font-medium">
           Location / branch
           <select

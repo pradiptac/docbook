@@ -75,6 +75,7 @@ async function Content() {
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {formatIst(a.startsAt)} · {a.status}
+                  {a.modality === "TELEMEDICINE" ? " · Video" : ""}
                   {a.feePaise != null
                     ? ` · ₹${(a.feePaise / 100).toFixed(0)}`
                     : ""}
@@ -99,6 +100,7 @@ async function Content() {
                 appointmentId={a.id}
                 doctorSlug={a.doctor.slug}
                 status={a.status}
+                modality={a.modality}
                 practiceLocationId={a.practiceLocationId}
                 associationId={a.associationId}
               />

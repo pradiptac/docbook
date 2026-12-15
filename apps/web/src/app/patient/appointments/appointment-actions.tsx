@@ -8,12 +8,14 @@ export function AppointmentActions({
   appointmentId,
   doctorSlug,
   status,
+  modality,
   practiceLocationId,
   associationId,
 }: {
   appointmentId: string;
   doctorSlug: string;
   status: string;
+  modality?: string;
   practiceLocationId: string | null;
   associationId: string | null;
 }) {
@@ -23,7 +25,9 @@ export function AppointmentActions({
   const canMutate =
     status === "HELD" ||
     status === "CONFIRMED" ||
-    status === "PENDING_CONFIRMATION";
+    status === "PENDING_CONFIRMATION" ||
+    status === "CHECKED_IN" ||
+    status === "IN_CONSULTATION";
 
   if (!canMutate) return null;
 
@@ -52,6 +56,32 @@ export function AppointmentActions({
     }
   }
 
+  async function joinVideo() {
+    setPending(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/v1/appointments/${encodeURIComponent(appointmentId)}/video/join`,
+        { method: "POST" },
+      );
+      const body = (await res.json().catch(() => null)) as {
+        videoJoinUrl?: string;
+        message?: string;
+      } | null;
+      if (!res.ok) {
+        setError(body?.message ?? "Could not join video.");
+        return;
+      }
+      if (body?.videoJoinUrl) {
+        window.location.href = body.videoJoinUrl;
+        return;
+      }
+      router.refresh();
+    } finally {
+      setPending(false);
+    }
+  }
+
   const rescheduleHref = `/book/${encodeURIComponent(doctorSlug)}${
     associationId ? `?associationId=${encodeURIComponent(associationId)}` : ""
   }${
@@ -60,17 +90,37 @@ export function AppointmentActions({
       : ""
   }`;
 
+  const canJoinVideo =
+    modality === "TELEMEDICINE" &&
+    (status === "CONFIRMED" ||
+      status === "CHECKED_IN" ||
+      status === "IN_CONSULTATION");
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="uv-btn-ghost h-9 text-sm"
-          disabled={pending}
-          onClick={() => void cancel()}
-        >
-          {pending ? "Cancelling…" : "Cancel"}
-        </button>
+        {canJoinVideo ? (
+          <button
+            type="button"
+            className="uv-btn-primary h-9 text-sm"
+            disabled={pending}
+            onClick={() => void joinVideo()}
+          >
+            {pending ? "Opening…" : "Join video"}
+          </button>
+        ) : null}
+        {(status === "HELD" ||
+          status === "CONFIRMED" ||
+          status === "PENDING_CONFIRMATION") && (
+          <button
+            type="button"
+            className="uv-btn-ghost h-9 text-sm"
+            disabled={pending}
+            onClick={() => void cancel()}
+          >
+            {pending && !canJoinVideo ? "Cancelling…" : "Cancel"}
+          </button>
+        )}
         {status === "CONFIRMED" || status === "HELD" ? (
           <Link href={rescheduleHref} className="uv-btn-ghost h-9 text-sm">
             Reschedule
@@ -78,9 +128,7 @@ export function AppointmentActions({
         ) : null}
       </div>
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
+        <p className="text-sm text-destructive">{error}</p>
       ) : null}
     </div>
   );

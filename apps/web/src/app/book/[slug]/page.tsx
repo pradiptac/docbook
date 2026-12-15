@@ -34,6 +34,7 @@ async function Content({ params, searchParams }: Props) {
     <BookClient
       slug={contexts.doctor.slug}
       doctorName={contexts.doctor.displayName ?? contexts.doctor.slug}
+      offersTelemedicine={contexts.doctor.offersTelemedicine}
       contexts={{
         locations: contexts.locations,
         associations: contexts.associations,

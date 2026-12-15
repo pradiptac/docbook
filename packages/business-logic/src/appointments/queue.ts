@@ -551,7 +551,13 @@ export async function transitionQueueAppointment(
     { from: AppointmentStatus[]; to: AppointmentStatus }
   > = {
     check_in: { from: ["CONFIRMED"], to: "CHECKED_IN" },
-    start_consult: { from: ["CHECKED_IN"], to: "IN_CONSULTATION" },
+    start_consult: {
+      from:
+        appointment.modality === "TELEMEDICINE"
+          ? ["CONFIRMED", "CHECKED_IN"]
+          : ["CHECKED_IN"],
+      to: "IN_CONSULTATION",
+    },
     complete: {
       from: ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"],
       to: "COMPLETED",
