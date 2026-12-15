@@ -44,6 +44,8 @@ export * from "./administration/service";
 export * from "./notifications/provider";
 export * from "./notifications/push-provider";
 export * from "./notifications/push";
+export * from "./notifications/sms-provider";
+export * from "./notifications/sms";
 export * from "./notifications/service";
 export * from "./notifications/templates";
 export * from "./devices/service";

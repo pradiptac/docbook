@@ -1,0 +1,125 @@
+import type { PrismaClient } from "@docbook/database";
+import type { NotifiableAppointment } from "./service";
+import { getSmsProvider, type SmsProvider } from "./sms-provider";
+
+function formatIst(d: Date) {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(d);
+}
+
+function preferWhatsApp() {
+  return process.env.SMS_CHANNEL?.trim().toLowerCase() === "whatsapp";
+}
+
+async function loadPhone(db: PrismaClient, userId: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { phone: true },
+  });
+  return user?.phone?.trim() || null;
+}
+
+export async function smsAppointmentConfirmed(
+  db: PrismaClient,
+  appointment: NotifiableAppointment,
+  provider: SmsProvider = getSmsProvider(),
+): Promise<void> {
+  try {
+    const phone = await loadPhone(db, appointment.patientUserId);
+    if (!phone) return;
+
+    const doctor =
+      appointment.doctor.displayName ?? appointment.doctor.slug;
+    const channel = preferWhatsApp() ? "whatsapp" : "sms";
+    const result = await provider.send({
+      to: phone,
+      channel,
+      body: `Docbook: appointment confirmed with ${doctor} on ${formatIst(appointment.startsAt)} IST.`,
+    });
+
+    await db.auditLog.create({
+      data: {
+        actorId: appointment.patientUserId,
+        action: "notification.sms_appointment_confirmed",
+        entityType: "appointment",
+        entityId: appointment.id,
+        metadata: {
+          provider: result.provider,
+          messageId: result.messageId,
+          channel: result.channel,
+        },
+      },
+    });
+  } catch (err) {
+    await db.auditLog
+      .create({
+        data: {
+          actorId: appointment.patientUserId,
+          action: "notification.sms_appointment_confirmed_failed",
+          entityType: "appointment",
+          entityId: appointment.id,
+          metadata: {
+            error: err instanceof Error ? err.message : "unknown",
+          },
+        },
+      })
+      .catch(() => undefined);
+  }
+}
+
+export async function smsAppointmentCancelled(
+  db: PrismaClient,
+  appointment: NotifiableAppointment,
+  reason?: string | null,
+  provider: SmsProvider = getSmsProvider(),
+): Promise<void> {
+  try {
+    const phone = await loadPhone(db, appointment.patientUserId);
+    if (!phone) return;
+
+    const doctor =
+      appointment.doctor.displayName ?? appointment.doctor.slug;
+    const channel = preferWhatsApp() ? "whatsapp" : "sms";
+    const result = await provider.send({
+      to: phone,
+      channel,
+      body: reason?.trim()
+        ? `Docbook: appointment with ${doctor} cancelled — ${reason.trim()}`
+        : `Docbook: appointment with ${doctor} on ${formatIst(appointment.startsAt)} IST was cancelled.`,
+    });
+
+    await db.auditLog.create({
+      data: {
+        actorId: appointment.patientUserId,
+        action: "notification.sms_appointment_cancelled",
+        entityType: "appointment",
+        entityId: appointment.id,
+        metadata: {
+          provider: result.provider,
+          messageId: result.messageId,
+          channel: result.channel,
+        },
+      },
+    });
+  } catch (err) {
+    await db.auditLog
+      .create({
+        data: {
+          actorId: appointment.patientUserId,
+          action: "notification.sms_appointment_cancelled_failed",
+          entityType: "appointment",
+          entityId: appointment.id,
+          metadata: {
+            error: err instanceof Error ? err.message : "unknown",
+          },
+        },
+      })
+      .catch(() => undefined);
+  }
+}

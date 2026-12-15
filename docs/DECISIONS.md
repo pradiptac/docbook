@@ -93,3 +93,8 @@ Format: open → decided. Update this file whenever a decision lands.
 - **Decision:** Ship lean SUPER_ADMIN CMS for notification templates, SEO path metadata, and support tickets. Email rendering prefers DB templates with code fallbacks. No full headless CMS or marketing page builder.
 - **Date:** 2026-12-15
 
+### D-016 — SMS / WhatsApp
+
+- **Decision:** Injectable `SmsProvider` (console by default; Twilio when `TWILIO_*` env set). Confirm/cancel send SMS when `user.phone` is present. `SMS_CHANNEL=whatsapp` switches to WhatsApp addressing. No India DLT registration automation in-app.
+- **Date:** 2026-12-15
+

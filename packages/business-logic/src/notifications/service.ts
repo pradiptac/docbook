@@ -10,6 +10,10 @@ import {
 } from "./push";
 import { resolveEmailTemplate } from "./resolve-template";
 import {
+  smsAppointmentCancelled,
+  smsAppointmentConfirmed,
+} from "./sms";
+import {
   appointmentCancelledEmail,
   appointmentConfirmedEmail,
 } from "./templates";
@@ -167,6 +171,7 @@ export async function notifyAppointmentConfirmed(
       },
     });
     await pushAppointmentConfirmed(db, appointment);
+    await smsAppointmentConfirmed(db, appointment);
   } catch (err) {
     let queued = false;
     if (enqueueRetryOnFailure) {
@@ -241,6 +246,7 @@ export async function notifyAppointmentCancelled(
       },
     });
     await pushAppointmentCancelled(db, appointment, reason);
+    await smsAppointmentCancelled(db, appointment, reason);
   } catch (err) {
     let queued = false;
     if (enqueueRetryOnFailure) {
