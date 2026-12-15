@@ -72,7 +72,7 @@ export const visitNoteSchema = z.object({
 
 export type VisitNoteInput = z.infer<typeof visitNoteSchema>;
 
-export const clinicBrandingSchema = z.object({
+export const brandingSchema = z.object({
   brandPrimaryColor: z
     .string()
     .trim()
@@ -87,4 +87,8 @@ export const clinicBrandingSchema = z.object({
     .optional(),
 });
 
-export type ClinicBrandingInput = z.infer<typeof clinicBrandingSchema>;
+/** @deprecated use brandingSchema */
+export const clinicBrandingSchema = brandingSchema;
+
+export type BrandingInput = z.infer<typeof brandingSchema>;
+export type ClinicBrandingInput = BrandingInput;

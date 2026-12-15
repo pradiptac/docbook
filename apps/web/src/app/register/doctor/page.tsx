@@ -23,8 +23,8 @@ export default function DoctorRegisterPage() {
           Build your professional profile
         </h1>
         <p className="text-muted-foreground">
-          Save drafts as you go. Public booking stays off until verification is
-          approved.
+          Starts on the free plan. Save drafts as you go. Public booking stays
+          off until verification is approved.
         </p>
       </div>
       <div className="uv-fade-up-delay uv-panel p-6 sm:p-8">

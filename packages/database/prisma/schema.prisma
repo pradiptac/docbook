@@ -236,6 +236,9 @@ model DoctorProfile {
   /// Simple weekly hours draft: [{day:0-6,start:"09:00",end:"13:00"}]
   weeklyAvailability   Json?
   photoObjectKey       String?
+  /// Paid custom branding — hex colors when custom_branding entitlement on.
+  brandPrimaryColor    String?
+  brandAccentColor     String?
   /// Future ABDM HIP facility id (sandbox/production registry).
   abdmFacilityId       String?
   /// When true, patients may book TELEMEDICINE modality (also needs plan feature).

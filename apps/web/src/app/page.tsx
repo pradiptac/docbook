@@ -1,11 +1,29 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { prisma } from "@docbook/database";
+import { listSpecialities } from "@docbook/business-logic";
 import { SiteHeader } from "@/components/layout/site-header";
+import { SearchClient } from "./search/search-client";
+
+async function HomeSearch() {
+  const specialities = await listSpecialities(prisma);
+  return (
+    <SearchClient
+      variant="home"
+      specialities={specialities.map((s) => ({
+        id: s.id,
+        name: s.name,
+        slug: s.slug,
+      }))}
+    />
+  );
+}
 
 export default function HomePage() {
   return (
-    <div className="relative flex min-h-full flex-1 flex-col overflow-hidden">
-      <div className="absolute inset-0 -z-10">
+    <div className="relative flex min-h-full flex-1 flex-col">
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(72vh,40rem)] overflow-hidden">
         <Image
           src="https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&fit=crop&w=2400&q=80"
           alt=""
@@ -14,48 +32,56 @@ export default function HomePage() {
           className="object-cover object-center"
           sizes="100vw"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/30" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/85 to-background/45" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
       </div>
 
       <SiteHeader />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-16 sm:py-24">
-        <div className="flex max-w-xl flex-col gap-5">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pb-16 pt-8 sm:gap-10 sm:px-6 sm:pb-24 sm:pt-12">
+        <section className="flex max-w-2xl flex-col gap-4">
           <p className="uv-fade-up font-heading text-5xl font-semibold tracking-tight text-foreground sm:text-6xl md:text-7xl">
             Docbook
           </p>
           <h1 className="uv-fade-up-delay font-heading text-3xl font-medium tracking-tight text-balance text-foreground/90 sm:text-4xl">
-            Book care with calm confidence
+            Search doctors and clinics, then book
           </h1>
-          <p className="uv-fade-up-delay max-w-md text-lg text-pretty text-ink-soft">
-            Discover doctors and clinics across India — clear availability,
-            appointments you can trust.
+          <p className="uv-fade-up-delay max-w-lg text-lg text-pretty text-ink-soft">
+            Patients start free. Find approved care, pick a slot, and sign in
+            only when you book.
           </p>
-          <div className="uv-fade-up-delay-2 flex flex-wrap gap-3 pt-1">
-            <Link href="/search" className="uv-btn-primary">
-              Find a doctor
-            </Link>
-            <Link href="/assistant" className="uv-btn-ghost">
-              Ask assistant
-            </Link>
-          </div>
-          <p className="uv-fade-up-delay-2 text-sm text-muted-foreground">
-            New here?{" "}
-            <Link href="/register" className="underline underline-offset-4">
-              Start as patient
-            </Link>
-            ,{" "}
-            <Link href="/register/doctor" className="underline underline-offset-4">
-              doctor
-            </Link>
-            , or{" "}
-            <Link href="/register/clinic" className="underline underline-offset-4">
-              clinic
-            </Link>
-            .
-          </p>
-        </div>
+        </section>
+
+        <section className="uv-fade-up-delay-2 relative z-10 w-full max-w-3xl">
+          <Suspense
+            fallback={
+              <p className="text-sm text-muted-foreground">Loading search…</p>
+            }
+          >
+            <HomeSearch />
+          </Suspense>
+        </section>
+
+        <p className="uv-fade-up-delay-2 text-sm text-muted-foreground">
+          Practitioners join on the free plan.{" "}
+          <Link
+            href="/register/doctor"
+            className="underline underline-offset-4"
+          >
+            Doctor
+          </Link>
+          {" · "}
+          <Link
+            href="/register/clinic"
+            className="underline underline-offset-4"
+          >
+            Clinic
+          </Link>
+          {" · "}
+          <Link href="/assistant" className="underline underline-offset-4">
+            Ask assistant
+          </Link>
+        </p>
       </main>
     </div>
   );

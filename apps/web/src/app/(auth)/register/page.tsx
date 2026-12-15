@@ -13,7 +13,8 @@ export default function RegisterPage() {
           Create your Docbook profile
         </h1>
         <p className="text-muted-foreground">
-          Start as a patient. Add doctor or clinic roles when you are ready.
+          Always free for patients. Search and book after you create your
+          account, or browse first and sign in only when you book.
         </p>
       </div>
       <div className="uv-fade-up-delay uv-panel p-6 sm:p-8">

@@ -45,10 +45,14 @@ function formatFee(paise: number | null) {
 export function SearchClient({
   specialities,
   initialTab = "doctors",
+  variant = "page",
 }: {
   specialities: Speciality[];
   initialTab?: "doctors" | "clinics";
+  /** `home` embeds search on the marketing front page */
+  variant?: "page" | "home";
 }) {
+  const embedded = variant === "home";
   const [tab, setTab] = useState<"doctors" | "clinics">(initialTab);
   const [q, setQ] = useState("");
   const [city, setCity] = useState("");
@@ -107,17 +111,24 @@ export function SearchClient({
   }
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-8">
-      <div className="uv-fade-up flex flex-col gap-1 sm:gap-2">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-5xl">
-          Find care
-        </h1>
-        <p className="text-sm text-muted-foreground sm:text-base">
-          Browse approved profiles. Sign in only when you book.
-        </p>
-      </div>
+    <div
+      id={embedded ? "search" : undefined}
+      className={`flex flex-col ${embedded ? "gap-4" : "gap-5 sm:gap-8"}`}
+    >
+      {!embedded ? (
+        <div className="uv-fade-up flex flex-col gap-1 sm:gap-2">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-5xl">
+            Find care
+          </h1>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            Browse approved profiles. Sign in only when you book.
+          </p>
+        </div>
+      ) : null}
 
-      <div className="uv-fade-up-delay flex gap-2 overflow-x-auto pb-1">
+      <div
+        className={`${embedded ? "uv-fade-up-delay" : "uv-fade-up-delay"} flex gap-2 overflow-x-auto pb-1`}
+      >
         <button
           type="button"
           className={`uv-chip shrink-0 ${tab === "doctors" ? "is-active" : ""}`}
@@ -134,7 +145,7 @@ export function SearchClient({
         </button>
       </div>
 
-      <div className="uv-sticky-search uv-fade-up-delay">
+      <div className={embedded ? "uv-fade-up-delay" : "uv-sticky-search uv-fade-up-delay"}>
         <div className="uv-panel flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-end sm:p-5">
           <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium">
             Name

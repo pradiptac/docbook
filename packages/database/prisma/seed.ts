@@ -44,6 +44,7 @@ const DOCTOR_FREE_FEATURES: Array<{
   { featureKey: "partner_api", enabled: true, limitValue: null },
   { featureKey: "max_api_requests_monthly", enabled: true, limitValue: 1000 },
   { featureKey: "visit_notes", enabled: false, limitValue: null },
+  { featureKey: "custom_branding", enabled: false, limitValue: null },
 ];
 
 const CLINIC_FREE_FEATURES: Array<{
@@ -79,6 +80,7 @@ const DOCTOR_PRO_FEATURES = DOCTOR_FREE_FEATURES.map((f) => {
       "sms_reminders",
       "telemedicine",
       "visit_notes",
+      "custom_branding",
     ].includes(f.featureKey)
   ) {
     return { ...f, enabled: true };
@@ -228,9 +230,13 @@ async function main() {
         return { ...f, limitValue: 10_000 };
       }
       if (
-        ["telemedicine", "sms_reminders", "visit_notes", "data_export"].includes(
-          f.featureKey,
-        )
+        [
+          "telemedicine",
+          "sms_reminders",
+          "visit_notes",
+          "data_export",
+          "custom_branding",
+        ].includes(f.featureKey)
       ) {
         return { ...f, enabled: true };
       }

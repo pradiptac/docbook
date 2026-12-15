@@ -19,7 +19,10 @@ export function SiteHeader({
           Docbook
         </Link>
         <nav className="flex items-center gap-1 text-sm sm:gap-2">
-          <Link href="/search" className="uv-nav-link">
+          <Link
+            href={variant === "marketing" ? "/#search" : "/search"}
+            className="uv-nav-link"
+          >
             Find care
           </Link>
           {variant === "app" ? (
@@ -43,7 +46,7 @@ export function SiteHeader({
                 Sign in
               </Link>
               <Link href="/register" className="uv-btn-primary h-9 px-4 text-xs">
-                Get started
+                Start free
               </Link>
             </>
           )}

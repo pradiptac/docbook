@@ -536,6 +536,8 @@ export function toDoctorDto(doctor: DoctorWithRelations, opts?: { public?: boole
           createdAt: d.createdAt,
         })),
     hasPhoto: Boolean(doctor.photoObjectKey),
+    brandPrimaryColor: doctor.brandPrimaryColor,
+    brandAccentColor: doctor.brandAccentColor,
     user: isPublic
       ? undefined
       : {

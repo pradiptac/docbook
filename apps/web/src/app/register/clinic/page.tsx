@@ -23,8 +23,8 @@ export default function ClinicRegisterPage() {
           Register your organisation
         </h1>
         <p className="text-muted-foreground">
-          Add branches and verification documents. Public listing stays off
-          until approval.
+          Starts on the free plan. Add branches and verification documents.
+          Public listing stays off until approval.
         </p>
       </div>
       <div className="uv-fade-up-delay uv-panel p-6 sm:p-8">

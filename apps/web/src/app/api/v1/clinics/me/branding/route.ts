@@ -4,7 +4,7 @@ import {
   hasFeature,
   requireOwnedClinic,
 } from "@docbook/business-logic";
-import { clinicBrandingSchema } from "@docbook/validation";
+import { brandingSchema } from "@docbook/validation";
 import { jsonError, requireSessionUser } from "@/lib/api-auth";
 
 export async function GET() {
@@ -19,7 +19,7 @@ export async function GET() {
         branding: {
           brandPrimaryColor: clinic.brandPrimaryColor,
           brandAccentColor: clinic.brandAccentColor,
-          logoObjectKey: clinic.logoObjectKey,
+          hasLogo: Boolean(clinic.logoObjectKey),
         },
       },
       { headers: { "cache-control": "private, no-store" } },
@@ -35,7 +35,7 @@ export async function PUT(request: Request) {
   if (authz instanceof Response) return authz;
 
   const body = await request.json().catch(() => null);
-  const parsed = clinicBrandingSchema.safeParse(body ?? {});
+  const parsed = brandingSchema.safeParse(body ?? {});
   if (!parsed.success) {
     return Response.json(
       {
@@ -77,7 +77,7 @@ export async function PUT(request: Request) {
         branding: {
           brandPrimaryColor: updated.brandPrimaryColor,
           brandAccentColor: updated.brandAccentColor,
-          logoObjectKey: updated.logoObjectKey,
+          hasLogo: Boolean(updated.logoObjectKey),
         },
       },
       { headers: { "cache-control": "private, no-store" } },

@@ -14,6 +14,7 @@ export const DOCTOR_FEATURE_KEYS = [
   "partner_api",
   "max_api_requests_monthly",
   "visit_notes",
+  "custom_branding",
 ] as const;
 
 export const CLINIC_FEATURE_KEYS = [

@@ -459,6 +459,8 @@ export function toClinicDto(
     rejectionReason: isPublic ? undefined : clinic.rejectionReason,
     submittedAt: clinic.submittedAt,
     hasLogo: Boolean(clinic.logoObjectKey),
+    brandPrimaryColor: clinic.brandPrimaryColor,
+    brandAccentColor: clinic.brandAccentColor,
     branches: clinic.branches
       .filter((b) => (isPublic ? b.isActive : true))
       .map((b) => ({
