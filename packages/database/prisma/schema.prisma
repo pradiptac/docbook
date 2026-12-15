@@ -897,3 +897,58 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_log")
 }
+
+enum NotificationChannel {
+  EMAIL
+  PUSH
+  SMS
+}
+
+model NotificationTemplate {
+  id        String              @id @default(cuid())
+  key       String
+  channel   NotificationChannel @default(EMAIL)
+  subject   String
+  bodyText  String
+  bodyHtml  String?
+  updatedAt DateTime            @updatedAt
+  createdAt DateTime            @default(now())
+
+  @@unique([key, channel])
+  @@map("notification_template")
+}
+
+model SeoPage {
+  id          String   @id @default(cuid())
+  path        String   @unique
+  title       String
+  description String
+  noIndex     Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@map("seo_page")
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model SupportTicket {
+  id        String              @id @default(cuid())
+  userId    String?
+  email     String
+  subject   String
+  body      String
+  status    SupportTicketStatus @default(OPEN)
+  adminNote String?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@map("support_ticket")
+}

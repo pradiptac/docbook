@@ -8,10 +8,24 @@ import {
   pushAppointmentCancelled,
   pushAppointmentConfirmed,
 } from "./push";
+import { resolveEmailTemplate } from "./resolve-template";
 import {
   appointmentCancelledEmail,
   appointmentConfirmedEmail,
 } from "./templates";
+
+function formatIst(d: Date) {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(d);
+}
 
 /** Narrow appointment shape for email copy — avoids circular import with appointments/service. */
 export type NotifiableAppointment = {
@@ -110,13 +124,27 @@ export async function notifyAppointmentConfirmed(
     const patient = await loadPatient(db, appointment.patientUserId);
     if (!patient) return;
 
-    const content = appointmentConfirmedEmail({
+    const doctorName =
+      appointment.doctor.displayName ?? appointment.doctor.slug;
+    const fallback = appointmentConfirmedEmail({
       patientName: patient.name || "there",
-      doctorName: appointment.doctor.displayName ?? appointment.doctor.slug,
+      doctorName,
       startsAt: appointment.startsAt,
       locationLabel: locationLabel(appointment),
       appUrl: appUrl(),
     });
+    const content = await resolveEmailTemplate(
+      db,
+      "appointment_confirmed",
+      {
+        patientName: patient.name || "there",
+        doctorName,
+        when: formatIst(appointment.startsAt),
+        where: locationLabel(appointment) || "As listed on Docbook",
+        appUrl: appUrl(),
+      },
+      fallback,
+    );
 
     const result = await provider.send({
       to: patient.email,
@@ -169,14 +197,28 @@ export async function notifyAppointmentCancelled(
     const patient = await loadPatient(db, appointment.patientUserId);
     if (!patient) return;
 
-    const content = appointmentCancelledEmail({
+    const doctorName =
+      appointment.doctor.displayName ?? appointment.doctor.slug;
+    const fallback = appointmentCancelledEmail({
       patientName: patient.name || "there",
-      doctorName: appointment.doctor.displayName ?? appointment.doctor.slug,
+      doctorName,
       startsAt: appointment.startsAt,
       locationLabel: locationLabel(appointment),
       reason,
       appUrl: appUrl(),
     });
+    const content = await resolveEmailTemplate(
+      db,
+      "appointment_cancelled",
+      {
+        patientName: patient.name || "there",
+        doctorName,
+        when: formatIst(appointment.startsAt),
+        reason: reason?.trim() || "",
+        appUrl: appUrl(),
+      },
+      fallback,
+    );
 
     const result = await provider.send({
       to: patient.email,

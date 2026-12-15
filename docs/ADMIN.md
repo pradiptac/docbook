@@ -33,8 +33,10 @@ All under `/api/v1/admin/*` with `requireAuthedUser(["SUPER_ADMIN"])`:
 - `GET /subscriptions` · `POST /subscriptions/grant`
 - `GET /appointments` · `GET /payments` · `GET /audit-logs`
 
-## Deferred (post–Phase 12)
+## CMS (post–Phase 12)
 
-Admin notification-template CMS, SEO/content CMS, support tickets, rich usage analytics UI.
+- `/admin/templates` — notification email templates (`{{patientName}}` etc.; DB overrides code fallbacks)
+- `/admin/seo` — path title/description overrides
+- `/admin/tickets` — support ticket triage (`POST /api/v1/support/tickets`, public `/support`)
 
-Phase 12 ships code-side email templates (confirm/cancel) + audit_log delivery records — no admin CMS UI.
+Still deferred: rich usage analytics UI.

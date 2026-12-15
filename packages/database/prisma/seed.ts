@@ -215,12 +215,61 @@ async function main() {
     }
   }
 
+  const templates = [
+    {
+      key: "appointment_confirmed",
+      channel: "EMAIL" as const,
+      subject: "Appointment confirmed with {{doctorName}}",
+      bodyText:
+        "Hi {{patientName}},\n\nYour Docbook appointment is confirmed.\n\nDoctor: {{doctorName}}\nWhen: {{when}} (IST)\nWhere: {{where}}\n\n— Docbook",
+    },
+    {
+      key: "appointment_cancelled",
+      channel: "EMAIL" as const,
+      subject: "Appointment cancelled with {{doctorName}}",
+      bodyText:
+        "Hi {{patientName}},\n\nYour Docbook appointment was cancelled.\n\nDoctor: {{doctorName}}\nWhen: {{when}} (IST)\nReason: {{reason}}\n\n— Docbook",
+    },
+  ];
+  for (const t of templates) {
+    await prisma.notificationTemplate.upsert({
+      where: { key_channel: { key: t.key, channel: t.channel } },
+      create: t,
+      update: {
+        subject: t.subject,
+        bodyText: t.bodyText,
+      },
+    });
+  }
+  console.log("seed: notification templates");
+
+  await prisma.seoPage.upsert({
+    where: { path: "/" },
+    create: {
+      path: "/",
+      title: "Docbook",
+      description:
+        "Discover approved doctors and clinics across India. Book appointments with clear availability.",
+    },
+    update: {},
+  });
+  await prisma.seoPage.upsert({
+    where: { path: "/search" },
+    create: {
+      path: "/search",
+      title: "Find care",
+      description: "Search approved doctors and clinics on Docbook.",
+    },
+    update: {},
+  });
+  console.log("seed: SEO pages");
+
   await prisma.schemaMeta.upsert({
     where: { id: "singleton" },
-    create: { id: "singleton", phase: "11" },
-    update: { phase: "11" },
+    create: { id: "singleton", phase: "13" },
+    update: { phase: "13" },
   });
-  console.log("seed: schema phase=11");
+  console.log("seed: schema phase=13");
 }
 
 main()

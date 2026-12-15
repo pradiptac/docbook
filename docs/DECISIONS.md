@@ -88,3 +88,8 @@ Format: open → decided. Update this file whenever a decision lands.
 - **Decision:** Store Expo push tokens in `user_device`. Mobile registers after login via `POST /api/v1/devices`. Appointment confirm/cancel send push through an injectable `PushProvider` (Expo HTTP by default; `PUSH_PROVIDER=console` for local/tests). No FCM/APNs native certs in MVP.
 - **Date:** 2026-12-15
 
+### D-015 — Admin CMS scope
+
+- **Decision:** Ship lean SUPER_ADMIN CMS for notification templates, SEO path metadata, and support tickets. Email rendering prefers DB templates with code fallbacks. No full headless CMS or marketing page builder.
+- **Date:** 2026-12-15
+

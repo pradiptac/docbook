@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Post-12 track 2 complete — starting Admin CMS
+**Current phase:** Post-12 track 3 complete — starting SMS/WhatsApp
 
 ## Phase checklist
 
@@ -35,7 +35,7 @@
 | --- | --- |
 | 1 BullMQ hold expiry + email retries | **Done** |
 | 2 Expo push | **Done** |
-| 3 Admin CMS (templates / SEO / tickets) | Pending |
+| 3 Admin CMS (templates / SEO / tickets) | **Done** |
 | 4 SMS / WhatsApp | Pending |
 | 5 Polish (Playwright, Free plan limits) | Pending |
 
