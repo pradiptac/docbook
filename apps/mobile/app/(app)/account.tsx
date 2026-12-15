@@ -17,6 +17,9 @@ export default function AccountScreen() {
         </Text>
         <Text style={{ color: colors.muted }}>{me?.user.email}</Text>
         <Muted>Roles: {roles.join(", ")}</Muted>
+        {roles.includes("PATIENT") ? (
+          <Muted>Patient access is always free — no Docbook subscription.</Muted>
+        ) : null}
         <Muted>API: {API_BASE_URL}</Muted>
       </Panel>
       {(roles.includes("CLINIC_OWNER") ||

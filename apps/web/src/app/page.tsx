@@ -47,8 +47,8 @@ export default function HomePage() {
             Search doctors and clinics, then book
           </h1>
           <p className="uv-fade-up-delay max-w-lg text-lg text-pretty text-ink-soft">
-            Patients start free. Find approved care, pick a slot, and sign in
-            only when you book.
+            Patients are always free. Find approved care, pick a slot, and sign
+            in only when you book.
           </p>
         </section>
 

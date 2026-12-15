@@ -15,7 +15,8 @@ export default function LoginPage() {
           Sign in
         </h1>
         <p className="text-muted-foreground">
-          Patients, doctors, and clinics share one Docbook login.
+          Patients are always free. Doctors and clinics share the same login —
+          email, phone OTP, or Google when configured.
         </p>
       </div>
       <div className="uv-fade-up-delay uv-panel flex flex-col gap-6 p-6 sm:p-8">

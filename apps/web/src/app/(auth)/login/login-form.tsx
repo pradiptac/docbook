@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 
 /** Same-origin relative path only (open-redirect safe). */
 function safeNextPath(raw: string | null): string {
@@ -45,6 +46,22 @@ export function LoginForm() {
     }
   }
 
+  async function onGoogle() {
+    setError(null);
+    setPending(true);
+    try {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: safeNextPath(searchParams.get("next")),
+      });
+    } catch {
+      setError(
+        "Google sign-in failed. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
+      );
+      setPending(false);
+    }
+  }
+
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -75,7 +92,15 @@ export function LoginForm() {
         </p>
       ) : null}
       <button type="submit" disabled={pending} className="uv-btn-primary mt-1">
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? "Signing in…" : "Sign in with email"}
+      </button>
+      <button
+        type="button"
+        disabled={pending}
+        className="uv-btn-ghost"
+        onClick={() => void onGoogle()}
+      >
+        Continue with Google
       </button>
     </form>
   );

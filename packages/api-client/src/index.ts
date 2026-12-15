@@ -195,11 +195,47 @@ export function createApiClient(options: ApiClientOptions) {
       );
     },
 
-    async register(input: { name: string; email: string; password: string }) {
+    async register(input: {
+      name: string;
+      email: string;
+      password: string;
+      phone?: string;
+    }) {
       return request<{ user: { id: string; name: string; email: string } }>(
         "/api/v1/auth/register",
         { method: "POST", body: JSON.stringify(input) },
       );
+    },
+
+    async requestOtp(input: {
+      phone: string;
+      purpose?: "login" | "register";
+    }) {
+      return request<{ sent: boolean; debugCode?: string }>(
+        "/api/v1/auth/otp/request",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async verifyOtp(input: {
+      phone: string;
+      code: string;
+      purpose?: "login" | "register";
+      name?: string;
+    }) {
+      return request<{
+        user: {
+          id: string;
+          email: string;
+          name: string;
+          phone: string | null;
+        };
+        verified: boolean;
+        sessionToken?: string;
+      }>("/api/v1/auth/verify-otp", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
     },
 
     async logout() {

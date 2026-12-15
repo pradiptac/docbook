@@ -1,22 +1,42 @@
 import { useState } from "react";
 import { Link, Redirect, router } from "expo-router";
-import { Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { ApiClientError } from "@docbook/api-client";
+import { DocbookLogo } from "@/components/docbook-logo";
 import { Button, ErrorText, Field, Muted, Screen, Title } from "@/components/ui";
+import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { useSession } from "@/lib/session";
+import { persistSessionToken } from "@/lib/session-cookie";
 import { colors } from "@/lib/theme";
+
+type Mode = "email" | "phone";
 
 export default function LoginScreen() {
   const { me, refresh, loading } = useSession();
+  const [mode, setMode] = useState<Mode>("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [debugCode, setDebugCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!loading && me) return <Redirect href="/(app)" />;
 
-  async function onSubmit() {
+  function fail(err: unknown, fallback: string) {
+    setError(
+      err instanceof ApiClientError
+        ? err.message
+        : err instanceof Error
+          ? err.message
+          : fallback,
+    );
+  }
+
+  async function onEmailSubmit() {
     setBusy(true);
     setError(null);
     try {
@@ -31,12 +51,73 @@ export default function LoginScreen() {
       await refresh();
       router.replace("/(app)");
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Sign in failed.",
+      fail(err, "Sign in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRequestOtp() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.requestOtp({
+        phone: phone.trim(),
+        purpose: "login",
+      });
+      setOtpSent(true);
+      setDebugCode(res.debugCode ?? null);
+    } catch (err) {
+      fail(err, "Could not send OTP.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onVerifyOtp() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.verifyOtp({
+        phone: phone.trim(),
+        code: code.trim(),
+        purpose: "login",
+      });
+      if (!res.sessionToken) {
+        setError("OTP verified but no session returned.");
+        return;
+      }
+      await persistSessionToken(res.sessionToken);
+      await refresh();
+      router.replace("/(app)");
+    } catch (err) {
+      fail(err, "OTP verification failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onGoogle() {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "docbook://",
+      });
+      if (result.error) {
+        setError(
+          result.error.message ??
+            "Google sign-in is unavailable. Check GOOGLE_CLIENT_* on the API.",
+        );
+        return;
+      }
+      await refresh();
+      router.replace("/(app)");
+    } catch (err) {
+      fail(
+        err,
+        "Google sign-in failed. Configure Google OIDC on the API, or use email/OTP.",
       );
     } finally {
       setBusy(false);
@@ -45,30 +126,117 @@ export default function LoginScreen() {
 
   return (
     <Screen>
-      <Text style={{ color: colors.primary, fontWeight: "700", fontSize: 13 }}>
-        DOCBOOK
-      </Text>
+      <View style={{ alignItems: "flex-start", marginBottom: 4 }}>
+        <DocbookLogo size={56} />
+      </View>
       <Title>Sign in</Title>
-      <Muted>Use the same account as the web app. Roles come from the server.</Muted>
-      <Field
-        autoCapitalize="none"
-        keyboardType="email-address"
-        autoComplete="email"
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
+      <Muted>
+        Patients are always free. Use email, phone OTP, or Google — same account
+        as the web app.
+      </Muted>
+
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
+        {(["email", "phone"] as const).map((m) => (
+          <Pressable
+            key={m}
+            onPress={() => {
+              setMode(m);
+              setError(null);
+            }}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+              borderRadius: 999,
+              backgroundColor: mode === m ? colors.primary : colors.panel,
+            }}
+          >
+            <Text
+              style={{
+                color: mode === m ? "#fff" : colors.ink,
+                fontWeight: "600",
+                fontSize: 13,
+              }}
+            >
+              {m === "email" ? "Email" : "Phone OTP"}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {mode === "email" ? (
+        <>
+          <Field
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            placeholder="Email"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Field
+            secureTextEntry
+            autoComplete="password"
+            placeholder="Password"
+            value={password}
+            onChangeText={setPassword}
+          />
+          <ErrorText>{error}</ErrorText>
+          <Button
+            label="Sign in with email"
+            onPress={() => void onEmailSubmit()}
+            loading={busy}
+          />
+        </>
+      ) : (
+        <>
+          <Field
+            autoCapitalize="none"
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            placeholder="+91…"
+            value={phone}
+            onChangeText={setPhone}
+          />
+          {otpSent ? (
+            <>
+              <Field
+                keyboardType="number-pad"
+                placeholder="6-digit OTP"
+                value={code}
+                onChangeText={setCode}
+              />
+              {debugCode ? <Muted>Dev OTP: {debugCode}</Muted> : null}
+              <ErrorText>{error}</ErrorText>
+              <Button
+                label="Verify and sign in"
+                onPress={() => void onVerifyOtp()}
+                loading={busy}
+                disabled={code.trim().length < 4}
+              />
+            </>
+          ) : (
+            <>
+              <ErrorText>{error}</ErrorText>
+              <Button
+                label="Send OTP"
+                onPress={() => void onRequestOtp()}
+                loading={busy}
+                disabled={phone.trim().length < 8}
+              />
+            </>
+          )}
+        </>
+      )}
+
+      <Button
+        label="Continue with Google"
+        variant="ghost"
+        onPress={() => void onGoogle()}
+        loading={busy}
       />
-      <Field
-        secureTextEntry
-        autoComplete="password"
-        placeholder="Password"
-        value={password}
-        onChangeText={setPassword}
-      />
-      <ErrorText>{error}</ErrorText>
-      <Button label="Sign in" onPress={() => void onSubmit()} loading={busy} />
+
       <Link href="/(auth)/register" style={{ color: colors.primary, marginTop: 8 }}>
-        Create an account
+        Create a free patient account
       </Link>
     </Screen>
   );

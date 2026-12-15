@@ -1,24 +1,14 @@
 import { Redirect } from "expo-router";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 
 export default function Index() {
   const { loading, me } = useSession();
 
+  // Root splash animation covers the boot state; keep a brand-colored shell.
   if (loading) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: colors.bg,
-        }}
-      >
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
+    return <View style={{ flex: 1, backgroundColor: colors.splashBg }} />;
   }
 
   if (!me) return <Redirect href="/(auth)/login" />;

@@ -53,8 +53,15 @@ export async function POST(request: Request) {
 
     return Response.json(
       {
-        user: { id: user.id, email: user.email, name: user.name, phone: user.phone },
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          phone: user.phone,
+        },
         verified: true,
+        /** Returned for Expo clients that cannot read Set-Cookie. */
+        sessionToken: token,
       },
       {
         headers: {

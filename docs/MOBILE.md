@@ -24,7 +24,8 @@ On a physical device, set `EXPO_PUBLIC_API_URL` to your machine’s LAN URL (and
 
 | Area | Routes |
 | --- | --- |
-| Auth | `/(auth)/login`, `/(auth)/register` |
+| Auth | `/(auth)/login`, `/(auth)/register` — email/password, phone OTP, Google OIDC (same backends as web). Patients are always free. |
+| Brand | Unique Docbook mark (appointment book + medical plus) in app icon / adaptive icons; mint native splash + animated JS splash (pulse rings → logo spring → wordmark) on launch. |
 | Patient | Home, Search, Doctor detail, Book, Visits, Family, Account |
 | Doctor | Doctor tab + schedule list (when `DOCTOR` role present) |
 | Clinic | Clinic tab OPD day queue + walk-ins (when `CLINIC_OWNER` / `CLINIC_STAFF`) |

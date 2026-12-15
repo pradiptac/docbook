@@ -1,11 +1,41 @@
+import { useCallback, useEffect, useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { SessionProvider } from "@/lib/session";
+import * as SplashScreen from "expo-splash-screen";
+import { AnimatedSplash } from "@/components/animated-splash";
+import { SessionProvider, useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 
-export default function RootLayout() {
+SplashScreen.preventAutoHideAsync().catch(() => {
+  /* already hidden or unavailable in web */
+});
+
+function RootNavigator() {
+  const { loading } = useSession();
+  const [splashVisible, setSplashVisible] = useState(true);
+  const [nativeHidden, setNativeHidden] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        await SplashScreen.hideAsync();
+      } catch {
+        /* noop */
+      }
+      if (!cancelled) setNativeHidden(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const onSplashFinished = useCallback(() => {
+    setSplashVisible(false);
+  }, []);
+
   return (
-    <SessionProvider>
+    <>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -22,6 +52,17 @@ export default function RootLayout() {
         <Stack.Screen name="book/[slug]" options={{ title: "Book visit" }} />
         <Stack.Screen name="doctor/[slug]" options={{ title: "Doctor" }} />
       </Stack>
+      {splashVisible && nativeHidden ? (
+        <AnimatedSplash ready={!loading} onFinished={onSplashFinished} />
+      ) : null}
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SessionProvider>
+      <RootNavigator />
     </SessionProvider>
   );
 }
