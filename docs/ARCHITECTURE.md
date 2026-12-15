@@ -39,10 +39,10 @@ Authentication/users · Patient profiles · Doctor profiles · Clinics/branches 
 - Prisma ORM and migrations
 - Timestamps in UTC; practice locations store IANA TZ (`Asia/Kolkata` for India)
 
-## Auth (pending spike)
+## Auth
 
 Central `User` with roles: `PATIENT`, `DOCTOR`, `CLINIC_OWNER`, `CLINIC_STAFF`, `SUPER_ADMIN`.  
-Provider choice (**Auth.js vs Better Auth**) is an open decision — see `DECISIONS.md`.
+**Provider: Better Auth** (see `DECISIONS.md` D-001 and `AUTH_SPIKE.md`). Prisma **7.x** pinned for the official adapter.
 
 ## Payments & files
 

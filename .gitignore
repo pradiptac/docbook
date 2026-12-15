@@ -24,6 +24,9 @@ web-build/
 .env
 .env.*
 !.env.example
+apps/web/.env.local
+apps/mobile/.env
+apps/mobile/.env.*
 
 # misc
 .DS_Store
@@ -40,3 +43,10 @@ yarn-error.log*
 # local databases / tooling
 .pglite/
 .vercel/
+
+# generated Prisma client (regenerate via pnpm db:generate)
+packages/database/src/generated/
+
+# Expo
+apps/mobile/.expo/
+apps/mobile/dist/

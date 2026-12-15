@@ -1,18 +1,50 @@
 # Docbook
 
-Multi-tenant doctor discovery, appointment booking, and clinic SaaS (India-first). Mobile-first web + Expo mobile, modular monolith on Next.js + PostgreSQL/Prisma.
+Multi-tenant doctor discovery, appointment booking, and clinic SaaS (India-first).
+
+## Stack (locked)
+
+- pnpm workspaces + Turborepo
+- `apps/web` — Next.js App Router + TypeScript + Tailwind + shadcn/ui
+- `apps/mobile` — Expo + Expo Router
+- `packages/database` — Prisma 7 + PostgreSQL
+- Auth (Phase 2+) — **Better Auth**
 
 ## Status
 
-**Prompt 0 (discovery & technical plan) complete.** Product implementation has not started.
+Phase 1 monorepo foundation is in place. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
-See:
+## Quick start
 
-- [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md)
-- [docs/TECHNICAL_PLAN.md](docs/TECHNICAL_PLAN.md)
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- [docs/DECISIONS.md](docs/DECISIONS.md)
+```bash
+# Postgres (Docker)
+docker compose -f infrastructure/docker/docker-compose.yml up -d
 
-## Development
+# Or use any local Postgres matching .env.example
+cp .env.example .env
 
-Phase 1 will introduce a pnpm + Turborepo monorepo (`apps/web`, `apps/mobile`, `packages/*`). Do not treat any root-level Next.js scaffold as the product app.
+pnpm install
+pnpm db:generate
+pnpm db:migrate
+
+pnpm --filter @docbook/web dev
+# http://localhost:3000
+# http://localhost:3000/api/v1/health?deep=1
+
+pnpm --filter @docbook/mobile start
+```
+
+## Workspace layout
+
+```text
+apps/web
+apps/mobile
+packages/database
+packages/validation
+packages/shared-types
+packages/api-client
+packages/business-logic
+packages/config
+infrastructure/docker
+docs/
+```

@@ -1,0 +1,18 @@
+// Phase 1 foundation schema. Auth and domain models land in Phase 2+.
+// Prisma 7 is pinned for Better Auth adapter compatibility (see docs/DECISIONS.md D-001).
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Placeholder so migrate can create a baseline. Safe to keep; unused by product UI.
+model SchemaMeta {
+  id        String   @id @default("singleton")
+  phase     String   @default("1")
+  updatedAt DateTime @updatedAt
+}

@@ -44,7 +44,7 @@ See `ARCHITECTURE.md`. Summary:
 | Tailwind 4 + shadcn | Compatible; re-init under `apps/web`. |
 | Prisma + PostgreSQL | Compatible; preferred over raw SQL migrations for product schema. |
 | Expo + Expo Router | Not present; add in Phase 1 shell. |
-| Auth.js vs Better Auth | Spike required (D-001). Both viable; Expo session story is the risk. |
+| Better Auth | Selected (D-001). First-party Expo plugin; Prisma 7 adapter pin. |
 | TanStack Query / RHF / Zod / Zustand | Standard; no conflict. |
 | Razorpay | Phase 9; abstract provider. |
 | Redis + BullMQ | Defer until hold expiry / notification retries need it (Phase 7/12). |
