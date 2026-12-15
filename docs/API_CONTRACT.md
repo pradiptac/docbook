@@ -30,6 +30,7 @@ Highlights (Phases 7–8):
 - Cancel / reschedule: `POST /api/v1/appointments/:id/cancel`, `…/reschedule`
 - Family: `GET|POST /api/v1/patients/me/family`
 - ABHA: `GET|PUT|DELETE /api/v1/patients/me/abha`
+- Assistant: `POST /api/v1/assistant/booking` (public; discovery suggestions only)
 - Lists: `GET /api/v1/appointments/me`, `GET /api/v1/doctors/me/appointments` (`?date=` day queue)
 - OPD queue: `GET /api/v1/clinics/me/appointments?date&branchId`, `POST /api/v1/appointments/walk-ins`, `POST /api/v1/appointments/:id/queue` (`check_in`|`start_consult`|`complete`|`no_show`)
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`

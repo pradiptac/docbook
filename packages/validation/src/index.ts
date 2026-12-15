@@ -12,6 +12,7 @@ export * from "./admin";
 export * from "./device";
 export * from "./cms";
 export * from "./abdm";
+export * from "./assistant";
 
 /** Shared Zod schemas. */
 

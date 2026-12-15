@@ -66,6 +66,15 @@ async function PatientHomeContent() {
             Doctors & clinics near you
           </span>
         </Link>
+        <Link href="/assistant" className="uv-tile">
+          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+            Assist
+          </span>
+          <span className="font-heading text-lg font-semibold">Ask</span>
+          <span className="text-xs text-muted-foreground">
+            Plain-language booking help
+          </span>
+        </Link>
         <Link href="/patient/appointments" className="uv-tile">
           <span className="text-xs font-semibold tracking-wide text-primary uppercase">
             Schedule

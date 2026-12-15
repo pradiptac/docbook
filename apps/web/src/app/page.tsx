@@ -36,6 +36,9 @@ export default function HomePage() {
             <Link href="/search" className="uv-btn-primary">
               Find a doctor
             </Link>
+            <Link href="/assistant" className="uv-btn-ghost">
+              Ask assistant
+            </Link>
             <Link href="/register" className="uv-btn-ghost">
               Start as patient
             </Link>

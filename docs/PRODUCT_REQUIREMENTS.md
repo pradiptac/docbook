@@ -18,7 +18,7 @@
 - Full HIS / EMR
 - Prescriptions
 - Telemedicine
-- AI booking assistant (later release); OPD queue + ABDM ABHA foundation shipped as later-release tracks 1–2
+- Rich analytics / DLT automation (later); OPD queue, ABDM ABHA foundation, and heuristic booking assistant shipped as later-release tracks 1–3
 
 ## Core principles
 

@@ -108,3 +108,8 @@ _(none)_
 - **Decision:** Ship ABHA number/address storage on `patient_profile`, optional `abdmFacilityId` on doctor/clinic, injectable `AbdmProvider` (console verify by default; no live ABDM sandbox calls without credentials). Patient UI `/patient/abha`. Care-context linking, consent FHIR exchange, and HIU/HIP registration remain deferred.
 - **Date:** 2026-12-15
 
+### D-019 — AI booking assistant
+
+- **Decision:** Ship a heuristic booking assistant (no external LLM required) that parses speciality/city/urgency from natural language, runs existing `searchDoctors`, and returns bookable suggestions via `POST /api/v1/assistant/booking` and `/assistant`. Does not auto-create holds. LLM providers remain optional future.
+- **Date:** 2026-12-15
+

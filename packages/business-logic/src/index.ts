@@ -53,3 +53,5 @@ export * from "./devices/service";
 export * from "./cms/service";
 export * from "./abdm/provider";
 export * from "./abdm/service";
+export * from "./assistant/parse";
+export * from "./assistant/service";

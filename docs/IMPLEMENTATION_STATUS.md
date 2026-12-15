@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Later-release tracks 1–2 (OPD queue, ABDM foundation)
+**Current phase:** Later-release tracks 1–3 (OPD, ABDM, assistant)
 
 ## Phase checklist
 
@@ -37,7 +37,7 @@
 | --- | --- |
 | 1 Clinic OPD / walk-in queue | **Done** |
 | 2 ABDM foundation (ABHA link) | **Done** |
-| 3 AI booking assistant | Pending |
+| 3 AI booking assistant (heuristic) | **Done** |
 | 4 Rich usage analytics UI | Pending |
 | 5 India DLT registration automation | Pending |
 
