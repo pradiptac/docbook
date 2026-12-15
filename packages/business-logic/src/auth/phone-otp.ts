@@ -60,7 +60,10 @@ export async function requestPhoneOtp(
     purpose,
     expiresAt: expiresAt.toISOString(),
     /** Dev/console only — never returned when Twilio is live. */
-    debugCode: provider.name === "console" ? code : undefined,
+    debugCode:
+      provider.name === "console" && process.env.NODE_ENV !== "production"
+        ? code
+        : undefined,
   };
 }
 

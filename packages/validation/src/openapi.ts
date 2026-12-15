@@ -69,6 +69,29 @@ const healthResponseSchema = z.object({
   timestamp: z.string(),
 });
 
+const authSessionUserSchema = z.object({
+  user: z.object({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+  }),
+});
+
+const updatePreferredLocaleBodySchema = z.object({
+  locale: z.enum([
+    "en",
+    "hi",
+    "bn",
+    "ta",
+    "te",
+    "mr",
+    "gu",
+    "kn",
+    "ml",
+    "pa",
+  ]),
+});
+
 const meResponseSchema = z.object({
   user: z.object({
     id: z.string(),
@@ -265,6 +288,8 @@ const componentSchemas = {
   HealthQuery: zodToComponentSchema(healthQuerySchema),
   HealthResponse: zodToComponentSchema(healthResponseSchema),
   MeResponse: zodToComponentSchema(meResponseSchema),
+  AuthSessionUser: zodToComponentSchema(authSessionUserSchema),
+  UpdatePreferredLocale: zodToComponentSchema(updatePreferredLocaleBodySchema),
   AppointmentSummary: zodToComponentSchema(appointmentSummarySchema),
   AvailabilityResponse: zodToComponentSchema(availabilityResponseSchema),
   ApiKeyPublic: zodToComponentSchema(apiKeyPublicSchema),
@@ -1297,6 +1322,17 @@ export function buildOpenApiDocument(options?: {
           },
         },
       },
+      "/api/v1/me/locale": {
+        patch: {
+          tags: ["Auth"],
+          summary: "Update preferred UI locale",
+          requestBody: jsonBody("UpdatePreferredLocale"),
+          responses: {
+            ...refResponse("Updated principal with preferredLocale", "MeResponse"),
+            ...errorResponses,
+          },
+        },
+      },
       "/api/v1/auth/register": {
         post: {
           tags: ["Auth"],
@@ -1304,7 +1340,7 @@ export function buildOpenApiDocument(options?: {
           security: [],
           requestBody: jsonBody("RegisterBody"),
           responses: {
-            ...refResponse("Registered user session payload", "MeResponse", "201"),
+            ...refResponse("Registered user session payload", "AuthSessionUser", "201"),
             ...errorResponses,
           },
         },
@@ -1316,7 +1352,7 @@ export function buildOpenApiDocument(options?: {
           security: [],
           requestBody: jsonBody("LoginBody"),
           responses: {
-            ...refResponse("Authenticated principal", "MeResponse"),
+            ...refResponse("Authenticated principal", "AuthSessionUser"),
             ...errorResponses,
           },
         },

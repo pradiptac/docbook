@@ -242,9 +242,13 @@ export async function saveClinicBranches(
   const resolvedPrimary = primaryIndex >= 0 ? primaryIndex : 0;
 
   return db.$transaction(async (tx) => {
-    await tx.clinicBranch.deleteMany({ where: { clinicId: clinic.id } });
-
+    const existing = await tx.clinicBranch.findMany({
+      where: { clinicId: clinic.id },
+    });
+    const bySlug = new Map(existing.map((b) => [b.slug, b]));
+    const keptIds = new Set<string>();
     const usedSlugs = new Set<string>();
+
     for (let i = 0; i < input.branches.length; i += 1) {
       const branch = input.branches[i]!;
       let slug = branchSlug(branch.name, i);
@@ -253,24 +257,55 @@ export async function saveClinicBranches(
       }
       usedSlugs.add(slug);
 
-      await tx.clinicBranch.create({
-        data: {
-          clinicId: clinic.id,
-          name: branch.name,
-          slug,
-          addressLine1: branch.addressLine1,
-          addressLine2: branch.addressLine2,
-          city: branch.city,
-          state: branch.state,
-          pinCode: branch.pinCode,
-          latitude: branch.latitude,
-          longitude: branch.longitude,
-          googleMapsUrl: branch.googleMapsUrl,
-          contactPhone: branch.contactPhone,
-          isPrimary: i === resolvedPrimary,
-          isActive: branch.isActive ?? true,
-        },
+      const data = {
+        name: branch.name,
+        slug,
+        addressLine1: branch.addressLine1,
+        addressLine2: branch.addressLine2,
+        city: branch.city,
+        state: branch.state,
+        pinCode: branch.pinCode,
+        latitude: branch.latitude,
+        longitude: branch.longitude,
+        googleMapsUrl: branch.googleMapsUrl,
+        contactPhone: branch.contactPhone,
+        isPrimary: i === resolvedPrimary,
+        isActive: branch.isActive ?? true,
+      };
+
+      const prior = bySlug.get(slug);
+      if (prior) {
+        // Preserve branch id so associations/appointments keep their FK.
+        await tx.clinicBranch.update({
+          where: { id: prior.id },
+          data,
+        });
+        keptIds.add(prior.id);
+      } else {
+        const created = await tx.clinicBranch.create({
+          data: { clinicId: clinic.id, ...data },
+        });
+        keptIds.add(created.id);
+      }
+    }
+
+    // Soft-deactivate removed branches; hard-delete only if unused.
+    for (const row of existing) {
+      if (keptIds.has(row.id)) continue;
+      const linked = await tx.clinicDoctorAssociation.count({
+        where: { clinicBranchId: row.id },
       });
+      const appts = await tx.appointment.count({
+        where: { clinicBranchId: row.id },
+      });
+      if (linked > 0 || appts > 0) {
+        await tx.clinicBranch.update({
+          where: { id: row.id },
+          data: { isActive: false, isPrimary: false },
+        });
+      } else {
+        await tx.clinicBranch.delete({ where: { id: row.id } });
+      }
     }
 
     return tx.clinic.update({

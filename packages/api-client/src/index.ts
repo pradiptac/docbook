@@ -188,6 +188,13 @@ export function createApiClient(options: ApiClientOptions) {
       return request<MeResponse>("/api/v1/me");
     },
 
+    async updatePreferredLocale(locale: string): Promise<MeResponse> {
+      return request<MeResponse>("/api/v1/me/locale", {
+        method: "PATCH",
+        body: JSON.stringify({ locale }),
+      });
+    },
+
     async login(input: { email: string; password: string }) {
       return request<{ user: { id: string; name: string; email: string } }>(
         "/api/v1/auth/login",

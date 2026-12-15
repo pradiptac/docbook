@@ -12,7 +12,15 @@ function encryptionKey(): Buffer {
   const raw =
     process.env.DOCBOOK_DATA_KEY?.trim() ||
     process.env.BETTER_AUTH_SECRET?.trim() ||
-    "docbook-dev-webhook-secret-key";
+    "";
+  if (!raw) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "DOCBOOK_DATA_KEY or BETTER_AUTH_SECRET is required to encrypt webhook secrets in production.",
+      );
+    }
+    return createHash("sha256").update("docbook-dev-webhook-secret-key").digest();
+  }
   return createHash("sha256").update(raw).digest();
 }
 

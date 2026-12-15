@@ -33,9 +33,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const payload = await api.getMe();
       setMe(payload);
     } catch (error) {
+      // Only drop the session on auth failure — keep last me on network/5xx.
       if (error instanceof ApiClientError && error.status === 401) {
-        setMe(null);
-      } else {
         setMe(null);
       }
     }

@@ -274,25 +274,41 @@ export async function savePracticeLocation(
   assertEditable(doctor.verificationStatus);
 
   return db.$transaction(async (tx) => {
-    await tx.doctorPracticeLocation.deleteMany({
+    const locationData = {
+      name: input.name,
+      addressLine1: input.addressLine1,
+      addressLine2: input.addressLine2,
+      city: input.city,
+      state: input.state,
+      pinCode: input.pinCode,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      googleMapsUrl: input.googleMapsUrl,
+      contactPhone: input.contactPhone,
+      isPrimary: true,
+    };
+    const existing = await tx.doctorPracticeLocation.findFirst({
       where: { doctorProfileId: doctor.id },
+      orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
     });
-    await tx.doctorPracticeLocation.create({
-      data: {
-        doctorProfileId: doctor.id,
-        name: input.name,
-        addressLine1: input.addressLine1,
-        addressLine2: input.addressLine2,
-        city: input.city,
-        state: input.state,
-        pinCode: input.pinCode,
-        latitude: input.latitude,
-        longitude: input.longitude,
-        googleMapsUrl: input.googleMapsUrl,
-        contactPhone: input.contactPhone,
-        isPrimary: true,
-      },
-    });
+    if (existing) {
+      // Preserve location id so appointments/schedules keep their FK.
+      await tx.doctorPracticeLocation.update({
+        where: { id: existing.id },
+        data: locationData,
+      });
+      await tx.doctorPracticeLocation.deleteMany({
+        where: {
+          doctorProfileId: doctor.id,
+          id: { not: existing.id },
+          appointments: { none: {} },
+        },
+      });
+    } else {
+      await tx.doctorPracticeLocation.create({
+        data: { doctorProfileId: doctor.id, ...locationData },
+      });
+    }
 
     return tx.doctorProfile.update({
       where: { id: doctor.id },

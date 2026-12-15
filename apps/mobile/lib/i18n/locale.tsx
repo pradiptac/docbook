@@ -17,8 +17,8 @@ import {
   type Locale,
   type MessageKey,
 } from "@docbook/i18n";
-import { authClient } from "@/lib/auth-client";
-import { API_BASE_URL } from "@/lib/config";
+import { api } from "@/lib/api";
+import { useSession } from "@/lib/session";
 
 const STORE_KEY = "docbook.locale";
 
@@ -32,6 +32,7 @@ type LocaleContextValue = {
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
+  const { me } = useSession();
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
   const [ready, setReady] = useState(false);
 
@@ -52,6 +53,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Prefer server preference when signed in (cross-device sync).
+  useEffect(() => {
+    if (!me?.user.preferredLocale) return;
+    const next = resolveLocale(me.user.preferredLocale);
+    setLocaleState(next);
+    void SecureStore.setItemAsync(STORE_KEY, next).catch(() => {});
+  }, [me?.user.preferredLocale]);
+
   const setLocale = useCallback(async (next: Locale) => {
     setLocaleState(next);
     try {
@@ -60,17 +69,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       /* noop */
     }
     try {
-      const cookie = await authClient.getCookie();
-      await fetch(`${API_BASE_URL}/api/v1/me/locale`, {
-        method: "PATCH",
-        headers: {
-          "content-type": "application/json",
-          ...(cookie ? { cookie } : {}),
-        },
-        body: JSON.stringify({ locale: next }),
-      });
+      await api.updatePreferredLocale(next);
     } catch {
-      /* guest or offline */
+      /* guest or offline — local preference still applies */
     }
   }, []);
 

@@ -27,6 +27,13 @@ function callbackSecret(): string | null {
 export function verifyAbdmCallbackAuth(headers: Headers, rawBody: string): void {
   const secret = callbackSecret();
   if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new AuthorizationError(
+        "ABDM_CALLBACK_UNCONFIGURED",
+        "ABDM callback secret is required in production.",
+        503,
+      );
+    }
     // Console / local mode: accept without credentials (mirrors ABDM provider).
     return;
   }

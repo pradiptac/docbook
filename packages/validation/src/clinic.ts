@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mapsLocationSchema } from "./maps";
 
 const pinCodeSchema = z.string().trim().regex(/^\d{6}$/, "PIN must be 6 digits");
 
@@ -42,22 +43,7 @@ export const clinicBranchInputSchema = z.object({
   city: z.string().trim().min(2).max(100),
   state: z.string().trim().min(2).max(100),
   pinCode: pinCodeSchema,
-  /** Required Google Maps pin for clinic directions. */
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
-  googleMapsUrl: z
-    .string()
-    .trim()
-    .url()
-    .max(500)
-    .refine(
-      (url) =>
-        /google\.[^/]+\/maps/i.test(url) ||
-        /maps\.app\.goo\.gl/i.test(url) ||
-        /goo\.gl\/maps/i.test(url) ||
-        /maps\.google\./i.test(url),
-      "Paste a Google Maps link for this branch",
-    ),
+  ...mapsLocationSchema.shape,
   contactPhone: z.string().trim().min(8).max(20).optional(),
   isPrimary: z.boolean().optional(),
   isActive: z.boolean().optional(),
