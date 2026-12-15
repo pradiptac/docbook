@@ -278,3 +278,8 @@ _(none)_
 - **Decision:** Ship the commercial backlog as one pack: lock Free/Basic/Pro catalogue (`isPlaceholder=false`) with `partner_api`, `max_api_requests_monthly`, `visit_notes`, `clinic_sso`, `sms_reminders` keys; staff invites (`clinic_invitation`); phone OTP login/register (`phone_otp_challenge` + session cookie); enforce API scopes + plan metering on Bearer/OAuth; marketplace take-rate via `PLATFORM_FEE_BPS` on appointment checkout; clinic branding fields gated by `custom_branding`; visit notes EMR lite; appointment reminder sweep (24h/2h); assistant explicit hold; SEO city/speciality pages `/doctors/[city]/[speciality]`; Google OIDC when `GOOGLE_CLIENT_*` set. Full SAML and live NIC/DLT operator portals remain deferred behind credential-gated providers already present.
 - **Date:** 2026-12-15
 
+### D-053 — Doctor booking landing + social promo kit
+
+- **Decision:** Rebuild public `/doctor/[slug]` as a **mobile-first** booking landing (full-bleed phone hero, sticky Share/Book bar, AppHeader chrome) with CTA into existing `/book/[slug]`. Own a **promo kit** of ten PNG templates (`t01`–`t10`) via `GET /api/v1/doctors/{slug}/promo/{templateId}` (`next/og`). On phones the kit is a snap carousel ordered Stories → square → banner, with WhatsApp / Web Share (incl. image file when supported). Template `t10` doubles as `opengraph-image`. Doctor console links to `#promote`. OpenAPI **1.3.0**.
+- **Date:** 2026-12-15
+

@@ -62,9 +62,17 @@ async function Content() {
           Prescriptions
         </Link>
         {doctor.verificationStatus === "APPROVED" ? (
-          <Link href={`/doctor/${doctor.slug}`} className="uv-btn-primary h-10">
-            Public profile
-          </Link>
+          <>
+            <Link href={`/doctor/${doctor.slug}`} className="uv-btn-primary h-10">
+              Public profile
+            </Link>
+            <Link
+              href={`/doctor/${doctor.slug}#promote`}
+              className="uv-btn-ghost h-10"
+            >
+              Promo kit
+            </Link>
+          </>
         ) : null}
       </div>
       <section className="uv-fade-up-delay-2 uv-panel flex flex-col gap-3 p-6 text-sm">

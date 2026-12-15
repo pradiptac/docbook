@@ -282,4 +282,349 @@
   .uv-btn-ghost:hover {
     transform: none;
   }
+  .doctor-landing-hero-portrait {
+    animation: none !important;
+  }
+}
+
+/* Public doctor booking landing — mobile first */
+.doctor-landing-shell {
+  background: var(--background);
+}
+
+.doctor-landing {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+}
+
+.doctor-landing-hero {
+  position: relative;
+  /* Fill first phone viewport under app header */
+  min-height: calc(100svh - 3.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: white;
+  overflow: hidden;
+  background: #0b4f54;
+}
+
+.doctor-landing-hero-media {
+  position: absolute;
+  inset: 0;
+}
+
+.doctor-landing-hero-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(11, 79, 84, 0.25) 0%,
+      rgba(11, 79, 84, 0.55) 42%,
+      rgba(10, 45, 48, 0.96) 100%
+    ),
+    radial-gradient(
+      120% 70% at 50% 0%,
+      rgba(244, 239, 228, 0.2),
+      transparent 55%
+    ),
+    linear-gradient(165deg, #0a3d41, #0b4f54 50%, #163e42);
+}
+
+.doctor-landing-hero-portrait {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  transform: translateX(-50%);
+  width: min(58vw, 220px);
+  aspect-ratio: 4 / 5;
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(160deg, rgba(232, 242, 241, 0.28), rgba(11, 79, 84, 0.15)),
+    repeating-linear-gradient(
+      -18deg,
+      rgba(255, 255, 255, 0.06) 0 12px,
+      transparent 12px 24px
+    );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  animation: doctor-portrait-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.doctor-landing-initials {
+  font-family: var(--font-heading);
+  font-size: clamp(2.75rem, 14vw, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.doctor-landing-hero-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 1.25rem 1.15rem calc(1.35rem + env(safe-area-inset-bottom) * 0.15);
+}
+
+.doctor-landing-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 228, 0.92);
+}
+
+.doctor-landing-name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2.35rem, 9.5vw, 3.4rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.doctor-landing-support {
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.doctor-landing-trust {
+  margin: 0.15rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.doctor-landing-cta {
+  display: none;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.doctor-landing-bookstrip {
+  border-bottom: 1px solid color-mix(in oklch, var(--border) 80%, white);
+  background: color-mix(in oklch, var(--surface-elevated) 92%, white);
+}
+
+.doctor-landing-bookstrip-inner {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 42rem;
+  padding: 1.1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.doctor-landing-section {
+  padding: 2.25rem 0;
+}
+
+.doctor-landing-section-alt {
+  background: color-mix(in oklch, var(--muted) 55%, transparent);
+}
+
+.doctor-landing-section-inner {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 42rem;
+  padding: 0 1.15rem;
+}
+
+.doctor-landing-sticky-cta {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem calc(0.7rem + env(safe-area-inset-bottom));
+  background: color-mix(in oklch, var(--background) 90%, white);
+  border-top: 1px solid color-mix(in oklch, var(--border) 80%, white);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 -10px 28px oklch(0.4 0.04 185 / 0.1);
+}
+
+/* Promo kit — snap carousel on phones */
+.doctor-promo-rail {
+  display: flex;
+  gap: 0.85rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.15rem;
+  padding: 0.15rem 0 0.35rem;
+  margin-inline: -1.15rem;
+  padding-inline: 1.15rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.doctor-promo-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.doctor-promo-card {
+  flex: 0 0 min(78vw, 280px);
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in oklch, var(--border) 70%, white);
+  background: color-mix(in oklch, var(--surface-elevated) 92%, white);
+}
+
+.doctor-promo-card.is-story {
+  flex-basis: min(62vw, 220px);
+}
+
+.doctor-promo-preview {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: #0b4f54;
+}
+
+.doctor-promo-card.is-story .doctor-promo-preview {
+  aspect-ratio: 9 / 14;
+}
+
+.doctor-promo-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+}
+
+.doctor-promo-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--border) 80%, var(--primary));
+  opacity: 0.55;
+  transition: width 0.2s ease, opacity 0.2s ease;
+}
+
+.doctor-promo-dot.is-active {
+  width: 1.1rem;
+  opacity: 1;
+  background: var(--primary);
+}
+
+@keyframes doctor-portrait-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@media (min-width: 640px) {
+  .doctor-landing-hero {
+    min-height: min(88vh, 760px);
+  }
+
+  .doctor-landing-hero-wash {
+    background:
+      linear-gradient(
+        105deg,
+        rgba(11, 79, 84, 0.94) 0%,
+        rgba(11, 79, 84, 0.78) 42%,
+        rgba(11, 79, 84, 0.35) 100%
+      ),
+      radial-gradient(
+        900px 520px at 78% 30%,
+        rgba(244, 239, 228, 0.22),
+        transparent 60%
+      ),
+      linear-gradient(160deg, #0a3d41, #0b4f54 55%, #163e42);
+  }
+
+  .doctor-landing-hero-portrait {
+    left: auto;
+    right: max(4vw, 1.5rem);
+    top: auto;
+    bottom: 10%;
+    width: min(36vw, 360px);
+    transform: none;
+    animation-name: doctor-portrait-in-desk;
+  }
+
+  .doctor-landing-hero-copy {
+    max-width: 36rem;
+    padding: clamp(4rem, 12vh, 7rem) clamp(1.5rem, 5vw, 3.5rem)
+      clamp(2.25rem, 7vh, 4rem);
+  }
+
+  .doctor-landing-cta {
+    display: flex;
+  }
+
+  .doctor-landing-bookstrip-inner,
+  .doctor-landing-section-inner {
+    max-width: 56rem;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+
+  .doctor-landing-bookstrip-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .doctor-landing-sticky-cta {
+    display: none;
+  }
+
+  .doctor-promo-rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-snap-type: none;
+  }
+
+  .doctor-promo-card,
+  .doctor-promo-card.is-story {
+    flex: none;
+    width: auto;
+  }
+
+  .doctor-promo-dots {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .doctor-promo-rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@keyframes doctor-portrait-in-desk {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }

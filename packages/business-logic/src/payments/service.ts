@@ -191,7 +191,16 @@ export async function createSubscriptionCheckout(
   provider: PaymentProvider = getPaymentProvider(),
 ): Promise<{
   payment: PaymentWithRelations;
-  order: { orderId: string; publicKey: string; amountPaise: number; currency: string; provider: string };
+  order: {
+    orderId: string;
+    publicKey: string;
+    amountPaise: number;
+    currency: string;
+    provider: string;
+    providerSubscriptionId?: string;
+    seatQuantity?: number;
+    nextBillingAt?: string;
+  };
 }> {
   const existing = await db.payment.findUnique({
     where: { idempotencyKey: input.idempotencyKey },
@@ -205,6 +214,7 @@ export async function createSubscriptionCheckout(
         409,
       );
     }
+    const meta = (existing.metadata ?? {}) as Record<string, unknown>;
     return {
       payment: existing,
       order: {
@@ -216,6 +226,11 @@ export async function createSubscriptionCheckout(
         amountPaise: existing.amountPaise,
         currency: existing.currency,
         provider: existing.provider,
+        providerSubscriptionId: existing.providerSubscriptionId ?? undefined,
+        seatQuantity:
+          typeof meta.seatQuantity === "number" ? meta.seatQuantity : undefined,
+        nextBillingAt:
+          typeof meta.nextBillingAt === "string" ? meta.nextBillingAt : undefined,
       },
     };
   }
@@ -232,8 +247,8 @@ export async function createSubscriptionCheckout(
       400,
     );
   }
-  const amountPaise = plan.pricePaise ?? 0;
-  if (amountPaise <= 0) {
+  const unitPaise = plan.pricePaise ?? 0;
+  if (unitPaise <= 0) {
     throw new AuthorizationError(
       "PLAN_FREE",
       "This plan does not require payment. Use grant/free assignment instead.",
@@ -241,24 +256,67 @@ export async function createSubscriptionCheckout(
     );
   }
 
-  const order = await provider.createOrder({
-    amountPaise,
-    currency: plan.currency || "INR",
-    receipt: `sub_${plan.code}`.slice(0, 40),
-    notes: {
-      planCode: plan.code,
-      purpose: "SUBSCRIPTION",
-      ownerKind: owner.kind,
-      ownerId: owner.kind === "doctor" ? owner.doctorProfileId : owner.clinicId,
-    },
-  });
+  const seatQuantity = Math.max(1, Math.min(500, input.seatQuantity ?? 1));
+  const useRecurring =
+    input.recurring !== false &&
+    typeof provider.createRecurringSubscription === "function";
+  const ownerId =
+    owner.kind === "doctor" ? owner.doctorProfileId : owner.clinicId;
+  const notes = {
+    planCode: plan.code,
+    purpose: "SUBSCRIPTION",
+    ownerKind: owner.kind,
+    ownerId,
+    seatQuantity: String(seatQuantity),
+  };
+
+  let orderId: string;
+  let publicKey: string;
+  let amountPaise: number;
+  let currency: string;
+  let providerName: string;
+  let providerSubscriptionId: string | undefined;
+  let nextBillingAt: string | undefined;
+
+  if (useRecurring) {
+    const interval =
+      plan.billingInterval === "YEARLY" ? "yearly" : "monthly";
+    const recurring = await provider.createRecurringSubscription!({
+      planName: plan.name,
+      amountPaise: unitPaise,
+      currency: plan.currency || "INR",
+      interval,
+      seatQuantity,
+      notes,
+    });
+    orderId = recurring.orderId ?? recurring.subscriptionId;
+    publicKey = recurring.publicKey;
+    amountPaise = recurring.amountPaise;
+    currency = recurring.currency;
+    providerName = recurring.provider;
+    providerSubscriptionId = recurring.subscriptionId;
+    nextBillingAt = recurring.nextBillingAt;
+  } else {
+    const order = await provider.createOrder({
+      amountPaise: unitPaise * seatQuantity,
+      currency: plan.currency || "INR",
+      receipt: `sub_${plan.code}`.slice(0, 40),
+      notes,
+    });
+    orderId = order.orderId;
+    publicKey = order.publicKey;
+    amountPaise = order.amountPaise;
+    currency = order.currency;
+    providerName = order.provider;
+  }
 
   const payment = await db.payment.create({
     data: {
-      provider: order.provider,
-      providerOrderId: order.orderId,
+      provider: providerName,
+      providerOrderId: orderId,
+      providerSubscriptionId: providerSubscriptionId ?? null,
       amountPaise,
-      currency: order.currency,
+      currency,
       status: "PENDING",
       purpose: "SUBSCRIPTION",
       idempotencyKey: input.idempotencyKey,
@@ -267,7 +325,10 @@ export async function createSubscriptionCheckout(
       metadata: {
         planCode: plan.code,
         ownerKind: owner.kind,
-        ownerId: owner.kind === "doctor" ? owner.doctorProfileId : owner.clinicId,
+        ownerId,
+        seatQuantity,
+        recurring: useRecurring,
+        nextBillingAt: nextBillingAt ?? null,
       },
     },
     include: paymentInclude,
@@ -279,18 +340,26 @@ export async function createSubscriptionCheckout(
       action: "payment.subscription_checkout",
       entityType: "payment",
       entityId: payment.id,
-      metadata: { planCode: plan.code, orderId: order.orderId },
+      metadata: {
+        planCode: plan.code,
+        orderId,
+        seatQuantity,
+        providerSubscriptionId: providerSubscriptionId ?? null,
+      },
     },
   });
 
   return {
     payment,
     order: {
-      orderId: order.orderId,
-      publicKey: order.publicKey,
-      amountPaise: order.amountPaise,
-      currency: order.currency,
-      provider: order.provider,
+      orderId,
+      publicKey,
+      amountPaise,
+      currency,
+      provider: providerName,
+      providerSubscriptionId,
+      seatQuantity,
+      nextBillingAt,
     },
   };
 }
@@ -429,6 +498,7 @@ async function activateSubscriptionFromPayment(
     currency: string;
     payerUserId: string;
     planId: string | null;
+    providerSubscriptionId?: string | null;
     metadata: Prisma.JsonValue | null;
   },
   providerPaymentId: string,
@@ -437,6 +507,8 @@ async function activateSubscriptionFromPayment(
     planCode?: string;
     ownerKind?: string;
     ownerId?: string;
+    seatQuantity?: number;
+    nextBillingAt?: string | null;
   };
   if (!payment.planId || !meta.planCode || !meta.ownerKind || !meta.ownerId) {
     throw new Error("Subscription payment missing plan/owner metadata");
@@ -447,12 +519,12 @@ async function activateSubscriptionFromPayment(
       ? ({ kind: "doctor" as const, doctorProfileId: meta.ownerId })
       : ({ kind: "clinic" as const, clinicId: meta.ownerId });
 
-  const subscription = await grantPlanByCode(
-    db,
-    owner,
-    meta.planCode,
-    payment.payerUserId,
-  );
+  const subscription = await grantPlanByCode(db, owner, meta.planCode, {
+    actorId: payment.payerUserId,
+    seatQuantity: meta.seatQuantity,
+    providerSubscriptionId: payment.providerSubscriptionId,
+    nextBillingAt: meta.nextBillingAt,
+  });
 
   await db.payment.update({
     where: { id: payment.id },

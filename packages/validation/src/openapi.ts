@@ -349,9 +349,9 @@ export function buildOpenApiDocument(options?: {
     openapi: "3.1.0",
     info: {
       title: "Docbook API",
-      version: "1.2.0",
+      version: "1.3.0",
       description:
-        "Multi-tenant doctor discovery, booking, clinic SaaS, partner integrations, and admin APIs. Schemas from `@docbook/validation` (D-025/D-045). See docs/INTEGRATIONS.md.",
+        "Multi-tenant doctor discovery, booking, clinic SaaS, partner integrations, and admin APIs. Schemas from `@docbook/validation` (D-025/D-045/D-053). See docs/INTEGRATIONS.md.",
     },
     servers: [{ url: serverUrl, description: "App origin" }],
     tags: [
@@ -459,6 +459,48 @@ export function buildOpenApiDocument(options?: {
           ],
           responses: {
             ...refResponse("Available slots", "AvailabilityResponse"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/doctors/{slug}/promo/{templateId}": {
+        get: {
+          tags: ["Discovery"],
+          summary: "Doctor social promo PNG (t01–t10)",
+          description:
+            "Renders a branded social media template for the public doctor page. templateId is t01…t10.",
+          parameters: [
+            pathId("slug"),
+            {
+              name: "templateId",
+              in: "path",
+              required: true,
+              schema: {
+                type: "string",
+                enum: [
+                  "t01",
+                  "t02",
+                  "t03",
+                  "t04",
+                  "t05",
+                  "t06",
+                  "t07",
+                  "t08",
+                  "t09",
+                  "t10",
+                ],
+              },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "PNG image",
+              content: {
+                "image/png": {
+                  schema: { type: "string", format: "binary" },
+                },
+              },
+            },
             ...errorResponses,
           },
         },

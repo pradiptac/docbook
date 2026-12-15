@@ -5,7 +5,7 @@ describe("buildOpenApiDocument", () => {
   it("produces OpenAPI 3.1 with Zod-backed components and core paths", () => {
     const doc = buildOpenApiDocument({ serverUrl: "http://localhost:3000" });
     expect(doc.openapi).toBe("3.1.0");
-    expect(doc.info).toMatchObject({ title: "Docbook API", version: "1.2.0" });
+    expect(doc.info).toMatchObject({ title: "Docbook API", version: "1.3.0" });
     const schemas = (doc.components as { schemas: Record<string, unknown> })
       .schemas;
     expect(schemas.CreateHold).toBeTruthy();

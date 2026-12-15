@@ -102,10 +102,15 @@ export async function searchDoctors(
     };
   }
 
+  const now = new Date();
   const rows = await db.doctorProfile.findMany({
     where,
     include: doctorCardInclude,
-    orderBy: [{ displayName: "asc" }],
+    orderBy: [
+      { isFeatured: "desc" },
+      { promoteRank: "asc" },
+      { displayName: "asc" },
+    ],
     take: query.limit,
   });
 
@@ -121,6 +126,9 @@ export async function searchDoctors(
 
   return rows.map((doctor) => {
     const primary = doctor.locations[0] ?? null;
+    const promotedActive =
+      doctor.isFeatured &&
+      (!doctor.promotedUntil || doctor.promotedUntil.getTime() >= now.getTime());
     return {
       id: doctor.id,
       slug: doctor.slug,
@@ -128,6 +136,8 @@ export async function searchDoctors(
       yearsExperience: doctor.yearsExperience,
       consultationFeePaise: doctor.consultationFeePaise,
       verificationStatus: doctor.verificationStatus,
+      isFeatured: promotedActive,
+      promoteRank: doctor.promoteRank,
       specialities: doctor.specialities.map((s) => ({
         id: s.speciality.id,
         name: s.speciality.name,

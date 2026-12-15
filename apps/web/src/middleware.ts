@@ -57,7 +57,8 @@ function skipIpLimit(pathname: string): boolean {
     pathname === "/api/v1/openapi" ||
     pathname.startsWith("/api/v1/payments/razorpay/webhook") ||
     pathname.startsWith("/api/v1/abdm/callbacks") ||
-    pathname.startsWith("/api/v1/sandbox/webhook-catcher")
+    pathname.startsWith("/api/v1/sandbox/webhook-catcher") ||
+    pathname.includes("/promo/")
   );
 }
 

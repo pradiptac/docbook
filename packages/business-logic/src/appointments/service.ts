@@ -465,6 +465,14 @@ export async function createHold(
     );
   }
 
+  const depositPaise = doctor.noShowDepositPaise ?? 0;
+  const paymentStatus =
+    depositPaise > 0 || (schedule.feePaise ?? 0) > 0
+      ? depositPaise > 0
+        ? "PENDING"
+        : "NOT_REQUIRED"
+      : "NOT_REQUIRED";
+
   try {
     const created = await db.$transaction(async (tx) => {
       const row = await tx.appointment.create({
@@ -481,8 +489,9 @@ export async function createHold(
           status: "HELD",
           source: "SLOT",
           modality,
-          paymentStatus: "NOT_REQUIRED",
+          paymentStatus,
           feePaise: schedule.feePaise,
+          depositPaise,
           expiresAt: new Date(Date.now() + HOLD_TTL_MS),
           idempotencyKey: input.idempotencyKey,
           statusHistory: {
@@ -501,7 +510,10 @@ export async function createHold(
           action: "appointment.held",
           entityType: "appointment",
           entityId: row.id,
-          metadata: { startsAt: startsAt.toISOString() },
+          metadata: {
+            startsAt: startsAt.toISOString(),
+            depositPaise,
+          },
         },
       });
       return row;
@@ -690,6 +702,21 @@ export async function cancelAppointment(
   }
 
   const priorStatus = appointment.status;
+  const doctorPolicy = await db.doctorProfile.findUnique({
+    where: { id: appointment.doctorProfileId },
+    select: { cancellationFeePaise: true },
+  });
+  const hoursUntil =
+    (appointment.startsAt.getTime() - Date.now()) / 3600_000;
+  const applyFee =
+    isPatient &&
+    priorStatus === "CONFIRMED" &&
+    hoursUntil < 24 &&
+    (doctorPolicy?.cancellationFeePaise ?? 0) > 0;
+  const cancellationFeePaise = applyFee
+    ? (doctorPolicy?.cancellationFeePaise ?? 0)
+    : 0;
+
   const updated = await db.$transaction(async (tx) => {
     const row = await tx.appointment.update({
       where: { id: appointment.id },
@@ -697,13 +724,16 @@ export async function cancelAppointment(
         status: "CANCELLED",
         cancelledAt: new Date(),
         cancellationReason: reason,
+        cancellationFeePaise,
         expiresAt: null,
         statusHistory: {
           create: {
             fromStatus: appointment.status,
             toStatus: "CANCELLED",
             actorId: actorUserId,
-            metadata: reason ? { reason } : undefined,
+            metadata: reason
+              ? { reason, cancellationFeePaise }
+              : { cancellationFeePaise },
           },
         },
       },
@@ -715,6 +745,7 @@ export async function cancelAppointment(
         action: "appointment.cancelled",
         entityType: "appointment",
         entityId: appointment.id,
+        metadata: { cancellationFeePaise },
       },
     });
     return row;

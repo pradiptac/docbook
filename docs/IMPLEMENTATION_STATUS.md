@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Commercial pack D-052 shipped; partner platform D-043–D-051 complete
+**Current phase:** Doctor landing + promo kit D-053; commercial D-052 + partner D-043–D-051 complete
 
 ## Phase checklist
 
@@ -33,8 +33,18 @@
 | Visit notes (EMR lite) | **Done** |
 | Live DLT/IRN/ABDM FHIR | Credential-gated stubs (prior); full portal deferred |
 
+## Doctor landing & promos (D-053)
+
+| Track | Status |
+| --- | --- |
+| Booking-first `/doctor/[slug]` landing | **Done** |
+| Ten social promo PNG templates (`t01`–`t10`) | **Done** |
+| Promo gallery + download / share on doctor page | **Done** |
+| OG image from template `t10` | **Done** |
+| OpenAPI 1.3.0 promo path | **Done** |
+
 ## Verification
 
-- migrate `commercial_pack`; re-seed plans
+- migrate `commercial_pack` / `enhancement_pack` as applicable
 - typecheck / unit tests
 - audit artifact after ship

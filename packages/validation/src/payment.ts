@@ -8,6 +8,10 @@ export const appointmentCheckoutSchema = z.object({
 export const subscriptionCheckoutSchema = z.object({
   planCode: z.string().trim().min(1).max(80),
   idempotencyKey: z.string().trim().min(8).max(120),
+  /** Billed seats for clinic plans (D-053). Defaults to 1. */
+  seatQuantity: z.number().int().min(1).max(500).optional(),
+  /** Prefer native Razorpay/sandbox recurring when available (default true). */
+  recurring: z.boolean().optional(),
 });
 
 export const refundPaymentSchema = z.object({

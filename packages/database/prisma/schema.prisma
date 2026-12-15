@@ -240,6 +240,14 @@ model DoctorProfile {
   abdmFacilityId       String?
   /// When true, patients may book TELEMEDICINE modality (also needs plan feature).
   offersTelemedicine   Boolean              @default(false)
+  /// Promoted / featured listing (D-053).
+  isFeatured           Boolean              @default(false)
+  promotedUntil        DateTime?
+  promoteRank          Int                  @default(0)
+  /// Optional no-show deposit required at hold (paise).
+  noShowDepositPaise   Int?
+  /// Cancellation fee within policy window (paise).
+  cancellationFeePaise Int?
   onboardingStep       DoctorOnboardingStep @default(PROFESSIONAL)
   verificationStatus   VerificationStatus   @default(DRAFT)
   rejectionReason      String?
@@ -268,6 +276,7 @@ model DoctorProfile {
   webhookEndpoints WebhookEndpoint[]
 
   @@index([verificationStatus])
+  @@index([isFeatured, promoteRank])
   @@map("doctor_profile")
 }
 
@@ -386,6 +395,13 @@ model Clinic {
   ssoIssuerUrl       String?
   ssoClientId        String?
   ssoClientSecretEnc String?
+  /// Custom booking domain e.g. book.clinic.example (D-053).
+  customDomain       String?              @unique
+  customDomainVerifiedAt DateTime?
+  /// Extra GSTINs for multi-entity clinics (JSON string array).
+  additionalGstins   Json?
+  /// Invoice/settlement currency (default INR).
+  currency           String               @default("INR")
   onboardingStep     ClinicOnboardingStep @default(ORGANIZATION)
   verificationStatus VerificationStatus   @default(DRAFT)
   rejectionReason    String?
@@ -407,10 +423,104 @@ model Clinic {
   apiKeys       ApiKey[]
   oauthClients  OauthClient[]
   webhookEndpoints WebhookEndpoint[]
+  opdCounters   OpdCounter[]
+  inventoryItems InventoryItem[]
+  labOrders     LabOrder[]
 
   @@index([verificationStatus])
   @@index([isSandbox, sandboxExpiresAt])
   @@map("clinic")
+}
+
+/// OPD desk / counter for multi-station queues (D-053).
+model OpdCounter {
+  id        String   @id @default(cuid())
+  clinicId  String
+  branchId  String?
+  name      String
+  code      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@unique([clinicId, code])
+  @@index([clinicId, active])
+  @@map("opd_counter")
+}
+
+/// Lightweight clinic inventory stub (D-053).
+model InventoryItem {
+  id          String   @id @default(cuid())
+  clinicId    String
+  sku         String
+  name        String
+  unit        String   @default("unit")
+  quantityOnHand Int   @default(0)
+  reorderLevel Int     @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, sku])
+  @@index([clinicId])
+  @@map("inventory_item")
+}
+
+/// Lab order stub linked to an appointment (D-053).
+model LabOrder {
+  id            String   @id @default(cuid())
+  clinicId      String
+  appointmentId String?
+  patientUserId String
+  testsJson     Json
+  status        String   @default("ORDERED")
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, status])
+  @@index([patientUserId])
+  @@index([appointmentId])
+  @@map("lab_order")
+}
+
+/// DPDP erasure / export requests (D-053).
+model PrivacyRequest {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String
+  status      String   @default("PENDING")
+  payload     Json?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([type, status])
+  @@map("privacy_request")
+}
+
+/// Inbound WhatsApp booking messages (D-053).
+model WhatsAppInboundEvent {
+  id          String   @id @default(cuid())
+  fromPhone   String
+  body        String
+  providerSid String?
+  status      String   @default("RECEIVED")
+  holdId      String?
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([fromPhone, createdAt])
+  @@index([status])
+  @@map("whatsapp_inbound_event")
 }
 
 enum ClinicInvitationStatus {
@@ -530,6 +640,8 @@ model ClinicMembership {
   clinicId  String
   userId    String
   role      ClinicMembershipRole
+  /// Fine-grained STAFF permissions (D-053): queue:manage, billing:read, settings:manage, inventory:manage
+  permissions String[]           @default([])
   createdAt DateTime             @default(now())
   updatedAt DateTime             @updatedAt
   clinic    Clinic               @relation(fields: [clinicId], references: [id], onDelete: Cascade)
@@ -682,6 +794,9 @@ model Appointment {
   feePaise           Int?
   /// Marketplace platform fee withheld from gross (D-052).
   platformFeePaise   Int                      @default(0)
+  depositPaise       Int                      @default(0)
+  cancellationFeePaise Int                    @default(0)
+  opdCounterId       String?
   /// Hold TTL; null after confirm.
   expiresAt          DateTime?
   idempotencyKey     String                   @unique
@@ -711,6 +826,7 @@ model Appointment {
   practiceLocation DoctorPracticeLocation?   @relation(fields: [practiceLocationId], references: [id], onDelete: SetNull)
   association      ClinicDoctorAssociation?  @relation(fields: [associationId], references: [id], onDelete: SetNull)
   clinicBranch     ClinicBranch?             @relation(fields: [clinicBranchId], references: [id], onDelete: SetNull)
+  opdCounter       OpdCounter?               @relation(fields: [opdCounterId], references: [id], onDelete: SetNull)
   statusHistory    AppointmentStatusHistory[]
   payments         Payment[]
   prescription     Prescription?
@@ -727,6 +843,7 @@ model Appointment {
   @@index([familyMemberId])
   @@index([clinicBranchId, queueDate])
   @@index([doctorProfileId, queueDate])
+  @@index([opdCounterId, queueDate])
   @@map("appointment")
 }
 
@@ -1014,6 +1131,12 @@ model Subscription {
   startsAt        DateTime           @default(now())
   endsAt          DateTime?
   cancelledAt     DateTime?
+  /// Razorpay/subscription provider id for recurring billing (D-053).
+  providerSubscriptionId String?
+  /// Billed staff/doctor seats for clinic seat pricing.
+  seatQuantity    Int                @default(1)
+  nextBillingAt   DateTime?
+  cancelAtPeriodEnd Boolean          @default(false)
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
 
@@ -1026,6 +1149,7 @@ model Subscription {
   @@index([doctorProfileId, status])
   @@index([clinicId, status])
   @@index([planId])
+  @@index([providerSubscriptionId])
   @@map("subscription")
 }
 

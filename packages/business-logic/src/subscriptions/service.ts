@@ -386,13 +386,24 @@ export async function ensureFreeSubscription(
   }
 }
 
+export type GrantPlanOptions = {
+  actorId?: string;
+  seatQuantity?: number;
+  providerSubscriptionId?: string | null;
+  nextBillingAt?: Date | string | null;
+};
+
 /** Dev/admin helper: switch owner to a plan by code (no payment). */
 export async function grantPlanByCode(
   db: PrismaClient,
   owner: SubscriptionOwner,
   planCode: string,
-  actorId?: string,
+  actorIdOrOpts?: string | GrantPlanOptions,
 ): Promise<SubscriptionWithPlan> {
+  const opts: GrantPlanOptions =
+    typeof actorIdOrOpts === "string" || actorIdOrOpts === undefined
+      ? { actorId: actorIdOrOpts }
+      : actorIdOrOpts;
   const plan = await db.subscriptionPlan.findUnique({
     where: { code: planCode },
     include: planInclude,
@@ -405,6 +416,11 @@ export async function grantPlanByCode(
   if (plan.audience !== audience) {
     throw new Error(`Plan ${planCode} is not for ${audience}`);
   }
+
+  const seatQuantity = Math.max(1, opts.seatQuantity ?? 1);
+  const nextBillingAt = opts.nextBillingAt
+    ? new Date(opts.nextBillingAt)
+    : null;
 
   return db.$transaction(async (tx) => {
     await tx.subscription.updateMany({
@@ -429,14 +445,21 @@ export async function grantPlanByCode(
       data: {
         planId: plan.id,
         status: "ACTIVE",
+        seatQuantity,
+        providerSubscriptionId: opts.providerSubscriptionId ?? null,
+        nextBillingAt,
         ...(owner.kind === "doctor"
           ? { doctorProfileId: owner.doctorProfileId }
           : { clinicId: owner.clinicId }),
         events: {
           create: {
             type: "plan_granted",
-            actorId,
-            metadata: { planCode },
+            actorId: opts.actorId,
+            metadata: {
+              planCode,
+              seatQuantity,
+              providerSubscriptionId: opts.providerSubscriptionId ?? null,
+            },
           },
         },
       },
@@ -445,12 +468,13 @@ export async function grantPlanByCode(
 
     await tx.auditLog.create({
       data: {
-        actorId,
+        actorId: opts.actorId,
         action: "subscription.plan_granted",
         entityType: "subscription",
         entityId: created.id,
         metadata: {
           planCode,
+          seatQuantity,
           ownerKind: owner.kind,
           ownerId:
             owner.kind === "doctor" ? owner.doctorProfileId : owner.clinicId,

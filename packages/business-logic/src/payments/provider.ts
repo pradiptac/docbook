@@ -27,10 +27,39 @@ export type CreateRefundResult = {
   status: "pending" | "processed";
 };
 
+export type CreateRecurringSubscriptionInput = {
+  planName: string;
+  amountPaise: number;
+  currency: string;
+  interval: "monthly" | "yearly";
+  totalCount?: number;
+  customerNotify?: boolean;
+  notes?: Record<string, string>;
+  seatQuantity?: number;
+};
+
+export type CreateRecurringSubscriptionResult = {
+  provider: string;
+  subscriptionId: string;
+  /** Checkout / order id when the provider returns one for first charge. */
+  orderId?: string;
+  amountPaise: number;
+  currency: string;
+  publicKey: string;
+  nextBillingAt?: string;
+};
+
 export type PaymentProvider = {
   name: string;
   createOrder(input: CreateOrderInput): Promise<CreateOrderResult>;
   createRefund(input: CreateRefundInput): Promise<CreateRefundResult>;
+  /**
+   * Native recurring subscription (Razorpay Subscriptions / sandbox).
+   * Optional — sandbox always implements; Razorpay when credentials present.
+   */
+  createRecurringSubscription?(
+    input: CreateRecurringSubscriptionInput,
+  ): Promise<CreateRecurringSubscriptionResult>;
   /**
    * Verify webhook signature. Returns false when invalid.
    * Razorpay: HMAC SHA256 of raw body with webhook secret.
@@ -73,6 +102,21 @@ export function createSandboxProvider(webhookSecret = "sandbox_whsec"): PaymentP
       return {
         providerRefundId: `rfnd_sandbox_${randomBytes(6).toString("hex")}`,
         status: "processed",
+      };
+    },
+    async createRecurringSubscription(input) {
+      const subscriptionId = `sub_sandbox_${randomBytes(8).toString("hex")}`;
+      const seats = Math.max(1, input.seatQuantity ?? 1);
+      return {
+        provider: "sandbox",
+        subscriptionId,
+        orderId: `order_sandbox_${randomBytes(8).toString("hex")}`,
+        amountPaise: input.amountPaise * seats,
+        currency: input.currency,
+        publicKey: "sandbox_key",
+        nextBillingAt: new Date(
+          Date.now() + (input.interval === "yearly" ? 365 : 30) * 86400_000,
+        ).toISOString(),
       };
     },
     verifyWebhookSignature(rawBody, signature) {
@@ -143,6 +187,69 @@ export function createRazorpayProvider(opts: {
       return {
         providerRefundId: body.id,
         status: body.status === "processed" ? "processed" : "pending",
+      };
+    },
+    async createRecurringSubscription(input) {
+      const seats = Math.max(1, input.seatQuantity ?? 1);
+      const period = input.interval === "yearly" ? "yearly" : "monthly";
+      const planRes = await fetch("https://api.razorpay.com/v1/plans", {
+        method: "POST",
+        headers: {
+          authorization: authHeader,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          period,
+          interval: 1,
+          item: {
+            name: `${input.planName} × ${seats}`,
+            amount: input.amountPaise * seats,
+            currency: input.currency,
+          },
+          notes: input.notes,
+        }),
+      });
+      if (!planRes.ok) {
+        const text = await planRes.text();
+        throw new Error(`Razorpay plan failed: ${planRes.status} ${text}`);
+      }
+      const planBody = (await planRes.json()) as { id: string };
+      const subRes = await fetch("https://api.razorpay.com/v1/subscriptions", {
+        method: "POST",
+        headers: {
+          authorization: authHeader,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          plan_id: planBody.id,
+          total_count: input.totalCount ?? (period === "yearly" ? 10 : 120),
+          customer_notify: input.customerNotify ?? 1,
+          notes: {
+            ...input.notes,
+            seatQuantity: String(seats),
+          },
+        }),
+      });
+      if (!subRes.ok) {
+        const text = await subRes.text();
+        throw new Error(`Razorpay subscription failed: ${subRes.status} ${text}`);
+      }
+      const subBody = (await subRes.json()) as {
+        id: string;
+        current_start?: number;
+        charge_at?: number;
+      };
+      const next =
+        subBody.charge_at != null
+          ? new Date(subBody.charge_at * 1000).toISOString()
+          : undefined;
+      return {
+        provider: "razorpay",
+        subscriptionId: subBody.id,
+        amountPaise: input.amountPaise * seats,
+        currency: input.currency,
+        publicKey: opts.keyId,
+        nextBillingAt: next,
       };
     },
     verifyWebhookSignature(rawBody, signature) {
