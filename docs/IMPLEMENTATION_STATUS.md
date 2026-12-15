@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Follow-ons (web pay, Expo admin, Redis limits, moderation, lobby, waitlist, deeper providers)
+**Current phase:** Partner integrations docs + platform roadmap (D-042); prior follow-ons complete
 
 ## Phase checklist
 
@@ -78,6 +78,19 @@
 | 10 Lobby auto-refresh (10s poll) | **Done** |
 | 11 Clinic reviews + patient report flag | **Done** |
 | 12 ABDM care-context + consent stubs | **Done** |
+| 13 Partner integrations guide (`INTEGRATIONS.md`) | **Done** (docs; API keys + outbound webhooks still planned) |
+
+## Partner platform (next)
+
+| Track | Status |
+| --- | --- |
+| 1 Partner API keys (Bearer, org-scoped) | Planned |
+| 2 Outbound signed webhooks + retry/replay | Planned |
+| 3 OpenAPI response schemas completeness | Planned |
+| 4 OAuth2 / clinic SSO | Planned |
+| 5 ABDM HIU/HIP inbound callbacks | Planned |
+| 6 GST IRN / e-invoice handoff | Planned |
+| 7 Sandbox tenant + webhook tester | Planned |
 
 ## Verification
 

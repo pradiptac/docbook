@@ -1,7 +1,8 @@
 # API Contract
 
 **Status:** Phases 2–11 surfaces implemented under `/api/v1` (mobile consumes the same contract).  
-**Validation:** Zod at boundaries. **Docs:** OpenAPI 3.1 from Zod via `buildOpenApiDocument()` — `GET /api/v1/openapi`, UI at `/api-docs`.
+**Validation:** Zod at boundaries. **Docs:** OpenAPI 3.1 from Zod via `buildOpenApiDocument()` — `GET /api/v1/openapi`, UI at `/api-docs`.  
+**Partner / HIS / webhook guide:** `docs/INTEGRATIONS.md` (D-042).
 
 ## Conventions
 
@@ -82,3 +83,4 @@ Highlights (Phases 7–8):
 - Interactive UI: `/api-docs` (Scalar CDN)
 - Scope: core discovery, appointments/OPD/telemedicine, patient/ABHA, payments, prescriptions, reviews, devices — request schemas from Zod; responses lightly typed
 - Decision: D-025
+- External integrators: `docs/INTEGRATIONS.md` (auth, inbound Razorpay webhook, outbound webhook roadmap)

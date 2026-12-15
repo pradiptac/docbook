@@ -32,7 +32,7 @@
 - `POST /api/v1/payments/subscriptions/checkout`
 - `GET /api/v1/payments/:id`
 - `POST /api/v1/payments/:id/refund`
-- `POST /api/v1/payments/razorpay/webhook` — header `x-razorpay-signature`
+- `POST /api/v1/payments/razorpay/webhook` — header `x-razorpay-signature` (partner configure notes: `docs/INTEGRATIONS.md` §6)
 - `POST /api/v1/payments/:id/simulate-capture` — sandbox only
 - `GET /api/v1/invoices`, `GET /api/v1/invoices/:id`, `GET /api/v1/invoices/:id/pdf`
 

@@ -1,0 +1,331 @@
+# Docbook Integrations Guide
+
+**Audience:** HIS/EMR vendors, clinic software, channel partners, and internal platform teams integrating with Docbook.  
+**API base:** `{APP_ORIGIN}/api/v1`  
+**Live contract:** `GET {APP_ORIGIN}/api/v1/openapi` · Interactive UI: `{APP_ORIGIN}/api-docs`  
+**Decision:** D-042
+
+This document describes **what you can integrate today**, **how auth and webhooks work**, and the **roadmap** for a full partner API + outbound webhook platform.
+
+---
+
+## 1. Integration model (today)
+
+Docbook is a modular monolith. All product surfaces share one versioned REST API under `/api/v1`.
+
+| Consumer | How it integrates |
+| --- | --- |
+| Docbook Web (Next.js) | Same-origin session cookies (Better Auth) |
+| Docbook Mobile (Expo) | Better Auth Expo + cookie injection into `@docbook/api-client` |
+| Payment provider (Razorpay) | **Inbound** signed webhook |
+| External HIS / partners | **Today:** same REST API with a user session (or browser OAuth-style login). **Roadmap:** API keys / OAuth client credentials + outbound event webhooks |
+
+There is **no separate partner gateway** yet. Partners should treat `/api/v1` + OpenAPI as the contract of record.
+
+---
+
+## 2. Discover the API
+
+### OpenAPI 3.1
+
+```http
+GET /api/v1/openapi
+Accept: application/json
+```
+
+- Generated from Zod request schemas (`packages/validation` → `buildOpenApiDocument()`).
+- Interactive explorer: `/api-docs` (Scalar).
+- Request bodies/query params track route validators; many responses are still loosely typed objects — prefer this guide + `docs/API_CONTRACT.md` for behaviour.
+
+### Typed client (optional)
+
+Internal package `@docbook/api-client` wraps common paths for the Expo app. Partners may generate their own client from OpenAPI.
+
+---
+
+## 3. Authentication & authorisation
+
+### Current auth (session)
+
+1. Register / login via:
+   - `POST /api/v1/auth/register`
+   - `POST /api/v1/auth/login`
+   - Better Auth handler: `/api/auth/[...all]`
+2. Session cookie is set; subsequent `/api/v1/*` calls must include cookies (`credentials: include`).
+3. Roles are **server-resolved** from `user_role` (`PATIENT`, `DOCTOR`, `CLINIC_OWNER`, `CLINIC_STAFF`, `SUPER_ADMIN`). Never send roles in the body to escalate.
+
+Logout: `POST /api/v1/auth/logout`.  
+Current principal: `GET /api/v1/me`.
+
+Login/register are rate-limited (`takeRateLimitAsync`; Redis when `REDIS_URL` is set).
+
+### Partner auth (roadmap)
+
+| Capability | Status |
+| --- | --- |
+| Session cookie (user-delegated) | **Available** |
+| Machine API keys (`Authorization: Bearer dbk_…`) | **Planned** |
+| OAuth2 client credentials / clinic-scoped tokens | **Planned** |
+| mTLS | Out of scope for near-term |
+
+Until API keys ship, server-to-server partners must either:
+
+- Act on behalf of a provisioned Docbook user (session/cookie jar or headless login — not recommended for production), or
+- Call only **public** endpoints (discovery, availability, public reviews, lobby, OpenAPI).
+
+---
+
+## 4. Conventions every integrator must follow
+
+### Versioning
+
+- All stable routes live under `/api/v1`.
+- Breaking changes will introduce `/api/v2` (not yet scheduled). Additive fields may appear on v1 without a bump.
+
+### Errors
+
+JSON envelope:
+
+```json
+{
+  "code": "SLOT_UNAVAILABLE",
+  "message": "Human-readable explanation."
+}
+```
+
+Common codes: `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `SLOT_UNAVAILABLE`, `HOLD_EXPIRED`, `PLAN_LIMIT_REACHED`, plus domain-specific ABDM/review codes. Entitlement errors may include `feature`, `current`, `limit`, `upgradeUrl`.
+
+### Idempotency
+
+Required on:
+
+| Flow | Field |
+| --- | --- |
+| Create hold | body `idempotencyKey` (8–120 chars) |
+| Walk-in create | body `idempotencyKey` |
+| Payment checkout | body `idempotencyKey` |
+| Payment / Razorpay webhooks | `(provider, eventId)` uniqueness |
+
+Reuse the same key for safe retries; do not rotate keys on network retry of the same logical action.
+
+### Time & money
+
+- Instants: ISO-8601 UTC in API payloads.
+- Calendar days / wall clocks for availability: **Asia/Kolkata (IST)** unless noted.
+- Fees: **paise** (integer); display as ₹ = paise / 100.
+
+### Pagination / filtering
+
+List endpoints use query params (varies by resource). Prefer OpenAPI + `API_CONTRACT.md` for each group.
+
+---
+
+## 5. API surface map
+
+Full narrative contract: `docs/API_CONTRACT.md`. Below is the integrator-oriented map.
+
+### Public (no session)
+
+| Area | Examples |
+| --- | --- |
+| Discovery | `GET /doctors`, `GET /clinics`, `GET /doctors/:slug`, `GET /clinics/:slug` |
+| Booking context | `GET /doctors/:slug/booking-contexts`, `GET /doctors/:slug/availability` |
+| Reviews | `GET /doctors/:slug/reviews`, `GET /clinics/:slug/reviews` |
+| Lobby board | `GET /public/lobby/:clinicSlug/:branchSlug` |
+| Assistant | `POST /assistant/booking` (suggestions only; does not create holds) |
+| Docs | `GET /openapi` |
+
+### Patient
+
+Holds → confirm → cancel/reschedule · family · ABHA · ABDM care-contexts/consents · waitlist · prescriptions (read) · reviews · devices (push) · invoices
+
+### Doctor
+
+Profile/onboarding · availability schedules · day queue / OPD actions · associations · entitlements · analytics · video join · prescriptions (write)
+
+### Clinic
+
+Org/branches · associations · OPD queue / walk-ins · entitlements · analytics · lobby links (web UI)
+
+### Payments
+
+Checkout (appointment / subscription) · get payment · refund · invoices/PDF · **webhook** (below)
+
+### Admin (`SUPER_ADMIN`)
+
+Verifications · users/roles · plans · specialities · DLT · reviews moderation · jobs · CMS templates/SEO/tickets · audit
+
+---
+
+## 6. Inbound webhooks (providers → Docbook)
+
+### Razorpay payment webhook — **live**
+
+```http
+POST /api/v1/payments/razorpay/webhook
+Content-Type: application/json
+x-razorpay-signature: <HMAC hex>
+```
+
+| Requirement | Detail |
+| --- | --- |
+| Raw body | Signature is computed on the **raw** request body (do not re-serialize JSON). |
+| Header | `x-razorpay-signature` (sandbox may also accept `x-docbook-signature`). |
+| Secret | `RAZORPAY_WEBHOOK_SECRET` (or `PAYMENT_WEBHOOK_SECRET` / default sandbox secret locally). |
+| Idempotency | Rows in `webhook_event` unique on `(provider, eventId)`. Retries are safe. |
+| Trust model | Browser/Checkout success is **not** authoritative. Capture/activation follows verified webhook processing. |
+
+**Configure in Razorpay dashboard**
+
+1. URL: `https://{your-domain}/api/v1/payments/razorpay/webhook`
+2. Subscribe at least: `payment.captured` (optional: `payment.failed`, refund events as supported).
+3. Set the same webhook secret in Docbook env.
+
+**Local / CI:** without Razorpay keys, sandbox provider is used; `POST /api/v1/payments/:id/simulate-capture` exists for tests and is rejected when live keys are configured.
+
+See `docs/PAYMENTS.md`.
+
+### Other inbound webhooks
+
+| Source | Status |
+| --- | --- |
+| Razorpay | **Implemented** |
+| ABDM HIU/HIP callbacks | Planned (see `docs/ABDM.md`) |
+| DLT operator callbacks | Not required for current draft/submit flow |
+| Twilio status callbacks | Not wired (Access Token join only) |
+
+---
+
+## 7. Outbound webhooks (Docbook → your software)
+
+**Status: planned (not shipped).**
+
+Partners will eventually register HTTPS endpoints to receive Docbook domain events.
+
+### Proposed event catalog
+
+| Event | When |
+| --- | --- |
+| `appointment.held` | Hold created |
+| `appointment.confirmed` | Hold confirmed |
+| `appointment.cancelled` | Cancelled (may include waitlist side-effects) |
+| `appointment.rescheduled` | Reschedule succeeded |
+| `appointment.queue_updated` | Check-in / start / complete / no-show |
+| `payment.captured` | Payment marked paid after verified webhook |
+| `payment.refunded` | Refund completed |
+| `prescription.issued` | Prescription created |
+| `review.created` | Doctor or clinic review submitted |
+| `review.reported` | Patient reported a review |
+| `abha.linked` / `abdm.care_context_linked` | ABDM identity / care-context stubs |
+| `subscription.changed` | Plan grant / entitlement change |
+
+### Proposed delivery guarantees
+
+- HTTPS POST JSON; `X-Docbook-Signature` HMAC-SHA256 of raw body with per-endpoint secret.
+- `X-Docbook-Event`, `X-Docbook-Delivery-Id`, `X-Docbook-Timestamp`.
+- At-least-once delivery with exponential retries (BullMQ); consumers must be idempotent on `deliveryId` / business ids.
+- Admin UI to register URLs, rotate secrets, and replay failed deliveries.
+
+Until this ships, poll authenticated list APIs (e.g. appointments, payments) or read `audit_log` via Super Admin tooling.
+
+---
+
+## 8. Common integration recipes
+
+### A. Embed doctor search + book (partner website)
+
+1. `GET /doctors?q=&city=&speciality=`
+2. `GET /doctors/{slug}/availability?date=YYYY-MM-DD&associationId=` or `locationId=`
+3. Authenticate the patient (Docbook login or future SSO).
+4. `POST /appointments/holds` with `idempotencyKey` + slot + venue XOR.
+5. `POST /appointments/holds/{id}/confirm`
+6. If `feePaise > 0`: `POST /payments/appointments/checkout` → redirect user to Razorpay / `/pay/{paymentId}`; wait for inbound payment webhook.
+
+Deep links: `/book/{slug}?date&startsAt&associationId|locationId&modality&from=waitlist` (waitlist offers).
+
+### B. Clinic HIS → OPD queue
+
+1. Clinic staff session (or future clinic API key).
+2. `GET /clinics/me/appointments?date=&branchId=`
+3. `POST /appointments/walk-ins` · `POST /appointments/{id}/queue` (`check_in` \| `start_consult` \| `complete` \| `no_show`)
+4. Public lobby display: `GET /public/lobby/{clinicSlug}/{branchSlug}` (poll ~10s).
+
+### C. Telemedicine client
+
+1. Ensure appointment `modality=TELEMEDICINE` and status allows join.
+2. `POST /appointments/{id}/video/join` → `{ videoJoinUrl, videoProvider, accessToken }`.
+3. If `videoProvider=twilio` and `accessToken` present, connect with Twilio Video SDK using per-user identity tokens.
+
+### D. Payments / finance system
+
+1. Prefer Docbook invoices: `GET /invoices`, `GET /invoices/{id}/pdf`.
+2. Do **not** invent capture state from Checkout redirects; subscribe to Razorpay → Docbook webhook, then read payment/invoice APIs.
+3. GST e-invoice / IRN is **not** implemented (`docs/INVOICES.md`).
+
+---
+
+## 9. Security checklist for partners
+
+- Use HTTPS only; never log session cookies, OTPs, webhook secrets, or ABHA full numbers.
+- Verify Razorpay signatures if you proxy webhooks (prefer pointing Razorpay directly at Docbook).
+- Treat Docbook error `code` as stable; `message` may change.
+- Respect plan entitlement errors (`PLAN_LIMIT_REACHED`) instead of retrying blindly.
+- Public lobby and review endpoints omit or minimise PII — do not scrape for patient identity.
+- DPDP / healthcare compliance remains the partner’s responsibility for data they store after export.
+
+See `docs/SECURITY_AND_PRIVACY.md`.
+
+---
+
+## 10. Environments & configuration
+
+| Variable | Role for integrations |
+| --- | --- |
+| `APP_URL` / `NEXT_PUBLIC_APP_URL` | Absolute links in emails/push; OpenAPI servers |
+| `BETTER_AUTH_URL` / secrets | Session auth |
+| `DATABASE_URL` | API persistence |
+| `REDIS_URL` | Rate limits, BullMQ (hold expiry, email retry) |
+| `RAZORPAY_*` + `RAZORPAY_WEBHOOK_SECRET` | Live payments + inbound webhook |
+| `ABDM_CLIENT_*` | Optional ABDM sandbox adapter |
+| `TWILIO_*` | Optional live video tokens |
+
+Local Compose Postgres and seed: `docs/DEPLOYMENT.md`.
+
+---
+
+## 11. Roadmap — “full API & webhook platform”
+
+Ordered engineering track for partner-grade integration:
+
+1. **Partner API keys** — clinic/doctor/org-scoped keys, hashed at rest, `Authorization: Bearer`, last-used audit.
+2. **Outbound webhooks** — subscription CRUD, signed delivery, retries, replay UI (event catalog in §7).
+3. **OpenAPI completeness** — response schemas for all v1 paths; partner changelog.
+4. **OAuth2 / SSO** — optional IdP for enterprise clinics.
+5. **ABDM inbound callbacks** — HIP/HIU as credentials allow.
+6. **GST IRN / e-invoice** — finance system handoff.
+7. **Sandbox tenant** — disposable clinic + webhook tester.
+
+Track status in `docs/IMPLEMENTATION_STATUS.md`. New decisions will be recorded as D-042+.
+
+---
+
+## 12. Related docs
+
+| Doc | Use |
+| --- | --- |
+| `API_CONTRACT.md` | Endpoint groups and entitlement errors |
+| `OPENAPI.md` | How the OpenAPI doc is generated |
+| `AUTH.md` / `AUTH_SPIKE.md` | Better Auth details |
+| `PAYMENTS.md` | Razorpay + webhook rules |
+| `APPOINTMENT_ENGINE.md` | Holds, exclusion, OPD, waitlist |
+| `TELEMEDICINE.md` | Video join / Twilio |
+| `ABDM.md` | ABHA + care-context stubs |
+| `INVOICES.md` | PDF/GST (no IRN yet) |
+| `WORKERS.md` | Async jobs behind Redis |
+
+---
+
+## 13. Support
+
+- Product bugs / contract gaps: open a GitHub issue on the Docbook repo with path, request id/time, and `code` from the error envelope.
+- Super Admin audit browser: `/admin` (authenticated) for sensitive action trails.

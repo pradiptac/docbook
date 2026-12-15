@@ -223,3 +223,8 @@ _(none)_
 - **Decision:** After verified ABHA, patients can link completed appointments as `abdm_care_context` rows via `AbdmProvider.linkCareContext` (console/sandbox stub). Local `abdm_consent` artefacts support grant/revoke only — no FHIR, HIU callbacks, or gateway webhooks.
 - **Date:** 2026-12-15
 
+### D-042 — Partner integrations documentation & platform track
+
+- **Decision:** Publish `docs/INTEGRATIONS.md` as the partner-facing guide for `/api/v1`, OpenAPI discovery, session auth today, and the inbound Razorpay webhook. Outbound Docbook→partner webhooks and machine API keys are **documented as roadmap**, not implemented in this slice. One public REST surface remains the contract; no separate partner gateway until keys + signed outbound delivery ship.
+- **Date:** 2026-12-15
+

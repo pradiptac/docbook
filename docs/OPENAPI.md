@@ -1,6 +1,7 @@
 # OpenAPI
 
-**Status:** Product extension track 4 (D-025).
+**Status:** Product extension track 4 (D-025).  
+**Partner use:** Discover paths via OpenAPI; behavioural recipes and webhook notes live in `docs/INTEGRATIONS.md` (D-042).
 
 ## Surfaces
 
