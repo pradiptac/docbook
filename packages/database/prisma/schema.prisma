@@ -39,6 +39,7 @@ model User {
   appointments      Appointment[]
   prescriptions     Prescription[]
   doctorReviews     DoctorReview[]
+  clinicReviews     ClinicReview[]
   waitlistEntries   AppointmentWaitlist[]
   payments          Payment[]
   devices           UserDevice[]
@@ -381,6 +382,7 @@ model Clinic {
   subscriptions Subscription[]
   usageCounters UsageCounter[]
   usageEvents   UsageEvent[]
+  reviews       ClinicReview[]
 
   @@index([verificationStatus])
   @@map("clinic")
@@ -619,6 +621,7 @@ model Appointment {
   payments         Payment[]
   prescription     Prescription?
   review           DoctorReview?
+  clinicReview     ClinicReview?
 
   @@index([doctorProfileId, startsAt])
   @@index([patientUserId, startsAt])
@@ -693,6 +696,33 @@ model DoctorReview {
   @@index([patientUserId])
   @@index([flagged, hidden])
   @@map("doctor_review")
+}
+
+/// Patient review of a clinic after a completed branch visit.
+model ClinicReview {
+  id            String   @id @default(cuid())
+  clinicId      String
+  patientUserId String
+  appointmentId String   @unique
+  /// 1–5 stars
+  rating        Int
+  comment       String?
+  hidden        Boolean  @default(false)
+  flagged       Boolean  @default(false)
+  moderationNote String?
+  moderatedAt   DateTime?
+  moderatedById String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient     User        @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, createdAt])
+  @@index([patientUserId])
+  @@index([flagged, hidden])
+  @@map("clinic_review")
 }
 
 /// Patient interest in a doctor's day/slot window — notified when a booking cancels.

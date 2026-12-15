@@ -6,8 +6,11 @@ import { prisma } from "@docbook/database";
 import {
   getPublicClinicBySlug,
   listClinicBookableDoctors,
+  listClinicReviews,
+  toClinicReviewDto,
 } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
+import { ReportReviewButton } from "@/app/doctor/[slug]/report-review-button";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -32,6 +35,11 @@ async function Content({ params }: Props) {
   if (!clinic) notFound();
 
   const bookable = await listClinicBookableDoctors(prisma, slug);
+  const reviews = await listClinicReviews(prisma, slug);
+  const ratingLabel =
+    reviews.count > 0 && reviews.averageRating != null
+      ? `${reviews.averageRating.toFixed(1)}★ (${reviews.count})`
+      : null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -44,6 +52,9 @@ async function Content({ params }: Props) {
         </h1>
         {clinic.legalName ? (
           <p className="text-muted-foreground">{clinic.legalName}</p>
+        ) : null}
+        {ratingLabel ? (
+          <p className="text-sm text-muted-foreground">{ratingLabel}</p>
         ) : null}
       </div>
       {clinic.description ? (
@@ -117,6 +128,33 @@ async function Content({ params }: Props) {
           </ul>
         )}
       </section>
+
+      {reviews.results.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-medium">Patient reviews</h2>
+          <ul className="flex flex-col gap-3">
+            {reviews.results.slice(0, 5).map((r) => {
+              const dto = toClinicReviewDto(r);
+              return (
+                <li
+                  key={dto.id}
+                  className="uv-panel flex flex-col gap-2 p-4 text-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-medium">
+                      {dto.rating}★ · {dto.patient.name}
+                    </p>
+                    <ReportReviewButton reviewId={dto.id} kind="clinic" />
+                  </div>
+                  {dto.comment ? (
+                    <p className="text-muted-foreground">{dto.comment}</p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <p className="text-sm text-muted-foreground">
         Contact: {clinic.contactPhone || clinic.contactEmail || "—"}

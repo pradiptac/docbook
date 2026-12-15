@@ -20,6 +20,22 @@ async function Content() {
   }
 
   const rows = await listReviewableAppointments(prisma, ctx.me.user.id);
+  const appointments = rows
+    .map((a) => {
+      const canReviewDoctor = !a.review;
+      const canReviewClinic = Boolean(a.clinicBranch && !a.clinicReview);
+      if (!canReviewDoctor && !canReviewClinic) return null;
+      return {
+        id: a.id,
+        label: `${a.doctor.displayName ?? a.doctor.slug}${
+          a.clinicBranch?.clinic.name ? ` @ ${a.clinicBranch.clinic.name}` : ""
+        } · ${a.startsAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`,
+        canReviewDoctor,
+        canReviewClinic,
+        clinicName: a.clinicBranch?.clinic.name ?? null,
+      };
+    })
+    .filter((a): a is NonNullable<typeof a> => a != null);
 
   return (
     <div className="flex flex-col gap-8">
@@ -31,19 +47,11 @@ async function Content() {
           Review a visit
         </h1>
         <p className="text-muted-foreground">
-          Rate completed appointments to help other patients.
+          Rate the doctor and, for clinic visits, the clinic itself.
         </p>
       </div>
       <div className="uv-fade-up-delay">
-        <ReviewForm
-          appointments={rows.map((a) => ({
-            id: a.id,
-            label: `${a.doctor.displayName ?? a.doctor.slug} · ${a.startsAt.toLocaleString(
-              "en-IN",
-              { timeZone: "Asia/Kolkata" },
-            )}`,
-          }))}
-        />
+        <ReviewForm appointments={appointments} />
       </div>
       <Link href="/patient" className="uv-btn-ghost h-10 w-fit">
         Back to patient home

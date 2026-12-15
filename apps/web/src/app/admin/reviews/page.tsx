@@ -5,29 +5,34 @@ import { PageShell } from "@/components/layout/page-shell";
 import { AdminNav } from "../admin-nav";
 
 type ReviewRow = {
+  kind: "doctor" | "clinic";
   id: string;
   rating: number;
   comment: string | null;
   hidden: boolean;
   flagged: boolean;
   patient: { name: string };
-  doctor: { displayName: string | null; slug: string };
+  doctor?: { displayName: string | null; slug: string };
+  clinic?: { name: string; slug: string };
 };
 
 export default function AdminReviewsPage() {
   const [rows, setRows] = useState<ReviewRow[]>([]);
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
-    const res = await fetch("/api/v1/admin/reviews");
+    const res = await fetch(
+      `/api/v1/admin/reviews${flaggedOnly ? "?flagged=1" : ""}`,
+    );
     if (!res.ok) {
       setError("Could not load reviews.");
       return;
     }
     const body = (await res.json()) as { results: ReviewRow[] };
     setRows(body.results);
-  }, []);
+  }, [flaggedOnly]);
 
   useEffect(() => {
     void load();
@@ -35,13 +40,14 @@ export default function AdminReviewsPage() {
 
   async function moderate(
     id: string,
+    kind: "doctor" | "clinic",
     patch: { hidden?: boolean; flagged?: boolean },
   ) {
     setError(null);
     const res = await fetch(`/api/v1/admin/reviews/${encodeURIComponent(id)}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(patch),
+      body: JSON.stringify({ ...patch, kind }),
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as {
@@ -57,13 +63,23 @@ export default function AdminReviewsPage() {
     <PageShell>
       <div className="flex flex-col gap-6">
         <AdminNav current="/admin/reviews" />
-        <div>
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">
-            Reviews
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Hide from public profiles or clear flags.
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">
+              Reviews
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Doctor and clinic reviews — hide or clear patient reports.
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={flaggedOnly}
+              onChange={(e) => setFlaggedOnly(e.target.checked)}
+            />
+            Flagged only
+          </label>
         </div>
         {error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -75,10 +91,13 @@ export default function AdminReviewsPage() {
             <li className="text-sm text-muted-foreground">No reviews.</li>
           ) : (
             rows.map((r) => (
-              <li key={r.id} className="uv-panel flex flex-col gap-2 p-4">
+              <li key={`${r.kind}-${r.id}`} className="uv-panel flex flex-col gap-2 p-4">
                 <p className="font-medium">
-                  {r.rating}★ · {r.doctor.displayName ?? r.doctor.slug} ·{" "}
-                  {r.patient.name}
+                  {r.rating}★ · {r.kind === "clinic" ? "Clinic" : "Doctor"} ·{" "}
+                  {r.kind === "clinic"
+                    ? (r.clinic?.name ?? r.clinic?.slug)
+                    : (r.doctor?.displayName ?? r.doctor?.slug)}{" "}
+                  · {r.patient.name}
                   {r.hidden ? " · hidden" : ""}
                   {r.flagged ? " · flagged" : ""}
                 </p>
@@ -89,14 +108,18 @@ export default function AdminReviewsPage() {
                   <button
                     type="button"
                     className="uv-btn-ghost h-9 text-sm"
-                    onClick={() => void moderate(r.id, { hidden: !r.hidden })}
+                    onClick={() =>
+                      void moderate(r.id, r.kind, { hidden: !r.hidden })
+                    }
                   >
                     {r.hidden ? "Unhide" : "Hide"}
                   </button>
                   <button
                     type="button"
                     className="uv-btn-ghost h-9 text-sm"
-                    onClick={() => void moderate(r.id, { flagged: !r.flagged })}
+                    onClick={() =>
+                      void moderate(r.id, r.kind, { flagged: !r.flagged })
+                    }
                   >
                     {r.flagged ? "Clear flag" : "Flag"}
                   </button>

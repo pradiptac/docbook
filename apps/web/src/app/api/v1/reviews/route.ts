@@ -1,11 +1,12 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
-  createDoctorReview,
+  createReviewForTarget,
   listReviewableAppointments,
+  toClinicReviewDto,
   toReviewDto,
 } from "@docbook/business-logic";
-import { createReviewSchema } from "@docbook/validation";
+import { createReviewTargetSchema } from "@docbook/validation";
 import { jsonError, requireAuthedUser } from "@/lib/api-auth";
 
 export async function GET() {
@@ -20,6 +21,9 @@ export async function GET() {
           id: a.id,
           startsAt: a.startsAt.toISOString(),
           doctor: a.doctor,
+          clinic: a.clinicBranch?.clinic ?? null,
+          canReviewDoctor: !a.review,
+          canReviewClinic: Boolean(a.clinicBranch && !a.clinicReview),
         })),
       },
       { headers: { "cache-control": "private, no-store" } },
@@ -34,20 +38,28 @@ export async function POST(request: Request) {
   const authed = await requireAuthedUser();
   if (authed instanceof Response) return authed;
   const body = await request.json().catch(() => null);
-  const parsed = createReviewSchema.safeParse(body);
+  const parsed = createReviewTargetSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
       {
         code: "VALIDATION_ERROR",
-        message: "Invalid review.",
+        message: "Invalid review payload.",
         details: parsed.error.flatten(),
       },
       { status: 400 },
     );
   }
   try {
-    const row = await createDoctorReview(prisma, authed.userId, parsed.data);
-    return Response.json(toReviewDto(row), {
+    const created = await createReviewForTarget(
+      prisma,
+      authed.userId,
+      parsed.data,
+    );
+    const dto =
+      created.kind === "clinic"
+        ? toClinicReviewDto(created.row)
+        : toReviewDto(created.row);
+    return Response.json(dto, {
       status: 201,
       headers: { "cache-control": "private, no-store" },
     });

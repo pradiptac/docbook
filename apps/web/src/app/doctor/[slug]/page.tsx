@@ -9,6 +9,7 @@ import {
   toReviewDto,
 } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
+import { ReportReviewButton } from "./report-review-button";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -104,12 +105,18 @@ async function Content({ params }: Props) {
             {reviews.results.slice(0, 5).map((r) => {
               const dto = toReviewDto(r);
               return (
-                <li key={dto.id} className="uv-panel p-4 text-sm">
-                  <p className="font-medium">
-                    {dto.rating}★ · {dto.patient.name}
-                  </p>
+                <li
+                  key={dto.id}
+                  className="uv-panel flex flex-col gap-2 p-4 text-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-medium">
+                      {dto.rating}★ · {dto.patient.name}
+                    </p>
+                    <ReportReviewButton reviewId={dto.id} kind="doctor" />
+                  </div>
                   {dto.comment ? (
-                    <p className="mt-1 text-muted-foreground">{dto.comment}</p>
+                    <p className="text-muted-foreground">{dto.comment}</p>
                   ) : null}
                 </li>
               );

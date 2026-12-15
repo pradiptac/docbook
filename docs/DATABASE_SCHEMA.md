@@ -107,6 +107,7 @@ Tax lines + PDF: `invoice_line` + `Invoice.pdfObjectKey` (D-026)
 | Table / fields | Notes |
 | --- | --- |
 | `doctor_review.hidden` / `flagged` / moderation* | Public lists filter `hidden: false` (D-033) |
+| `clinic_review` | Clinic ratings after branch visits; same moderation fields (D-040) |
 | `appointment_waitlist` | Patient day preference + optional venue; notify on cancel (D-035) |
 
 ## Soft delete / retention

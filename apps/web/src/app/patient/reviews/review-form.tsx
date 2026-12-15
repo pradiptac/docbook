@@ -1,22 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 
-export function ReviewForm({
-  appointments,
-}: {
-  appointments: Array<{
-    id: string;
-    label: string;
-  }>;
-}) {
+type Appt = {
+  id: string;
+  label: string;
+  canReviewDoctor: boolean;
+  canReviewClinic: boolean;
+  clinicName?: string | null;
+};
+
+export function ReviewForm({ appointments }: { appointments: Appt[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [appointmentId, setAppointmentId] = useState(
     appointments[0]?.id ?? "",
   );
+  const selected = useMemo(
+    () => appointments.find((a) => a.id === appointmentId) ?? null,
+    [appointments, appointmentId],
+  );
+  const [target, setTarget] = useState<"doctor" | "clinic">("doctor");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
 
@@ -28,6 +34,17 @@ export function ReviewForm({
     );
   }
 
+  const canDoctor = selected?.canReviewDoctor ?? false;
+  const canClinic = selected?.canReviewClinic ?? false;
+  const effectiveTarget =
+    target === "clinic" && canClinic
+      ? "clinic"
+      : canDoctor
+        ? "doctor"
+        : canClinic
+          ? "clinic"
+          : "doctor";
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -38,6 +55,7 @@ export function ReviewForm({
         appointmentId,
         rating,
         comment: comment.trim() || undefined,
+        target: effectiveTarget,
       }),
     });
     if (!res.ok) {
@@ -58,7 +76,10 @@ export function ReviewForm({
         <select
           className="uv-input h-10"
           value={appointmentId}
-          onChange={(e) => setAppointmentId(e.target.value)}
+          onChange={(e) => {
+            setAppointmentId(e.target.value);
+            setTarget("doctor");
+          }}
         >
           {appointments.map((a) => (
             <option key={a.id} value={a.id}>
@@ -67,6 +88,25 @@ export function ReviewForm({
           ))}
         </select>
       </label>
+      {canDoctor || canClinic ? (
+        <label className="flex flex-col gap-1 text-sm">
+          Review for
+          <select
+            className="uv-input h-10"
+            value={effectiveTarget}
+            onChange={(e) =>
+              setTarget(e.target.value as "doctor" | "clinic")
+            }
+          >
+            {canDoctor ? <option value="doctor">Doctor</option> : null}
+            {canClinic ? (
+              <option value="clinic">
+                Clinic{selected?.clinicName ? ` · ${selected.clinicName}` : ""}
+              </option>
+            ) : null}
+          </select>
+        </label>
+      ) : null}
       <label className="flex flex-col gap-1 text-sm">
         Rating
         <select
@@ -90,7 +130,11 @@ export function ReviewForm({
         />
       </label>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <button type="submit" className="uv-btn-primary h-10 w-fit" disabled={pending}>
+      <button
+        type="submit"
+        className="uv-btn-primary h-10 w-fit"
+        disabled={pending || (!canDoctor && !canClinic)}
+      >
         Submit review
       </button>
     </form>

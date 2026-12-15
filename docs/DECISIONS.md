@@ -213,3 +213,8 @@ _(none)_
 - **Decision:** Public lobby board polls `GET /api/v1/public/lobby/:clinic/:branch` every 10s from a client component; pauses while the tab is hidden; manual refresh control. No websocket/SSE for MVP display boards.
 - **Date:** 2026-12-15
 
+### D-040 — Clinic reviews + patient report
+
+- **Decision:** `clinic_review` mirrors doctor reviews for completed branch visits (one per appointment). Public clinic profile shows averages; patients can review doctor and/or clinic. Authenticated `POST /api/v1/reviews/:id/report` flags for Super Admin (`kind=doctor|clinic`). No ML auto-moderation.
+- **Date:** 2026-12-15
+

@@ -36,7 +36,7 @@ Highlights (Phases 7–8):
 - OPD queue: `GET /api/v1/clinics/me/appointments?date&branchId`, `POST /api/v1/appointments/walk-ins`, `POST /api/v1/appointments/:id/queue` (`check_in`|`start_consult`|`complete`|`no_show`)
 - Telemedicine: hold `modality`; `POST /api/v1/appointments/:id/video/join`
 - Prescriptions: `GET|POST /api/v1/prescriptions`
-- Reviews: `GET|POST /api/v1/reviews`, `GET /api/v1/doctors/:slug/reviews`
+- Reviews: `GET|POST /api/v1/reviews` (`target=doctor|clinic`), `POST /api/v1/reviews/:id/report`, `GET /api/v1/doctors/:slug/reviews`, `GET /api/v1/clinics/:slug/reviews`
 - Waitlist: `GET|POST /api/v1/waitlist`, `DELETE /api/v1/waitlist/:id` (notify deep-links `/book/:slug?date&startsAt&…&from=waitlist`)
 - Lobby (public): `GET /api/v1/public/lobby/:clinicSlug/:branchSlug?date=` (polled ~10s by display board)
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
@@ -58,7 +58,7 @@ Highlights (Phases 7–8):
 - Subscriptions: `GET /api/v1/admin/subscriptions`, `POST …/grant`
 - Oversight: `GET /api/v1/admin/appointments`, `…/payments`, `…/audit-logs`
 - DLT SMS: `GET|PUT|POST /api/v1/admin/dlt/templates`
-- Reviews moderation: `GET /api/v1/admin/reviews`, `POST /api/v1/admin/reviews/:id` (`hide`/`unhide`/`flag`/`unflag`)
+- Reviews moderation: `GET /api/v1/admin/reviews?flagged=1`, `PATCH /api/v1/admin/reviews/:id` (`hidden`/`flagged`/`kind`)
 
 ### Entitlement errors
 

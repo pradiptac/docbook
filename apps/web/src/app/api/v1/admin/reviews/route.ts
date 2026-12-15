@@ -1,6 +1,10 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { listAdminReviews, toReviewDto } from "@docbook/business-logic";
+import {
+  listAdminReviews,
+  toClinicReviewDto,
+  toReviewDto,
+} from "@docbook/business-logic";
 import { jsonError, requireAuthedUser } from "@/lib/api-auth";
 
 export async function GET(request: Request) {
@@ -12,7 +16,13 @@ export async function GET(request: Request) {
   try {
     const rows = await listAdminReviews(prisma, { flaggedOnly });
     return Response.json(
-      { results: rows.map(toReviewDto) },
+      {
+        results: rows.map((item) =>
+          item.kind === "clinic"
+            ? toClinicReviewDto(item.row)
+            : toReviewDto(item.row),
+        ),
+      },
       { headers: { "cache-control": "private, no-store" } },
     );
   } catch (error) {

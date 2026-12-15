@@ -1,6 +1,10 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { moderateReview, toReviewDto } from "@docbook/business-logic";
+import {
+  moderateReview,
+  toClinicReviewDto,
+  toReviewDto,
+} from "@docbook/business-logic";
 import { moderateReviewSchema } from "@docbook/validation";
 import { jsonError, requireAuthedUser } from "@/lib/api-auth";
 
@@ -25,8 +29,17 @@ export async function PATCH(
     );
   }
   try {
-    const row = await moderateReview(prisma, authed.userId, id, parsed.data);
-    return Response.json(toReviewDto(row), {
+    const result = await moderateReview(
+      prisma,
+      authed.userId,
+      id,
+      parsed.data,
+    );
+    const dto =
+      result.kind === "clinic"
+        ? toClinicReviewDto(result.row)
+        : toReviewDto(result.row);
+    return Response.json(dto, {
       headers: { "cache-control": "private, no-store" },
     });
   } catch (error) {
