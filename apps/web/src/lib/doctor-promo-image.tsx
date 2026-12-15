@@ -1,107 +1,20 @@
-import type { ReactNode } from "react";
 import type { DoctorPromoPayload, PromoTemplateId } from "@docbook/business-logic";
 import { formatFeeInr } from "@docbook/business-logic";
-
-const TEAL = "#0B4F54";
-const MIST = "#E8F2F1";
-const INK = "#1A1F1E";
-const SAND = "#F4EFE4";
-const WHITE = "#FFFFFF";
-
-function Shell({
-  width,
-  height,
-  children,
-  bg = TEAL,
-}: {
-  width: number;
-  height: number;
-  children: ReactNode;
-  bg?: string;
-}) {
-  return (
-    <div
-      style={{
-        width,
-        height,
-        display: "flex",
-        flexDirection: "column",
-        background: bg,
-        color: WHITE,
-        fontFamily: "Georgia, 'Times New Roman', serif",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage:
-            "radial-gradient(circle at 18% 12%, rgba(255,255,255,0.18), transparent 42%), radial-gradient(circle at 88% 78%, rgba(244,239,228,0.16), transparent 40%)",
-          display: "flex",
-        }}
-      />
-      <div
-        style={{
-          position: "relative",
-          display: "flex",
-          flexDirection: "column",
-          flex: 1,
-          padding: Math.round(width * 0.07),
-          justifyContent: "space-between",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function BrandMark({ light = true }: { light?: boolean }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        fontSize: 28,
-        fontWeight: 600,
-        color: light ? WHITE : TEAL,
-      }}
-    >
-      <div
-        style={{
-          width: 14,
-          height: 14,
-          background: light ? SAND : TEAL,
-          display: "flex",
-        }}
-      />
-      Docbook
-    </div>
-  );
-}
-
-function CtaPill({ label }: { label: string }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: SAND,
-        color: INK,
-        padding: "16px 28px",
-        fontSize: 28,
-        fontWeight: 700,
-        fontFamily: "ui-sans-serif, system-ui, sans-serif",
-      }}
-    >
-      {label}
-    </div>
-  );
-}
+import {
+  BrandRow,
+  Canvas,
+  DisplayName,
+  Eyebrow,
+  FooterBar,
+  Hairline,
+  MetaLine,
+  Monogram,
+  PROMO,
+  SANS,
+  SERIF,
+  StatBlock,
+  initialsFromName,
+} from "./promo-image-kit";
 
 export function renderDoctorPromoJsx(
   templateId: PromoTemplateId,
@@ -111,237 +24,273 @@ export function renderDoctorPromoJsx(
   const fee = formatFeeInr(doctor.consultationFeePaise);
   const years =
     doctor.yearsExperience != null
-      ? `${doctor.yearsExperience}+ years`
-      : "Trusted care";
+      ? `${doctor.yearsExperience}+ years experience`
+      : "Verified practitioner";
+  const place = doctor.state
+    ? `${doctor.city}, ${doctor.state}`
+    : doctor.city;
   const rating =
     doctor.averageRating != null && doctor.reviewCount > 0
-      ? `${doctor.averageRating.toFixed(1)}★ · ${doctor.reviewCount} reviews`
+      ? `${doctor.averageRating.toFixed(1)} · ${doctor.reviewCount} reviews`
       : null;
+  const mono = initialsFromName(doctor.displayName);
+  const langs = doctor.languages.slice(0, 3).join(" · ") || "Consultation available";
 
   switch (templateId) {
     case "t01":
       return (
-        <Shell width={size.width} height={size.height}>
-          <BrandMark />
-          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <div style={{ fontSize: 34, opacity: 0.85 }}>{doctor.speciality}</div>
-            <div style={{ fontSize: 72, fontWeight: 700, lineHeight: 1.05 }}>
-              {doctor.displayName}
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Appointment" />
+          <div style={{ display: "flex", gap: 36, alignItems: "flex-end" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1 }}>
+              <Eyebrow>{doctor.speciality}</Eyebrow>
+              <DisplayName size={68}>{doctor.displayName}</DisplayName>
+              <Hairline />
+              <MetaLine>
+                {place} · {years}
+              </MetaLine>
             </div>
-            <div style={{ fontSize: 32, opacity: 0.9 }}>
-              {doctor.city}
-              {doctor.state ? ` · ${doctor.state}` : ""} · {years}
-            </div>
+            <Monogram initials={mono} large />
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <CtaPill label="Book appointment" />
-            <div style={{ fontSize: 24, opacity: 0.8, maxWidth: 360 }}>
-              {doctor.profileUrl.replace(/^https?:\/\//, "")}
-            </div>
-          </div>
-        </Shell>
+          <FooterBar cta="Book appointment" url={doctor.profileUrl} />
+        </Canvas>
       );
 
     case "t02":
       return (
-        <Shell width={size.width} height={size.height} bg="#0A3D41">
-          <BrandMark />
+        <Canvas width={size.width} height={size.height} tone="dark">
+          <BrandRow right="Availability" />
           <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-            <div style={{ fontSize: 36, color: SAND }}>This week</div>
-            <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.1 }}>
-              {doctor.displayName}
-            </div>
+            <Eyebrow>This week</Eyebrow>
+            <DisplayName size={58}>{doctor.displayName}</DisplayName>
             <div
               style={{
                 display: "flex",
-                background: "rgba(255,255,255,0.12)",
-                padding: 28,
-                fontSize: 36,
+                flexDirection: "column",
+                gap: 10,
+                marginTop: 8,
+                padding: "28px 30px",
+                borderLeft: `3px solid ${PROMO.accent}`,
+                background: "rgba(255,255,255,0.05)",
               }}
             >
-              {doctor.nextAvailableLabel
-                ? `Next open · ${doctor.nextAvailableLabel}`
-                : "Slots opening this week — book early"}
+              <div
+                style={{
+                  fontFamily: SANS,
+                  fontSize: 14,
+                  fontWeight: 650,
+                  letterSpacing: 2.4,
+                  textTransform: "uppercase",
+                  color: PROMO.accent,
+                }}
+              >
+                Next available
+              </div>
+              <div
+                style={{
+                  fontFamily: SERIF,
+                  fontSize: 36,
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                }}
+              >
+                {doctor.nextAvailableLabel ??
+                  "Openings this week — reserve early"}
+              </div>
             </div>
           </div>
-          <CtaPill label="See availability" />
-        </Shell>
+          <FooterBar cta="View availability" url={doctor.bookingUrl} />
+        </Canvas>
       );
 
     case "t03":
       return (
-        <Shell width={size.width} height={size.height} bg={MIST}>
-          <BrandMark light={false} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 20, color: INK }}>
+        <Canvas width={size.width} height={size.height} tone="paper">
+          <BrandRow light={false} right="Specialty" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <div
               style={{
-                fontSize: 42,
+                fontFamily: SANS,
+                fontSize: 18,
+                fontWeight: 700,
                 letterSpacing: 4,
                 textTransform: "uppercase",
-                color: TEAL,
-                fontFamily: "ui-sans-serif, system-ui, sans-serif",
+                color: PROMO.tealMid,
               }}
             >
               {doctor.speciality}
             </div>
-            <div style={{ fontSize: 70, fontWeight: 700, lineHeight: 1.05 }}>
+            <DisplayName size={66} light={false}>
               {doctor.displayName}
-            </div>
-            <div style={{ fontSize: 32, color: "#44524F", maxWidth: 820 }}>
-              Focused care in {doctor.city}. Book a visit on Docbook.
-            </div>
+            </DisplayName>
+            <Hairline light={false} />
+            <MetaLine light={false}>
+              Focused clinical care in {doctor.city}. Consultations bookable on
+              Docbook.
+            </MetaLine>
           </div>
-          <CtaPill label="Book now" />
-        </Shell>
+          <FooterBar cta="Book consultation" url={doctor.profileUrl} light={false} />
+        </Canvas>
       );
 
     case "t04":
       return (
-        <Shell width={size.width} height={size.height}>
-          <BrandMark />
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={{ fontSize: 56, fontWeight: 700 }}>{doctor.displayName}</div>
-            <div style={{ fontSize: 34, opacity: 0.9 }}>{doctor.speciality}</div>
-            <div
-              style={{
-                display: "flex",
-                marginTop: 20,
-                background: "rgba(255,255,255,0.12)",
-                padding: 32,
-                flexDirection: "column",
-                gap: 12,
-              }}
-            >
-              <div style={{ fontSize: 28, opacity: 0.8 }}>Consultation</div>
-              <div style={{ fontSize: 72, fontWeight: 700 }}>{fee}</div>
-              <div style={{ fontSize: 28 }}>
-                Languages: {doctor.languages.slice(0, 4).join(", ") || "—"}
-              </div>
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Fees" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <Eyebrow>{doctor.speciality}</Eyebrow>
+            <DisplayName size={54}>{doctor.displayName}</DisplayName>
+            <div style={{ display: "flex", gap: 16, marginTop: 12 }}>
+              <StatBlock label="Consultation" value={fee} />
+              <StatBlock
+                label="Languages"
+                value={doctor.languages.slice(0, 2).join(" · ") || "—"}
+              />
             </div>
           </div>
-          <CtaPill label="Book on Docbook" />
-        </Shell>
+          <FooterBar cta="Book on Docbook" url={doctor.bookingUrl} />
+        </Canvas>
       );
 
     case "t05":
       return (
-        <Shell width={size.width} height={size.height} bg="#123B3F">
-          <BrandMark />
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Telemedicine" />
           <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-            <div style={{ fontSize: 40, color: SAND }}>Video consult</div>
-            <div style={{ fontSize: 78, fontWeight: 700, lineHeight: 1.05 }}>
+            <Eyebrow>
+              {doctor.offersTelemedicine ? "Video consult" : "Clinic visit"}
+            </Eyebrow>
+            <DisplayName size={72}>
               {doctor.offersTelemedicine
                 ? "See your doctor from home"
-                : "In-clinic visits available"}
-            </div>
-            <div style={{ fontSize: 36, opacity: 0.9 }}>
-              {doctor.displayName} · {doctor.speciality}
-            </div>
+                : "In-clinic consultations"}
+            </DisplayName>
+            <MetaLine>
+              {doctor.displayName} · {doctor.speciality} · {place}
+            </MetaLine>
           </div>
-          <CtaPill label="Book telemedicine" />
-        </Shell>
+          <FooterBar
+            cta={doctor.offersTelemedicine ? "Book video visit" : "Book visit"}
+            url={doctor.bookingUrl}
+          />
+        </Canvas>
       );
 
     case "t06":
       return (
-        <Shell width={size.width} height={size.height} bg={MIST}>
-          <BrandMark light={false} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 18, color: INK }}>
-            <div style={{ fontSize: 34, color: TEAL }}>Visit us</div>
-            <div style={{ fontSize: 60, fontWeight: 700 }}>{doctor.displayName}</div>
-            <div style={{ fontSize: 36, fontWeight: 600 }}>
-              {doctor.locationName || "Clinic"}
-            </div>
-            <div style={{ fontSize: 30, color: "#44524F", maxWidth: 860, lineHeight: 1.35 }}>
-              {doctor.addressLine || `${doctor.city}, India`}
+        <Canvas width={size.width} height={size.height} tone="light">
+          <BrandRow light={false} right="Location" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <Eyebrow light={false}>Chamber</Eyebrow>
+            <DisplayName size={52} light={false}>
+              {doctor.displayName}
+            </DisplayName>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                marginTop: 12,
+                paddingTop: 20,
+                borderTop: `1px solid ${PROMO.line}`,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: SERIF,
+                  fontSize: 32,
+                  fontWeight: 600,
+                  color: PROMO.ink,
+                }}
+              >
+                {doctor.locationName || "Practice location"}
+              </div>
+              <MetaLine light={false}>
+                {doctor.addressLine || place}
+              </MetaLine>
             </div>
           </div>
-          <CtaPill label="Get directions · Book" />
-        </Shell>
+          <FooterBar cta="Get directions · Book" url={doctor.profileUrl} light={false} />
+        </Canvas>
       );
 
     case "t07":
       return (
-        <Shell width={size.width} height={size.height}>
-          <BrandMark />
-          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            <div style={{ fontSize: 40, color: SAND }}>Patients say</div>
-            <div style={{ fontSize: 72, fontWeight: 700 }}>
-              {rating ?? "Building trust, one visit at a time"}
-            </div>
-            <div style={{ fontSize: 34, opacity: 0.9 }}>
-              {doctor.displayName} · {doctor.speciality} · {doctor.city}
-            </div>
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Reviews" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+            <Eyebrow>Patient trust</Eyebrow>
+            <DisplayName size={64}>
+              {rating ?? "Building trust, visit by visit"}
+            </DisplayName>
+            <Hairline />
+            <MetaLine>
+              {doctor.displayName} · {doctor.speciality} · {place}
+            </MetaLine>
           </div>
-          <CtaPill label="Read & book" />
-        </Shell>
+          <FooterBar cta="Read & book" url={doctor.profileUrl} />
+        </Canvas>
       );
 
     case "t08":
       return (
-        <Shell width={size.width} height={size.height} bg="#1C4A46">
-          <BrandMark />
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Seasonal" />
           <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-            <div style={{ fontSize: 40, color: SAND }}>Seasonal care</div>
-            <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.05 }}>
-              Wishing you good health
-            </div>
-            <div style={{ fontSize: 36, opacity: 0.92 }}>
-              Book with {doctor.displayName} when you need care.
-            </div>
+            <Eyebrow>Good health</Eyebrow>
+            <DisplayName size={70}>Wishing you well this season</DisplayName>
+            <MetaLine>
+              When you need care, book with {doctor.displayName} on Docbook.
+            </MetaLine>
           </div>
-          <CtaPill label="Book a visit" />
-        </Shell>
+          <FooterBar cta="Book a visit" url={doctor.bookingUrl} />
+        </Canvas>
       );
 
     case "t09":
       return (
-        <Shell width={size.width} height={size.height} bg={MIST}>
-          <BrandMark light={false} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 20, color: INK }}>
-            <div style={{ fontSize: 36, color: TEAL }}>Gentle reminder</div>
-            <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.08 }}>
-              Due for a follow-up?
-            </div>
-            <div style={{ fontSize: 32, color: "#44524F" }}>
-              {doctor.displayName} is ready when you are.
+        <Canvas width={size.width} height={size.height} tone="paper">
+          <BrandRow light={false} right="Follow-up" />
+          <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
+            <Monogram initials={mono} light={false} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+              <Eyebrow light={false}>Reminder</Eyebrow>
+              <DisplayName size={52} light={false}>
+                Due for a follow-up?
+              </DisplayName>
+              <MetaLine light={false}>
+                {doctor.displayName} is accepting appointments · {langs}
+              </MetaLine>
             </div>
           </div>
-          <CtaPill label="Schedule follow-up" />
-        </Shell>
+          <FooterBar cta="Schedule follow-up" url={doctor.bookingUrl} light={false} />
+        </Canvas>
       );
 
     case "t10":
     default:
       return (
-        <Shell width={size.width} height={size.height}>
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right={fee} />
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "flex-start",
+              alignItems: "flex-end",
+              gap: 28,
             }}
           >
-            <BrandMark />
-            <div style={{ fontSize: 26, opacity: 0.85 }}>{fee}</div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ fontSize: 28, opacity: 0.85 }}>{doctor.speciality}</div>
-            <div style={{ fontSize: 58, fontWeight: 700, lineHeight: 1.05 }}>
-              {doctor.displayName}
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
+              <Eyebrow>{doctor.speciality}</Eyebrow>
+              <DisplayName size={52}>{doctor.displayName}</DisplayName>
+              <MetaLine>
+                {place} · Book a confirmed visit on Docbook
+              </MetaLine>
             </div>
-            <div style={{ fontSize: 28, opacity: 0.9 }}>
-              {doctor.city}
-              {doctor.state ? `, ${doctor.state}` : ""} · Book on Docbook
-            </div>
+            <Monogram initials={mono} />
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <CtaPill label="Book appointment" />
-            <div style={{ fontSize: 22, opacity: 0.8 }}>
-              {doctor.profileUrl.replace(/^https?:\/\//, "")}
-            </div>
-          </div>
-        </Shell>
+          <FooterBar cta="Book appointment" url={doctor.profileUrl} />
+        </Canvas>
       );
   }
 }

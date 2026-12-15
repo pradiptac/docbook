@@ -1,344 +1,301 @@
-import type { ReactNode } from "react";
 import type {
   ClinicPromoPayload,
   PromoTemplateId,
 } from "@docbook/business-logic";
-
-const TEAL = "#0B4F54";
-const MIST = "#E8F2F1";
-const INK = "#1A1F1E";
-const SAND = "#F4EFE4";
-const WHITE = "#FFFFFF";
-
-function Shell({
-  width,
-  height,
-  children,
-  bg = TEAL,
-}: {
-  width: number;
-  height: number;
-  children: ReactNode;
-  bg?: string;
-}) {
-  return (
-    <div
-      style={{
-        width,
-        height,
-        display: "flex",
-        flexDirection: "column",
-        background: bg,
-        color: WHITE,
-        fontFamily: "Georgia, 'Times New Roman', serif",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage:
-            "radial-gradient(circle at 18% 12%, rgba(255,255,255,0.18), transparent 42%), radial-gradient(circle at 88% 78%, rgba(244,239,228,0.16), transparent 40%)",
-          display: "flex",
-        }}
-      />
-      <div
-        style={{
-          position: "relative",
-          display: "flex",
-          flexDirection: "column",
-          flex: 1,
-          padding: Math.round(width * 0.07),
-          justifyContent: "space-between",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function BrandMark({ light = true }: { light?: boolean }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        fontSize: 28,
-        fontWeight: 600,
-        color: light ? WHITE : TEAL,
-      }}
-    >
-      <div
-        style={{
-          width: 14,
-          height: 14,
-          background: light ? SAND : TEAL,
-          display: "flex",
-        }}
-      />
-      Docbook
-    </div>
-  );
-}
-
-function CtaPill({ label }: { label: string }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: SAND,
-        color: INK,
-        padding: "16px 28px",
-        fontSize: 28,
-        fontWeight: 700,
-        fontFamily: "ui-sans-serif, system-ui, sans-serif",
-      }}
-    >
-      {label}
-    </div>
-  );
-}
+import {
+  BrandRow,
+  Canvas,
+  DisplayName,
+  Eyebrow,
+  FooterBar,
+  Hairline,
+  MetaLine,
+  Monogram,
+  PROMO,
+  SANS,
+  SERIF,
+  StatBlock,
+  initialsFromName,
+} from "./promo-image-kit";
 
 export function renderClinicPromoJsx(
   templateId: PromoTemplateId,
   clinic: ClinicPromoPayload,
   size: { width: number; height: number },
 ) {
-  const rating =
-    clinic.averageRating != null && clinic.reviewCount > 0
-      ? `${clinic.averageRating.toFixed(1)}★ · ${clinic.reviewCount} reviews`
-      : null;
   const place = clinic.state
     ? `${clinic.city}, ${clinic.state}`
     : clinic.city;
+  const rating =
+    clinic.averageRating != null && clinic.reviewCount > 0
+      ? `${clinic.averageRating.toFixed(1)} · ${clinic.reviewCount} reviews`
+      : null;
+  const mono = initialsFromName(clinic.name);
+  const branchLabel =
+    clinic.branchCount === 1
+      ? "1 branch"
+      : `${Math.max(1, clinic.branchCount)} branches`;
 
   switch (templateId) {
     case "t01":
       return (
-        <Shell width={size.width} height={size.height}>
-          <BrandMark />
-          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <div style={{ fontSize: 34, opacity: 0.85 }}>Clinic</div>
-            <div style={{ fontSize: 68, fontWeight: 700, lineHeight: 1.05 }}>
-              {clinic.name}
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Clinic" />
+          <div style={{ display: "flex", gap: 36, alignItems: "flex-end" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1 }}>
+              <Eyebrow>Outpatient care</Eyebrow>
+              <DisplayName size={64}>{clinic.name}</DisplayName>
+              <Hairline />
+              <MetaLine>
+                {place} · {clinic.doctorsLabel} · {branchLabel}
+              </MetaLine>
             </div>
-            <div style={{ fontSize: 32, opacity: 0.9 }}>
-              {place} · {clinic.doctorsLabel}
-            </div>
+            <Monogram initials={mono} large />
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <CtaPill label="Book a visit" />
-            <div style={{ fontSize: 24, opacity: 0.8, maxWidth: 360 }}>
-              {clinic.profileUrl.replace(/^https?:\/\//, "")}
-            </div>
-          </div>
-        </Shell>
+          <FooterBar cta="Book a visit" url={clinic.profileUrl} />
+        </Canvas>
       );
 
     case "t02":
       return (
-        <Shell width={size.width} height={size.height} bg="#0A3D41">
-          <BrandMark />
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Doctors" />
           <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-            <div style={{ fontSize: 36, color: SAND }}>This week</div>
-            <div style={{ fontSize: 60, fontWeight: 700, lineHeight: 1.1 }}>
-              {clinic.name}
-            </div>
+            <Eyebrow>This week</Eyebrow>
+            <DisplayName size={56}>{clinic.name}</DisplayName>
             <div
               style={{
                 display: "flex",
-                background: "rgba(255,255,255,0.12)",
-                padding: 28,
-                fontSize: 34,
+                flexDirection: "column",
+                gap: 10,
+                marginTop: 8,
+                padding: "28px 30px",
+                borderLeft: `3px solid ${PROMO.accent}`,
+                background: "rgba(255,255,255,0.05)",
               }}
             >
-              {clinic.doctorCount > 0
-                ? `${clinic.doctorsLabel} accepting bookings`
-                : "Book care at our branches"}
+              <div
+                style={{
+                  fontFamily: SANS,
+                  fontSize: 14,
+                  fontWeight: 650,
+                  letterSpacing: 2.4,
+                  textTransform: "uppercase",
+                  color: PROMO.accent,
+                }}
+              >
+                Accepting bookings
+              </div>
+              <div
+                style={{
+                  fontFamily: SERIF,
+                  fontSize: 34,
+                  fontWeight: 600,
+                  lineHeight: 1.25,
+                }}
+              >
+                {clinic.doctorCount > 0
+                  ? `${clinic.doctorsLabel} available across our branches`
+                  : "Book care at our clinic on Docbook"}
+              </div>
             </div>
           </div>
-          <CtaPill label="See doctors" />
-        </Shell>
+          <FooterBar cta="See doctors" url={clinic.profileUrl} />
+        </Canvas>
       );
 
     case "t03":
       return (
-        <Shell width={size.width} height={size.height} bg={MIST}>
-          <BrandMark light={false} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 20, color: INK }}>
+        <Canvas width={size.width} height={size.height} tone="paper">
+          <BrandRow light={false} right="Care" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <div
               style={{
-                fontSize: 36,
-                letterSpacing: 3,
+                fontFamily: SANS,
+                fontSize: 18,
+                fontWeight: 700,
+                letterSpacing: 4,
                 textTransform: "uppercase",
-                color: TEAL,
-                fontFamily: "ui-sans-serif, system-ui, sans-serif",
+                color: PROMO.tealMid,
               }}
             >
-              Multi-specialty care
+              Multi-specialty clinic
             </div>
-            <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.05 }}>
+            <DisplayName size={62} light={false}>
               {clinic.name}
-            </div>
-            <div style={{ fontSize: 32, color: "#44524F", maxWidth: 820 }}>
-              Trusted clinic care in {clinic.city}. Book on Docbook.
-            </div>
+            </DisplayName>
+            <Hairline light={false} />
+            <MetaLine light={false}>
+              Coordinated outpatient care in {clinic.city}. Book verified
+              doctors on Docbook.
+            </MetaLine>
           </div>
-          <CtaPill label="Book now" />
-        </Shell>
+          <FooterBar cta="Book now" url={clinic.profileUrl} light={false} />
+        </Canvas>
       );
 
     case "t04":
       return (
-        <Shell width={size.width} height={size.height}>
-          <BrandMark />
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={{ fontSize: 52, fontWeight: 700 }}>{clinic.name}</div>
-            <div
-              style={{
-                display: "flex",
-                marginTop: 16,
-                background: "rgba(255,255,255,0.12)",
-                padding: 32,
-                flexDirection: "column",
-                gap: 12,
-              }}
-            >
-              <div style={{ fontSize: 28, opacity: 0.8 }}>Branches</div>
-              <div style={{ fontSize: 72, fontWeight: 700 }}>
-                {Math.max(1, clinic.branchCount)}
-              </div>
-              <div style={{ fontSize: 28 }}>
-                {clinic.doctorsLabel} · {place}
-              </div>
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Network" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <Eyebrow>Locations</Eyebrow>
+            <DisplayName size={52}>{clinic.name}</DisplayName>
+            <div style={{ display: "flex", gap: 16, marginTop: 12 }}>
+              <StatBlock label="Branches" value={String(Math.max(1, clinic.branchCount))} />
+              <StatBlock label="Doctors" value={String(clinic.doctorCount || "—")} />
             </div>
+            <MetaLine>{place}</MetaLine>
           </div>
-          <CtaPill label="Find a branch" />
-        </Shell>
+          <FooterBar cta="Find a branch" url={clinic.profileUrl} />
+        </Canvas>
       );
 
     case "t05":
       return (
-        <Shell width={size.width} height={size.height} bg="#123B3F">
-          <BrandMark />
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="OPD" />
           <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-            <div style={{ fontSize: 40, color: SAND }}>OPD & walk-ins</div>
-            <div style={{ fontSize: 74, fontWeight: 700, lineHeight: 1.05 }}>
-              Care when you need it
-            </div>
-            <div style={{ fontSize: 36, opacity: 0.9 }}>
+            <Eyebrow>Walk-ins & appointments</Eyebrow>
+            <DisplayName size={70}>Care when you need it</DisplayName>
+            <MetaLine>
               {clinic.name} · {place}
-            </div>
+            </MetaLine>
           </div>
-          <CtaPill label="Book at clinic" />
-        </Shell>
+          <FooterBar cta="Book at clinic" url={clinic.profileUrl} />
+        </Canvas>
       );
 
     case "t06":
       return (
-        <Shell width={size.width} height={size.height} bg={MIST}>
-          <BrandMark light={false} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 18, color: INK }}>
-            <div style={{ fontSize: 34, color: TEAL }}>Visit us</div>
-            <div style={{ fontSize: 56, fontWeight: 700 }}>{clinic.name}</div>
-            <div style={{ fontSize: 34, fontWeight: 600 }}>
-              {clinic.primaryBranchName || "Primary branch"}
-            </div>
-            <div style={{ fontSize: 30, color: "#44524F", maxWidth: 860, lineHeight: 1.35 }}>
-              {clinic.addressLine || place}
+        <Canvas width={size.width} height={size.height} tone="light">
+          <BrandRow light={false} right="Visit" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <Eyebrow light={false}>Primary branch</Eyebrow>
+            <DisplayName size={50} light={false}>
+              {clinic.name}
+            </DisplayName>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+                marginTop: 12,
+                paddingTop: 20,
+                borderTop: `1px solid ${PROMO.line}`,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: SERIF,
+                  fontSize: 30,
+                  fontWeight: 600,
+                  color: PROMO.ink,
+                }}
+              >
+                {clinic.primaryBranchName || "Main campus"}
+              </div>
+              <MetaLine light={false}>
+                {clinic.addressLine || place}
+              </MetaLine>
+              {clinic.contactPhone ? (
+                <div
+                  style={{
+                    fontFamily: SANS,
+                    fontSize: 22,
+                    fontWeight: 600,
+                    color: PROMO.teal,
+                    marginTop: 4,
+                  }}
+                >
+                  {clinic.contactPhone}
+                </div>
+              ) : null}
             </div>
           </div>
-          <CtaPill label="Get directions · Book" />
-        </Shell>
+          <FooterBar cta="Directions · Book" url={clinic.profileUrl} light={false} />
+        </Canvas>
       );
 
     case "t07":
       return (
-        <Shell width={size.width} height={size.height}>
-          <BrandMark />
-          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            <div style={{ fontSize: 40, color: SAND }}>Patients say</div>
-            <div style={{ fontSize: 68, fontWeight: 700 }}>
-              {rating ?? "Building trust, visit by visit"}
-            </div>
-            <div style={{ fontSize: 34, opacity: 0.9 }}>
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Reviews" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+            <Eyebrow>Patient trust</Eyebrow>
+            <DisplayName size={62}>
+              {rating ?? "Trusted care, visit by visit"}
+            </DisplayName>
+            <Hairline />
+            <MetaLine>
               {clinic.name} · {place}
-            </div>
+            </MetaLine>
           </div>
-          <CtaPill label="Read & book" />
-        </Shell>
+          <FooterBar cta="Read & book" url={clinic.profileUrl} />
+        </Canvas>
       );
 
     case "t08":
       return (
-        <Shell width={size.width} height={size.height} bg="#1C4A46">
-          <BrandMark />
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right="Seasonal" />
           <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-            <div style={{ fontSize: 40, color: SAND }}>Seasonal care</div>
-            <div style={{ fontSize: 72, fontWeight: 700, lineHeight: 1.05 }}>
+            <Eyebrow>Family health</Eyebrow>
+            <DisplayName size={68}>
               Wishing your family good health
-            </div>
-            <div style={{ fontSize: 36, opacity: 0.92 }}>
-              Book at {clinic.name} on Docbook.
-            </div>
+            </DisplayName>
+            <MetaLine>
+              Schedule care at {clinic.name} when you need it.
+            </MetaLine>
           </div>
-          <CtaPill label="Book a visit" />
-        </Shell>
+          <FooterBar cta="Book a visit" url={clinic.profileUrl} />
+        </Canvas>
       );
 
     case "t09":
       return (
-        <Shell width={size.width} height={size.height} bg={MIST}>
-          <BrandMark light={false} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 20, color: INK }}>
-            <div style={{ fontSize: 36, color: TEAL }}>Family care</div>
-            <div style={{ fontSize: 60, fontWeight: 700, lineHeight: 1.08 }}>
-              Due for a check-up?
-            </div>
-            <div style={{ fontSize: 32, color: "#44524F" }}>
-              {clinic.name} is ready when you are.
+        <Canvas width={size.width} height={size.height} tone="paper">
+          <BrandRow light={false} right="Check-up" />
+          <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
+            <Monogram initials={mono} light={false} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+              <Eyebrow light={false}>Reminder</Eyebrow>
+              <DisplayName size={50} light={false}>
+                Due for a check-up?
+              </DisplayName>
+              <MetaLine light={false}>
+                {clinic.name} · {clinic.doctorsLabel} ready when you are
+              </MetaLine>
             </div>
           </div>
-          <CtaPill label="Schedule visit" />
-        </Shell>
+          <FooterBar cta="Schedule visit" url={clinic.profileUrl} light={false} />
+        </Canvas>
       );
 
     case "t10":
     default:
       return (
-        <Shell width={size.width} height={size.height}>
+        <Canvas width={size.width} height={size.height}>
+          <BrandRow right={clinic.doctorsLabel} />
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "flex-start",
+              alignItems: "flex-end",
+              gap: 28,
             }}
           >
-            <BrandMark />
-            <div style={{ fontSize: 26, opacity: 0.85 }}>{clinic.doctorsLabel}</div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ fontSize: 28, opacity: 0.85 }}>Clinic</div>
-            <div style={{ fontSize: 56, fontWeight: 700, lineHeight: 1.05 }}>
-              {clinic.name}
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
+              <Eyebrow>Clinic</Eyebrow>
+              <DisplayName size={50}>{clinic.name}</DisplayName>
+              <MetaLine>
+                {place} · Book confirmed visits on Docbook
+              </MetaLine>
             </div>
-            <div style={{ fontSize: 28, opacity: 0.9 }}>
-              {place} · Book on Docbook
-            </div>
+            <Monogram initials={mono} />
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <CtaPill label="View clinic" />
-            <div style={{ fontSize: 22, opacity: 0.8 }}>
-              {clinic.profileUrl.replace(/^https?:\/\//, "")}
-            </div>
-          </div>
-        </Shell>
+          <FooterBar cta="View clinic" url={clinic.profileUrl} />
+        </Canvas>
       );
   }
 }
