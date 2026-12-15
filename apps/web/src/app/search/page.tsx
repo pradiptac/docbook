@@ -31,7 +31,7 @@ export default function SearchPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   return (
-    <PageShell width="xl">
+    <PageShell width="xl" chrome="app">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content searchParams={searchParams} />
       </Suspense>

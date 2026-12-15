@@ -4,7 +4,7 @@ import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
   return (
-    <PageShell width="sm">
+    <PageShell width="sm" chrome="auth">
       <div className="uv-fade-up flex flex-col gap-2">
         <p className="text-sm font-medium tracking-wide text-primary uppercase">
           Welcome back

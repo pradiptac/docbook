@@ -43,15 +43,12 @@ async function Content() {
   const appointments = rows.map(toAppointmentDto);
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
-          Your bookings
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Appointments
+    <div className="flex flex-col gap-5 sm:gap-8">
+      <div className="uv-fade-up flex flex-col gap-1 sm:gap-2">
+        <h1 className="hidden font-heading text-4xl font-semibold tracking-tight md:block">
+          Visits
         </h1>
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground sm:text-base">
           Cancel or reschedule upcoming visits. Holds expire in five minutes if
           not confirmed.
         </p>
@@ -124,7 +121,7 @@ async function Content() {
 
 export default function PatientAppointmentsPage() {
   return (
-    <PageShell width="lg">
+    <PageShell width="lg" chrome="app" title="Visits">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>

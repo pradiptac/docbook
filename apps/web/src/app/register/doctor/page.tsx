@@ -14,7 +14,7 @@ async function Content() {
 
 export default function DoctorRegisterPage() {
   return (
-    <PageShell>
+    <PageShell chrome="desk" width="lg">
       <div className="uv-fade-up flex flex-col gap-2">
         <p className="text-sm font-medium tracking-wide text-primary uppercase">
           Doctor onboarding

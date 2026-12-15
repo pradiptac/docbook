@@ -73,3 +73,8 @@ Format: open → decided. Update this file whenever a decision lands.
 - **Decision:** Phase 11 mobile is patient + doctor only against shared `/api/v1`. Clinic owner and Super Admin remain web-first. Auth uses `@better-auth/expo` + SecureStore; API calls reuse `@docbook/api-client` with cookie injection — no duplicated booking rules on device.
 - **Date:** 2026-12-15
 
+### D-012 — Phase 12 notifications & SEO scope
+
+- **Decision:** Phase 12 ships email-only notifications behind an injectable provider (console locally; Resend when `RESEND_API_KEY` is set), hooked after appointment confirm/cancel with `audit_log` delivery records. SEO is Next metadata + `robots`/`sitemap` (no CMS tables). SMS/WhatsApp, Expo push, BullMQ retries, and admin template/SEO CMS remain deferred.
+- **Date:** 2026-12-15
+

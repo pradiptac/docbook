@@ -1,0 +1,130 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireRoles } from "@docbook/business-logic";
+import { getCurrentUserContext } from "@/lib/session";
+import { PageShell } from "@/components/layout/page-shell";
+import { signOutAction } from "../actions";
+
+async function Content() {
+  const ctx = await getCurrentUserContext();
+  if (!ctx) redirect("/login?next=/patient/account");
+
+  try {
+    requireRoles(ctx.roles, [
+      "PATIENT",
+      "DOCTOR",
+      "CLINIC_OWNER",
+      "CLINIC_STAFF",
+      "SUPER_ADMIN",
+    ]);
+  } catch {
+    redirect("/login");
+  }
+
+  return (
+    <>
+      <div className="uv-fade-up flex flex-col gap-1">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">
+          Account
+        </h1>
+        <p className="text-sm text-muted-foreground">{ctx.me.user.email}</p>
+      </div>
+
+      <section className="uv-fade-up-delay uv-panel overflow-hidden p-1">
+        <div className="uv-list-row px-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              Name
+            </p>
+            <p className="font-medium">{ctx.me.user.name}</p>
+          </div>
+        </div>
+        <div className="uv-list-row px-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              Roles
+            </p>
+            <p className="font-medium">{ctx.roles.join(" · ")}</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="uv-fade-up-delay flex flex-col gap-2">
+        <Link href="/patient/family" className="uv-tile">
+          <span className="font-heading text-lg font-semibold">
+            Family members
+          </span>
+          <span className="text-sm text-muted-foreground">
+            Manage who you can book for
+          </span>
+        </Link>
+        {ctx.roles.includes("DOCTOR") ? (
+          <Link href="/doctor" className="uv-tile">
+            <span className="font-heading text-lg font-semibold">
+              Doctor dashboard
+            </span>
+            <span className="text-sm text-muted-foreground">
+              Practice, schedule, associations
+            </span>
+          </Link>
+        ) : (
+          <Link href="/register/doctor" className="uv-tile">
+            <span className="font-heading text-lg font-semibold">
+              Become a doctor
+            </span>
+            <span className="text-sm text-muted-foreground">
+              Start doctor onboarding
+            </span>
+          </Link>
+        )}
+        {ctx.roles.includes("CLINIC_OWNER") ||
+        ctx.roles.includes("CLINIC_STAFF") ? (
+          <Link href="/clinic" className="uv-tile">
+            <span className="font-heading text-lg font-semibold">
+              Clinic dashboard
+            </span>
+            <span className="text-sm text-muted-foreground">
+              Branches and associations
+            </span>
+          </Link>
+        ) : (
+          <Link href="/register/clinic" className="uv-tile">
+            <span className="font-heading text-lg font-semibold">
+              Register a clinic
+            </span>
+            <span className="text-sm text-muted-foreground">
+              Organization onboarding
+            </span>
+          </Link>
+        )}
+        {ctx.roles.includes("SUPER_ADMIN") ? (
+          <Link href="/admin" className="uv-tile">
+            <span className="font-heading text-lg font-semibold">
+              Admin panel
+            </span>
+            <span className="text-sm text-muted-foreground">
+              Verification and plans
+            </span>
+          </Link>
+        ) : null}
+      </section>
+
+      <form action={signOutAction} className="uv-fade-up-delay-2">
+        <button type="submit" className="uv-btn-ghost h-12 w-full">
+          Sign out
+        </button>
+      </form>
+    </>
+  );
+}
+
+export default function PatientAccountPage() {
+  return (
+    <PageShell width="lg" chrome="app" title="Account">
+      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+        <Content />
+      </Suspense>
+    </PageShell>
+  );
+}

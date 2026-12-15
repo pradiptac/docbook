@@ -201,6 +201,64 @@
     @apply size-2.5 rounded-sm bg-primary;
     box-shadow: 0 0 0 4px color-mix(in oklch, var(--primary) 18%, transparent);
   }
+
+  /* Mobile app chrome */
+  .uv-app-header {
+    @apply sticky top-0 z-40 flex items-center border-b border-border/50 bg-background/85 px-4 py-2.5 backdrop-blur-md;
+    padding-top: max(0.625rem, env(safe-area-inset-top));
+  }
+
+  .uv-tab-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.25rem;
+    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+    border-top: 1px solid color-mix(in oklch, var(--border) 85%, white);
+    background: color-mix(in oklch, var(--background) 88%, white);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 -8px 28px oklch(0.4 0.04 185 / 0.08);
+  }
+
+  .uv-tab-item {
+    @apply flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground transition-colors;
+    min-height: 3.1rem;
+  }
+  .uv-tab-item:active {
+    transform: scale(0.96);
+  }
+  .uv-tab-item.is-active {
+    @apply text-primary;
+    background: color-mix(in oklch, var(--primary) 10%, transparent);
+  }
+
+  .uv-list-row {
+    @apply flex items-center gap-3 border-b border-border/60 px-1 py-3.5 last:border-b-0;
+  }
+
+  .uv-tile {
+    @apply flex flex-col gap-1 rounded-2xl border border-border/70 bg-white/70 p-4 text-left transition-all duration-200;
+    box-shadow: var(--shadow-soft);
+    min-height: 5.5rem;
+  }
+  .uv-tile:active {
+    transform: scale(0.98);
+  }
+
+  .uv-chip {
+    @apply inline-flex h-9 items-center rounded-full border border-border bg-white/70 px-3.5 text-sm font-medium text-foreground;
+  }
+  .uv-chip.is-active {
+    @apply border-transparent bg-primary text-primary-foreground;
+  }
+
+  .uv-sticky-search {
+    @apply sticky top-[3.25rem] z-30 -mx-4 border-b border-border/40 bg-background/90 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none;
+  }
 }
 
 @keyframes uv-fade-up {

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@docbook/database";
@@ -6,6 +7,31 @@ import { getPublicDoctorBySlug } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
 
 type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const doctor = await getPublicDoctorBySlug(prisma, slug);
+  if (!doctor) return { title: "Doctor" };
+  const specialities = doctor.specialities
+    .map((s) => s.speciality.name)
+    .filter(Boolean)
+    .join(", ");
+  const title = doctor.displayName ?? "Doctor";
+  const description = [
+    specialities || "Doctor",
+    doctor.yearsExperience != null
+      ? `${doctor.yearsExperience} years experience`
+      : null,
+    doctor.bio?.slice(0, 140) || "Book an appointment on Docbook",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return {
+    title,
+    description,
+    openGraph: { title, description },
+  };
+}
 
 async function Content({ params }: Props) {
   const { slug } = await params;
@@ -70,7 +96,7 @@ async function Content({ params }: Props) {
 
 export default function PublicDoctorPage({ params }: Props) {
   return (
-    <PageShell width="lg">
+    <PageShell width="lg" chrome="app" title="Doctor" backHref="/search">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content params={params} />
       </Suspense>

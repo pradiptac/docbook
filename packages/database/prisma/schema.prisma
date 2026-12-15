@@ -1,4 +1,4 @@
-// Phase 11: Expo mobile (patient/doctor) on shared /api/v1 — no schema tables.
+// Phase 12: notifications are code-side email templates + audit_log (no CMS tables).
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("11")
+  phase     String   @default("12")
   updatedAt DateTime @updatedAt
 }
 

@@ -107,81 +107,87 @@ export function SearchClient({
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
-          Discover care
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">
-          Find doctors & clinics
+    <div className="flex flex-col gap-5 sm:gap-8">
+      <div className="uv-fade-up flex flex-col gap-1 sm:gap-2">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-5xl">
+          Find care
         </h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Browse approved profiles without signing in. You only need an account
-          to confirm a booking.
+        <p className="text-sm text-muted-foreground sm:text-base">
+          Browse approved profiles. Sign in only when you book.
         </p>
       </div>
 
-      <div className="uv-fade-up-delay flex flex-wrap gap-2">
+      <div className="uv-fade-up-delay flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
-          className={tab === "doctors" ? "uv-btn-primary h-10" : "uv-btn-ghost h-10"}
+          className={`uv-chip shrink-0 ${tab === "doctors" ? "is-active" : ""}`}
           onClick={() => setTab("doctors")}
         >
           Doctors
         </button>
         <button
           type="button"
-          className={tab === "clinics" ? "uv-btn-primary h-10" : "uv-btn-ghost h-10"}
+          className={`uv-chip shrink-0 ${tab === "clinics" ? "is-active" : ""}`}
           onClick={() => setTab("clinics")}
         >
           Clinics
         </button>
       </div>
 
-      <div className="uv-fade-up-delay uv-panel flex flex-col gap-4 p-5 sm:flex-row sm:flex-wrap sm:items-end">
-        <label className="flex min-w-[12rem] flex-1 flex-col gap-1.5 text-sm font-medium">
-          Name
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="uv-field"
-            placeholder={tab === "doctors" ? "Doctor name" : "Clinic name"}
-          />
-        </label>
-        <label className="flex min-w-[10rem] flex-1 flex-col gap-1.5 text-sm font-medium">
-          City
-          <input
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="uv-field"
-            placeholder="Bengaluru"
-          />
-        </label>
-        {tab === "doctors" ? (
-          <label className="flex min-w-[12rem] flex-1 flex-col gap-1.5 text-sm font-medium">
-            Speciality
-            <select
-              value={speciality}
-              onChange={(e) => setSpeciality(e.target.value)}
+      <div className="uv-sticky-search uv-fade-up-delay">
+        <div className="uv-panel flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-end sm:p-5">
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium">
+            Name
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
               className="uv-field"
-            >
-              <option value="">Any</option>
-              {specialities.map((s) => (
-                <option key={s.id} value={s.slug}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              placeholder={tab === "doctors" ? "Doctor name" : "Clinic name"}
+              enterKeyHint="search"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void runSearch();
+              }}
+            />
           </label>
-        ) : null}
-        <button
-          type="button"
-          className="uv-btn-primary h-10"
-          disabled={loading}
-          onClick={() => void runSearch()}
-        >
-          {loading ? "Searching…" : "Search"}
-        </button>
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium">
+            City
+            <input
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="uv-field"
+              placeholder="Bengaluru"
+              enterKeyHint="search"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void runSearch();
+              }}
+            />
+          </label>
+          {tab === "doctors" ? (
+            <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium">
+              Speciality
+              <select
+                value={speciality}
+                onChange={(e) => setSpeciality(e.target.value)}
+                className="uv-field"
+              >
+                <option value="">Any</option>
+                {specialities.map((s) => (
+                  <option key={s.id} value={s.slug}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <button
+            type="button"
+            className="uv-btn-primary h-11 w-full sm:w-auto"
+            disabled={loading}
+            onClick={() => void runSearch()}
+          >
+            {loading ? "Searching…" : "Search"}
+          </button>
+        </div>
       </div>
 
       {error ? (
@@ -191,83 +197,76 @@ export function SearchClient({
       ) : null}
 
       {tab === "doctors" ? (
-        <section className="uv-fade-up-delay-2 flex flex-col gap-4">
+        <section className="uv-fade-up-delay-2">
           {!loading && doctors && doctors.length === 0 ? (
             <p className="text-muted-foreground">{emptyHint}</p>
           ) : null}
           {!searched && !doctors ? (
             <p className="text-muted-foreground">{emptyHint}</p>
           ) : null}
-          <ul className="flex flex-col gap-3">
+          <ul className="uv-panel overflow-hidden p-1">
             {(doctors ?? []).map((d) => (
-              <li key={d.id} className="uv-panel flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col gap-1">
+              <li key={d.id} className="uv-list-row px-3">
+                <div className="min-w-0 flex-1">
                   <Link
                     href={`/doctor/${d.slug}`}
-                    className="font-heading text-xl font-medium hover:underline"
+                    className="font-heading text-lg font-medium"
                   >
                     {d.displayName ?? d.slug}
                   </Link>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="truncate text-sm text-muted-foreground">
                     {d.specialities.map((s) => s.name).join(" · ") || "Doctor"}
                     {d.primaryLocation
-                      ? ` · ${d.primaryLocation.city}, ${d.primaryLocation.state}`
+                      ? ` · ${d.primaryLocation.city}`
                       : ""}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {formatFee(d.consultationFeePaise)}
-                    {d.yearsExperience != null
-                      ? ` · ${d.yearsExperience} yrs`
-                      : ""}
                     {d.nextAvailableAt
                       ? ` · Next ${formatIst(d.nextAvailableAt)}`
                       : ""}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <Link href={`/doctor/${d.slug}`} className="uv-btn-ghost h-10">
-                    Profile
-                  </Link>
-                  <Link href={`/book/${d.slug}`} className="uv-btn-primary h-10">
-                    Book
-                  </Link>
-                </div>
+                <Link
+                  href={`/book/${d.slug}`}
+                  className="uv-btn-primary h-10 shrink-0 px-4 text-xs"
+                >
+                  Book
+                </Link>
               </li>
             ))}
           </ul>
         </section>
       ) : (
-        <section className="uv-fade-up-delay-2 flex flex-col gap-4">
+        <section className="uv-fade-up-delay-2">
           {!loading && clinics && clinics.length === 0 ? (
             <p className="text-muted-foreground">{emptyHint}</p>
           ) : null}
           {!searched && !clinics ? (
             <p className="text-muted-foreground">{emptyHint}</p>
           ) : null}
-          <ul className="flex flex-col gap-3">
+          <ul className="uv-panel overflow-hidden p-1">
             {(clinics ?? []).map((c) => (
-              <li key={c.id} className="uv-panel flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col gap-1">
+              <li key={c.id} className="uv-list-row px-3">
+                <div className="min-w-0 flex-1">
                   <Link
                     href={`/clinic/${c.slug}`}
-                    className="font-heading text-xl font-medium hover:underline"
+                    className="font-heading text-lg font-medium"
                   >
                     {c.name}
                   </Link>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="truncate text-sm text-muted-foreground">
                     {c.primaryBranch
                       ? `${c.primaryBranch.city}, ${c.primaryBranch.state}`
                       : "Location on request"}
                     {` · ${c.branchCount} branch${c.branchCount === 1 ? "" : "es"}`}
                   </p>
-                  {c.description ? (
-                    <p className="max-w-xl text-sm text-pretty text-muted-foreground">
-                      {c.description}
-                    </p>
-                  ) : null}
                 </div>
-                <Link href={`/clinic/${c.slug}`} className="uv-btn-primary h-10 w-fit">
-                  View clinic
+                <Link
+                  href={`/clinic/${c.slug}`}
+                  className="uv-btn-ghost h-10 shrink-0 px-4 text-xs"
+                >
+                  View
                 </Link>
               </li>
             ))}

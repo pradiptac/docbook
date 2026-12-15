@@ -5,6 +5,10 @@ import type {
   RescheduleAppointmentInput,
 } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
+import {
+  notifyAppointmentCancelled,
+  notifyAppointmentConfirmed,
+} from "../notifications/service";
 import { assertFamilyMemberOwned } from "../patients/family";
 import { recordUsage } from "../subscriptions/service";
 import {
@@ -586,6 +590,7 @@ export async function confirmHold(
     });
   }
 
+  await notifyAppointmentConfirmed(db, confirmed);
   return confirmed;
 }
 
@@ -632,8 +637,9 @@ export async function cancelAppointment(
     );
   }
 
-  return db.$transaction(async (tx) => {
-    const updated = await tx.appointment.update({
+  const priorStatus = appointment.status;
+  const updated = await db.$transaction(async (tx) => {
+    const row = await tx.appointment.update({
       where: { id: appointment.id },
       data: {
         status: "CANCELLED",
@@ -659,8 +665,13 @@ export async function cancelAppointment(
         entityId: appointment.id,
       },
     });
-    return updated;
+    return row;
   });
+
+  if (priorStatus === "CONFIRMED") {
+    await notifyAppointmentCancelled(db, updated, reason);
+  }
+  return updated;
 }
 
 export async function listPatientAppointments(

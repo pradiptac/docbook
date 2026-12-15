@@ -1,0 +1,179 @@
+import type { PrismaClient } from "@docbook/database";
+import {
+  type EmailProvider,
+  getEmailProvider,
+} from "./provider";
+import {
+  appointmentCancelledEmail,
+  appointmentConfirmedEmail,
+} from "./templates";
+
+/** Narrow appointment shape for email copy — avoids circular import with appointments/service. */
+export type NotifiableAppointment = {
+  id: string;
+  patientUserId: string;
+  startsAt: Date;
+  doctor: {
+    slug: string;
+    displayName: string | null;
+  };
+  practiceLocation?: {
+    name: string;
+    city: string;
+  } | null;
+  clinicBranch?: {
+    name: string;
+    city: string;
+  } | null;
+};
+
+function locationLabel(appointment: NotifiableAppointment): string | null {
+  if (appointment.practiceLocation) {
+    const loc = appointment.practiceLocation;
+    return `${loc.name}, ${loc.city}`;
+  }
+  if (appointment.clinicBranch) {
+    const b = appointment.clinicBranch;
+    return `${b.name}, ${b.city}`;
+  }
+  return null;
+}
+
+function appUrl() {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.BETTER_AUTH_URL?.trim() ||
+    "http://localhost:3000"
+  );
+}
+
+async function loadPatient(
+  db: PrismaClient,
+  patientUserId: string,
+): Promise<{ email: string; name: string } | null> {
+  const user = await db.user.findUnique({
+    where: { id: patientUserId },
+    select: { email: true, name: true },
+  });
+  if (!user?.email) return null;
+  return user;
+}
+
+/**
+ * Fire-and-forget safe: never throws to callers. Failures are written to audit_log.
+ */
+export async function notifyAppointmentConfirmed(
+  db: PrismaClient,
+  appointment: NotifiableAppointment,
+  provider: EmailProvider = getEmailProvider(),
+): Promise<void> {
+  try {
+    const patient = await loadPatient(db, appointment.patientUserId);
+    if (!patient) return;
+
+    const content = appointmentConfirmedEmail({
+      patientName: patient.name || "there",
+      doctorName: appointment.doctor.displayName ?? appointment.doctor.slug,
+      startsAt: appointment.startsAt,
+      locationLabel: locationLabel(appointment),
+      appUrl: appUrl(),
+    });
+
+    const result = await provider.send({
+      to: patient.email,
+      subject: content.subject,
+      text: content.text,
+      html: content.html,
+    });
+
+    await db.auditLog.create({
+      data: {
+        actorId: appointment.patientUserId,
+        action: "notification.appointment_confirmed",
+        entityType: "appointment",
+        entityId: appointment.id,
+        metadata: {
+          provider: result.provider,
+          messageId: result.messageId,
+          channel: "email",
+        },
+      },
+    });
+  } catch (err) {
+    await db.auditLog
+      .create({
+        data: {
+          actorId: appointment.patientUserId,
+          action: "notification.appointment_confirmed_failed",
+          entityType: "appointment",
+          entityId: appointment.id,
+          metadata: {
+            error: err instanceof Error ? err.message : "unknown",
+            channel: "email",
+          },
+        },
+      })
+      .catch(() => {
+        /* swallow secondary audit failure */
+      });
+  }
+}
+
+export async function notifyAppointmentCancelled(
+  db: PrismaClient,
+  appointment: NotifiableAppointment,
+  reason?: string | null,
+  provider: EmailProvider = getEmailProvider(),
+): Promise<void> {
+  try {
+    const patient = await loadPatient(db, appointment.patientUserId);
+    if (!patient) return;
+
+    const content = appointmentCancelledEmail({
+      patientName: patient.name || "there",
+      doctorName: appointment.doctor.displayName ?? appointment.doctor.slug,
+      startsAt: appointment.startsAt,
+      locationLabel: locationLabel(appointment),
+      reason,
+      appUrl: appUrl(),
+    });
+
+    const result = await provider.send({
+      to: patient.email,
+      subject: content.subject,
+      text: content.text,
+      html: content.html,
+    });
+
+    await db.auditLog.create({
+      data: {
+        actorId: appointment.patientUserId,
+        action: "notification.appointment_cancelled",
+        entityType: "appointment",
+        entityId: appointment.id,
+        metadata: {
+          provider: result.provider,
+          messageId: result.messageId,
+          channel: "email",
+        },
+      },
+    });
+  } catch (err) {
+    await db.auditLog
+      .create({
+        data: {
+          actorId: appointment.patientUserId,
+          action: "notification.appointment_cancelled_failed",
+          entityType: "appointment",
+          entityId: appointment.id,
+          metadata: {
+            error: err instanceof Error ? err.message : "unknown",
+            channel: "email",
+          },
+        },
+      })
+      .catch(() => {
+        /* swallow secondary audit failure */
+      });
+  }
+}

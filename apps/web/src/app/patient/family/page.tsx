@@ -32,15 +32,12 @@ async function Content() {
   );
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
-          Patient profile
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
+    <div className="flex flex-col gap-5 sm:gap-8">
+      <div className="uv-fade-up flex flex-col gap-1 sm:gap-2">
+        <h1 className="hidden font-heading text-4xl font-semibold tracking-tight md:block">
           Family members
         </h1>
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground sm:text-base">
           Book for yourself or a family member. No medical history collected in
           MVP.
         </p>
@@ -66,7 +63,7 @@ async function Content() {
 
 export default function FamilyPage() {
   return (
-    <PageShell width="lg">
+    <PageShell width="lg" chrome="app" title="Family" backHref="/patient/account">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>

@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Prompt 11 complete — ready for Phase 12
+**Current phase:** Prompt 12 complete — MVP production readiness
 
 ## Phase checklist
 
@@ -18,21 +18,23 @@
 | 8 | Patient discovery & booking web | Done |
 | 9 | Payments & Razorpay | Done |
 | 10 | Admin panel | Done |
-| 11 | Expo mobile | **Done** (basic patient/doctor) |
-| 12 | Notifications, SEO, production readiness | Not started |
+| 11 | Expo mobile | Done |
+| 12 | Notifications, SEO, production readiness | **Done** (MVP) |
 
-## Phase 11 deliverables
+## Phase 12 deliverables
 
-- Better Auth Expo client + SecureStore; server `expo()` plugin + trusted origins
-- Expanded `@docbook/api-client` (auth, me, discovery, booking, family, doctor me)
-- Role-aware Expo Router tabs: patient search/book/visits/family; doctor schedule tab
-- Docs: `docs/MOBILE.md`
+- Email `NotificationPort` (console + optional Resend); confirm/cancel hooks; audit on send/fail
+- SEO: root metadata/OG, `robots.ts`, `sitemap.ts`, public doctor/clinic `generateMetadata`
+- Docker: `Dockerfile.web` (Next standalone), compose `prod` profile (web + nginx + postgres), `nginx.conf`
+- Ops docs: `docs/DEPLOYMENT.md`
+- Mobile web app shell (bottom tabs / safe areas) for patient flows
+
+## Deferred beyond Phase 12
+
+- SMS / WhatsApp, Expo push, BullMQ/Redis notification retries
+- Admin notification-template CMS, SEO CMS, support tickets UI
 
 ## Verification
 
-- typecheck (incl. mobile) / web lint/build
-- api-client unit tests; existing web/business-logic suites
-
-## Next action
-
-**Prompt 12 — Notifications, SEO, production readiness**
+- typecheck / web lint/build
+- business-logic notification unit tests + existing suites

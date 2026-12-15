@@ -1,0 +1,17 @@
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/.git
+**/.uploads
+**/coverage
+apps/mobile/.expo
+**/.env
+**/.env.local
+**/playwright-report
+**/test-results
+**/.DS_Store
+*.md
+!README.md
+!docs/DEPLOYMENT.md
+!docs/IMPLEMENTATION_STATUS.md

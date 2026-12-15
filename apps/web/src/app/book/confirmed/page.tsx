@@ -104,7 +104,7 @@ export default function BookingConfirmedPage({
   searchParams: Promise<{ id?: string }>;
 }) {
   return (
-    <PageShell width="lg">
+    <PageShell width="lg" chrome="app" title="Confirmed">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content searchParams={searchParams} />
       </Suspense>

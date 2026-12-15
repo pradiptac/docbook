@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@docbook/database";
@@ -9,6 +10,21 @@ import {
 import { PageShell } from "@/components/layout/page-shell";
 
 type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const clinic = await getPublicClinicBySlug(prisma, slug);
+  if (!clinic) return { title: "Clinic" };
+  const title = clinic.name;
+  const description =
+    clinic.description?.slice(0, 160) ||
+    `View ${clinic.name} on Docbook — branches and bookable doctors.`;
+  return {
+    title,
+    description,
+    openGraph: { title, description },
+  };
+}
 
 async function Content({ params }: Props) {
   const { slug } = await params;
@@ -120,7 +136,7 @@ async function Content({ params }: Props) {
 
 export default function PublicClinicPage({ params }: Props) {
   return (
-    <PageShell width="lg">
+    <PageShell width="lg" chrome="app" title="Clinic" backHref="/search">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content params={params} />
       </Suspense>

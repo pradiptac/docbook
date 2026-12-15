@@ -46,7 +46,7 @@ async function Content({ params, searchParams }: Props) {
 
 export default function BookPage({ params, searchParams }: Props) {
   return (
-    <PageShell width="lg">
+    <PageShell width="lg" chrome="app" title="Book" backHref="/search">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content params={params} searchParams={searchParams} />
       </Suspense>

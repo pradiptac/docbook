@@ -1,14 +1,24 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import Link from "next/link";
+import { AppHeader } from "./app-header";
+import { MobileTabBar } from "./mobile-tab-bar";
 import { SiteHeader } from "./site-header";
 
 export function PageShell({
   children,
   showHeader = true,
   width = "md",
+  chrome = "desk",
+  title,
+  backHref,
 }: {
   children: ReactNode;
   showHeader?: boolean;
   width?: "sm" | "md" | "lg" | "xl";
+  /** app = patient mobile tab shell; marketing/auth/desk = no patient tabs */
+  chrome?: "app" | "marketing" | "auth" | "desk";
+  title?: string;
+  backHref?: string;
 }) {
   const max =
     width === "sm"
@@ -19,14 +29,53 @@ export function PageShell({
           ? "max-w-3xl"
           : "max-w-2xl";
 
+  const useAppChrome = chrome === "app";
+  const useMarketing = chrome === "marketing";
+  const useAuth = chrome === "auth";
+
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      {showHeader ? <SiteHeader compact /> : null}
+    <div
+      className={`flex min-h-full flex-1 flex-col ${
+        useAppChrome ? "uv-app-shell pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0" : ""
+      }`}
+    >
+      {showHeader && useAppChrome ? (
+        <>
+          <AppHeader title={title} backHref={backHref} />
+          <div className="hidden md:block">
+            <SiteHeader compact variant="app" />
+          </div>
+        </>
+      ) : null}
+      {showHeader && (useMarketing || chrome === "desk") ? (
+        <SiteHeader compact={chrome === "desk"} />
+      ) : null}
+      {showHeader && useAuth ? (
+        <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 px-5 py-3 backdrop-blur-md">
+          <LinkBrand />
+        </header>
+      ) : null}
+
       <main
-        className={`mx-auto flex w-full ${max} flex-1 flex-col gap-6 px-6 py-12 sm:py-16`}
+        className={`mx-auto flex w-full ${max} flex-1 flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-10 md:py-12`}
       >
         {children}
       </main>
+
+      {useAppChrome ? (
+        <Suspense fallback={null}>
+          <MobileTabBar />
+        </Suspense>
+      ) : null}
     </div>
+  );
+}
+
+function LinkBrand() {
+  return (
+    <Link href="/" className="uv-brand-mark text-lg">
+      <span className="uv-brand-dot" aria-hidden />
+      Docbook
+    </Link>
   );
 }

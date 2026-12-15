@@ -12,7 +12,7 @@ Multi-tenant doctor discovery, appointment booking, and clinic SaaS (India-first
 
 ## Status
 
-Phases 0–6 complete (auth, onboarding, associations, subscriptions). See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+Phases 0–12 MVP complete (auth → booking → payments → admin → Expo → notifications/SEO/Docker). See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Quick start
 
@@ -36,6 +36,8 @@ pnpm --filter @docbook/web dev
 
 pnpm --filter @docbook/mobile start
 ```
+
+Production Compose (web + Nginx + Postgres): see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Workspace layout
 

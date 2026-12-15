@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Phase 10 implemented (admin uses existing `audit_log` + domain tables). Notification/SEO/support tables remain planned for Phase 12.  
+**Status:** Phase 12 MVP — notifications use code-side templates + `audit_log` (no dedicated notification/SEO/support tables yet).  
 **ORM:** Prisma 7 · **DB:** PostgreSQL
 
 ## Implemented

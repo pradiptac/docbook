@@ -41,3 +41,6 @@ export * from "./patients/family";
 export * from "./payments/provider";
 export * from "./payments/service";
 export * from "./administration/service";
+export * from "./notifications/provider";
+export * from "./notifications/service";
+export * from "./notifications/templates";
