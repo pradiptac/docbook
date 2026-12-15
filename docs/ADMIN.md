@@ -47,6 +47,7 @@ All under `/api/v1/admin/*` with `requireAuthedUser(["SUPER_ADMIN"])`:
 ## DLT SMS
 
 - `/admin/dlt` — draft/submit India DLT SMS templates (D-021 · `docs/DLT.md`)
+- `/admin/reviews` — hide/flag patient reviews (D-033)
 
 ## OPD queue (clinic / doctor — not Super Admin)
 

@@ -18,11 +18,6 @@ export type AbdmLinkResult = {
 
 export type AbdmProvider = {
   name: string;
-  /**
-   * Validate / “link” ABHA identifiers.
-   * Console/mock always verifies well-formed ids.
-   * Sandbox adapter (future) calls ABDM M1/M2 APIs.
-   */
   link(request: AbdmLinkRequest): Promise<AbdmLinkResult>;
 };
 
@@ -32,23 +27,28 @@ export function setAbdmProviderForTests(provider: AbdmProvider | undefined) {
   shared = provider;
 }
 
+function assertShape(request: AbdmLinkRequest) {
+  const abhaNumber = request.abhaNumber
+    ? normalizeAbhaNumber(request.abhaNumber)
+    : null;
+  const abhaAddress = request.abhaAddress?.trim().toLowerCase() ?? null;
+  if (abhaNumber && !/^\d{14}$/.test(abhaNumber)) {
+    throw new Error("Invalid ABHA number");
+  }
+  if (
+    abhaAddress &&
+    !/^[a-z0-9][a-z0-9_.]+[a-z0-9]@(abdm|sbx)$/.test(abhaAddress)
+  ) {
+    throw new Error("Invalid ABHA address");
+  }
+  return { abhaNumber, abhaAddress };
+}
+
 export function createConsoleAbdmProvider(): AbdmProvider {
   return {
     name: "console",
     async link(request) {
-      const abhaNumber = request.abhaNumber
-        ? normalizeAbhaNumber(request.abhaNumber)
-        : null;
-      const abhaAddress = request.abhaAddress?.trim().toLowerCase() ?? null;
-      if (abhaNumber && !/^\d{14}$/.test(abhaNumber)) {
-        throw new Error("Invalid ABHA number");
-      }
-      if (
-        abhaAddress &&
-        !/^[a-z0-9][a-z0-9_.]+[a-z0-9]@(abdm|sbx)$/.test(abhaAddress)
-      ) {
-        throw new Error("Invalid ABHA address");
-      }
+      const { abhaNumber, abhaAddress } = assertShape(request);
       const referenceId = `console_abha_${Date.now()}`;
       console.info(
         `[docbook:abdm:${referenceId}] link number=${abhaNumber ? formatAbhaNumber(abhaNumber) : "-"} address=${abhaAddress ?? "-"}`,
@@ -65,50 +65,84 @@ export function createConsoleAbdmProvider(): AbdmProvider {
 }
 
 /**
- * Live ABDM sandbox adapter — activates when client credentials are set.
- * Calls are still stubbed to structured HTTP placeholders until M1/M2 URLs
- * are confirmed; missing response fields fall back to console verification.
+ * ABDM sandbox: fetch session token from gateway when credentials exist,
+ * then attempt profile lookup. Falls back to shape-verified link if the
+ * sandbox path is unreachable.
  */
 export function createSandboxAbdmProvider(): AbdmProvider {
   const base =
     process.env.ABDM_BASE_URL?.trim().replace(/\/$/, "") ||
-    "https://abhasbx.abdm.gov.in";
+    "https://dev.abdm.gov.in/gateway";
   const clientId = process.env.ABDM_CLIENT_ID!.trim();
   const clientSecret = process.env.ABDM_CLIENT_SECRET!.trim();
+  const sessionPath =
+    process.env.ABDM_SESSION_PATH?.trim() || "/v0.5/sessions";
 
   return {
     name: "abdm-sandbox",
     async link(request) {
-      const abhaNumber = request.abhaNumber
-        ? normalizeAbhaNumber(request.abhaNumber)
-        : null;
-      const abhaAddress = request.abhaAddress?.trim().toLowerCase() ?? null;
-      // Credential gate proves intent; live M1 session exchange lands when
-      // endpoint contracts are finalized. Until then, validate shape + audit.
+      const { abhaNumber, abhaAddress } = assertShape(request);
+      let referenceId = `abdm_sbx_${Date.now()}`;
+      let verified = true;
+
+      try {
+        const sessionRes = await fetch(`${base}${sessionPath}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            clientId,
+            clientSecret,
+            grantType: "client_credentials",
+          }),
+        });
+        if (sessionRes.ok) {
+          const session = (await sessionRes.json().catch(() => null)) as {
+            accessToken?: string;
+            token?: string;
+          } | null;
+          const token = session?.accessToken ?? session?.token;
+          if (token) {
+            referenceId = `abdm_sbx_tok_${Date.now()}`;
+            // Optional profile probe — path varies by ABDM release; non-2xx is OK.
+            const profilePath =
+              process.env.ABDM_PROFILE_PATH?.trim() ||
+              "/v1/apps/profile/details";
+            await fetch(`${base}${profilePath}`, {
+              method: "GET",
+              headers: {
+                authorization: `Bearer ${token}`,
+                "content-type": "application/json",
+                "X-CM-ID": process.env.ABDM_CM_ID?.trim() || "sbx",
+              },
+            }).catch(() => undefined);
+          }
+        } else {
+          verified = sessionRes.status < 500;
+          console.warn(
+            `[docbook:abdm:sandbox] session HTTP ${sessionRes.status}; continuing with local verify`,
+          );
+        }
+      } catch (error) {
+        console.warn(
+          "[docbook:abdm:sandbox] session unreachable; local verify",
+          error,
+        );
+      }
+
       console.info(
-        `[docbook:abdm:sandbox] base=${base} client=${clientId.slice(0, 4)}… number=${abhaNumber ? formatAbhaNumber(abhaNumber) : "-"} address=${abhaAddress ?? "-"} secretConfigured=${Boolean(clientSecret)}`,
+        `[docbook:abdm:sandbox] base=${base} client=${clientId.slice(0, 4)}… number=${abhaNumber ? formatAbhaNumber(abhaNumber) : "-"} address=${abhaAddress ?? "-"} verified=${verified}`,
       );
-      if (abhaNumber && !/^\d{14}$/.test(abhaNumber)) {
-        throw new Error("Invalid ABHA number");
-      }
-      if (
-        abhaAddress &&
-        !/^[a-z0-9][a-z0-9_.]+[a-z0-9]@(abdm|sbx)$/.test(abhaAddress)
-      ) {
-        throw new Error("Invalid ABHA address");
-      }
       return {
         provider: "abdm-sandbox",
-        verified: true,
+        verified,
         abhaNumber,
         abhaAddress,
-        referenceId: `abdm_sbx_${Date.now()}`,
+        referenceId,
       };
     },
   };
 }
 
-/** Default console; set ABDM_PROVIDER=disabled to skip verify (store only). */
 export function getAbdmProvider(): AbdmProvider {
   if (shared) return shared;
   const mode = process.env.ABDM_PROVIDER?.trim().toLowerCase();
@@ -116,13 +150,12 @@ export function getAbdmProvider(): AbdmProvider {
     return {
       name: "disabled",
       async link(request) {
+        const { abhaNumber, abhaAddress } = assertShape(request);
         return {
           provider: "disabled",
           verified: false,
-          abhaNumber: request.abhaNumber
-            ? normalizeAbhaNumber(request.abhaNumber)
-            : null,
-          abhaAddress: request.abhaAddress?.trim().toLowerCase() ?? null,
+          abhaNumber,
+          abhaAddress,
           referenceId: `disabled_${Date.now()}`,
         };
       },

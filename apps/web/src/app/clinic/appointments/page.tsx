@@ -120,9 +120,22 @@ async function Content({
         mode="clinic"
       />
 
-      <Link href="/clinic" className="uv-btn-ghost h-10 w-fit">
-        Back to clinic dashboard
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        {membership.clinic.branches.map((b) => (
+          <Link
+            key={b.id}
+            href={`/lobby/${membership.clinic.slug}/${b.slug}`}
+            className="uv-btn-secondary h-10"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Lobby · {b.name}
+          </Link>
+        ))}
+        <Link href="/clinic" className="uv-btn-ghost h-10 w-fit">
+          Back to clinic dashboard
+        </Link>
+      </div>
     </div>
   );
 }

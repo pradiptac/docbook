@@ -28,7 +28,7 @@ On user create (`databaseHooks.user.create.after`):
 - Roles are resolved server-side from `user_role` only.
 - Client-supplied `roles` on register → `ROLE_ESCALATION_REJECTED`.
 - Resource access: owner or `SUPER_ADMIN` (`requireUserResourceAccess`).
-- In-process rate limits on register/login (single-node; Redis later).
+- Rate limits on register/login via `takeRateLimitAsync` (Redis when `REDIS_URL` is set; in-process memory fallback) — D-032.
 
 ## UI shells
 

@@ -19,6 +19,7 @@ type Availability = {
 type AppointmentDto = {
   id: string;
   status: string;
+  paymentStatus?: string;
   startsAt: string;
   endsAt: string;
   expiresAt: string | null;
@@ -260,6 +261,61 @@ export function BookClient({
         return;
       }
       const confirmed = body as AppointmentDto;
+      const fee = confirmed.feePaise;
+      const needsPay =
+        Boolean(fee && fee > 0) &&
+        confirmed.paymentStatus &&
+        confirmed.paymentStatus !== "NOT_REQUIRED" &&
+        confirmed.paymentStatus !== "PAID";
+
+      if (needsPay) {
+        const checkoutRes = await fetch(
+          "/api/v1/payments/appointments/checkout",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              appointmentId: confirmed.id,
+              idempotencyKey: crypto.randomUUID(),
+            }),
+          },
+        );
+        const checkout = (await checkoutRes.json().catch(() => null)) as {
+          message?: string;
+          payment?: { id: string };
+          order?: { provider: string };
+        } | null;
+        if (!checkoutRes.ok) {
+          setError(checkout?.message ?? "Checkout failed.");
+          return;
+        }
+        if (
+          checkout?.order?.provider === "sandbox" &&
+          checkout.payment?.id
+        ) {
+          const cap = await fetch(
+            `/api/v1/payments/${encodeURIComponent(checkout.payment.id)}/simulate-capture`,
+            { method: "POST" },
+          );
+          if (!cap.ok) {
+            const err = (await cap.json().catch(() => null)) as {
+              message?: string;
+            } | null;
+            setError(err?.message ?? "Sandbox capture failed.");
+            return;
+          }
+          router.push(
+            `/book/confirmed?id=${encodeURIComponent(confirmed.id)}&paid=1`,
+          );
+          router.refresh();
+          return;
+        }
+        if (checkout?.payment?.id) {
+          router.push(`/pay/${encodeURIComponent(checkout.payment.id)}`);
+          return;
+        }
+      }
+
       router.push(`/book/confirmed?id=${encodeURIComponent(confirmed.id)}`);
       router.refresh();
     } finally {

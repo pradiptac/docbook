@@ -102,6 +102,13 @@ Weekly hours live on `doctor_profile.weeklyAvailability` and `clinic_doctor_sche
 
 Tax lines + PDF: `invoice_line` + `Invoice.pdfObjectKey` (D-026)
 
+### Reviews / waitlist (follow-ons)
+
+| Table / fields | Notes |
+| --- | --- |
+| `doctor_review.hidden` / `flagged` / moderation* | Public lists filter `hidden: false` (D-033) |
+| `appointment_waitlist` | Patient day preference + optional venue; notify on cancel (D-035) |
+
 ## Soft delete / retention
 
 Do not hard-delete users, doctors, clinics, appointments, payments, or subscription history. Use status + retention/anonymisation workflows.

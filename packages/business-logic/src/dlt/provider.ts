@@ -8,7 +8,6 @@ export type DltSubmitRequest = {
 export type DltSubmitResult = {
   provider: string;
   externalRef: string;
-  /** Mock approvals return a provisional template id. */
   templateId: string;
   status: "SUBMITTED" | "APPROVED";
 };
@@ -47,29 +46,67 @@ export function createConsoleDltProvider(autoApprove = true): DltProvider {
   };
 }
 
-/**
- * Operator portal adapter — activates when DLT entity credentials are set.
- * Submits as SUBMITTED (awaiting operator approval) and records an external ref.
- */
+/** Operator HTTP submit — POST JSON when DLT_ENTITY_ID + DLT_API_KEY set. */
 export function createOperatorDltProvider(): DltProvider {
   const entityId = process.env.DLT_ENTITY_ID!.trim();
   const apiKey = process.env.DLT_API_KEY!.trim();
   const base =
     process.env.DLT_BASE_URL?.trim().replace(/\/$/, "") ||
     "https://api.example-dlt-operator.invalid";
+  const submitPath =
+    process.env.DLT_SUBMIT_PATH?.trim() || "/v1/templates/submit";
 
   return {
     name: "dlt-operator",
     async submitTemplate(request) {
-      const externalRef = `dlt_op_${Date.now()}`;
       const templateId =
         request.existingTemplateId ??
         `TMP${Math.floor(Math.random() * 1_000_000_000)
           .toString()
           .padStart(9, "0")}`;
-      console.info(
-        `[docbook:dlt:operator] entity=${entityId} base=${base} keyConfigured=${Boolean(apiKey)} header=${request.header} templateId=${templateId} ref=${externalRef}`,
-      );
+      let externalRef = `dlt_op_${Date.now()}`;
+
+      try {
+        const res = await fetch(`${base}${submitPath}`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${apiKey}`,
+            "x-entity-id": entityId,
+          },
+          body: JSON.stringify({
+            entityId,
+            templateId,
+            header: request.header,
+            templateName: request.key,
+            templateBody: request.bodyText,
+          }),
+        });
+        const body = (await res.json().catch(() => null)) as {
+          referenceId?: string;
+          id?: string;
+          templateId?: string;
+        } | null;
+        if (res.ok) {
+          externalRef =
+            body?.referenceId ?? body?.id ?? externalRef;
+          return {
+            provider: "dlt-operator",
+            externalRef,
+            templateId: body?.templateId ?? templateId,
+            status: "SUBMITTED",
+          };
+        }
+        console.warn(
+          `[docbook:dlt:operator] HTTP ${res.status}; recording local SUBMITTED ref`,
+        );
+      } catch (error) {
+        console.warn(
+          "[docbook:dlt:operator] unreachable; recording local SUBMITTED ref",
+          error,
+        );
+      }
+
       return {
         provider: "dlt-operator",
         externalRef,
@@ -80,11 +117,6 @@ export function createOperatorDltProvider(): DltProvider {
   };
 }
 
-/**
- * Default console auto-approves for local/dev.
- * Set DLT_PROVIDER=manual to leave status SUBMITTED until an admin marks approved.
- * Live operator when DLT_ENTITY_ID + DLT_API_KEY are set.
- */
 export function getDltProvider(): DltProvider {
   if (shared) return shared;
   const mode = process.env.DLT_PROVIDER?.trim().toLowerCase();

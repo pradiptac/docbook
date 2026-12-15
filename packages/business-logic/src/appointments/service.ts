@@ -718,6 +718,8 @@ export async function cancelAppointment(
 
   if (priorStatus === "CONFIRMED" || priorStatus === "CHECKED_IN") {
     await notifyAppointmentCancelled(db, updated, reason);
+    const { notifyWaitlistForFreedSlot } = await import("../waitlist/service");
+    await notifyWaitlistForFreedSlot(db, updated).catch(() => undefined);
   }
   return updated;
 }

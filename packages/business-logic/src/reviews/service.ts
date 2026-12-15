@@ -70,14 +70,15 @@ export async function listDoctorReviews(db: PrismaClient, doctorSlug: string) {
   if (!doctor) {
     throw new AuthorizationError("DOCTOR_NOT_FOUND", "Doctor not found.", 404);
   }
+  const publicWhere = { doctorProfileId: doctor.id, hidden: false };
   const rows = await db.doctorReview.findMany({
-    where: { doctorProfileId: doctor.id },
+    where: publicWhere,
     include: reviewInclude,
     orderBy: { createdAt: "desc" },
     take: 50,
   });
   const agg = await db.doctorReview.aggregate({
-    where: { doctorProfileId: doctor.id },
+    where: publicWhere,
     _avg: { rating: true },
     _count: { _all: true },
   });
@@ -86,6 +87,58 @@ export async function listDoctorReviews(db: PrismaClient, doctorSlug: string) {
     count: agg._count._all,
     results: rows,
   };
+}
+
+export async function listAdminReviews(
+  db: PrismaClient,
+  opts: { flaggedOnly?: boolean } = {},
+) {
+  return db.doctorReview.findMany({
+    where: opts.flaggedOnly ? { flagged: true } : undefined,
+    include: reviewInclude,
+    orderBy: [{ flagged: "desc" }, { createdAt: "desc" }],
+    take: 100,
+  });
+}
+
+export async function moderateReview(
+  db: PrismaClient,
+  actorId: string,
+  reviewId: string,
+  input: {
+    hidden?: boolean;
+    flagged?: boolean;
+    moderationNote?: string;
+  },
+) {
+  const existing = await db.doctorReview.findUnique({ where: { id: reviewId } });
+  if (!existing) {
+    throw new AuthorizationError("NOT_FOUND", "Review not found.", 404);
+  }
+  const row = await db.doctorReview.update({
+    where: { id: reviewId },
+    data: {
+      hidden: input.hidden ?? existing.hidden,
+      flagged: input.flagged ?? existing.flagged,
+      moderationNote: input.moderationNote ?? existing.moderationNote,
+      moderatedAt: new Date(),
+      moderatedById: actorId,
+    },
+    include: reviewInclude,
+  });
+  await db.auditLog.create({
+    data: {
+      actorId,
+      action: "review.moderated",
+      entityType: "doctor_review",
+      entityId: reviewId,
+      metadata: {
+        hidden: row.hidden,
+        flagged: row.flagged,
+      },
+    },
+  });
+  return row;
 }
 
 export async function listReviewableAppointments(
@@ -117,5 +170,7 @@ export function toReviewDto(
     patient: { name: row.patient.name },
     doctor: row.doctor,
     appointmentId: row.appointmentId,
+    hidden: "hidden" in row ? Boolean((row as { hidden?: boolean }).hidden) : false,
+    flagged: "flagged" in row ? Boolean((row as { flagged?: boolean }).flagged) : false,
   };
 }

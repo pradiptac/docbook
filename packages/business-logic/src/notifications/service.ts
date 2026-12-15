@@ -265,3 +265,63 @@ export async function notifyAppointmentCancelled(
     );
   }
 }
+
+/** Notify a waitlist subscriber that a slot opened (email + push). */
+export async function notifyWaitlistSlotAvailable(
+  db: PrismaClient,
+  input: {
+    patientUserId: string;
+    doctor: { slug: string; displayName: string | null };
+    startsAt: Date;
+    waitlistId: string;
+  },
+  provider: EmailProvider = getEmailProvider(),
+): Promise<void> {
+  try {
+    const patient = await loadPatient(db, input.patientUserId);
+    if (!patient) return;
+    const doctorName = input.doctor.displayName ?? input.doctor.slug;
+    const bookUrl = `${appUrl()}/book/${encodeURIComponent(input.doctor.slug)}`;
+    const subject = `A slot opened with ${doctorName}`;
+    const text = `Hi ${patient.name || "there"},\n\nA previously held time near ${formatIst(input.startsAt)} IST with ${doctorName} is now available. Book soon: ${bookUrl}\n`;
+    const result = await provider.send({
+      to: patient.email,
+      subject,
+      text,
+      html: `<p>${text.replace(/\n/g, "<br/>")}</p>`,
+    });
+    await db.auditLog.create({
+      data: {
+        actorId: input.patientUserId,
+        action: "notification.waitlist_slot_available",
+        entityType: "appointment_waitlist",
+        entityId: input.waitlistId,
+        metadata: {
+          provider: result.provider,
+          messageId: result.messageId,
+          doctorSlug: input.doctor.slug,
+        },
+      },
+    });
+    await pushAppointmentConfirmed(db, {
+      id: input.waitlistId,
+      patientUserId: input.patientUserId,
+      startsAt: input.startsAt,
+      doctor: input.doctor,
+    });
+  } catch (err) {
+    await db.auditLog
+      .create({
+        data: {
+          actorId: input.patientUserId,
+          action: "notification.waitlist_slot_available_failed",
+          entityType: "appointment_waitlist",
+          entityId: input.waitlistId,
+          metadata: {
+            error: err instanceof Error ? err.message : "unknown",
+          },
+        },
+      })
+      .catch(() => undefined);
+  }
+}

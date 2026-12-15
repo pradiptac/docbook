@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import {
   assertNoClientRoleEscalation,
-  takeRateLimit,
+  takeRateLimitAsync,
 } from "@docbook/business-logic";
 import { registerBodySchema } from "@docbook/validation";
 import { APIError } from "better-auth/api";
@@ -18,7 +18,11 @@ function clientKey(request: Request): string {
 export async function POST(request: Request) {
   await connection();
 
-  const limit = takeRateLimit(`register:${clientKey(request)}`, 10, 60_000);
+  const limit = await takeRateLimitAsync(
+    `register:${clientKey(request)}`,
+    10,
+    60_000,
+  );
   if (!limit.allowed) {
     return Response.json(
       { code: "RATE_LIMITED", message: "Too many registration attempts." },

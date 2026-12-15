@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Post-extension polish (mobile clinic/pay, CSV, jobs, seller, credential adapters)
+**Current phase:** Follow-ons (web pay, Expo admin, Redis limits, moderation, lobby, waitlist, deeper providers)
 
 ## Phase checklist
 
@@ -62,9 +62,22 @@
 | 5 Invoice seller block on PDF | **Done** |
 | 6 Credential-gated ABDM/DLT/LLM/Twilio adapters | **Done** |
 
+## Follow-ons
+
+| Track | Status |
+| --- | --- |
+| 1 Web appointment Razorpay checkout on `/book` | **Done** |
+| 2 Expo Super Admin lightweight home | **Done** |
+| 3 Redis-backed auth rate limits | **Done** |
+| 4 Review moderation (hide/flag) | **Done** |
+| 5 OPD lobby display board | **Done** |
+| 6 Waitlist on cancel | **Done** |
+| 7 Deeper ABDM / DLT / Twilio adapters | **Done** |
+
 ## Verification
 
 - typecheck / web lint/build
 - business-logic / queue / workers unit tests (incl. OPD helpers)
 - Playwright: booking flow + support/SEO surfaces
 - OPD: migrate `opd_queue_enums` + `opd_queue_exclusion`
+- Follow-ons: migrate `reviews_moderation_waitlist`

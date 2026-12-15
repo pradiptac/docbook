@@ -15,6 +15,7 @@ export * from "./abdm";
 export * from "./assistant";
 export * from "./prescription";
 export * from "./review";
+export * from "./waitlist";
 export * from "./openapi";
 
 /** Shared Zod schemas. */

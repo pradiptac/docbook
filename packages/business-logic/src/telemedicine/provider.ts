@@ -1,12 +1,21 @@
+import { createHmac } from "node:crypto";
+
 export type VideoRoom = {
   provider: string;
   roomId: string;
   joinUrl: string;
+  /** Twilio Access Token when Twilio credentials are configured. */
+  accessToken?: string;
 };
 
 export type VideoRoomProvider = {
   name: string;
   createRoom(appointmentId: string): Promise<VideoRoom>;
+  /** Mint a join token for an existing room (Twilio); optional for console. */
+  mintAccessToken?(
+    appointmentId: string,
+    roomId: string,
+  ): Promise<string | undefined>;
 };
 
 let shared: VideoRoomProvider | undefined;
@@ -18,7 +27,9 @@ export function setVideoRoomProviderForTests(
 }
 
 export function createConsoleVideoRoomProvider(
-  appOrigin = process.env.APP_URL?.trim() || "http://localhost:3000",
+  appOrigin = process.env.APP_URL?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    "http://localhost:3000",
 ): VideoRoomProvider {
   const base = appOrigin.replace(/\/$/, "");
   return {
@@ -34,12 +45,47 @@ export function createConsoleVideoRoomProvider(
   };
 }
 
-/**
- * Twilio Video–shaped adapter. Activates when TWILIO_ACCOUNT_SID +
- * TWILIO_API_KEY_SID + TWILIO_API_KEY_SECRET are set. Creates a deterministic
- * room id and join URL; token minting can replace the URL when product wires
- * Access Tokens.
- */
+function base64url(input: Buffer | string) {
+  const buf = typeof input === "string" ? Buffer.from(input) : input;
+  return buf
+    .toString("base64")
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+}
+
+/** Minimal JWT (HS256) for Twilio Video Access Tokens. */
+function mintTwilioAccessToken(input: {
+  accountSid: string;
+  apiKeySid: string;
+  apiKeySecret: string;
+  identity: string;
+  roomName: string;
+  ttlSec?: number;
+}) {
+  const now = Math.floor(Date.now() / 1000);
+  const exp = now + (input.ttlSec ?? 3600);
+  const header = { typ: "JWT", alg: "HS256", cty: "twilio-fpa;v=1" };
+  const grants = {
+    identity: input.identity,
+    video: { room: input.roomName },
+  };
+  const payload = {
+    jti: `${input.apiKeySid}-${now}`,
+    iss: input.apiKeySid,
+    sub: input.accountSid,
+    nbf: now,
+    exp,
+    grants,
+  };
+  const h = base64url(JSON.stringify(header));
+  const p = base64url(JSON.stringify(payload));
+  const sig = createHmac("sha256", input.apiKeySecret)
+    .update(`${h}.${p}`)
+    .digest();
+  return `${h}.${p}.${base64url(sig)}`;
+}
+
 export function createTwilioVideoRoomProvider(
   appOrigin = process.env.APP_URL?.trim() ||
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
@@ -54,11 +100,27 @@ export function createTwilioVideoRoomProvider(
     name: "twilio",
     async createRoom(appointmentId) {
       const roomId = `tw_${appointmentId.slice(0, 10)}_${Date.now().toString(36)}`;
+      const accessToken = mintTwilioAccessToken({
+        accountSid,
+        apiKeySid,
+        apiKeySecret,
+        identity: `appt_${appointmentId.slice(0, 16)}`,
+        roomName: roomId,
+      });
       const joinUrl = `${base}/video/${encodeURIComponent(roomId)}?appointmentId=${encodeURIComponent(appointmentId)}&provider=twilio`;
       console.info(
-        `[docbook:video:twilio] account=${accountSid.slice(0, 6)}… key=${apiKeySid.slice(0, 6)}… secretConfigured=${Boolean(apiKeySecret)} room=${roomId}`,
+        `[docbook:video:twilio] account=${accountSid.slice(0, 6)}… room=${roomId} tokenMinted=true`,
       );
-      return { provider: "twilio", roomId, joinUrl };
+      return { provider: "twilio", roomId, joinUrl, accessToken };
+    },
+    async mintAccessToken(appointmentId, roomId) {
+      return mintTwilioAccessToken({
+        accountSid,
+        apiKeySid,
+        apiKeySecret,
+        identity: `appt_${appointmentId.slice(0, 16)}`,
+        roomName: roomId,
+      });
     },
   };
 }

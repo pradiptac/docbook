@@ -1,6 +1,6 @@
 # India DLT SMS registration
 
-**Status:** Later-release track 5 — in-app workflow + console provider (D-021); operator adapter when `DLT_ENTITY_ID`+`DLT_API_KEY` set (D-029).  
+**Status:** Later-release track 5 — in-app workflow + console provider (D-021); operator POST when `DLT_ENTITY_ID`+`DLT_API_KEY` set (D-029, D-036).  
 **Not yet:** live TRAI / telecom operator DLT portal APIs.
 
 ## Model

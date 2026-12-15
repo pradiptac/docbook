@@ -12,9 +12,8 @@ export default function AppLayout() {
   const { loading, me, roles } = useSession();
   const isDoctor = roles.includes("DOCTOR");
   const isClinic =
-    roles.includes("CLINIC_OWNER") ||
-    roles.includes("CLINIC_STAFF") ||
-    roles.includes("SUPER_ADMIN");
+    roles.includes("CLINIC_OWNER") || roles.includes("CLINIC_STAFF");
+  const isAdmin = roles.includes("SUPER_ADMIN");
 
   if (loading) {
     return (
@@ -76,8 +75,16 @@ export default function AppLayout() {
         name="clinic-queue"
         options={{
           title: "Clinic",
-          href: isClinic ? undefined : null,
+          href: isClinic || isAdmin ? undefined : null,
           tabBarIcon: ({ color }) => <TabGlyph label="C" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="admin-home"
+        options={{
+          title: "Admin",
+          href: isAdmin ? undefined : null,
+          tabBarIcon: ({ color }) => <TabGlyph label="+" color={color} />,
         }}
       />
       <Tabs.Screen

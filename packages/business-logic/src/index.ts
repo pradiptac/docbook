@@ -66,6 +66,8 @@ export * from "./telemedicine/provider";
 export * from "./telemedicine/service";
 export * from "./prescriptions/service";
 export * from "./reviews/service";
+export * from "./waitlist/service";
+export * from "./lobby/service";
 export * from "./invoices/tax";
 export * from "./invoices/pdf";
 export * from "./invoices/seller";

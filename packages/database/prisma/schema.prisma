@@ -39,6 +39,7 @@ model User {
   appointments      Appointment[]
   prescriptions     Prescription[]
   doctorReviews     DoctorReview[]
+  waitlistEntries   AppointmentWaitlist[]
   payments          Payment[]
   devices           UserDevice[]
   auditLogs         AuditLog[]         @relation("AuditActor")
@@ -253,6 +254,7 @@ model DoctorProfile {
   appointments    Appointment[]
   prescriptions   Prescription[]
   reviews         DoctorReview[]
+  waitlistEntries AppointmentWaitlist[]
   scheduleExceptions ScheduleException[]
 
   @@index([verificationStatus])
@@ -673,6 +675,13 @@ model DoctorReview {
   /// 1–5 stars
   rating          Int
   comment         String?
+  /// Hidden from public doctor profile (moderation).
+  hidden          Boolean  @default(false)
+  /// Flagged for Super Admin review.
+  flagged         Boolean  @default(false)
+  moderationNote  String?
+  moderatedAt     DateTime?
+  moderatedById   String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -682,7 +691,32 @@ model DoctorReview {
 
   @@index([doctorProfileId, createdAt])
   @@index([patientUserId])
+  @@index([flagged, hidden])
   @@map("doctor_review")
+}
+
+/// Patient interest in a doctor's day/slot window — notified when a booking cancels.
+model AppointmentWaitlist {
+  id                 String   @id @default(cuid())
+  patientUserId      String
+  doctorProfileId    String
+  /// IST calendar day (YYYY-MM-DD stored as date).
+  preferredDate      DateTime @db.Date
+  practiceLocationId String?
+  associationId      String?
+  clinicBranchId     String?
+  startsAtPref       DateTime?
+  endsAtPref         DateTime?
+  notifiedAt         DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  patient User          @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  doctor  DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId, preferredDate, notifiedAt])
+  @@index([patientUserId])
+  @@map("appointment_waitlist")
 }
 
 model AppointmentStatusHistory {

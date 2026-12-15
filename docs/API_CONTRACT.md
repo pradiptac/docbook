@@ -37,12 +37,15 @@ Highlights (Phases 7–8):
 - Telemedicine: hold `modality`; `POST /api/v1/appointments/:id/video/join`
 - Prescriptions: `GET|POST /api/v1/prescriptions`
 - Reviews: `GET|POST /api/v1/reviews`, `GET /api/v1/doctors/:slug/reviews`
+- Waitlist: `GET|POST /api/v1/waitlist`, `DELETE /api/v1/waitlist/:id`
+- Lobby (public): `GET /api/v1/public/lobby/:clinicSlug/:branchSlug?date=`
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
 - Payments: `POST /api/v1/payments/appointments/checkout`, `…/subscriptions/checkout`, `GET /api/v1/payments/:id`, `POST …/refund`, `POST /api/v1/payments/razorpay/webhook`
 - Invoices: `GET /api/v1/invoices`, `GET /api/v1/invoices/:id`, `GET /api/v1/invoices/:id/pdf`
 - Clinic OPD context: `GET /api/v1/clinics/me/opd-context`
 - Analytics CSV: same analytics GETs with `?format=csv`
 - Admin jobs: `GET /api/v1/admin/jobs`, `GET|POST /api/v1/admin/jobs/:queue`, `POST …/:queue/:jobId/retry`
+- Telemedicine join response may include `accessToken` (Twilio) alongside appointment DTO
 
 
 ### Admin (Phase 10, SUPER_ADMIN only)
@@ -55,6 +58,7 @@ Highlights (Phases 7–8):
 - Subscriptions: `GET /api/v1/admin/subscriptions`, `POST …/grant`
 - Oversight: `GET /api/v1/admin/appointments`, `…/payments`, `…/audit-logs`
 - DLT SMS: `GET|PUT|POST /api/v1/admin/dlt/templates`
+- Reviews moderation: `GET /api/v1/admin/reviews`, `POST /api/v1/admin/reviews/:id` (`hide`/`unhide`/`flag`/`unflag`)
 
 ### Entitlement errors
 

@@ -1,6 +1,6 @@
 # ABDM foundation
 
-**Status:** Later-release track 2 — identity foundation only (D-018); sandbox adapter when `ABDM_CLIENT_*` set (D-029).  
+**Status:** Later-release track 2 — identity foundation only (D-018); sandbox session HTTP when `ABDM_CLIENT_*` set (D-029, D-036).  
 **Not yet:** live ABDM sandbox/production M1/M2/HIP APIs, care-context linking, consent artefacts, or FHIR exchange.
 
 ## What shipped

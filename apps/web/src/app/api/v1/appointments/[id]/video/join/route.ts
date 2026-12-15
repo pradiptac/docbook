@@ -11,10 +11,15 @@ export async function POST(_request: Request, ctx: Ctx) {
   if (authed instanceof Response) return authed;
   const { id } = await ctx.params;
   try {
-    const row = await joinVideoConsult(prisma, authed.userId, id);
-    return Response.json(toAppointmentDto(row), {
-      headers: { "cache-control": "private, no-store" },
-    });
+    const { appointment, accessToken } = await joinVideoConsult(
+      prisma,
+      authed.userId,
+      id,
+    );
+    return Response.json(
+      { ...toAppointmentDto(appointment), accessToken: accessToken ?? null },
+      { headers: { "cache-control": "private, no-store" } },
+    );
   } catch (error) {
     return jsonError(error);
   }

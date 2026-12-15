@@ -120,6 +120,15 @@ async function PatientHomeContent() {
             Tax invoices &amp; PDFs
           </span>
         </Link>
+        <Link href="/patient/waitlist" className="uv-tile">
+          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+            Availability
+          </span>
+          <span className="font-heading text-lg font-semibold">Waitlist</span>
+          <span className="text-xs text-muted-foreground">
+            Alerts when a slot opens
+          </span>
+        </Link>
         <Link href="/patient/abha" className="uv-tile">
           <span className="text-xs font-semibold tracking-wide text-primary uppercase">
             ABDM

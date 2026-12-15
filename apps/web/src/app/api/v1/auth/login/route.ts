@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { takeRateLimit } from "@docbook/business-logic";
+import { takeRateLimitAsync } from "@docbook/business-logic";
 import { loginBodySchema } from "@docbook/validation";
 import { APIError } from "better-auth/api";
 import { auth } from "@/lib/auth";
@@ -15,7 +15,11 @@ function clientKey(request: Request): string {
 export async function POST(request: Request) {
   await connection();
 
-  const limit = takeRateLimit(`login:${clientKey(request)}`, 20, 60_000);
+  const limit = await takeRateLimitAsync(
+    `login:${clientKey(request)}`,
+    20,
+    60_000,
+  );
   if (!limit.allowed) {
     return Response.json(
       { code: "RATE_LIMITED", message: "Too many login attempts." },

@@ -367,6 +367,53 @@ export function createApiClient(options: ApiClientOptions) {
       );
     },
 
+    async getAdminOverview() {
+      return request<{
+        pendingDoctors: number;
+        pendingClinics: number;
+        approvedDoctors: number;
+        approvedClinics: number;
+        activeSubscriptions: number;
+        users: number;
+        paymentsToday: number;
+        appointmentsToday: number;
+      }>("/api/v1/admin/overview");
+    },
+
+    async getAdminJobs() {
+      return request<{
+        enabled: boolean;
+        queues: Array<{
+          name: string;
+          available: boolean;
+          counts: Record<string, number> | null;
+        }>;
+      }>("/api/v1/admin/jobs");
+    },
+
+    async listAdminTickets() {
+      return request<{
+        results: Array<{
+          id: string;
+          subject: string;
+          status: string;
+          createdAt?: string;
+        }>;
+      }>("/api/v1/admin/support-tickets");
+    },
+
+    async joinWaitlist(input: {
+      doctorSlug: string;
+      preferredDate: string;
+      practiceLocationId?: string;
+      associationId?: string;
+    }) {
+      return request<{ id: string; preferredDate: string }>(
+        "/api/v1/waitlist",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
     async registerDevice(input: {
       token: string;
       platform: "ios" | "android" | "web" | "unknown";

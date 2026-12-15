@@ -46,7 +46,7 @@ export async function joinVideoConsult(
   db: PrismaClient,
   actorUserId: string,
   appointmentId: string,
-): Promise<AppointmentWithRelations> {
+): Promise<{ appointment: AppointmentWithRelations; accessToken?: string }> {
   const appointment = await db.appointment.findUnique({
     where: { id: appointmentId },
     include: appointmentInclude,
@@ -80,12 +80,19 @@ export async function joinVideoConsult(
   await assertCanJoinVideo(db, actorUserId, appointment);
 
   if (appointment.videoJoinUrl && appointment.videoRoomId) {
-    return appointment;
+    const provider = getVideoRoomProvider();
+    const accessToken = provider.mintAccessToken
+      ? await provider.mintAccessToken(
+          appointment.id,
+          appointment.videoRoomId,
+        )
+      : undefined;
+    return { appointment, accessToken };
   }
 
   const room = await getVideoRoomProvider().createRoom(appointment.id);
-  return db.$transaction(async (tx) => {
-    const updated = await tx.appointment.update({
+  const updated = await db.$transaction(async (tx) => {
+    const row = await tx.appointment.update({
       where: { id: appointment.id },
       data: {
         videoRoomId: room.roomId,
@@ -117,6 +124,7 @@ export async function joinVideoConsult(
         metadata: { provider: room.provider, roomId: room.roomId },
       },
     });
-    return updated;
+    return row;
   });
+  return { appointment: updated, accessToken: room.accessToken };
 }

@@ -1,6 +1,6 @@
 # Telemedicine scaffolding
 
-**Status:** Foundation (D-022). Console mock rooms by default; Twilio-shaped adapter when `TWILIO_ACCOUNT_SID` + API key pair are set (D-029).
+**Status:** Foundation (D-022). Console mock rooms by default; Twilio Video Access Tokens when `TWILIO_ACCOUNT_SID` + API key pair are set (D-029, D-036). Join API returns optional `accessToken`.
 
 ## Behaviour
 

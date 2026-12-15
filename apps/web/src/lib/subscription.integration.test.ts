@@ -90,7 +90,7 @@ describe("subscriptions & entitlements integration", () => {
       kind: "doctor",
       doctorProfileId,
     });
-    expect(plan?.isPlaceholder).toBe(true);
+    expect(plan?.isPlaceholder).toBe(false);
     const bookings = entitlements.find(
       (e) => e.featureKey === "max_monthly_bookings",
     );

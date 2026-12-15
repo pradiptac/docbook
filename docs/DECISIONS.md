@@ -163,3 +163,38 @@ _(none)_
 - **Decision:** Same ports as console: ABDM when `ABDM_CLIENT_ID`+`SECRET`; DLT operator when `DLT_ENTITY_ID`+`DLT_API_KEY`; Twilio video when `TWILIO_ACCOUNT_SID`+API key pair; assistant LLM when `OPENAI_API_KEY` (fallback heuristic). Adapters log/audit and stay shape-compatible; full operator HTTP contracts can deepen without route changes.
 - **Date:** 2026-12-15
 
+### D-030 — Web appointment Razorpay checkout
+
+- **Decision:** After hold confirm on `/book`, if `feePaise > 0`, run appointment checkout inline (sandbox → simulate-capture; live → `/pay/:id`). Same payment APIs as mobile — no separate web checkout stack.
+- **Date:** 2026-12-15
+
+### D-031 — Expo Super Admin lightweight home
+
+- **Decision:** SUPER_ADMIN gets an Admin tab (`admin-home`) with overview counts, failed BullMQ jobs, and open tickets via existing admin APIs. Full CMS stays on web.
+- **Date:** 2026-12-15
+
+### D-032 — Redis-backed auth rate limits
+
+- **Decision:** Login/register use `takeRateLimitAsync` (Redis `INCR`/`PEXPIRE` when `REDIS_URL` is set; in-process memory fallback). Sync `takeRateLimit` kept for tests/non-async callers.
+- **Date:** 2026-12-15
+
+### D-033 — Review moderation
+
+- **Decision:** `doctor_review` gains `hidden`/`flagged`/moderation fields. Public profile lists only `hidden: false`. SUPER_ADMIN `/admin/reviews` + APIs to hide/unhide/flag. No ML auto-moderation.
+- **Date:** 2026-12-15
+
+### D-034 — OPD lobby display board
+
+- **Decision:** Public `/lobby/:clinicSlug/:branchSlug` (approved clinics only) shows token numbers + doctor names — no patient PII. Clinic OPD page links out. Auto-refresh is client page reload; no websocket.
+- **Date:** 2026-12-15
+
+### D-035 — Appointment waitlist
+
+- **Decision:** `appointment_waitlist` rows per patient/doctor/IST day (+ optional venue). Cancel notifies matching waitlist entries once via email/SMS/push (`notifyWaitlistForFreedSlot`). Patient UI `/patient/waitlist`. No auto-hold creation.
+- **Date:** 2026-12-15
+
+### D-036 — Deeper ABDM / DLT / Twilio adapters
+
+- **Decision:** ABDM session HTTP when credentials set; DLT operator POST submit; Twilio Video mints HS256 Access Tokens (`accessToken` on video join). Console providers remain default without env keys.
+- **Date:** 2026-12-15
+
