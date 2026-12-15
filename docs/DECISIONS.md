@@ -95,7 +95,7 @@ _(none)_
 
 ### D-016 — SMS / WhatsApp
 
-- **Decision:** Injectable `SmsProvider` (console by default; Twilio when `TWILIO_*` env set). Confirm/cancel send SMS when `user.phone` is present. `SMS_CHANNEL=whatsapp` switches to WhatsApp addressing. No India DLT registration automation in-app.
+- **Decision:** Injectable `SmsProvider` (console by default; Twilio when `TWILIO_*` env set). Confirm/cancel send SMS when `user.phone` is present. `SMS_CHANNEL=whatsapp` switches to WhatsApp addressing. India DLT registration automation deferred (see D-021).
 - **Date:** 2026-12-15
 
 ### D-017 — Clinic OPD queue
@@ -116,5 +116,10 @@ _(none)_
 ### D-020 — Usage analytics UI
 
 - **Decision:** Ship read-only usage analytics for doctor, clinic, and Super Admin (14-day booking series, status/branch breakdowns, entitlement meters, platform speciality + payment aggregates). CSS bar charts only — no BI vendor. Export/CSV and cohort funnels deferred.
+- **Date:** 2026-12-15
+
+### D-021 — India DLT SMS registration
+
+- **Decision:** Add DLT fields on SMS `notification_template` rows and a Super Admin `/admin/dlt` draft→submit workflow with injectable `DltProvider` (console auto-approve by default; `DLT_PROVIDER=manual` for SUBMITTED). Live TRAI/operator portal APIs remain out of scope until credentials exist.
 - **Date:** 2026-12-15
 

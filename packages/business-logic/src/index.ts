@@ -56,3 +56,5 @@ export * from "./abdm/service";
 export * from "./assistant/parse";
 export * from "./assistant/service";
 export * from "./analytics/service";
+export * from "./dlt/provider";
+export * from "./dlt/service";

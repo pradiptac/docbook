@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Later-release tracks 1–4 (OPD, ABDM, assistant, analytics)
+**Current phase:** Later-release tracks 1–5 complete
 
 ## Phase checklist
 
@@ -39,7 +39,7 @@
 | 2 ABDM foundation (ABHA link) | **Done** |
 | 3 AI booking assistant (heuristic) | **Done** |
 | 4 Rich usage analytics UI | **Done** |
-| 5 India DLT registration automation | Pending |
+| 5 India DLT SMS registration foundation | **Done** |
 
 ## Verification
 

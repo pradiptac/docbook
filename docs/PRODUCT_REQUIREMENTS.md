@@ -18,7 +18,7 @@
 - Full HIS / EMR
 - Prescriptions
 - Telemedicine
-- India DLT registration automation (later); OPD, ABDM ABHA, booking assistant, and usage analytics shipped as later-release tracks 1–4
+- Live ABDM sandbox / TRAI DLT operator APIs / LLM assistant (when credentials allow); later-release tracks 1–5 foundations shipped (OPD, ABHA, assistant, analytics, DLT workflow)
 
 ## Core principles
 

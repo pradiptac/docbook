@@ -46,6 +46,7 @@ Highlights (Phases 7–8):
 - Plans: `GET|POST /api/v1/admin/plans`, `PATCH …/:id`
 - Subscriptions: `GET /api/v1/admin/subscriptions`, `POST …/grant`
 - Oversight: `GET /api/v1/admin/appointments`, `…/payments`, `…/audit-logs`
+- DLT SMS: `GET|PUT|POST /api/v1/admin/dlt/templates`
 
 ### Entitlement errors
 

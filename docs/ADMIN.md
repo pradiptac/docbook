@@ -44,6 +44,10 @@ All under `/api/v1/admin/*` with `requireAuthedUser(["SUPER_ADMIN"])`:
 - `/admin/analytics` — platform 14-day bookings, specialities, payments (D-020)
 - Doctor `/doctor/analytics` · Clinic `/clinic/analytics` — usage meters + day series
 
+## DLT SMS
+
+- `/admin/dlt` — draft/submit India DLT SMS templates (D-021 · `docs/DLT.md`)
+
 ## OPD queue (clinic / doctor — not Super Admin)
 
 - `/clinic/appointments` — branch day board, walk-ins, check-in → consult → complete / no-show

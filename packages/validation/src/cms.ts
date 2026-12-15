@@ -31,9 +31,34 @@ export const updateSupportTicketSchema = z.object({
   adminNote: z.string().trim().max(2000).optional().nullable(),
 });
 
+export const upsertDltDraftSchema = z.object({
+  key: z.string().trim().min(2).max(80),
+  subject: z.string().trim().min(1).max(200).optional(),
+  bodyText: z.string().trim().min(1).max(1000),
+  dltHeader: z
+    .string()
+    .trim()
+    .min(3)
+    .max(6)
+    .regex(/^[A-Za-z0-9]+$/, "DLT header must be 3–6 alphanumeric chars"),
+});
+
+export const submitDltTemplateSchema = z.object({
+  key: z.string().trim().min(2).max(80),
+  resubmit: z.boolean().optional().default(false),
+});
+
+export const rejectDltTemplateSchema = z.object({
+  key: z.string().trim().min(2).max(80),
+  reason: z.string().trim().min(3).max(500),
+});
+
 export type UpsertNotificationTemplateInput = z.infer<
   typeof upsertNotificationTemplateSchema
 >;
 export type UpsertSeoPageInput = z.infer<typeof upsertSeoPageSchema>;
 export type CreateSupportTicketInput = z.infer<typeof createSupportTicketSchema>;
 export type UpdateSupportTicketInput = z.infer<typeof updateSupportTicketSchema>;
+export type UpsertDltDraftInput = z.infer<typeof upsertDltDraftSchema>;
+export type SubmitDltTemplateInput = z.infer<typeof submitDltTemplateSchema>;
+export type RejectDltTemplateInput = z.infer<typeof rejectDltTemplateSchema>;
