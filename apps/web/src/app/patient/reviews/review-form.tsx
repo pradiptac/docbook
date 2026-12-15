@@ -101,7 +101,7 @@ export function ReviewForm({ appointments }: { appointments: Appt[] }) {
             {canDoctor ? <option value="doctor">Doctor</option> : null}
             {canClinic ? (
               <option value="clinic">
-                Clinic{selected?.clinicName ? ` · ${selected.clinicName}` : ""}
+                Clinic{selected?.clinicName ? `, ${selected.clinicName}` : ""}
               </option>
             ) : null}
           </select>

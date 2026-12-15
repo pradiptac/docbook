@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       `View ${clinic.name} on Docbook — branches and bookable doctors.`,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   return {
     title,
     description,
@@ -71,7 +71,7 @@ async function Content({ params }: Props) {
       : null,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const trustSentence =
     clinic.description?.trim().slice(0, 110) ||
     (bookable[0]
@@ -97,7 +97,7 @@ async function Content({ params }: Props) {
           </div>
         </div>
         <div className="doctor-landing-hero-copy">
-          <p className="doctor-landing-kicker uv-fade-up">Clinic · Docbook</p>
+          <p className="doctor-landing-brand uv-fade-up">Docbook</p>
           <h1 className="doctor-landing-name uv-fade-up-delay">{clinic.name}</h1>
           <p className="doctor-landing-support uv-fade-up-delay">{supportLine}</p>
           <p className="doctor-landing-trust uv-fade-up-delay-2">
@@ -120,10 +120,10 @@ async function Content({ params }: Props) {
         </div>
       </section>
 
-      <section className="doctor-landing-bookstrip">
+      <section className="doctor-landing-bookstrip" data-reveal>
         <div className="doctor-landing-bookstrip-inner">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-wide text-primary uppercase">
+            <p className="uv-label">
               Next step
             </p>
             <p className="mt-1 font-heading text-xl font-semibold tracking-tight sm:text-2xl">
@@ -138,7 +138,7 @@ async function Content({ params }: Props) {
                 clinic.contactPhone,
               ]
                 .filter(Boolean)
-                .join(" · ") || "Confirmed on Docbook"}
+                .join(", ") || "Confirmed on Docbook"}
             </p>
           </div>
           <Link
@@ -151,7 +151,7 @@ async function Content({ params }: Props) {
       </section>
 
       {(clinic.description || clinic.legalName) && (
-        <section className="doctor-landing-section">
+        <section className="doctor-landing-section" data-reveal>
           <div className="doctor-landing-section-inner">
             <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
               About
@@ -169,8 +169,7 @@ async function Content({ params }: Props) {
               Contact: {clinic.contactPhone || clinic.contactEmail || "—"}
               {clinic.websiteUrl ? (
                 <>
-                  {" "}
-                  ·{" "}
+                  {". "}
                   <a href={clinic.websiteUrl} className="underline">
                     Website
                   </a>
@@ -181,7 +180,7 @@ async function Content({ params }: Props) {
         </section>
       )}
 
-      <section className="doctor-landing-section doctor-landing-section-alt">
+      <section className="doctor-landing-section doctor-landing-section-alt" data-reveal>
         <div className="doctor-landing-section-inner">
           <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
             Branches
@@ -223,7 +222,11 @@ async function Content({ params }: Props) {
         </div>
       </section>
 
-      <section id="doctors" className="doctor-landing-section scroll-mt-20">
+      <section
+        id="doctors"
+        className="doctor-landing-section scroll-mt-20"
+        data-reveal
+      >
         <div className="doctor-landing-section-inner">
           <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
             Doctors
@@ -246,9 +249,9 @@ async function Content({ params }: Props) {
                     {row.doctor.displayName ?? row.doctor.slug}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {row.doctor.specialities.map((s) => s.name).join(" · ") ||
+                    {row.doctor.specialities.map((s) => s.name).join(", ") ||
                       "Doctor"}
-                    {` · ${row.branch.name}, ${row.branch.city}`}
+                    {`, ${row.branch.name}, ${row.branch.city}`}
                   </p>
                   <div className="mt-3 flex gap-2">
                     <Link
@@ -272,7 +275,7 @@ async function Content({ params }: Props) {
       </section>
 
       {reviews.results.length > 0 ? (
-        <section className="doctor-landing-section doctor-landing-section-alt">
+        <section className="doctor-landing-section doctor-landing-section-alt" data-reveal>
           <div className="doctor-landing-section-inner">
             <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
               Reviews
@@ -290,7 +293,7 @@ async function Content({ params }: Props) {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <p className="text-sm font-medium sm:text-base">
-                        {dto.rating}★ · {dto.patient.name}
+                        {dto.rating}★ {dto.patient.name}
                       </p>
                       <ReportReviewButton reviewId={dto.id} kind="clinic" />
                     </div>

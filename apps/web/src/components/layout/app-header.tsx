@@ -8,7 +8,7 @@ export function AppHeader({
   backHref?: string;
 }) {
   return (
-    <header className="uv-app-header md:hidden">
+    <header className="uv-app-header uv-chrome-in md:hidden">
       <div className="flex items-center gap-3">
         {backHref ? (
           <Link

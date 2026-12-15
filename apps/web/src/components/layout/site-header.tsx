@@ -9,7 +9,7 @@ export function SiteHeader({
 }) {
   return (
     <header
-      className={`sticky top-0 z-40 border-b border-border/60 bg-background/75 backdrop-blur-md ${
+      className={`uv-chrome-in sticky top-0 z-40 border-b border-border/60 bg-background/75 backdrop-blur-md ${
         compact ? "py-3" : "py-4"
       }`}
     >
@@ -19,17 +19,14 @@ export function SiteHeader({
           Docbook
         </Link>
         <nav className="flex items-center gap-1 text-sm sm:gap-2">
-          <Link
-            href="/search"
-            className="rounded-xl px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
-          >
+          <Link href="/search" className="uv-nav-link">
             Find care
           </Link>
           {variant === "app" ? (
             <>
               <Link
                 href="/patient/appointments"
-                className="hidden rounded-xl px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:inline"
+                className="uv-nav-link hidden sm:inline"
               >
                 Visits
               </Link>
@@ -42,10 +39,7 @@ export function SiteHeader({
             </>
           ) : (
             <>
-              <Link
-                href="/login"
-                className="rounded-xl px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
-              >
+              <Link href="/login" className="uv-nav-link">
                 Sign in
               </Link>
               <Link href="/register" className="uv-btn-primary h-9 px-4 text-xs">

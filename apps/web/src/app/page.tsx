@@ -14,14 +14,14 @@ export default function HomePage() {
           className="object-cover object-center"
           sizes="100vw"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[oklch(0.97_0.02_175/0.94)] via-[oklch(0.97_0.015_175/0.82)] to-[oklch(0.95_0.02_185/0.35)]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/30" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
       </div>
 
       <SiteHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-16 sm:py-24">
-        <div className="flex max-w-xl flex-col gap-6">
+        <div className="flex max-w-xl flex-col gap-5">
           <p className="uv-fade-up font-heading text-5xl font-semibold tracking-tight text-foreground sm:text-6xl md:text-7xl">
             Docbook
           </p>
@@ -29,26 +29,32 @@ export default function HomePage() {
             Book care with calm confidence
           </h1>
           <p className="uv-fade-up-delay max-w-md text-lg text-pretty text-ink-soft">
-            Discover doctors and clinics across India — one identity, clear
-            availability, appointments you can trust.
+            Discover doctors and clinics across India — clear availability,
+            appointments you can trust.
           </p>
-          <div className="uv-fade-up-delay-2 flex flex-wrap gap-3 pt-2">
+          <div className="uv-fade-up-delay-2 flex flex-wrap gap-3 pt-1">
             <Link href="/search" className="uv-btn-primary">
               Find a doctor
             </Link>
             <Link href="/assistant" className="uv-btn-ghost">
               Ask assistant
             </Link>
-            <Link href="/register" className="uv-btn-ghost">
+          </div>
+          <p className="uv-fade-up-delay-2 text-sm text-muted-foreground">
+            New here?{" "}
+            <Link href="/register" className="underline underline-offset-4">
               Start as patient
             </Link>
-            <Link href="/register/doctor" className="uv-btn-ghost">
-              Doctor
+            ,{" "}
+            <Link href="/register/doctor" className="underline underline-offset-4">
+              doctor
             </Link>
-            <Link href="/register/clinic" className="uv-btn-ghost">
-              Clinic
+            , or{" "}
+            <Link href="/register/clinic" className="underline underline-offset-4">
+              clinic
             </Link>
-          </div>
+            .
+          </p>
         </div>
       </main>
     </div>

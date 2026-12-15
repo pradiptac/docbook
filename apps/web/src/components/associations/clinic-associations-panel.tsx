@@ -143,8 +143,8 @@ export function ClinicAssociationsPanel({
               >
                 <div>
                   <strong>{row.doctor.displayName ?? row.doctor.slug}</strong>
-                  {" · "}
-                  {row.branch.name} · {row.status} · {row.type}
+                  {", "}
+                  {row.branch.name}, {row.status}, {row.type}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {row.status === "REQUESTED" ? (

@@ -28,7 +28,7 @@ async function Content() {
   return (
     <>
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Super Admin
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
@@ -45,7 +45,7 @@ async function Content() {
         {subscriptions.map((sub) => (
           <article key={sub.id} className="uv-panel p-5 text-sm">
             <p className="font-heading text-lg font-medium">
-              {sub.plan.name} · {sub.status}
+              {sub.plan.name}, {sub.status}
             </p>
             <p className="text-muted-foreground">
               {sub.doctor
@@ -57,7 +57,7 @@ async function Content() {
             <p className="text-muted-foreground">
               Starts {new Date(sub.startsAt).toLocaleString("en-IN")}
               {sub.endsAt
-                ? ` · ends ${new Date(sub.endsAt).toLocaleString("en-IN")}`
+                ? `, ends ${new Date(sub.endsAt).toLocaleString("en-IN")}`
                 : ""}
             </p>
           </article>

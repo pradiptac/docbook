@@ -171,7 +171,7 @@ export function VideoRoom({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Telemedicine
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
@@ -179,7 +179,7 @@ export function VideoRoom({
         </h1>
         <p className="text-muted-foreground">
           Room {roomId}
-          {appointmentId ? ` · ${appointmentId.slice(0, 8)}…` : ""} · {status}
+          {appointmentId ? `, ${appointmentId.slice(0, 8)}…` : ""}, {status}
         </p>
       </div>
 

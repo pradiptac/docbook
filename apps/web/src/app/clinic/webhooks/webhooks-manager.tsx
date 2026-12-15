@@ -217,7 +217,7 @@ export function WebhooksManager({ basePath }: { basePath: string }) {
                       {ep.url}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      secret {ep.secretPrefix}… · events: {ep.events.join(", ")}
+                      secret {ep.secretPrefix}…, events: {ep.events.join(", ")}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -270,9 +270,9 @@ export function WebhooksManager({ basePath }: { basePath: string }) {
             <ul className="flex flex-col gap-2 font-mono text-xs">
               {deliveries.map((d) => (
                 <li key={d.id}>
-                  {d.event} · {d.status} · attempts {d.attempts}
-                  {d.responseStatus != null ? ` · HTTP ${d.responseStatus}` : ""}
-                  {d.lastError ? ` · ${d.lastError}` : ""}
+                  {d.event}, {d.status}, attempts {d.attempts}
+                  {d.responseStatus != null ? `, HTTP ${d.responseStatus}` : ""}
+                  {d.lastError ? `, ${d.lastError}` : ""}
                 </li>
               ))}
             </ul>

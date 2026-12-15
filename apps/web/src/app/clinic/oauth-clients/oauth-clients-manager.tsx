@@ -139,9 +139,9 @@ export function OauthClientsManager({ listPath }: { listPath: string }) {
                     {c.clientId}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    secret {c.clientSecretPrefix}… · scopes{" "}
+                    secret {c.clientSecretPrefix}…, scopes{" "}
                     {c.scopes.join(", ")}
-                    {c.revokedAt ? " · revoked" : ""}
+                    {c.revokedAt ? ", revoked" : ""}
                   </p>
                 </div>
                 {!c.revokedAt ? (

@@ -32,7 +32,7 @@ async function Content() {
   return (
     <>
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Clinic subscription
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
@@ -42,7 +42,7 @@ async function Content() {
           {subscription
             ? `Status: ${subscription.status}`
             : "Free plan entitlements apply until approval assigns a subscription."}
-          {plan?.isPlaceholder ? " · Placeholder limits (D-003 open)." : ""}
+          {plan?.isPlaceholder ? ", Placeholder limits (D-003 open)." : ""}
         </p>
       </div>
       <Link

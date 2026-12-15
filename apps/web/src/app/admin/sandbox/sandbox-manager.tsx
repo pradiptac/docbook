@@ -168,8 +168,8 @@ export function SandboxManager() {
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    owner {t.owner?.email ?? "—"} · expires{" "}
-                    {t.expiresAt ?? "n/a"} · keys {t.apiKeys.length} · webhooks{" "}
+                    owner {t.owner?.email ?? "—"}, expires{" "}
+                    {t.expiresAt ?? "n/a"}, keys {t.apiKeys.length}, webhooks{" "}
                     {t.webhooks.length}
                   </p>
                 </div>
@@ -215,7 +215,7 @@ export function SandboxManager() {
                 className="rounded-md border border-border/50 p-3 font-mono text-xs"
               >
                 <p>
-                  {e.createdAt} · {e.method} · tenant={e.tenantKey ?? "—"}
+                  {e.createdAt}, {e.method}, tenant={e.tenantKey ?? "—"}
                 </p>
                 <pre className="mt-1 whitespace-pre-wrap break-all text-[11px] text-muted-foreground">
                   {JSON.stringify(e.body, null, 2)}

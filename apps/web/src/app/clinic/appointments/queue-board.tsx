@@ -180,21 +180,21 @@ export function QueueBoard({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="font-heading text-lg font-medium">
-              {row.tokenNumber != null ? `#${row.tokenNumber} · ` : ""}
+              {row.tokenNumber != null ? `#${row.tokenNumber}, ` : ""}
               {row.patient.name}
             </p>
             <p className="text-muted-foreground">
               {formatIst(row.startsAt)}
               {mode === "clinic" && row.doctor.displayName
-                ? ` · ${row.doctor.displayName}`
+                ? `, ${row.doctor.displayName}`
                 : ""}
               {row.clinicBranch
-                ? ` · ${row.clinicBranch.name}`
+                ? `, ${row.clinicBranch.name}`
                 : row.practiceLocation
-                  ? ` · ${row.practiceLocation.name}`
+                  ? `, ${row.practiceLocation.name}`
                   : ""}
-              {row.source === "WALK_IN" ? " · Walk-in" : ""}
-              {row.modality === "TELEMEDICINE" ? " · Video" : ""}
+              {row.source === "WALK_IN" ? ", Walk-in" : ""}
+              {row.modality === "TELEMEDICINE" ? ", Video" : ""}
             </p>
           </div>
           <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
@@ -240,7 +240,7 @@ export function QueueBoard({
   return (
     <section className="uv-fade-up-delay flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Day queue · {date} (IST)</p>
+        <p className="text-sm text-muted-foreground">Day queue, {date} (IST)</p>
         {walkInTargets.length > 0 ? (
           <button
             type="button"

@@ -191,7 +191,7 @@ export function ClinicOnboardingWizard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ol className="flex flex-wrap gap-2 text-xs font-medium tracking-wide uppercase">
+      <ol className="flex flex-wrap gap-2 uv-label text-muted-foreground">
         {STEPS.map((s) => (
           <li
             key={s}

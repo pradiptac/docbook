@@ -20,7 +20,7 @@ async function Content() {
   return (
     <>
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Super Admin
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
@@ -37,12 +37,12 @@ async function Content() {
             <p className="font-medium">{log.action}</p>
             <p className="text-muted-foreground">
               {log.entityType}
-              {log.entityId ? ` · ${log.entityId}` : ""}
-              {" · "}
+              {log.entityId ? `, ${log.entityId}` : ""}
+              {", "}
               {log.actor
                 ? `${log.actor.name} <${log.actor.email}>`
                 : "system"}
-              {" · "}
+              {", "}
               {new Date(log.createdAt).toLocaleString("en-IN")}
             </p>
           </article>

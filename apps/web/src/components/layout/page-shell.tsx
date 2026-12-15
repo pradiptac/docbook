@@ -57,7 +57,7 @@ export function PageShell({
       ) : null}
 
       <main
-        className={`mx-auto flex w-full ${max} flex-1 flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-10 md:py-12`}
+        className={`uv-page mx-auto flex w-full ${max} flex-1 flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-10 md:py-12`}
       >
         {children}
       </main>

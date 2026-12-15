@@ -34,7 +34,7 @@ async function Content() {
       <section className="uv-fade-up-delay uv-panel overflow-hidden p-1">
         <div className="uv-list-row px-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            <p className="uv-label text-muted-foreground">
               Name
             </p>
             <p className="font-medium">{ctx.me.user.name}</p>
@@ -42,10 +42,10 @@ async function Content() {
         </div>
         <div className="uv-list-row px-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            <p className="uv-label text-muted-foreground">
               Roles
             </p>
-            <p className="font-medium">{ctx.roles.join(" · ")}</p>
+            <p className="font-medium">{ctx.roles.join(", ")}</p>
           </div>
         </div>
       </section>

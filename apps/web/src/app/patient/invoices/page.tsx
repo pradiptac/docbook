@@ -52,7 +52,7 @@ export default async function PatientInvoicesPage() {
                   </p>
                 </div>
                 <p className="text-sm">
-                  {formatInr(inv.amountPaise)} · tax {formatInr(inv.taxPaise)} ·{" "}
+                  {formatInr(inv.amountPaise)}, tax {formatInr(inv.taxPaise)} ·{" "}
                   {inv.payment.purpose.toLowerCase()}
                 </p>
                 {inv.lines.length > 0 ? (

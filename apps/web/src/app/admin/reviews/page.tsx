@@ -93,13 +93,13 @@ export default function AdminReviewsPage() {
             rows.map((r) => (
               <li key={`${r.kind}-${r.id}`} className="uv-panel flex flex-col gap-2 p-4">
                 <p className="font-medium">
-                  {r.rating}★ · {r.kind === "clinic" ? "Clinic" : "Doctor"} ·{" "}
+                  {r.rating}★ {r.kind === "clinic" ? "Clinic" : "Doctor"} ·{" "}
                   {r.kind === "clinic"
                     ? (r.clinic?.name ?? r.clinic?.slug)
                     : (r.doctor?.displayName ?? r.doctor?.slug)}{" "}
-                  · {r.patient.name}
-                  {r.hidden ? " · hidden" : ""}
-                  {r.flagged ? " · flagged" : ""}
+                 , {r.patient.name}
+                  {r.hidden ? ", hidden" : ""}
+                  {r.flagged ? ", flagged" : ""}
                 </p>
                 {r.comment ? (
                   <p className="text-sm text-muted-foreground">{r.comment}</p>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist_Mono, Manrope } from "next/font/google";
+import { JsMotion } from "@/components/motion/js-motion";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: "Docbook",
-    template: "%s · Docbook",
+    template: "%s — Docbook",
   },
   description:
     "Discover approved doctors and clinics across India. Book appointments with clear availability — one Docbook identity.",
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${fraunces.variable} ${manrope.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans overscroll-none">
+        <JsMotion />
         {children}
       </body>
     </html>

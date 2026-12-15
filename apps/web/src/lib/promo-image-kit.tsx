@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 
-/** Professional healthcare promo palette (Docbook teal — not purple / cream-terracotta). */
+/**
+ * Hallmark · shape: kept · genre: editorial · theme: Dose (deal 1/3) · redesign: polish
+ * hero: kept · imagery: none · signature: quiet monogram + plain type · dose: white
+ * critique: P3 H2 E2 S2 R2 V2 · weakest: tracked labels, fixed · v2.0.0
+ */
+
 export const PROMO = {
   teal: "#0A3F43",
   tealDeep: "#073235",
@@ -10,8 +15,8 @@ export const PROMO = {
   ink: "#13201F",
   inkSoft: "#4A5A58",
   line: "rgba(19, 32, 31, 0.14)",
-  lineLight: "rgba(255, 255, 255, 0.22)",
-  accent: "#B7A78A",
+  lineLight: "rgba(255, 255, 255, 0.18)",
+  accent: "#1F7A6B",
   white: "#FFFFFF",
 } as const;
 
@@ -35,7 +40,7 @@ export function Canvas({
       ? PROMO.mist
       : tone === "paper"
         ? PROMO.paper
-        : `linear-gradient(155deg, ${PROMO.tealDeep} 0%, ${PROMO.teal} 48%, ${PROMO.tealMid} 100%)`;
+        : PROMO.teal;
   const color = tone === "dark" ? PROMO.white : PROMO.ink;
 
   return (
@@ -52,36 +57,13 @@ export function Canvas({
         overflow: "hidden",
       }}
     >
-      {/* Atmosphere */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          display: "flex",
-          backgroundImage:
-            tone === "dark"
-              ? `radial-gradient(ellipse 80% 55% at 100% 0%, rgba(183,167,138,0.18), transparent 55%),
-                 radial-gradient(ellipse 60% 50% at 0% 100%, rgba(255,255,255,0.08), transparent 50%)`
-              : `radial-gradient(ellipse 70% 50% at 100% 0%, rgba(10,63,67,0.06), transparent 55%),
-                 radial-gradient(ellipse 50% 40% at 0% 100%, rgba(183,167,138,0.12), transparent 50%)`,
-        }}
-      />
-      {/* Fine frame */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 28,
-          border: `1px solid ${tone === "dark" ? PROMO.lineLight : PROMO.line}`,
-          display: "flex",
-        }}
-      />
       <div
         style={{
           position: "relative",
           display: "flex",
           flexDirection: "column",
           flex: 1,
-          padding: Math.round(Math.min(width, height) * 0.078),
+          padding: Math.round(Math.min(width, height) * 0.08),
           justifyContent: "space-between",
         }}
       >
@@ -103,64 +85,28 @@ export function BrandRow({
       style={{
         display: "flex",
         justifyContent: "space-between",
-        alignItems: "center",
+        alignItems: "baseline",
         width: "100%",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <div
-          style={{
-            width: 36,
-            height: 36,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            border: `1.5px solid ${light ? PROMO.accent : PROMO.teal}`,
-            color: light ? PROMO.accent : PROMO.teal,
-            fontFamily: SANS,
-            fontSize: 13,
-            fontWeight: 700,
-            letterSpacing: 1,
-          }}
-        >
-          Db
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <div
-            style={{
-              fontFamily: SERIF,
-              fontSize: 26,
-              fontWeight: 600,
-              letterSpacing: -0.3,
-              color: light ? PROMO.white : PROMO.teal,
-              lineHeight: 1,
-            }}
-          >
-            Docbook
-          </div>
-          <div
-            style={{
-              fontFamily: SANS,
-              fontSize: 12,
-              fontWeight: 600,
-              letterSpacing: 2.4,
-              textTransform: "uppercase",
-              color: light ? "rgba(255,255,255,0.55)" : PROMO.inkSoft,
-            }}
-          >
-            Healthcare
-          </div>
-        </div>
+      <div
+        style={{
+          fontFamily: SERIF,
+          fontSize: 28,
+          fontWeight: 600,
+          letterSpacing: -0.4,
+          color: light ? PROMO.white : PROMO.teal,
+        }}
+      >
+        Docbook
       </div>
       {right ? (
         <div
           style={{
             fontFamily: SANS,
-            fontSize: 14,
-            fontWeight: 600,
-            letterSpacing: 1.6,
-            textTransform: "uppercase",
-            color: light ? "rgba(255,255,255,0.55)" : PROMO.inkSoft,
+            fontSize: 18,
+            fontWeight: 500,
+            color: light ? "rgba(255,255,255,0.7)" : PROMO.inkSoft,
           }}
         >
           {right}
@@ -170,7 +116,7 @@ export function BrandRow({
   );
 }
 
-export function Eyebrow({
+export function SoftLabel({
   children,
   light = true,
 }: {
@@ -180,25 +126,12 @@ export function Eyebrow({
   return (
     <div
       style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
         fontFamily: SANS,
-        fontSize: 15,
-        fontWeight: 650,
-        letterSpacing: 3.2,
-        textTransform: "uppercase",
-        color: light ? PROMO.accent : PROMO.tealMid,
+        fontSize: 18,
+        fontWeight: 500,
+        color: light ? "rgba(255,255,255,0.72)" : PROMO.inkSoft,
       }}
     >
-      <div
-        style={{
-          width: 28,
-          height: 1.5,
-          background: light ? PROMO.accent : PROMO.tealMid,
-          display: "flex",
-        }}
-      />
       {children}
     </div>
   );
@@ -220,9 +153,11 @@ export function DisplayName({
         fontSize: size,
         fontWeight: 650,
         lineHeight: 1.05,
-        letterSpacing: -1.2,
+        letterSpacing: -1.1,
         color: light ? PROMO.white : PROMO.ink,
         maxWidth: "95%",
+        overflowWrap: "break-word",
+        minWidth: 0,
       }}
     >
       {children}
@@ -241,30 +176,15 @@ export function MetaLine({
     <div
       style={{
         fontFamily: SANS,
-        fontSize: 26,
+        fontSize: 24,
         fontWeight: 500,
-        lineHeight: 1.35,
+        lineHeight: 1.4,
         color: light ? "rgba(255,255,255,0.78)" : PROMO.inkSoft,
         maxWidth: "92%",
       }}
     >
       {children}
     </div>
-  );
-}
-
-export function Hairline({ light = true }: { light?: boolean }) {
-  return (
-    <div
-      style={{
-        width: "100%",
-        height: 1,
-        background: light ? PROMO.lineLight : PROMO.line,
-        display: "flex",
-        marginTop: 8,
-        marginBottom: 8,
-      }}
-    />
   );
 }
 
@@ -277,7 +197,7 @@ export function Monogram({
   large?: boolean;
   light?: boolean;
 }) {
-  const size = large ? 168 : 120;
+  const size = large ? 152 : 112;
   return (
     <div
       style={{
@@ -286,10 +206,9 @@ export function Monogram({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        border: `1.5px solid ${light ? "rgba(183,167,138,0.55)" : "rgba(10,63,67,0.28)"}`,
-        background: light ? "rgba(255,255,255,0.04)" : "rgba(10,63,67,0.04)",
+        background: light ? "rgba(255,255,255,0.08)" : "rgba(10,63,67,0.06)",
         fontFamily: SERIF,
-        fontSize: large ? 56 : 42,
+        fontSize: large ? 48 : 36,
         fontWeight: 600,
         letterSpacing: -1,
         color: light ? PROMO.paper : PROMO.teal,
@@ -325,13 +244,12 @@ export function FooterBar({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          padding: "18px 28px",
+          padding: "16px 26px",
           background: light ? PROMO.paper : PROMO.teal,
           color: light ? PROMO.ink : PROMO.white,
           fontFamily: SANS,
-          fontSize: 22,
-          fontWeight: 700,
-          letterSpacing: 0.4,
+          fontSize: 20,
+          fontWeight: 650,
         }}
       >
         {cta}
@@ -339,10 +257,10 @@ export function FooterBar({
       <div
         style={{
           fontFamily: SANS,
-          fontSize: 18,
+          fontSize: 16,
           fontWeight: 500,
           color: light ? "rgba(255,255,255,0.55)" : PROMO.inkSoft,
-          maxWidth: 420,
+          maxWidth: 400,
           textAlign: "right",
         }}
       >
@@ -367,20 +285,17 @@ export function StatBlock({
         display: "flex",
         flexDirection: "column",
         gap: 8,
-        padding: "22px 26px",
-        border: `1px solid ${light ? PROMO.lineLight : PROMO.line}`,
-        background: light ? "rgba(255,255,255,0.05)" : "rgba(10,63,67,0.03)",
+        padding: "20px 24px",
+        background: light ? "rgba(255,255,255,0.08)" : "rgba(10,63,67,0.05)",
         minWidth: 200,
       }}
     >
       <div
         style={{
           fontFamily: SANS,
-          fontSize: 13,
-          fontWeight: 650,
-          letterSpacing: 2.2,
-          textTransform: "uppercase",
-          color: light ? PROMO.accent : PROMO.tealMid,
+          fontSize: 16,
+          fontWeight: 500,
+          color: light ? "rgba(255,255,255,0.65)" : PROMO.inkSoft,
         }}
       >
         {label}
@@ -388,9 +303,9 @@ export function StatBlock({
       <div
         style={{
           fontFamily: SERIF,
-          fontSize: 44,
+          fontSize: 40,
           fontWeight: 650,
-          letterSpacing: -0.8,
+          letterSpacing: -0.6,
           color: light ? PROMO.white : PROMO.ink,
           lineHeight: 1.05,
         }}

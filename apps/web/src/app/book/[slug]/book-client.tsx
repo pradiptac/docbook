@@ -395,9 +395,9 @@ export function BookClient({
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="uv-page-stagger flex flex-col gap-8">
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Book appointment
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">

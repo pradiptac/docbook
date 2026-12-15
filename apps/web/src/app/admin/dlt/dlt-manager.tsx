@@ -119,7 +119,7 @@ export function DltManager({ initial }: { initial: Row[] }) {
             </div>
             <p className="text-muted-foreground">
               Header {row.dltHeader ?? "—"}
-              {row.dltTemplateId ? ` · ID ${row.dltTemplateId}` : ""}
+              {row.dltTemplateId ? `, ID ${row.dltTemplateId}` : ""}
             </p>
             <p className="whitespace-pre-wrap">{row.bodyText}</p>
             {row.dltRejectionReason ? (

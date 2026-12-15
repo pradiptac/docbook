@@ -74,10 +74,10 @@ async function Content() {
                   {a.doctor.displayName}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {formatIst(a.startsAt)} · {a.status}
-                  {a.modality === "TELEMEDICINE" ? " · Video" : ""}
+                  {formatIst(a.startsAt)}, {a.status}
+                  {a.modality === "TELEMEDICINE" ? ", Video" : ""}
                   {a.feePaise != null
-                    ? ` · ₹${(a.feePaise / 100).toFixed(0)}`
+                    ? `, ₹${(a.feePaise / 100).toFixed(0)}`
                     : ""}
                 </p>
                 {a.familyMember ? (

@@ -136,10 +136,10 @@ export function ApiKeysManager({ listPath }: { listPath: string }) {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     scopes: {k.scopes.join(", ")}
-                    {k.revokedAt ? " · revoked" : ""}
+                    {k.revokedAt ? ", revoked" : ""}
                     {k.lastUsedAt
-                      ? ` · last used ${new Date(k.lastUsedAt).toLocaleString()}`
-                      : " · never used"}
+                      ? `, last used ${new Date(k.lastUsedAt).toLocaleString()}`
+                      : ", never used"}
                   </p>
                 </div>
                 {!k.revokedAt ? (

@@ -42,7 +42,7 @@ export default async function CitySpecialityPage({ params }: Params) {
   return (
     <PageShell>
       <div className="uv-fade-up flex flex-col gap-3">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Find care
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
@@ -71,7 +71,7 @@ export default async function CitySpecialityPage({ params }: Params) {
               </Link>
               <p className="text-sm text-muted-foreground">
                 {d.specialities.map((s) => s.name).join(", ")}
-                {d.primaryLocation?.city ? ` · ${d.primaryLocation.city}` : ""}
+                {d.primaryLocation?.city ? `, ${d.primaryLocation.city}` : ""}
               </p>
               <Link
                 href={`/book/${d.slug}`}

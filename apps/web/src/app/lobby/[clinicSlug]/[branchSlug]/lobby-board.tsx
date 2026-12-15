@@ -105,14 +105,14 @@ export function LobbyBoard({
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           {data.clinic.name}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">
           {data.branch.name}
         </h1>
         <p className="text-muted-foreground">
-          {data.branch.city}, {data.branch.state} · {data.date} IST
+          {data.branch.city}, {data.branch.state}, {data.date} IST
         </p>
       </header>
 
@@ -124,7 +124,7 @@ export function LobbyBoard({
               ? `#${nowServing.tokenNumber}`
               : "—"}{" "}
             <span className="text-2xl font-normal text-muted-foreground">
-              · {nowServing.doctorName}
+             , {nowServing.doctorName}
             </span>
           </p>
         ) : (
@@ -147,7 +147,7 @@ export function LobbyBoard({
                   {r.tokenNumber != null ? `#${r.tokenNumber}` : "—"}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {r.doctorName} · {formatIst(r.startsAt)} · {r.status}
+                  {r.doctorName}, {formatIst(r.startsAt)}, {r.status}
                 </span>
               </li>
             ))
@@ -157,8 +157,8 @@ export function LobbyBoard({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <p>
-          Live board · updates every {POLL_MS / 1000}s
-          {paused ? " (paused while tab hidden)" : ""} · last{" "}
+          Live board, updates every {POLL_MS / 1000}s
+          {paused ? " (paused while tab hidden)" : ""}, last{" "}
           {formatClock(updatedAt)} IST. Patient names are not shown.
         </p>
         <button

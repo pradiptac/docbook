@@ -88,7 +88,7 @@ export function TemplateEditor({ initial }: { initial: Row[] }) {
         {initial.map((row) => (
           <li key={row.id} className="uv-panel p-4 text-sm">
             <p className="font-medium">
-              {row.key} · {row.channel}
+              {row.key}, {row.channel}
             </p>
             <p className="text-muted-foreground">{row.subject}</p>
             <button

@@ -20,7 +20,7 @@ async function Content() {
   return (
     <>
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Super Admin
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
@@ -38,13 +38,13 @@ async function Content() {
           appointments.map((a) => (
             <article key={a.id} className="uv-panel p-4 text-sm">
               <p className="font-medium">
-                {a.doctor.displayName} · {a.status}
+                {a.doctor.displayName}, {a.status}
               </p>
               <p className="text-muted-foreground">
                 Patient: {a.patient.name} &lt;{a.patient.email}&gt;
-                {" · "}
+                {", "}
                 {new Date(a.startsAt).toLocaleString("en-IN")}
-                {" · payment "}
+                {", payment "}
                 {a.paymentStatus}
               </p>
             </article>

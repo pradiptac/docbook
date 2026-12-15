@@ -56,9 +56,9 @@ async function PatientHomeContent() {
         </p>
       </div>
 
-      <section className="uv-fade-up-delay grid grid-cols-2 gap-3">
+      <section className="uv-fade-up-delay uv-stagger grid grid-cols-2 gap-3">
         <Link href="/search" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             Discover
           </span>
           <span className="font-heading text-lg font-semibold">Find care</span>
@@ -67,7 +67,7 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/assistant" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             Assist
           </span>
           <span className="font-heading text-lg font-semibold">Ask</span>
@@ -76,7 +76,7 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/patient/appointments" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             Schedule
           </span>
           <span className="font-heading text-lg font-semibold">Visits</span>
@@ -85,7 +85,7 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/patient/family" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             Family
           </span>
           <span className="font-heading text-lg font-semibold">Members</span>
@@ -94,7 +94,7 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/patient/prescriptions" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             Care
           </span>
           <span className="font-heading text-lg font-semibold">Rx</span>
@@ -103,7 +103,7 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/patient/reviews" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             Feedback
           </span>
           <span className="font-heading text-lg font-semibold">Reviews</span>
@@ -112,7 +112,7 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/patient/invoices" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             Billing
           </span>
           <span className="font-heading text-lg font-semibold">Invoices</span>
@@ -121,7 +121,7 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/patient/waitlist" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             Availability
           </span>
           <span className="font-heading text-lg font-semibold">Waitlist</span>
@@ -130,7 +130,7 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/patient/abha" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             ABDM
           </span>
           <span className="font-heading text-lg font-semibold">ABHA</span>
@@ -139,7 +139,7 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/patient/account" className="uv-tile">
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <span className="uv-label">
             You
           </span>
           <span className="font-heading text-lg font-semibold">Account</span>
@@ -173,7 +173,7 @@ async function PatientHomeContent() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{a.doctor.displayName}</p>
                   <p className="text-sm text-muted-foreground">
-                    {formatIst(a.startsAt)} · {a.status}
+                    {formatIst(a.startsAt)}, {a.status}
                   </p>
                 </div>
               </li>

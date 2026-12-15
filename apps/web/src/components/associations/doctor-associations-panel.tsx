@@ -129,8 +129,8 @@ export function DoctorAssociationsPanel({
               >
                 <div>
                   <strong>{row.clinic.name}</strong>
-                  {" · "}
-                  {row.branch.name} · {row.status} · {row.type}
+                  {", "}
+                  {row.branch.name}, {row.status}, {row.type}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {row.status === "INVITED" ? (

@@ -6,7 +6,7 @@ export default function RegisterPage() {
   return (
     <PageShell width="sm" chrome="auth">
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Patient account
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">

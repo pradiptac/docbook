@@ -105,7 +105,7 @@ export default function PayPage() {
         {payment ? (
           <div className="uv-panel flex flex-col gap-3 p-5">
             <p className="text-sm text-muted-foreground">
-              Status: {payment.status} · provider {payment.provider}
+              Status: {payment.status}, provider {payment.provider}
             </p>
             <p className="text-lg font-medium">
               ₹{(payment.amountPaise / 100).toFixed(2)} {payment.currency}

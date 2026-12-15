@@ -204,7 +204,7 @@ export function SearchClient({
           {!searched && !doctors ? (
             <p className="text-muted-foreground">{emptyHint}</p>
           ) : null}
-          <ul className="uv-panel overflow-hidden p-1">
+          <ul className="uv-panel uv-stagger overflow-hidden p-1">
             {(doctors ?? []).map((d) => (
               <li key={d.id} className="uv-list-row px-3">
                 <div className="min-w-0 flex-1">
@@ -215,15 +215,15 @@ export function SearchClient({
                     {d.displayName ?? d.slug}
                   </Link>
                   <p className="truncate text-sm text-muted-foreground">
-                    {d.specialities.map((s) => s.name).join(" · ") || "Doctor"}
+                    {d.specialities.map((s) => s.name).join(", ") || "Doctor"}
                     {d.primaryLocation
-                      ? ` · ${d.primaryLocation.city}`
+                      ? `, ${d.primaryLocation.city}`
                       : ""}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {formatFee(d.consultationFeePaise)}
                     {d.nextAvailableAt
-                      ? ` · Next ${formatIst(d.nextAvailableAt)}`
+                      ? `, Next ${formatIst(d.nextAvailableAt)}`
                       : ""}
                   </p>
                 </div>
@@ -245,7 +245,7 @@ export function SearchClient({
           {!searched && !clinics ? (
             <p className="text-muted-foreground">{emptyHint}</p>
           ) : null}
-          <ul className="uv-panel overflow-hidden p-1">
+          <ul className="uv-panel uv-stagger overflow-hidden p-1">
             {(clinics ?? []).map((c) => (
               <li key={c.id} className="uv-list-row px-3">
                 <div className="min-w-0 flex-1">
@@ -259,7 +259,7 @@ export function SearchClient({
                     {c.primaryBranch
                       ? `${c.primaryBranch.city}, ${c.primaryBranch.state}`
                       : "Location on request"}
-                    {` · ${c.branchCount} branch${c.branchCount === 1 ? "" : "es"}`}
+                    {`, ${c.branchCount} branch${c.branchCount === 1 ? "" : "es"}`}
                   </p>
                 </div>
                 <Link

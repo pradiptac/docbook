@@ -29,7 +29,7 @@ async function Content() {
         id: a.id,
         label: `${a.doctor.displayName ?? a.doctor.slug}${
           a.clinicBranch?.clinic.name ? ` @ ${a.clinicBranch.clinic.name}` : ""
-        } · ${a.startsAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`,
+        }, ${a.startsAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`,
         canReviewDoctor,
         canReviewClinic,
         clinicName: a.clinicBranch?.clinic.name ?? null,
@@ -40,7 +40,7 @@ async function Content() {
   return (
     <div className="flex flex-col gap-8">
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Feedback
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">

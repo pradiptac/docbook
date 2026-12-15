@@ -70,7 +70,7 @@ export default async function PatientWaitlistPage() {
                   className="uv-panel flex flex-col gap-2 p-4 text-sm"
                 >
                   <p className="font-medium">
-                    {r.doctor.displayName ?? r.doctor.slug} · {r.preferredDate}
+                    {r.doctor.displayName ?? r.doctor.slug}, {r.preferredDate}
                   </p>
                   <p className="text-muted-foreground">
                     {r.notifiedAt

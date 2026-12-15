@@ -1,0 +1,32 @@
+{
+  "skill": "hallmark",
+  "version": "2.0.0",
+  "depth": "polish",
+  "genre": "editorial",
+  "theme": "dose",
+  "dealt": "1/3",
+  "seed": "india-doctor-clinic-booking-f790",
+  "scope": "site+app",
+  "keeps": [
+    "Docbook Fraunces/Manrope brand faces",
+    "seafoam primary tokens in globals.css",
+    "all routes, forms, handlers, and test hooks",
+    "promo API wiring and sticky Share/Book actions",
+    "existing page layouts at polish depth"
+  ],
+  "targets": [
+    "apps/web/src/app/globals.css",
+    "apps/web/src/app/page.tsx",
+    "apps/web/src/app/**/*.tsx",
+    "apps/web/src/components/**/*.tsx",
+    "apps/web/src/lib/promo-image-kit.tsx",
+    "apps/web/src/lib/doctor-promo-image.tsx",
+    "apps/web/src/lib/clinic-promo-image.tsx"
+  ],
+  "inferred": {
+    "material": "existing product copy, profile fields, booking links",
+    "audience": "patients, doctors, clinics, admins on Docbook India",
+    "use": "book and operate care",
+    "tone": "utilitarian trust"
+  }
+}

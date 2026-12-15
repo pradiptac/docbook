@@ -28,7 +28,7 @@ async function Content() {
   return (
     <>
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Super Admin
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
@@ -53,9 +53,9 @@ async function Content() {
                     {doctor.displayName}
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    {doctor.user?.email} · {doctor.verificationStatus}
+                    {doctor.user?.email}, {doctor.verificationStatus}
                     {doctor.submittedAt
-                      ? ` · submitted ${new Date(doctor.submittedAt).toLocaleString("en-IN")}`
+                      ? `, submitted ${new Date(doctor.submittedAt).toLocaleString("en-IN")}`
                       : ""}
                   </p>
                 </div>
@@ -64,7 +64,7 @@ async function Content() {
               <p className="text-sm text-muted-foreground">
                 Specialities:{" "}
                 {doctor.specialities.map((s) => s.name).join(", ") || "—"}
-                {" · "}
+                {", "}
                 Docs: {doctor.documents.length}
               </p>
               <VerificationDecisionButtons
@@ -90,16 +90,16 @@ async function Content() {
                     {clinic.name}
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    {clinic.owner?.email} · {clinic.verificationStatus}
+                    {clinic.owner?.email}, {clinic.verificationStatus}
                     {clinic.submittedAt
-                      ? ` · submitted ${new Date(clinic.submittedAt).toLocaleString("en-IN")}`
+                      ? `, submitted ${new Date(clinic.submittedAt).toLocaleString("en-IN")}`
                       : ""}
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground">/{clinic.slug}</p>
               </div>
               <p className="text-sm text-muted-foreground">
-                Branches: {clinic.branches.length} · Docs:{" "}
+                Branches: {clinic.branches.length}, Docs:{" "}
                 {clinic.documents.length}
               </p>
               <VerificationDecisionButtons

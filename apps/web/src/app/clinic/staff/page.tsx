@@ -68,7 +68,7 @@ export default function ClinicStaffPage() {
   return (
     <PageShell width="lg">
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Clinic
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
@@ -117,7 +117,7 @@ export default function ClinicStaffPage() {
         <ul className="mt-3 flex flex-col gap-2">
           {staff.map((s) => (
             <li key={s.membershipId}>
-              {s.user.name} · {s.user.email} · {s.role}
+              {s.user.name}, {s.user.email}, {s.role}
             </li>
           ))}
         </ul>
@@ -128,7 +128,7 @@ export default function ClinicStaffPage() {
         <ul className="mt-3 flex flex-col gap-2">
           {invitations.map((i) => (
             <li key={i.id}>
-              {i.email} · {i.status} · expires {i.expiresAt}
+              {i.email}, {i.status}, expires {i.expiresAt}
             </li>
           ))}
         </ul>

@@ -52,14 +52,14 @@ async function Content({
   return (
     <div className="flex flex-col gap-8">
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Booking confirmed
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
           You&apos;re all set
         </h1>
         <p className="text-muted-foreground">
-          {appointment.doctor.displayName} · {formatIst(appointment.startsAt)}
+          {appointment.doctor.displayName}, {formatIst(appointment.startsAt)}
         </p>
       </div>
 

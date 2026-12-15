@@ -4,14 +4,13 @@ import {
   BrandRow,
   Canvas,
   DisplayName,
-  Eyebrow,
   FooterBar,
-  Hairline,
   MetaLine,
   Monogram,
   PROMO,
   SANS,
   SERIF,
+  SoftLabel,
   StatBlock,
   initialsFromName,
 } from "./promo-image-kit";
@@ -26,28 +25,26 @@ export function renderDoctorPromoJsx(
     doctor.yearsExperience != null
       ? `${doctor.yearsExperience}+ years experience`
       : "Verified practitioner";
-  const place = doctor.state
-    ? `${doctor.city}, ${doctor.state}`
-    : doctor.city;
+  const place = doctor.state ? `${doctor.city}, ${doctor.state}` : doctor.city;
   const rating =
     doctor.averageRating != null && doctor.reviewCount > 0
-      ? `${doctor.averageRating.toFixed(1)} · ${doctor.reviewCount} reviews`
+      ? `${doctor.averageRating.toFixed(1)} from ${doctor.reviewCount} reviews`
       : null;
   const mono = initialsFromName(doctor.displayName);
-  const langs = doctor.languages.slice(0, 3).join(" · ") || "Consultation available";
+  const langs =
+    doctor.languages.slice(0, 3).join(", ") || "Consultation available";
 
   switch (templateId) {
     case "t01":
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right="Appointment" />
+          <BrandRow right="Appointments" />
           <div style={{ display: "flex", gap: 36, alignItems: "flex-end" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1 }}>
-              <Eyebrow>{doctor.speciality}</Eyebrow>
-              <DisplayName size={68}>{doctor.displayName}</DisplayName>
-              <Hairline />
+            <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+              <SoftLabel>{doctor.speciality}</SoftLabel>
+              <DisplayName size={66}>{doctor.displayName}</DisplayName>
               <MetaLine>
-                {place} · {years}
+                {place}. {years}.
               </MetaLine>
             </div>
             <Monogram initials={mono} large />
@@ -58,30 +55,27 @@ export function renderDoctorPromoJsx(
 
     case "t02":
       return (
-        <Canvas width={size.width} height={size.height} tone="dark">
+        <Canvas width={size.width} height={size.height}>
           <BrandRow right="Availability" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-            <Eyebrow>This week</Eyebrow>
-            <DisplayName size={58}>{doctor.displayName}</DisplayName>
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <SoftLabel>This week</SoftLabel>
+            <DisplayName size={56}>{doctor.displayName}</DisplayName>
             <div
               style={{
                 display: "flex",
                 flexDirection: "column",
                 gap: 10,
                 marginTop: 8,
-                padding: "28px 30px",
-                borderLeft: `3px solid ${PROMO.accent}`,
-                background: "rgba(255,255,255,0.05)",
+                padding: "26px 28px",
+                background: "rgba(255,255,255,0.08)",
               }}
             >
               <div
                 style={{
                   fontFamily: SANS,
-                  fontSize: 14,
-                  fontWeight: 650,
-                  letterSpacing: 2.4,
-                  textTransform: "uppercase",
-                  color: PROMO.accent,
+                  fontSize: 16,
+                  fontWeight: 500,
+                  color: "rgba(255,255,255,0.65)",
                 }}
               >
                 Next available
@@ -89,13 +83,13 @@ export function renderDoctorPromoJsx(
               <div
                 style={{
                   fontFamily: SERIF,
-                  fontSize: 36,
+                  fontSize: 34,
                   fontWeight: 600,
                   lineHeight: 1.2,
                 }}
               >
                 {doctor.nextAvailableLabel ??
-                  "Openings this week — reserve early"}
+                  "Openings this week. Reserve early."}
               </div>
             </div>
           </div>
@@ -107,26 +101,13 @@ export function renderDoctorPromoJsx(
       return (
         <Canvas width={size.width} height={size.height} tone="paper">
           <BrandRow light={false} right="Specialty" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            <div
-              style={{
-                fontFamily: SANS,
-                fontSize: 18,
-                fontWeight: 700,
-                letterSpacing: 4,
-                textTransform: "uppercase",
-                color: PROMO.tealMid,
-              }}
-            >
-              {doctor.speciality}
-            </div>
-            <DisplayName size={66} light={false}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <SoftLabel light={false}>{doctor.speciality}</SoftLabel>
+            <DisplayName size={64} light={false}>
               {doctor.displayName}
             </DisplayName>
-            <Hairline light={false} />
             <MetaLine light={false}>
-              Focused clinical care in {doctor.city}. Consultations bookable on
-              Docbook.
+              Clinical care in {doctor.city}. Book on Docbook.
             </MetaLine>
           </div>
           <FooterBar cta="Book consultation" url={doctor.profileUrl} light={false} />
@@ -137,14 +118,14 @@ export function renderDoctorPromoJsx(
       return (
         <Canvas width={size.width} height={size.height}>
           <BrandRow right="Fees" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            <Eyebrow>{doctor.speciality}</Eyebrow>
-            <DisplayName size={54}>{doctor.displayName}</DisplayName>
-            <div style={{ display: "flex", gap: 16, marginTop: 12 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <SoftLabel>{doctor.speciality}</SoftLabel>
+            <DisplayName size={52}>{doctor.displayName}</DisplayName>
+            <div style={{ display: "flex", gap: 16, marginTop: 10 }}>
               <StatBlock label="Consultation" value={fee} />
               <StatBlock
                 label="Languages"
-                value={doctor.languages.slice(0, 2).join(" · ") || "—"}
+                value={doctor.languages.slice(0, 2).join(", ") || "—"}
               />
             </div>
           </div>
@@ -155,18 +136,18 @@ export function renderDoctorPromoJsx(
     case "t05":
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right="Telemedicine" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-            <Eyebrow>
+          <BrandRow right="Video" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+            <SoftLabel>
               {doctor.offersTelemedicine ? "Video consult" : "Clinic visit"}
-            </Eyebrow>
-            <DisplayName size={72}>
+            </SoftLabel>
+            <DisplayName size={68}>
               {doctor.offersTelemedicine
                 ? "See your doctor from home"
                 : "In-clinic consultations"}
             </DisplayName>
             <MetaLine>
-              {doctor.displayName} · {doctor.speciality} · {place}
+              {doctor.displayName}. {doctor.speciality}. {place}.
             </MetaLine>
           </div>
           <FooterBar
@@ -180,9 +161,9 @@ export function renderDoctorPromoJsx(
       return (
         <Canvas width={size.width} height={size.height} tone="light">
           <BrandRow light={false} right="Location" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <Eyebrow light={false}>Chamber</Eyebrow>
-            <DisplayName size={52} light={false}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <SoftLabel light={false}>Chamber</SoftLabel>
+            <DisplayName size={50} light={false}>
               {doctor.displayName}
             </DisplayName>
             <div
@@ -190,27 +171,25 @@ export function renderDoctorPromoJsx(
                 display: "flex",
                 flexDirection: "column",
                 gap: 10,
-                marginTop: 12,
-                paddingTop: 20,
+                marginTop: 10,
+                paddingTop: 18,
                 borderTop: `1px solid ${PROMO.line}`,
               }}
             >
               <div
                 style={{
                   fontFamily: SERIF,
-                  fontSize: 32,
+                  fontSize: 30,
                   fontWeight: 600,
                   color: PROMO.ink,
                 }}
               >
                 {doctor.locationName || "Practice location"}
               </div>
-              <MetaLine light={false}>
-                {doctor.addressLine || place}
-              </MetaLine>
+              <MetaLine light={false}>{doctor.addressLine || place}</MetaLine>
             </div>
           </div>
-          <FooterBar cta="Get directions · Book" url={doctor.profileUrl} light={false} />
+          <FooterBar cta="Book visit" url={doctor.profileUrl} light={false} />
         </Canvas>
       );
 
@@ -218,29 +197,28 @@ export function renderDoctorPromoJsx(
       return (
         <Canvas width={size.width} height={size.height}>
           <BrandRow right="Reviews" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-            <Eyebrow>Patient trust</Eyebrow>
-            <DisplayName size={64}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+            <SoftLabel>Patient trust</SoftLabel>
+            <DisplayName size={60}>
               {rating ?? "Building trust, visit by visit"}
             </DisplayName>
-            <Hairline />
             <MetaLine>
-              {doctor.displayName} · {doctor.speciality} · {place}
+              {doctor.displayName}. {doctor.speciality}. {place}.
             </MetaLine>
           </div>
-          <FooterBar cta="Read & book" url={doctor.profileUrl} />
+          <FooterBar cta="Read and book" url={doctor.profileUrl} />
         </Canvas>
       );
 
     case "t08":
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right="Seasonal" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-            <Eyebrow>Good health</Eyebrow>
-            <DisplayName size={70}>Wishing you well this season</DisplayName>
+          <BrandRow right="Season" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+            <SoftLabel>Good health</SoftLabel>
+            <DisplayName size={66}>Wishing you well this season</DisplayName>
             <MetaLine>
-              When you need care, book with {doctor.displayName} on Docbook.
+              When you need care, book with {doctor.displayName}.
             </MetaLine>
           </div>
           <FooterBar cta="Book a visit" url={doctor.bookingUrl} />
@@ -251,15 +229,15 @@ export function renderDoctorPromoJsx(
       return (
         <Canvas width={size.width} height={size.height} tone="paper">
           <BrandRow light={false} right="Follow-up" />
-          <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 28, alignItems: "center" }}>
             <Monogram initials={mono} light={false} />
-            <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
-              <Eyebrow light={false}>Reminder</Eyebrow>
-              <DisplayName size={52} light={false}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
+              <SoftLabel light={false}>Reminder</SoftLabel>
+              <DisplayName size={48} light={false}>
                 Due for a follow-up?
               </DisplayName>
               <MetaLine light={false}>
-                {doctor.displayName} is accepting appointments · {langs}
+                {doctor.displayName} is accepting appointments. {langs}.
               </MetaLine>
             </div>
           </div>
@@ -277,15 +255,13 @@ export function renderDoctorPromoJsx(
               display: "flex",
               justifyContent: "space-between",
               alignItems: "flex-end",
-              gap: 28,
+              gap: 24,
             }}
           >
-            <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
-              <Eyebrow>{doctor.speciality}</Eyebrow>
-              <DisplayName size={52}>{doctor.displayName}</DisplayName>
-              <MetaLine>
-                {place} · Book a confirmed visit on Docbook
-              </MetaLine>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
+              <SoftLabel>{doctor.speciality}</SoftLabel>
+              <DisplayName size={50}>{doctor.displayName}</DisplayName>
+              <MetaLine>{place}. Book a confirmed visit on Docbook.</MetaLine>
             </div>
             <Monogram initials={mono} />
           </div>

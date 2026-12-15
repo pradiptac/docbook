@@ -46,8 +46,8 @@ async function Content() {
       <ul className="uv-fade-up-delay flex flex-col gap-3">
         {members.map((m) => (
           <li key={m.id} className="uv-panel p-4 text-sm">
-            <strong>{m.fullName}</strong> · {m.relationship.toLowerCase()}
-            {m.dateOfBirth ? ` · born ${m.dateOfBirth}` : ""}
+            <strong>{m.fullName}</strong>, {m.relationship.toLowerCase()}
+            {m.dateOfBirth ? `, born ${m.dateOfBirth}` : ""}
           </li>
         ))}
       </ul>

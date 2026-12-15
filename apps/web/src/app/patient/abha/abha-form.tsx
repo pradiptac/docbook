@@ -58,7 +58,7 @@ export function AbhaForm({ initial }: { initial: AbhaState }) {
       {initial.abhaLinkedAt ? (
         <p className="text-sm text-muted-foreground">
           Linked {new Date(initial.abhaLinkedAt).toLocaleString("en-IN")}
-          {initial.abhaVerified ? " · verified (provider)" : " · stored only"}
+          {initial.abhaVerified ? ", verified (provider)" : ", stored only"}
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">

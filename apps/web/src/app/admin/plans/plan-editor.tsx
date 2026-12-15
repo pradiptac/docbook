@@ -65,8 +65,8 @@ export function PlanEditor({ plan }: { plan: Plan }) {
           <h2 className="font-heading text-xl font-medium">{plan.code}</h2>
           <p className="text-sm text-muted-foreground">
             {plan.audience}
-            {plan.isDefaultFree ? " · default free" : ""}
-            {plan.isPlaceholder ? " · placeholder" : ""}
+            {plan.isDefaultFree ? ", default free" : ""}
+            {plan.isPlaceholder ? ", placeholder" : ""}
           </p>
         </div>
       </div>

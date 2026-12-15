@@ -115,9 +115,9 @@ export function AssistantChat() {
                         </p>
                         <p className="text-muted-foreground">
                           {s.specialities.join(", ") || "Doctor"}
-                          {s.city ? ` · ${s.city}` : ""}
+                          {s.city ? `, ${s.city}` : ""}
                           {s.feePaise != null
-                            ? ` · ₹${(s.feePaise / 100).toFixed(0)}`
+                            ? `, ₹${(s.feePaise / 100).toFixed(0)}`
                             : ""}
                         </p>
                         <p className="text-xs text-muted-foreground">

@@ -126,7 +126,7 @@ export default function AdminJobsPage() {
               onClick={() => setSelected(q.name)}
             >
               {q.name}
-              {q.counts ? ` · fail ${q.counts.failed ?? 0}` : ""}
+              {q.counts ? `, fail ${q.counts.failed ?? 0}` : ""}
             </button>
           ))}
         </div>
@@ -161,11 +161,11 @@ export default function AdminJobsPage() {
             jobs.map((job) => (
               <li key={job.id} className="uv-panel flex flex-col gap-2 p-4">
                 <p className="font-medium">
-                  {job.name} · {job.id}
+                  {job.name}, {job.id}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   attempts {job.attemptsMade}
-                  {job.failedReason ? ` · ${job.failedReason}` : ""}
+                  {job.failedReason ? `, ${job.failedReason}` : ""}
                 </p>
                 {job.id ? (
                   <button

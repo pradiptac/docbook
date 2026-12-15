@@ -130,6 +130,7 @@ export function PromoGallery({
     <section
       id="promote"
       className="doctor-landing-section doctor-promo scroll-mt-20"
+      data-reveal
     >
       <div className="doctor-landing-section-inner">
         <div className="flex flex-col gap-3">

@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     doctor.bio?.slice(0, 120) || "Book an appointment on Docbook",
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   return {
     title,
     description,
@@ -76,7 +76,7 @@ async function Content({ params }: Props) {
       ? `₹${(doctor.consultationFeePaise / 100).toFixed(0)}`
       : null;
   const specialityLabel =
-    doctor.specialities.map((s) => s.speciality.name).join(" · ") || "Doctor";
+    doctor.specialities.map((s) => s.speciality.name).join(", ") || "Doctor";
   const primary = doctor.locations[0] ?? null;
   const ratingLabel =
     reviews.count > 0 && reviews.averageRating != null
@@ -100,7 +100,7 @@ async function Content({ params }: Props) {
       : null,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const trustSentence = nextLabel
     ? `Next open ${nextLabel}. Book in under a minute.`
     : doctor.bio?.trim().slice(0, 110) ||
@@ -123,7 +123,7 @@ async function Content({ params }: Props) {
           </div>
         </div>
         <div className="doctor-landing-hero-copy">
-          <p className="doctor-landing-kicker uv-fade-up">Book on Docbook</p>
+          <p className="doctor-landing-brand uv-fade-up">Docbook</p>
           <h1 className="doctor-landing-name uv-fade-up-delay">
             {doctor.displayName}
           </h1>
@@ -149,14 +149,14 @@ async function Content({ params }: Props) {
         </div>
       </section>
 
-      <section className="doctor-landing-bookstrip">
+      <section className="doctor-landing-bookstrip" data-reveal>
         <div className="doctor-landing-bookstrip-inner">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-wide text-primary uppercase">
+            <p className="uv-label">
               Next step
             </p>
             <p className="mt-1 font-heading text-xl font-semibold tracking-tight sm:text-2xl">
-              {nextLabel ? `Open · ${nextLabel}` : "Choose a slot"}
+              {nextLabel ? `Next available ${nextLabel}` : "Choose a slot"}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               {[
@@ -165,7 +165,7 @@ async function Content({ params }: Props) {
                 doctor.offersTelemedicine ? "Video OK" : null,
               ]
                 .filter(Boolean)
-                .join(" · ") || "Confirmed on Docbook"}
+                .join(", ") || "Confirmed on Docbook"}
             </p>
           </div>
           <Link
@@ -177,7 +177,7 @@ async function Content({ params }: Props) {
         </div>
       </section>
 
-      <section className="doctor-landing-section">
+      <section className="doctor-landing-section" data-reveal>
         <div className="doctor-landing-section-inner">
           <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
             About
@@ -206,7 +206,7 @@ async function Content({ params }: Props) {
         </div>
       </section>
 
-      <section className="doctor-landing-section doctor-landing-section-alt">
+      <section className="doctor-landing-section doctor-landing-section-alt" data-reveal>
         <div className="doctor-landing-section-inner">
           <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
             Visit
@@ -238,7 +238,7 @@ async function Content({ params }: Props) {
       </section>
 
       {reviews.results.length > 0 ? (
-        <section className="doctor-landing-section">
+        <section className="doctor-landing-section" data-reveal>
           <div className="doctor-landing-section-inner">
             <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
               Reviews
@@ -256,7 +256,7 @@ async function Content({ params }: Props) {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <p className="text-sm font-medium sm:text-base">
-                        {dto.rating}★ · {dto.patient.name}
+                        {dto.rating}★ {dto.patient.name}
                       </p>
                       <ReportReviewButton reviewId={dto.id} kind="doctor" />
                     </div>

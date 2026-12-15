@@ -170,7 +170,7 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
               >
                 <span>
                   {a.doctor.displayName ?? a.doctor.slug}
-                  {a.clinic ? ` · ${a.clinic.name}` : ""} ·{" "}
+                  {a.clinic ? `, ${a.clinic.name}` : ""} ·{" "}
                   {new Date(a.startsAt).toLocaleString("en-IN", {
                     timeZone: "Asia/Kolkata",
                   })}
@@ -191,7 +191,7 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
           <ul className="flex flex-col gap-2 pt-2">
             {contexts.map((c) => (
               <li key={c.id} className="text-sm text-muted-foreground">
-                {c.referenceNumber} · {c.display} · {c.status}
+                {c.referenceNumber}, {c.display}, {c.status}
               </li>
             ))}
           </ul>
@@ -234,7 +234,7 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
                 className="uv-panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
               >
                 <span>
-                  {c.purpose} · {c.status}
+                  {c.purpose}, {c.status}
                 </span>
                 {c.status !== "REVOKED" ? (
                   <button

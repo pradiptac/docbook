@@ -21,7 +21,7 @@ async function Content() {
   return (
     <>
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+        <p className="uv-label">
           Super Admin
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
@@ -39,7 +39,7 @@ async function Content() {
               <h2 className="font-heading text-xl font-medium">{user.name}</h2>
               <p className="text-sm text-muted-foreground">
                 {user.email}
-                {user.phone ? ` · ${user.phone}` : ""}
+                {user.phone ? `, ${user.phone}` : ""}
               </p>
               <p className="mt-1 text-sm">
                 Roles: {user.roles.join(", ") || "—"}
