@@ -32,6 +32,13 @@ docker compose -f infrastructure/docker/docker-compose.yml --profile prod up -d 
 
 Nginx listens on **:80** and proxies to `web:3000`. TLS is stubbed in `infrastructure/docker/nginx.conf` (mount certs and enable the 443 server block).
 
+The production image (`Dockerfile.web`) copies Next `standalone` output plus `apps/web/.next/static` and `public` into the correct nested paths. If you run `node apps/web/server.js` from a local `.next/standalone` folder outside Compose, copy those assets the same way:
+
+```bash
+cp -r apps/web/public apps/web/.next/standalone/apps/web/public
+cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
+```
+
 ### Health
 
 ```bash
