@@ -22,6 +22,7 @@ describe("canSubmitClinic", () => {
       contactPhone: null,
       websiteUrl: null,
       logoObjectKey: null,
+      abdmFacilityId: null,
       onboardingStep: "ORGANIZATION",
       verificationStatus: "DRAFT",
       rejectionReason: null,

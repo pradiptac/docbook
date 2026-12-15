@@ -29,6 +29,7 @@ describe("canSubmitDoctor", () => {
       advanceBookingDays: 30,
       weeklyAvailability: null,
       photoObjectKey: null,
+      abdmFacilityId: null,
       onboardingStep: "PROFESSIONAL",
       verificationStatus: "DRAFT",
       rejectionReason: null,

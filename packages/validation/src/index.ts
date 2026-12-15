@@ -11,6 +11,7 @@ export * from "./payment";
 export * from "./admin";
 export * from "./device";
 export * from "./cms";
+export * from "./abdm";
 
 /** Shared Zod schemas. */
 

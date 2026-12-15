@@ -64,6 +64,10 @@
 
 `user_devices` (Expo push)
 
+### ABDM foundation
+
+`patient_profile.abhaNumber` / `abhaAddress` / `abhaLinkedAt` / `abhaVerified`; optional `abdmFacilityId` on `doctor_profile` and `clinic`
+
 ## Scheduling & appointments (Phase 7)
 
 | Table / enum | Notes |

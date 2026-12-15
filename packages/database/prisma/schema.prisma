@@ -134,11 +134,19 @@ model UserRole {
 model PatientProfile {
   id        String   @id @default(cuid())
   userId    String   @unique
+  /// ABHA number stored as 14 digits (no dashes).
+  abhaNumber   String?   @unique
+  /// ABHA address e.g. name@abdm or name@sbx
+  abhaAddress  String?
+  abhaLinkedAt DateTime?
+  /// True only after a successful provider verify (mock or sandbox).
+  abhaVerified Boolean   @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   familyMembers PatientFamilyMember[]
 
+  @@index([abhaAddress])
   @@map("patient_profile")
 }
 
@@ -219,6 +227,8 @@ model DoctorProfile {
   /// Simple weekly hours draft: [{day:0-6,start:"09:00",end:"13:00"}]
   weeklyAvailability   Json?
   photoObjectKey       String?
+  /// Future ABDM HIP facility id (sandbox/production registry).
+  abdmFacilityId       String?
   onboardingStep       DoctorOnboardingStep @default(PROFESSIONAL)
   verificationStatus   VerificationStatus   @default(DRAFT)
   rejectionReason      String?
@@ -346,6 +356,8 @@ model Clinic {
   contactPhone       String?
   websiteUrl         String?
   logoObjectKey      String?
+  /// Future ABDM HIP facility id (sandbox/production registry).
+  abdmFacilityId     String?
   onboardingStep     ClinicOnboardingStep @default(ORGANIZATION)
   verificationStatus VerificationStatus   @default(DRAFT)
   rejectionReason    String?

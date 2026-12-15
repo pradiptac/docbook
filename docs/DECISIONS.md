@@ -103,3 +103,8 @@ _(none)_
 - **Decision:** OPD/walk-in queue reuses `appointment` rows (no parallel queue table). Add `CHECKED_IN` / `IN_CONSULTATION` statuses (still overlap-active), `AppointmentSource` (`SLOT`|`WALK_IN`), per-doctor-per-venue-per-IST-day `tokenNumber`, and desk walk-in create (find-or-create patient by email/phone). Clinic staff/owners use `/clinic/appointments`; doctors use the day board on `/doctor/appointments`. Out of scope: lobby displays, multi-counter routing, EMR, ABDM.
 - **Date:** 2026-12-15
 
+### D-018 — ABDM foundation
+
+- **Decision:** Ship ABHA number/address storage on `patient_profile`, optional `abdmFacilityId` on doctor/clinic, injectable `AbdmProvider` (console verify by default; no live ABDM sandbox calls without credentials). Patient UI `/patient/abha`. Care-context linking, consent FHIR exchange, and HIU/HIP registration remain deferred.
+- **Date:** 2026-12-15
+
