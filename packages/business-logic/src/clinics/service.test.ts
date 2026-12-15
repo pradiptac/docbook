@@ -35,10 +35,15 @@ describe("canSubmitClinic", () => {
       rejectionReason: null,
       submittedAt: null,
       reviewedAt: null,
+      customDomain: null,
+      customDomainVerifiedAt: null,
+      additionalGstins: null,
+      currency: "INR",
       createdAt: new Date(),
       updatedAt: new Date(),
       branches: [],
       documents: [],
+      departments: [],
       memberships: [],
     });
     expect(result.ok).toBe(false);

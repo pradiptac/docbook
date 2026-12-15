@@ -11,17 +11,216 @@ const prisma = new PrismaClient({
 });
 
 const SPECIALITIES = [
+  ["General Physician", "general-physician"],
   ["Family Medicine", "family-medicine"],
+  ["Internal Medicine", "internal-medicine"],
   ["Cardiology", "cardiology"],
+  ["Cardiac Surgery", "cardiac-surgery"],
   ["Dermatology", "dermatology"],
   ["Pediatrics", "pediatrics"],
+  ["Neonatology", "neonatology"],
+  ["Pediatric Surgery", "pediatric-surgery"],
   ["Orthopedics", "orthopedics"],
+  ["Sports Medicine", "sports-medicine"],
   ["Gynecology", "gynecology"],
+  ["Obstetrics", "obstetrics"],
+  ["IVF / Reproductive Medicine", "ivf-reproductive-medicine"],
   ["ENT", "ent"],
   ["Psychiatry", "psychiatry"],
+  ["Psychology", "psychology"],
   ["General Surgery", "general-surgery"],
+  ["Laparoscopic Surgery", "laparoscopic-surgery"],
+  ["Plastic Surgery", "plastic-surgery"],
+  ["Vascular Surgery", "vascular-surgery"],
+  ["Neurosurgery", "neurosurgery"],
+  ["Neurology", "neurology"],
   ["Ophthalmology", "ophthalmology"],
+  ["Dentistry", "dentistry"],
+  ["Oral & Maxillofacial Surgery", "oral-maxillofacial-surgery"],
+  ["Gastroenterology", "gastroenterology"],
+  ["Hepatology", "hepatology"],
+  ["Nephrology", "nephrology"],
+  ["Urology", "urology"],
+  ["Andrology", "andrology"],
+  ["Pulmonology", "pulmonology"],
+  ["Endocrinology", "endocrinology"],
+  ["Diabetology", "diabetology"],
+  ["Rheumatology", "rheumatology"],
+  ["Oncology", "oncology"],
+  ["Surgical Oncology", "surgical-oncology"],
+  ["Hematology", "hematology"],
+  ["Immunology", "immunology"],
+  ["Infectious Disease", "infectious-disease"],
+  ["Critical Care", "critical-care"],
+  ["Emergency Medicine", "emergency-medicine"],
+  ["Anesthesiology", "anesthesiology"],
+  ["Pain Management", "pain-management"],
+  ["Radiology", "radiology"],
+  ["Interventional Radiology", "interventional-radiology"],
+  ["Pathology", "pathology"],
+  ["Nuclear Medicine", "nuclear-medicine"],
+  ["Geriatrics", "geriatrics"],
+  ["Physiotherapy", "physiotherapy"],
+  ["Dietetics & Nutrition", "dietetics-nutrition"],
+  ["Ayurveda", "ayurveda"],
+  ["Homoeopathy", "homoeopathy"],
+  ["Unani", "unani"],
+  ["Speech Therapy", "speech-therapy"],
+  ["Occupational Therapy", "occupational-therapy"],
 ] as const;
+
+const QUALIFICATIONS = [
+  ["MBBS", "mbbs"],
+  ["BDS", "bds"],
+  ["BAMS", "bams"],
+  ["BHMS", "bhms"],
+  ["BUMS", "bums"],
+  ["BNYS", "bnys"],
+  ["BVSc & AH", "bvsc-ah"],
+  ["BPT", "bpt"],
+  ["BOT", "bot"],
+  ["BSc Nursing", "bsc-nursing"],
+  ["MD", "md"],
+  ["MS", "ms"],
+  ["DNB", "dnb"],
+  ["DM", "dm"],
+  ["MCh", "mch"],
+  ["MDS", "mds"],
+  ["MD (Ayurveda)", "md-ayurveda"],
+  ["MD (Homoeopathy)", "md-homoeopathy"],
+  ["MPT", "mpt"],
+  ["MSc Nursing", "msc-nursing"],
+  ["Diploma in Child Health (DCH)", "dch"],
+  ["Diploma in Obstetrics & Gynaecology (DGO)", "dgo"],
+  ["Diploma in Orthopaedics (DOrtho)", "dortho"],
+  ["Diploma in Anesthesiology (DA)", "da"],
+  ["Diploma in Ophthalmology (DO)", "do"],
+  ["Diploma in ENT (DLO)", "dlo"],
+  ["Diploma in Radiology (DMRD)", "dmrd"],
+  ["Fellowship", "fellowship"],
+  ["PhD", "phd"],
+  ["Other", "other"],
+] as const;
+
+const DEPARTMENTS = [
+  ["General Medicine", "general-medicine"],
+  ["Outpatient (OPD)", "outpatient-opd"],
+  ["Emergency", "emergency"],
+  ["ICU / Critical Care", "icu-critical-care"],
+  ["Cardiology", "cardiology"],
+  ["Cardiac Surgery", "cardiac-surgery"],
+  ["Neurology", "neurology"],
+  ["Neurosurgery", "neurosurgery"],
+  ["Orthopedics", "orthopedics"],
+  ["Pediatrics", "pediatrics"],
+  ["Neonatology", "neonatology"],
+  ["Obstetrics & Gynaecology", "obstetrics-gynaecology"],
+  ["Oncology", "oncology"],
+  ["Radiology", "radiology"],
+  ["Pathology", "pathology"],
+  ["Laboratory", "laboratory"],
+  ["Anesthesiology", "anesthesiology"],
+  ["ENT", "ent"],
+  ["Ophthalmology", "ophthalmology"],
+  ["Dermatology", "dermatology"],
+  ["Psychiatry", "psychiatry"],
+  ["Gastroenterology", "gastroenterology"],
+  ["Nephrology", "nephrology"],
+  ["Urology", "urology"],
+  ["Pulmonology", "pulmonology"],
+  ["Endocrinology", "endocrinology"],
+  ["Rheumatology", "rheumatology"],
+  ["Plastic Surgery", "plastic-surgery"],
+  ["General Surgery", "general-surgery"],
+  ["Dentistry", "dentistry"],
+  ["Physiotherapy", "physiotherapy"],
+  ["Pharmacy", "pharmacy"],
+  ["Dietetics", "dietetics"],
+  ["Ayurveda", "ayurveda"],
+  ["Homoeopathy", "homoeopathy"],
+  ["Telemedicine", "telemedicine"],
+  ["Other", "other"],
+] as const;
+
+const REGISTRATION_COUNCILS = [
+  ["National Medical Commission (NMC)", "nmc"],
+  ["State Medical Council", "state-medical-council"],
+  ["Dental Council of India (DCI)", "dci"],
+  ["State Dental Council", "state-dental-council"],
+  ["National Commission for Indian System of Medicine (NCISM)", "ncism"],
+  ["National Commission for Homoeopathy (NCH)", "nch"],
+  ["Indian Nursing Council", "indian-nursing-council"],
+  ["Rehabilitation Council of India (RCI)", "rci"],
+  ["Veterinary Council of India", "veterinary-council-of-india"],
+  ["Other", "other"],
+] as const;
+
+const SPOKEN_LANGUAGES = [
+  ["English", "english"],
+  ["Hindi", "hindi"],
+  ["Bengali", "bengali"],
+  ["Telugu", "telugu"],
+  ["Marathi", "marathi"],
+  ["Tamil", "tamil"],
+  ["Gujarati", "gujarati"],
+  ["Urdu", "urdu"],
+  ["Kannada", "kannada"],
+  ["Odia", "odia"],
+  ["Malayalam", "malayalam"],
+  ["Punjabi", "punjabi"],
+  ["Assamese", "assamese"],
+  ["Maithili", "maithili"],
+  ["Santali", "santali"],
+  ["Kashmiri", "kashmiri"],
+  ["Nepali", "nepali"],
+  ["Konkani", "konkani"],
+  ["Sindhi", "sindhi"],
+  ["Dogri", "dogri"],
+  ["Manipuri", "manipuri"],
+  ["Bodo", "bodo"],
+  ["Sanskrit", "sanskrit"],
+  ["Other", "other"],
+] as const;
+
+/** Indian states & UTs — name, slug, ISO-ish code */
+const INDIAN_STATES: Array<[string, string, string]> = [
+  ["Andhra Pradesh", "andhra-pradesh", "AP"],
+  ["Arunachal Pradesh", "arunachal-pradesh", "AR"],
+  ["Assam", "assam", "AS"],
+  ["Bihar", "bihar", "BR"],
+  ["Chhattisgarh", "chhattisgarh", "CG"],
+  ["Goa", "goa", "GA"],
+  ["Gujarat", "gujarat", "GJ"],
+  ["Haryana", "haryana", "HR"],
+  ["Himachal Pradesh", "himachal-pradesh", "HP"],
+  ["Jharkhand", "jharkhand", "JH"],
+  ["Karnataka", "karnataka", "KA"],
+  ["Kerala", "kerala", "KL"],
+  ["Madhya Pradesh", "madhya-pradesh", "MP"],
+  ["Maharashtra", "maharashtra", "MH"],
+  ["Manipur", "manipur", "MN"],
+  ["Meghalaya", "meghalaya", "ML"],
+  ["Mizoram", "mizoram", "MZ"],
+  ["Nagaland", "nagaland", "NL"],
+  ["Odisha", "odisha", "OD"],
+  ["Punjab", "punjab", "PB"],
+  ["Rajasthan", "rajasthan", "RJ"],
+  ["Sikkim", "sikkim", "SK"],
+  ["Tamil Nadu", "tamil-nadu", "TN"],
+  ["Telangana", "telangana", "TS"],
+  ["Tripura", "tripura", "TR"],
+  ["Uttar Pradesh", "uttar-pradesh", "UP"],
+  ["Uttarakhand", "uttarakhand", "UK"],
+  ["West Bengal", "west-bengal", "WB"],
+  ["Andaman and Nicobar Islands", "andaman-and-nicobar-islands", "AN"],
+  ["Chandigarh", "chandigarh", "CH"],
+  ["Dadra and Nagar Haveli and Daman and Diu", "dadra-nagar-haveli-daman-diu", "DH"],
+  ["Delhi", "delhi", "DL"],
+  ["Jammu and Kashmir", "jammu-and-kashmir", "JK"],
+  ["Ladakh", "ladakh", "LA"],
+  ["Lakshadweep", "lakshadweep", "LD"],
+  ["Puducherry", "puducherry", "PY"],
+];
 
 /**
  * Free plan limits (D-003 locked). Editable later via admin plan catalogue.
@@ -178,14 +377,71 @@ async function upsertPlan(input: {
 }
 
 async function main() {
+  let sort = 0;
   for (const [name, slug] of SPECIALITIES) {
     await prisma.speciality.upsert({
       where: { slug },
-      create: { name, slug },
-      update: { name },
+      create: { name, slug, sortOrder: sort, isActive: true },
+      update: { name, sortOrder: sort, isActive: true },
     });
+    sort += 1;
   }
   console.log(`seed: ${SPECIALITIES.length} specialities`);
+
+  sort = 0;
+  for (const [name, slug] of QUALIFICATIONS) {
+    await prisma.qualification.upsert({
+      where: { slug },
+      create: { name, slug, sortOrder: sort, isActive: true },
+      update: { name, sortOrder: sort, isActive: true },
+    });
+    sort += 1;
+  }
+  console.log(`seed: ${QUALIFICATIONS.length} qualifications`);
+
+  sort = 0;
+  for (const [name, slug] of DEPARTMENTS) {
+    await prisma.department.upsert({
+      where: { slug },
+      create: { name, slug, sortOrder: sort, isActive: true },
+      update: { name, sortOrder: sort, isActive: true },
+    });
+    sort += 1;
+  }
+  console.log(`seed: ${DEPARTMENTS.length} departments`);
+
+  sort = 0;
+  for (const [name, slug] of REGISTRATION_COUNCILS) {
+    await prisma.registrationCouncil.upsert({
+      where: { slug },
+      create: { name, slug, sortOrder: sort, isActive: true },
+      update: { name, sortOrder: sort, isActive: true },
+    });
+    sort += 1;
+  }
+  console.log(`seed: ${REGISTRATION_COUNCILS.length} registration councils`);
+
+  sort = 0;
+  for (const [name, slug] of SPOKEN_LANGUAGES) {
+    await prisma.spokenLanguage.upsert({
+      where: { slug },
+      create: { name, slug, sortOrder: sort, isActive: true },
+      update: { name, sortOrder: sort, isActive: true },
+    });
+    sort += 1;
+  }
+  console.log(`seed: ${SPOKEN_LANGUAGES.length} spoken languages`);
+
+  sort = 0;
+  for (const [name, slug, code] of INDIAN_STATES) {
+    await prisma.indianState.upsert({
+      where: { slug },
+      create: { name, slug, code, sortOrder: sort, isActive: true },
+      update: { name, code, sortOrder: sort, isActive: true },
+    });
+    sort += 1;
+  }
+  console.log(`seed: ${INDIAN_STATES.length} Indian states/UTs`);
 
   await upsertPlan({
     code: "doctor_free",

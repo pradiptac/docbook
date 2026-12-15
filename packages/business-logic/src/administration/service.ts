@@ -33,8 +33,306 @@ const QUEUE_STATUSES: VerificationStatus[] = [
   "SUSPENDED",
 ];
 
+function slugifyCatalog(name: string, fallback = "item"): string {
+  return slugifyDoctorName(name) || fallback;
+}
+
 function slugifySpeciality(name: string): string {
-  return slugifyDoctorName(name) || "speciality";
+  return slugifyCatalog(name, "speciality");
+}
+
+export type CatalogKind =
+  | "speciality"
+  | "qualification"
+  | "department"
+  | "registration_council"
+  | "spoken_language"
+  | "indian_state";
+
+type CatalogRow = {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: Date;
+  code?: string | null;
+};
+
+/** Prisma delegate accessor — cast avoids incompatible union call signatures. */
+function catalogDelegate(db: PrismaClient, kind: CatalogKind): {
+  findMany: (args: unknown) => Promise<CatalogRow[]>;
+  findUnique: (args: unknown) => Promise<CatalogRow | null>;
+  create: (args: unknown) => Promise<CatalogRow>;
+  update: (args: unknown) => Promise<CatalogRow>;
+} {
+  switch (kind) {
+    case "speciality":
+      return db.speciality as never;
+    case "qualification":
+      return db.qualification as never;
+    case "department":
+      return db.department as never;
+    case "registration_council":
+      return db.registrationCouncil as never;
+    case "spoken_language":
+      return db.spokenLanguage as never;
+    case "indian_state":
+      return db.indianState as never;
+  }
+}
+
+export async function listCatalog(
+  db: PrismaClient,
+  kind: CatalogKind,
+  opts?: { activeOnly?: boolean },
+): Promise<CatalogRow[]> {
+  const where = opts?.activeOnly ? { isActive: true } : undefined;
+  return catalogDelegate(db, kind).findMany({
+    where,
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+}
+
+export async function createCatalogItem(
+  db: PrismaClient,
+  kind: CatalogKind,
+  input: {
+    name: string;
+    slug?: string;
+    sortOrder?: number;
+    isActive?: boolean;
+  },
+  actorId: string,
+) {
+  const slug = input.slug?.trim() || slugifyCatalog(input.name, kind);
+  try {
+    return await db.$transaction(async (tx) => {
+      const row = await catalogDelegate(tx as unknown as PrismaClient, kind).create({
+        data: {
+          name: input.name.trim(),
+          slug,
+          sortOrder: input.sortOrder ?? 0,
+          isActive: input.isActive ?? true,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: `admin.${kind}_created`,
+          entityType: kind,
+          entityId: row.id,
+          metadata: { name: row.name, slug: row.slug },
+        },
+      });
+      return row;
+    });
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code: string }).code === "P2002"
+    ) {
+      throw new AuthorizationError(
+        "CATALOG_EXISTS",
+        `A ${kind.replaceAll("_", " ")} with that name or slug already exists.`,
+        409,
+      );
+    }
+    throw error;
+  }
+}
+
+export async function updateCatalogItem(
+  db: PrismaClient,
+  kind: CatalogKind,
+  id: string,
+  input: {
+    name?: string;
+    slug?: string;
+    sortOrder?: number;
+    isActive?: boolean;
+  },
+  actorId: string,
+) {
+  const existing = await catalogDelegate(db, kind).findUnique({ where: { id } });
+  if (!existing) {
+    throw new AuthorizationError(
+      "NOT_FOUND",
+      `${kind.replaceAll("_", " ")} not found.`,
+      404,
+    );
+  }
+
+  try {
+    return await db.$transaction(async (tx) => {
+      const row = await catalogDelegate(tx as unknown as PrismaClient, kind).update({
+        where: { id },
+        data: {
+          ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+          ...(input.slug !== undefined ? { slug: input.slug.trim() } : {}),
+          ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+          ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: `admin.${kind}_updated`,
+          entityType: kind,
+          entityId: id,
+          metadata: { name: row.name, slug: row.slug },
+        },
+      });
+      return row;
+    });
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code: string }).code === "P2002"
+    ) {
+      throw new AuthorizationError(
+        "CATALOG_EXISTS",
+        `A ${kind.replaceAll("_", " ")} with that name or slug already exists.`,
+        409,
+      );
+    }
+    throw error;
+  }
+}
+
+export async function deleteCatalogItem(
+  db: PrismaClient,
+  kind: CatalogKind,
+  id: string,
+  actorId: string,
+) {
+  if (kind === "speciality") {
+    await deleteSpeciality(db, id, actorId);
+    return;
+  }
+  if (kind === "qualification") {
+    const existing = await db.qualification.findUnique({
+      where: { id },
+      include: { _count: { select: { doctors: true } } },
+    });
+    if (!existing) {
+      throw new AuthorizationError("NOT_FOUND", "Qualification not found.", 404);
+    }
+    if (existing._count.doctors > 0) {
+      throw new AuthorizationError(
+        "QUALIFICATION_IN_USE",
+        "Cannot delete a qualification assigned to doctors. Deactivate it instead.",
+        409,
+      );
+    }
+    await db.$transaction(async (tx) => {
+      await tx.qualification.delete({ where: { id } });
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: "admin.qualification_deleted",
+          entityType: "qualification",
+          entityId: id,
+          metadata: { name: existing.name, slug: existing.slug },
+        },
+      });
+    });
+    return;
+  }
+  if (kind === "department") {
+    const existing = await db.department.findUnique({
+      where: { id },
+      include: { _count: { select: { doctors: true, clinics: true } } },
+    });
+    if (!existing) {
+      throw new AuthorizationError("NOT_FOUND", "Department not found.", 404);
+    }
+    if (existing._count.doctors > 0 || existing._count.clinics > 0) {
+      throw new AuthorizationError(
+        "DEPARTMENT_IN_USE",
+        "Cannot delete a department assigned to doctors or clinics. Deactivate it instead.",
+        409,
+      );
+    }
+    await db.$transaction(async (tx) => {
+      await tx.department.delete({ where: { id } });
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: "admin.department_deleted",
+          entityType: "department",
+          entityId: id,
+          metadata: { name: existing.name, slug: existing.slug },
+        },
+      });
+    });
+    return;
+  }
+
+  if (kind === "registration_council") {
+    const existing = await db.registrationCouncil.findUnique({ where: { id } });
+    if (!existing) {
+      throw new AuthorizationError(
+        "NOT_FOUND",
+        "Registration council not found.",
+        404,
+      );
+    }
+    await db.$transaction(async (tx) => {
+      await tx.registrationCouncil.delete({ where: { id } });
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: "admin.registration_council_deleted",
+          entityType: "registration_council",
+          entityId: id,
+          metadata: { name: existing.name, slug: existing.slug },
+        },
+      });
+    });
+    return;
+  }
+
+  if (kind === "spoken_language") {
+    const existing = await db.spokenLanguage.findUnique({ where: { id } });
+    if (!existing) {
+      throw new AuthorizationError("NOT_FOUND", "Language not found.", 404);
+    }
+    await db.$transaction(async (tx) => {
+      await tx.spokenLanguage.delete({ where: { id } });
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: "admin.spoken_language_deleted",
+          entityType: "spoken_language",
+          entityId: id,
+          metadata: { name: existing.name, slug: existing.slug },
+        },
+      });
+    });
+    return;
+  }
+
+  const existing = await db.indianState.findUnique({ where: { id } });
+  if (!existing) {
+    throw new AuthorizationError("NOT_FOUND", "State not found.", 404);
+  }
+  await db.$transaction(async (tx) => {
+    await tx.indianState.delete({ where: { id } });
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "admin.indian_state_deleted",
+        entityType: "indian_state",
+        entityId: id,
+        metadata: { name: existing.name, slug: existing.slug },
+      },
+    });
+  });
 }
 
 export async function getAdminOverview(db: PrismaClient) {
@@ -420,90 +718,29 @@ export async function listAuditLogs(
 
 export async function createSpeciality(
   db: PrismaClient,
-  input: { name: string; slug?: string },
+  input: {
+    name: string;
+    slug?: string;
+    sortOrder?: number;
+    isActive?: boolean;
+  },
   actorId: string,
 ) {
-  const slug = input.slug?.trim() || slugifySpeciality(input.name);
-  try {
-    const created = await db.$transaction(async (tx) => {
-      const row = await tx.speciality.create({
-        data: { name: input.name.trim(), slug },
-      });
-      await tx.auditLog.create({
-        data: {
-          actorId,
-          action: "admin.speciality_created",
-          entityType: "speciality",
-          entityId: row.id,
-          metadata: { name: row.name, slug: row.slug },
-        },
-      });
-      return row;
-    });
-    return created;
-  } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code: string }).code === "P2002"
-    ) {
-      throw new AuthorizationError(
-        "SPECIALITY_EXISTS",
-        "A speciality with that name or slug already exists.",
-        409,
-      );
-    }
-    throw error;
-  }
+  return createCatalogItem(db, "speciality", input, actorId);
 }
 
 export async function updateSpeciality(
   db: PrismaClient,
   id: string,
-  input: { name?: string; slug?: string },
+  input: {
+    name?: string;
+    slug?: string;
+    sortOrder?: number;
+    isActive?: boolean;
+  },
   actorId: string,
 ) {
-  const existing = await db.speciality.findUnique({ where: { id } });
-  if (!existing) {
-    throw new AuthorizationError("NOT_FOUND", "Speciality not found.", 404);
-  }
-
-  try {
-    return await db.$transaction(async (tx) => {
-      const row = await tx.speciality.update({
-        where: { id },
-        data: {
-          ...(input.name !== undefined ? { name: input.name.trim() } : {}),
-          ...(input.slug !== undefined ? { slug: input.slug.trim() } : {}),
-        },
-      });
-      await tx.auditLog.create({
-        data: {
-          actorId,
-          action: "admin.speciality_updated",
-          entityType: "speciality",
-          entityId: id,
-          metadata: { name: row.name, slug: row.slug },
-        },
-      });
-      return row;
-    });
-  } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code: string }).code === "P2002"
-    ) {
-      throw new AuthorizationError(
-        "SPECIALITY_EXISTS",
-        "A speciality with that name or slug already exists.",
-        409,
-      );
-    }
-    throw error;
-  }
+  return updateCatalogItem(db, "speciality", id, input, actorId);
 }
 
 export async function deleteSpeciality(

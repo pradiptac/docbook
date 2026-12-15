@@ -21,27 +21,31 @@ export const adminUserRoleSchema = z.object({
 
 export type AdminUserRoleInput = z.infer<typeof adminUserRoleSchema>;
 
-export const adminSpecialityCreateSchema = z.object({
-  name: z.string().trim().min(2).max(80),
-  slug: z
-    .string()
-    .trim()
-    .min(2)
-    .max(80)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-    .optional(),
+const catalogSlugSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+
+export const adminCatalogCreateSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  slug: catalogSlugSchema.optional(),
+  sortOrder: z.number().int().optional(),
+  isActive: z.boolean().optional(),
 });
 
-export const adminSpecialityUpdateSchema = z.object({
-  name: z.string().trim().min(2).max(80).optional(),
-  slug: z
-    .string()
-    .trim()
-    .min(2)
-    .max(80)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-    .optional(),
+export const adminCatalogUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  slug: catalogSlugSchema.optional(),
+  sortOrder: z.number().int().optional(),
+  isActive: z.boolean().optional(),
 });
+
+/** @deprecated Prefer adminCatalogCreateSchema */
+export const adminSpecialityCreateSchema = adminCatalogCreateSchema;
+/** @deprecated Prefer adminCatalogUpdateSchema */
+export const adminSpecialityUpdateSchema = adminCatalogUpdateSchema;
 
 export const adminPlanFeatureSchema = z.object({
   featureKey: z.string().trim().min(1).max(80),

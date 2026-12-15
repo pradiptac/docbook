@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { listSpecialities, requireRoles } from "@docbook/business-logic";
+import { listCatalog, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { CatalogManager } from "@/components/admin/catalog-manager";
 import { AdminNav } from "../admin-nav";
-import { SpecialityManager } from "./speciality-manager";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -16,28 +16,25 @@ async function Content() {
     redirect("/login?next=/admin/specialities");
   }
 
-  const specialities = await listSpecialities(prisma);
+  const items = await listCatalog(prisma, "speciality");
 
   return (
     <>
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Super Admin
-        </p>
+        <p className="uv-label">Super Admin</p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Specialities
+          Specializations
         </h1>
         <p className="text-muted-foreground">
           Catalogue used by doctor onboarding and discovery filters.
         </p>
       </div>
       <AdminNav current="/admin/specialities" />
-      <SpecialityManager
-        initial={specialities.map((s) => ({
-          id: s.id,
-          name: s.name,
-          slug: s.slug,
-        }))}
+      <CatalogManager
+        kind="specialities"
+        title="Specializations"
+        placeholder="e.g. Neurology"
+        initial={items}
       />
     </>
   );

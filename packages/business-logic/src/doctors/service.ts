@@ -17,8 +17,9 @@ import { ensureFreeSubscription } from "../subscriptions/service";
 import { slugifyDoctorName, withSlugSuffix } from "./slug";
 
 const doctorInclude = {
+  department: true,
   specialities: { include: { speciality: true } },
-  qualifications: true,
+  qualifications: { include: { qualification: true } },
   locations: true,
   documents: true,
   user: { select: { id: true, email: true, name: true, phone: true } },
@@ -110,7 +111,45 @@ export async function getPublicDoctorBySlug(
 }
 
 export async function listSpecialities(db: PrismaClient) {
-  return db.speciality.findMany({ orderBy: { name: "asc" } });
+  return db.speciality.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+}
+
+export async function listQualifications(db: PrismaClient) {
+  return db.qualification.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+}
+
+export async function listDepartments(db: PrismaClient) {
+  return db.department.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+}
+
+export async function listRegistrationCouncils(db: PrismaClient) {
+  return db.registrationCouncil.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+}
+
+export async function listSpokenLanguages(db: PrismaClient) {
+  return db.spokenLanguage.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+}
+
+export async function listIndianStates(db: PrismaClient) {
+  return db.indianState.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
 }
 
 export async function saveProfessionalDetails(
@@ -125,7 +164,7 @@ export async function saveProfessionalDetails(
   assertEditable(doctor.verificationStatus);
 
   const specialities = await db.speciality.findMany({
-    where: { id: { in: input.specialityIds } },
+    where: { id: { in: input.specialityIds }, isActive: true },
   });
   if (specialities.length !== input.specialityIds.length) {
     throw new AuthorizationError(
@@ -133,6 +172,36 @@ export async function saveProfessionalDetails(
       "One or more specialities are invalid.",
       400,
     );
+  }
+
+  let departmentId: string | null = input.departmentId ?? null;
+  if (departmentId) {
+    const department = await db.department.findFirst({
+      where: { id: departmentId, isActive: true },
+    });
+    if (!department) {
+      throw new AuthorizationError(
+        "INVALID_DEPARTMENT",
+        "Department is invalid.",
+        400,
+      );
+    }
+  }
+
+  const qualificationIds = input.qualifications
+    .map((q) => q.qualificationId)
+    .filter((id): id is string => Boolean(id));
+  if (qualificationIds.length > 0) {
+    const found = await db.qualification.findMany({
+      where: { id: { in: qualificationIds }, isActive: true },
+    });
+    if (found.length !== new Set(qualificationIds).size) {
+      throw new AuthorizationError(
+        "INVALID_QUALIFICATION",
+        "One or more qualifications are invalid.",
+        400,
+      );
+    }
   }
 
   const slug = await uniqueSlug(db, input.displayName, userId);
@@ -152,6 +221,7 @@ export async function saveProfessionalDetails(
         displayName: input.displayName,
         gender: input.gender ?? "UNSPECIFIED",
         bio: input.bio ?? null,
+        departmentId,
         registrationCouncil: input.registrationCouncil,
         registrationNumber: input.registrationNumber,
         registrationYear: input.registrationYear,
@@ -169,6 +239,7 @@ export async function saveProfessionalDetails(
         },
         qualifications: {
           create: input.qualifications.map((q) => ({
+            qualificationId: q.qualificationId ?? null,
             degree: q.degree,
             institution: q.institution,
             year: q.year,
@@ -501,6 +572,13 @@ export function toDoctorDto(doctor: DoctorWithRelations, opts?: { public?: boole
     verificationStatus: doctor.verificationStatus,
     rejectionReason: isPublic ? undefined : doctor.rejectionReason,
     submittedAt: doctor.submittedAt,
+    department: doctor.department
+      ? {
+          id: doctor.department.id,
+          name: doctor.department.name,
+          slug: doctor.department.slug,
+        }
+      : null,
     specialities: doctor.specialities.map((s) => ({
       id: s.speciality.id,
       name: s.speciality.name,
@@ -508,6 +586,7 @@ export function toDoctorDto(doctor: DoctorWithRelations, opts?: { public?: boole
     })),
     qualifications: doctor.qualifications.map((q) => ({
       id: q.id,
+      qualificationId: q.qualificationId,
       degree: q.degree,
       institution: q.institution,
       year: q.year,

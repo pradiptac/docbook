@@ -19,11 +19,11 @@ export function parseWhatsAppBookingCommand(body: string):
   | { kind: "unknown" } {
   const text = body.trim().replace(/\s+/g, " ");
   const book = /^BOOK\s+(\S+)\s+(\S+)/i.exec(text);
-  if (book) {
+  if (book?.[1] && book[2]) {
     return { kind: "book", doctorSlug: book[1], startsAt: book[2] };
   }
   const confirm = /^CONFIRM\s+(\S+)/i.exec(text);
-  if (confirm) {
+  if (confirm?.[1]) {
     return { kind: "confirm", holdId: confirm[1] };
   }
   return { kind: "unknown" };

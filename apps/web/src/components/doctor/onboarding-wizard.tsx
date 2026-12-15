@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
-type Speciality = { id: string; name: string; slug: string };
+type CatalogItem = { id: string; name: string; slug: string };
 
 type DoctorDto = {
   id: string;
@@ -12,12 +12,16 @@ type DoctorDto = {
   onboardingStep?: string;
   verificationStatus: string;
   rejectionReason?: string | null;
-  specialities: Speciality[];
+  department?: CatalogItem | null;
+  specialities: CatalogItem[];
   qualifications: Array<{
+    qualificationId?: string | null;
     degree: string;
     institution: string;
     year: number | null;
   }>;
+  languages?: string[];
+  registrationCouncil?: string | null;
   locations: Array<{
     name: string;
     addressLine1: string;
@@ -49,7 +53,16 @@ const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function DoctorOnboardingWizard() {
   const [doctor, setDoctor] = useState<DoctorDto | null>(null);
-  const [specialities, setSpecialities] = useState<Speciality[]>([]);
+  const [specialities, setSpecialities] = useState<CatalogItem[]>([]);
+  const [qualifications, setQualifications] = useState<CatalogItem[]>([]);
+  const [departments, setDepartments] = useState<CatalogItem[]>([]);
+  const [councils, setCouncils] = useState<CatalogItem[]>([]);
+  const [languages, setLanguages] = useState<CatalogItem[]>([]);
+  const [states, setStates] = useState<CatalogItem[]>([]);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([
+    "English",
+    "Hindi",
+  ]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -64,18 +77,35 @@ export function DoctorOnboardingWizard() {
     if (res.status === 404) {
       const created = await fetch("/api/v1/doctors/me", { method: "POST" });
       if (!created.ok) throw new Error("Could not start doctor profile");
-      setDoctor(await created.json());
+      const json = (await created.json()) as DoctorDto;
+      setDoctor(json);
+      if (json.languages?.length) setSelectedLanguages(json.languages);
       return;
     }
     if (!res.ok) throw new Error("Could not load doctor profile");
-    setDoctor(await res.json());
+    const json = (await res.json()) as DoctorDto;
+    setDoctor(json);
+    if (json.languages?.length) setSelectedLanguages(json.languages);
   }
 
   useEffect(() => {
     void (async () => {
       try {
-        const specs = await fetch("/api/v1/specialities").then((r) => r.json());
+        const [specs, quals, deps, councilsRes, langs, statesRes] =
+          await Promise.all([
+            fetch("/api/v1/specialities").then((r) => r.json()),
+            fetch("/api/v1/qualifications").then((r) => r.json()),
+            fetch("/api/v1/departments").then((r) => r.json()),
+            fetch("/api/v1/registration-councils").then((r) => r.json()),
+            fetch("/api/v1/languages").then((r) => r.json()),
+            fetch("/api/v1/states").then((r) => r.json()),
+          ]);
         setSpecialities(specs);
+        setQualifications(quals);
+        setDepartments(deps);
+        setCouncils(councilsRes);
+        setLanguages(langs);
+        setStates(statesRes);
         await refresh();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load");
@@ -138,9 +168,21 @@ export function DoctorOnboardingWizard() {
     }
   }
 
+  function toggleLanguage(name: string) {
+    setSelectedLanguages((prev) =>
+      prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name],
+    );
+  }
+
   if (!doctor) {
     return <p className="text-muted-foreground">Preparing your profile…</p>;
   }
+
+  const defaultQual =
+    doctor.qualifications[0]?.qualificationId ||
+    qualifications.find((q) => q.name === doctor.qualifications[0]?.degree)?.id ||
+    qualifications.find((q) => q.slug === "mbbs")?.id ||
+    "";
 
   return (
     <div className="flex flex-col gap-6">
@@ -171,15 +213,23 @@ export function DoctorOnboardingWizard() {
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
+            if (selectedLanguages.length < 1) {
+              setError("Select at least one language.");
+              return;
+            }
             const fd = new FormData(e.currentTarget);
+            const qualificationId = String(fd.get("qualificationId") || "");
+            const qual = qualifications.find((q) => q.id === qualificationId);
             void put("/api/v1/doctors/me/professional", {
               displayName: String(fd.get("displayName")),
               gender: String(fd.get("gender")),
               bio: String(fd.get("bio") || ""),
               specialityIds: [String(fd.get("specialityId"))],
+              departmentId: String(fd.get("departmentId") || "") || null,
               qualifications: [
                 {
-                  degree: String(fd.get("degree")),
+                  qualificationId: qualificationId || null,
+                  degree: qual?.name || String(fd.get("degree") || ""),
                   institution: String(fd.get("institution")),
                   year: Number(fd.get("year")),
                 },
@@ -188,17 +238,23 @@ export function DoctorOnboardingWizard() {
               registrationNumber: String(fd.get("registrationNumber")),
               registrationYear: Number(fd.get("registrationYear")),
               yearsExperience: Number(fd.get("yearsExperience")),
-              languages: String(fd.get("languages"))
-                .split(",")
-                .map((s) => s.trim())
-                .filter(Boolean),
+              languages: selectedLanguages,
             });
           }}
         >
-          <Field label="Display name" name="displayName" defaultValue={doctor.displayName ?? ""} required />
+          <Field
+            label="Display name"
+            name="displayName"
+            defaultValue={doctor.displayName ?? ""}
+            required
+          />
           <label className="flex flex-col gap-1 text-sm">
             Gender
-            <select name="gender" className="h-10 rounded-lg border border-border px-3" defaultValue="UNSPECIFIED">
+            <select
+              name="gender"
+              className="h-10 rounded-lg border border-border px-3"
+              defaultValue="UNSPECIFIED"
+            >
               <option value="UNSPECIFIED">Prefer not to say</option>
               <option value="FEMALE">Female</option>
               <option value="MALE">Male</option>
@@ -206,7 +262,7 @@ export function DoctorOnboardingWizard() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Speciality
+            Specialization
             <select
               name="specialityId"
               required
@@ -221,17 +277,114 @@ export function DoctorOnboardingWizard() {
               ))}
             </select>
           </label>
-          <Field label="Degree" name="degree" defaultValue={doctor.qualifications[0]?.degree ?? "MBBS"} required />
-          <Field label="Institution" name="institution" defaultValue={doctor.qualifications[0]?.institution ?? ""} required />
-          <Field label="Graduation year" name="year" type="number" defaultValue={String(doctor.qualifications[0]?.year ?? 2015)} required />
-          <Field label="Registration council" name="registrationCouncil" defaultValue="NMC" required />
+          <label className="flex flex-col gap-1 text-sm">
+            Department
+            <select
+              name="departmentId"
+              className="h-10 rounded-lg border border-border px-3"
+              defaultValue={doctor.department?.id ?? ""}
+            >
+              <option value="">Optional…</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Qualification
+            <select
+              name="qualificationId"
+              required
+              className="h-10 rounded-lg border border-border px-3"
+              defaultValue={defaultQual}
+            >
+              <option value="">Select…</option>
+              {qualifications.map((q) => (
+                <option key={q.id} value={q.id}>
+                  {q.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Field
+            label="Institution"
+            name="institution"
+            defaultValue={doctor.qualifications[0]?.institution ?? ""}
+            required
+          />
+          <Field
+            label="Graduation year"
+            name="year"
+            type="number"
+            defaultValue={String(doctor.qualifications[0]?.year ?? 2015)}
+            required
+          />
+          <label className="flex flex-col gap-1 text-sm">
+            Registration council
+            <select
+              name="registrationCouncil"
+              required
+              className="h-10 rounded-lg border border-border px-3"
+              defaultValue={
+                doctor.registrationCouncil ||
+                councils.find((c) => c.slug === "nmc")?.name ||
+                ""
+              }
+            >
+              <option value="">Select…</option>
+              {councils.map((c) => (
+                <option key={c.id} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <Field label="Registration number" name="registrationNumber" required />
-          <Field label="Registration year" name="registrationYear" type="number" defaultValue="2016" required />
-          <Field label="Years of experience" name="yearsExperience" type="number" defaultValue="5" required />
-          <Field label="Languages (comma-separated)" name="languages" defaultValue="English, Hindi" required />
+          <Field
+            label="Registration year"
+            name="registrationYear"
+            type="number"
+            defaultValue="2016"
+            required
+          />
+          <Field
+            label="Years of experience"
+            name="yearsExperience"
+            type="number"
+            defaultValue="5"
+            required
+          />
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm">Languages spoken</legend>
+            <div className="flex flex-wrap gap-2">
+              {languages.map((lang) => {
+                const on = selectedLanguages.includes(lang.name);
+                return (
+                  <button
+                    key={lang.id}
+                    type="button"
+                    onClick={() => toggleLanguage(lang.name)}
+                    className={`rounded-full border px-3 py-1 text-xs ${
+                      on
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    {lang.name}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
           <label className="flex flex-col gap-1 text-sm">
             Bio
-            <textarea name="bio" rows={3} className="rounded-lg border border-border px-3 py-2" />
+            <textarea
+              name="bio"
+              rows={3}
+              className="rounded-lg border border-border px-3 py-2"
+            />
           </label>
           <Submit pending={pending} label="Save & continue" />
         </form>
@@ -254,13 +407,56 @@ export function DoctorOnboardingWizard() {
             });
           }}
         >
-          <Field label="Practice / chamber name" name="name" defaultValue={doctor.locations[0]?.name ?? ""} required />
-          <Field label="Address line 1" name="addressLine1" defaultValue={doctor.locations[0]?.addressLine1 ?? ""} required />
-          <Field label="Address line 2" name="addressLine2" defaultValue={doctor.locations[0]?.addressLine2 ?? ""} />
-          <Field label="City" name="city" defaultValue={doctor.locations[0]?.city ?? ""} required />
-          <Field label="State" name="state" defaultValue={doctor.locations[0]?.state ?? ""} required />
-          <Field label="PIN code" name="pinCode" defaultValue={doctor.locations[0]?.pinCode ?? ""} required />
-          <Field label="Contact phone" name="contactPhone" defaultValue={doctor.locations[0]?.contactPhone ?? ""} />
+          <Field
+            label="Practice / chamber name"
+            name="name"
+            defaultValue={doctor.locations[0]?.name ?? ""}
+            required
+          />
+          <Field
+            label="Address line 1"
+            name="addressLine1"
+            defaultValue={doctor.locations[0]?.addressLine1 ?? ""}
+            required
+          />
+          <Field
+            label="Address line 2"
+            name="addressLine2"
+            defaultValue={doctor.locations[0]?.addressLine2 ?? ""}
+          />
+          <Field
+            label="City"
+            name="city"
+            defaultValue={doctor.locations[0]?.city ?? ""}
+            required
+          />
+          <label className="flex flex-col gap-1 text-sm">
+            State / UT
+            <select
+              name="state"
+              required
+              className="h-10 rounded-lg border border-border px-3"
+              defaultValue={doctor.locations[0]?.state ?? ""}
+            >
+              <option value="">Select…</option>
+              {states.map((s) => (
+                <option key={s.id} value={s.name}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Field
+            label="PIN code"
+            name="pinCode"
+            defaultValue={doctor.locations[0]?.pinCode ?? ""}
+            required
+          />
+          <Field
+            label="Contact phone"
+            name="contactPhone"
+            defaultValue={doctor.locations[0]?.contactPhone ?? ""}
+          />
           <Submit pending={pending} label="Save & continue" />
         </form>
       ) : null}
@@ -272,7 +468,9 @@ export function DoctorOnboardingWizard() {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
             void put("/api/v1/doctors/me/consultation", {
-              consultationFeePaise: Math.round(Number(fd.get("consultationFee")) * 100),
+              consultationFeePaise: Math.round(
+                Number(fd.get("consultationFee")) * 100,
+              ),
               followUpFeePaise: Math.round(Number(fd.get("followUpFee")) * 100),
               appointmentDurationMin: Number(fd.get("appointmentDurationMin")),
               bookingNoticeHours: Number(fd.get("bookingNoticeHours")),
@@ -280,11 +478,41 @@ export function DoctorOnboardingWizard() {
             });
           }}
         >
-          <Field label="Consultation fee (₹)" name="consultationFee" type="number" defaultValue={String((doctor.consultationFeePaise ?? 50000) / 100)} required />
-          <Field label="Follow-up fee (₹)" name="followUpFee" type="number" defaultValue={String((doctor.followUpFeePaise ?? 30000) / 100)} required />
-          <Field label="Appointment duration (minutes)" name="appointmentDurationMin" type="number" defaultValue={String(doctor.appointmentDurationMin ?? 20)} required />
-          <Field label="Booking notice (hours)" name="bookingNoticeHours" type="number" defaultValue={String(doctor.bookingNoticeHours ?? 2)} required />
-          <Field label="Advance booking window (days)" name="advanceBookingDays" type="number" defaultValue={String(doctor.advanceBookingDays ?? 14)} required />
+          <Field
+            label="Consultation fee (₹)"
+            name="consultationFee"
+            type="number"
+            defaultValue={String((doctor.consultationFeePaise ?? 50000) / 100)}
+            required
+          />
+          <Field
+            label="Follow-up fee (₹)"
+            name="followUpFee"
+            type="number"
+            defaultValue={String((doctor.followUpFeePaise ?? 30000) / 100)}
+            required
+          />
+          <Field
+            label="Appointment duration (min)"
+            name="appointmentDurationMin"
+            type="number"
+            defaultValue={String(doctor.appointmentDurationMin ?? 15)}
+            required
+          />
+          <Field
+            label="Booking notice (hours)"
+            name="bookingNoticeHours"
+            type="number"
+            defaultValue={String(doctor.bookingNoticeHours ?? 2)}
+            required
+          />
+          <Field
+            label="Advance booking (days)"
+            name="advanceBookingDays"
+            type="number"
+            defaultValue={String(doctor.advanceBookingDays ?? 30)}
+            required
+          />
           <Submit pending={pending} label="Save & continue" />
         </form>
       ) : null}
@@ -312,7 +540,11 @@ export function DoctorOnboardingWizard() {
           </p>
           <label className="flex flex-col gap-1 text-sm">
             Day
-            <select name="day" className="h-10 rounded-lg border border-border px-3" defaultValue="1">
+            <select
+              name="day"
+              className="h-10 rounded-lg border border-border px-3"
+              defaultValue="1"
+            >
               {DAY_LABELS.map((label, idx) => (
                 <option key={label} value={idx}>
                   {label}
@@ -328,6 +560,22 @@ export function DoctorOnboardingWizard() {
 
       {step === "DOCUMENTS" || step === "REVIEW" ? (
         <div className="flex flex-col gap-4">
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">Specialization</dt>
+              <dd>
+                {doctor.specialities.map((s) => s.name).join(", ") || "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Department</dt>
+              <dd>{doctor.department?.name || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Qualification</dt>
+              <dd>{doctor.qualifications[0]?.degree || "—"}</dd>
+            </div>
+          </dl>
           <label className="flex flex-col gap-1 text-sm">
             Medical registration proof (PDF/image)
             <input
@@ -388,22 +636,28 @@ export function DoctorOnboardingWizard() {
   );
 }
 
-function Field(props: {
+function Field({
+  label,
+  name,
+  defaultValue,
+  required,
+  type = "text",
+}: {
   label: string;
   name: string;
   defaultValue?: string;
-  type?: string;
   required?: boolean;
+  type?: string;
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
-      {props.label}
+      {label}
       <input
-        name={props.name}
-        type={props.type ?? "text"}
-        required={props.required}
-        defaultValue={props.defaultValue}
-        className="uv-field"
+        name={name}
+        type={type}
+        required={required}
+        defaultValue={defaultValue}
+        className="h-10 rounded-lg border border-border px-3"
       />
     </label>
   );
@@ -414,7 +668,7 @@ function Submit({ pending, label }: { pending: boolean; label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="uv-btn-primary disabled:opacity-50"
+      className="uv-btn-primary w-fit disabled:opacity-50"
     >
       {pending ? "Saving…" : label}
     </button>

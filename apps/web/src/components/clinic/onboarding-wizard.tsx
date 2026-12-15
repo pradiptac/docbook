@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
+type CatalogItem = { id: string; name: string; slug: string };
+
 type ClinicDto = {
   id: string;
   name: string;
@@ -17,6 +19,7 @@ type ClinicDto = {
   onboardingStep?: string;
   verificationStatus: string;
   rejectionReason?: string | null;
+  departments?: CatalogItem[];
   branches: Array<{
     name: string;
     addressLine1: string;
@@ -58,6 +61,11 @@ export function ClinicOnboardingWizard() {
   const [clinic, setClinic] = useState<ClinicDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [departments, setDepartments] = useState<CatalogItem[]>([]);
+  const [states, setStates] = useState<CatalogItem[]>([]);
+  const [selectedDepartmentIds, setSelectedDepartmentIds] = useState<string[]>(
+    [],
+  );
   const [org, setOrg] = useState({
     name: "",
     legalName: "",
@@ -89,6 +97,9 @@ export function ClinicOnboardingWizard() {
       contactPhone: json.contactPhone ?? "",
       websiteUrl: json.websiteUrl ?? "",
     });
+    if (json.departments?.length) {
+      setSelectedDepartmentIds(json.departments.map((d) => d.id));
+    }
     if (json.branches.length) {
       setBranches(
         json.branches.map((b, i) => ({
@@ -109,6 +120,14 @@ export function ClinicOnboardingWizard() {
     let cancelled = false;
     void (async () => {
       try {
+        const [deps, statesRes] = await Promise.all([
+          fetch("/api/v1/departments").then((r) => r.json()),
+          fetch("/api/v1/states").then((r) => r.json()),
+        ]);
+        if (!cancelled) {
+          setDepartments(deps);
+          setStates(statesRes);
+        }
         const res = await fetch("/api/v1/clinics/me");
         if (cancelled) return;
         if (res.status === 404) {
@@ -129,6 +148,12 @@ export function ClinicOnboardingWizard() {
       cancelled = true;
     };
   }, []);
+
+  function toggleDepartment(id: string) {
+    setSelectedDepartmentIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  }
 
   async function put(path: string, body: unknown) {
     setPending(true);
@@ -220,6 +245,10 @@ export function ClinicOnboardingWizard() {
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
+            if (selectedDepartmentIds.length < 1) {
+              setError("Select at least one department.");
+              return;
+            }
             void put("/api/v1/clinics/me/organization", {
               name: org.name,
               legalName: org.legalName || undefined,
@@ -229,6 +258,7 @@ export function ClinicOnboardingWizard() {
               contactEmail: org.contactEmail || undefined,
               contactPhone: org.contactPhone || undefined,
               websiteUrl: org.websiteUrl || undefined,
+              departmentIds: selectedDepartmentIds,
             });
           }}
         >
@@ -241,6 +271,28 @@ export function ClinicOnboardingWizard() {
               onChange={(e) => setOrg({ ...org, name: e.target.value })}
             />
           </label>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm">Departments offered</legend>
+            <div className="flex flex-wrap gap-2">
+              {departments.map((dep) => {
+                const on = selectedDepartmentIds.includes(dep.id);
+                return (
+                  <button
+                    key={dep.id}
+                    type="button"
+                    onClick={() => toggleDepartment(dep.id)}
+                    className={`rounded-full border px-3 py-1 text-xs ${
+                      on
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    {dep.name}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
           <label className="flex flex-col gap-1 text-sm">
             Legal name
             <input
@@ -396,8 +448,8 @@ export function ClinicOnboardingWizard() {
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
-                  State
-                  <input
+                  State / UT
+                  <select
                     required
                     className="uv-field"
                     value={branch.state}
@@ -406,7 +458,14 @@ export function ClinicOnboardingWizard() {
                       next[index] = { ...branch, state: e.target.value };
                       setBranches(next);
                     }}
-                  />
+                  >
+                    <option value="">Select…</option>
+                    {states.map((s) => (
+                      <option key={s.id} value={s.name}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
                   PIN

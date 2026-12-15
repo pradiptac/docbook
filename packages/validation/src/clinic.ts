@@ -31,6 +31,8 @@ export const clinicOrganizationSchema = z.object({
   contactEmail: z.string().trim().email().max(200).optional(),
   contactPhone: z.string().trim().min(8).max(20).optional(),
   websiteUrl: optionalUrl,
+  /** Departments offered by the clinic (shared admin catalogue). Required in UI. */
+  departmentIds: z.array(z.string().min(1)).min(1).max(40).optional(),
 });
 
 export const clinicBranchInputSchema = z.object({

@@ -20,6 +20,7 @@ import { slugifyClinicName, withSlugSuffix } from "./slug";
 const clinicInclude = {
   branches: { orderBy: [{ isPrimary: "desc" }, { name: "asc" }] },
   documents: true,
+  departments: { include: { department: true } },
   memberships: {
     include: {
       user: { select: { id: true, email: true, name: true, phone: true } },
@@ -178,25 +179,47 @@ export async function saveClinicOrganization(
   assertEditable(clinic.verificationStatus);
 
   const slug = await uniqueClinicSlug(db, input.name, clinic.id);
+  const departmentIds = input.departmentIds ?? [];
+  if (departmentIds.length > 0) {
+    const found = await db.department.findMany({
+      where: { id: { in: departmentIds }, isActive: true },
+    });
+    if (found.length !== new Set(departmentIds).size) {
+      throw new AuthorizationError(
+        "INVALID_DEPARTMENT",
+        "One or more departments are invalid.",
+        400,
+      );
+    }
+  }
 
-  return db.clinic.update({
-    where: { id: clinic.id },
-    data: {
-      name: input.name,
-      slug,
-      legalName: input.legalName,
-      description: input.description,
-      gstin: input.gstin,
-      registrationNumber: input.registrationNumber,
-      contactEmail: input.contactEmail ?? clinic.contactEmail,
-      contactPhone: input.contactPhone,
-      websiteUrl: input.websiteUrl,
-      onboardingStep:
-        clinic.onboardingStep === "ORGANIZATION"
-          ? "BRANCHES"
-          : clinic.onboardingStep,
-    },
-    include: clinicInclude,
+  return db.$transaction(async (tx) => {
+    await tx.clinicDepartment.deleteMany({ where: { clinicId: clinic.id } });
+    return tx.clinic.update({
+      where: { id: clinic.id },
+      data: {
+        name: input.name,
+        slug,
+        legalName: input.legalName,
+        description: input.description,
+        gstin: input.gstin,
+        registrationNumber: input.registrationNumber,
+        contactEmail: input.contactEmail ?? clinic.contactEmail,
+        contactPhone: input.contactPhone,
+        websiteUrl: input.websiteUrl,
+        onboardingStep:
+          clinic.onboardingStep === "ORGANIZATION"
+            ? "BRANCHES"
+            : clinic.onboardingStep,
+        departments:
+          departmentIds.length > 0
+            ? {
+                create: departmentIds.map((departmentId) => ({ departmentId })),
+              }
+            : undefined,
+      },
+      include: clinicInclude,
+    });
   });
 }
 
@@ -461,6 +484,11 @@ export function toClinicDto(
     hasLogo: Boolean(clinic.logoObjectKey),
     brandPrimaryColor: clinic.brandPrimaryColor,
     brandAccentColor: clinic.brandAccentColor,
+    departments: clinic.departments.map((d) => ({
+      id: d.department.id,
+      name: d.department.name,
+      slug: d.department.slug,
+    })),
     branches: clinic.branches
       .filter((b) => (isPublic ? b.isActive : true))
       .map((b) => ({

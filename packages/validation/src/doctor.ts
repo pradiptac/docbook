@@ -18,9 +18,11 @@ export const doctorProfessionalSchema = z.object({
   gender: doctorGenderSchema.optional(),
   bio: z.string().trim().max(2000).optional(),
   specialityIds: z.array(z.string().min(1)).min(1).max(5),
+  departmentId: z.string().min(1).optional().nullable(),
   qualifications: z
     .array(
       z.object({
+        qualificationId: z.string().min(1).optional().nullable(),
         degree: z.string().trim().min(1).max(120),
         institution: z.string().trim().min(1).max(200),
         year: z.number().int().min(1950).max(2100).optional(),

@@ -236,6 +236,8 @@ model DoctorProfile {
   /// Simple weekly hours draft: [{day:0-6,start:"09:00",end:"13:00"}]
   weeklyAvailability   Json?
   photoObjectKey       String?
+  /// Hospital / clinic department catalogue FK (optional).
+  departmentId         String?
   /// Paid custom branding — hex colors when custom_branding entitlement on.
   brandPrimaryColor    String?
   brandAccentColor     String?
@@ -260,6 +262,7 @@ model DoctorProfile {
   updatedAt            DateTime             @updatedAt
 
   user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department      Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   specialities    DoctorSpeciality[]
   qualifications  DoctorQualification[]
   locations       DoctorPracticeLocation[]
@@ -280,6 +283,7 @@ model DoctorProfile {
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
+  @@index([departmentId])
   @@map("doctor_profile")
 }
 
@@ -287,10 +291,94 @@ model Speciality {
   id        String             @id @default(cuid())
   name      String             @unique
   slug      String             @unique
+  sortOrder Int                @default(0)
+  isActive  Boolean            @default(true)
   createdAt DateTime           @default(now())
   doctors   DoctorSpeciality[]
 
+  @@index([isActive, sortOrder])
   @@map("speciality")
+}
+
+/// Admin-managed medical degree / qualification catalogue (MBBS, MD, …).
+model Qualification {
+  id        String                 @id @default(cuid())
+  name      String                 @unique
+  slug      String                 @unique
+  sortOrder Int                    @default(0)
+  isActive  Boolean                @default(true)
+  createdAt DateTime               @default(now())
+  doctors   DoctorQualification[]
+
+  @@index([isActive, sortOrder])
+  @@map("qualification")
+}
+
+/// Admin-managed hospital / clinic department catalogue.
+model Department {
+  id        String            @id @default(cuid())
+  name      String            @unique
+  slug      String            @unique
+  sortOrder Int               @default(0)
+  isActive  Boolean           @default(true)
+  createdAt DateTime          @default(now())
+  doctors   DoctorProfile[]
+  clinics   ClinicDepartment[]
+
+  @@index([isActive, sortOrder])
+  @@map("department")
+}
+
+model ClinicDepartment {
+  id           String     @id @default(cuid())
+  clinicId     String
+  departmentId String
+  clinic       Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, departmentId])
+  @@index([departmentId])
+  @@map("clinic_department")
+}
+
+/// Admin-managed registration council catalogue (NMC, DCI, …).
+model RegistrationCouncil {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([isActive, sortOrder])
+  @@map("registration_council")
+}
+
+/// Admin-managed spoken language catalogue for doctor profiles.
+model SpokenLanguage {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([isActive, sortOrder])
+  @@map("spoken_language")
+}
+
+/// Admin-managed Indian state / UT catalogue for addresses.
+model IndianState {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  code      String?  @unique
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([isActive, sortOrder])
+  @@map("indian_state")
 }
 
 model DoctorSpeciality {
@@ -306,14 +394,17 @@ model DoctorSpeciality {
 }
 
 model DoctorQualification {
-  id              String        @id @default(cuid())
+  id              String         @id @default(cuid())
   doctorProfileId String
+  qualificationId String?
   degree          String
   institution     String
   year            Int?
-  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  doctor          DoctorProfile  @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  qualification   Qualification? @relation(fields: [qualificationId], references: [id], onDelete: SetNull)
 
   @@index([doctorProfileId])
+  @@index([qualificationId])
   @@map("doctor_qualification")
 }
 
@@ -417,6 +508,7 @@ model Clinic {
   invitations  ClinicInvitation[]
   branches     ClinicBranch[]
   documents     ClinicDocument[]
+  departments   ClinicDepartment[]
   associations  ClinicDoctorAssociation[]
   subscriptions Subscription[]
   usageCounters UsageCounter[]
