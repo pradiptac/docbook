@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-/** Shared Zod schemas. Auth and domain schemas land in Phase 2+. */
+export * from "./auth";
+
+/** Shared Zod schemas. */
 
 export const healthQuerySchema = z.object({
   deep: z

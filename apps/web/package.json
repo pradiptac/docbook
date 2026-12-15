@@ -8,16 +8,19 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"no tests yet\""
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@better-auth/prisma-adapter": "^1.7.30",
     "@docbook/api-client": "workspace:*",
+    "@docbook/business-logic": "workspace:*",
     "@docbook/database": "workspace:*",
     "@docbook/shared-types": "workspace:*",
     "@docbook/validation": "workspace:*",
     "@prisma/client": "7.1.0",
     "@prisma/client-runtime-utils": "7.1.0",
+    "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.92.0",
@@ -38,6 +41,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "vitest": "^5.1.2"
   }
 }

@@ -46,3 +46,9 @@ Format: open → decided. Update this file whenever a decision lands.
 
 - **Decision:** Monorepo packages use `@docbook/*` (repo remains `docbook`).
 - **Date:** 2026-12-15
+
+### D-007 — Password hashing
+
+- **Decision:** Use Better Auth default **scrypt** (Node `crypto.scrypt` via `@better-auth/utils`). Blueprint allows Argon2id *or* provider-supported secure hashing.
+- **Date:** 2026-12-15
+

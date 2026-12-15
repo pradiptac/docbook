@@ -1,5 +1,5 @@
-// Phase 1 foundation schema. Auth and domain models land in Phase 2+.
-// Prisma 7 is pinned for Better Auth adapter compatibility (see docs/DECISIONS.md D-001).
+// Phase 2: Better Auth models + central identity / roles foundation.
+// Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
   provider = "prisma-client-js"
@@ -10,9 +10,185 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Placeholder so migrate can create a baseline. Safe to keep; unused by product UI.
+/// Placeholder from Phase 1 baseline.
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("1")
+  phase     String   @default("2")
   updatedAt DateTime @updatedAt
+}
+
+// --- Better Auth ---
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  phone         String?
+  sessions      Session[]
+  accounts      Account[]
+
+  roles             UserRole[]
+  patientProfile    PatientProfile?
+  doctorProfile     DoctorProfile?
+  clinicMemberships ClinicMembership[]
+  auditLogs         AuditLog[]         @relation("AuditActor")
+
+  @@unique([email])
+  @@unique([phone])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// --- Domain identity (Phase 2) ---
+
+enum UserRoleName {
+  PATIENT
+  DOCTOR
+  CLINIC_OWNER
+  CLINIC_STAFF
+  SUPER_ADMIN
+}
+
+model UserRole {
+  id        String       @id @default(cuid())
+  userId    String
+  role      UserRoleName
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([role])
+  @@map("user_role")
+}
+
+model PatientProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("patient_profile")
+}
+
+enum VerificationStatus {
+  DRAFT
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+/// Minimal doctor shell — full onboarding is Phase 3.
+model DoctorProfile {
+  id                 String             @id @default(cuid())
+  userId             String             @unique
+  displayName        String?
+  verificationStatus VerificationStatus @default(DRAFT)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("doctor_profile")
+}
+
+/// Minimal clinic shell — full onboarding is Phase 4.
+model Clinic {
+  id                 String             @id @default(cuid())
+  name               String
+  slug               String             @unique
+  verificationStatus VerificationStatus @default(DRAFT)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  memberships        ClinicMembership[]
+
+  @@map("clinic")
+}
+
+enum ClinicMembershipRole {
+  OWNER
+  STAFF
+}
+
+model ClinicMembership {
+  id        String               @id @default(cuid())
+  clinicId  String
+  userId    String
+  role      ClinicMembershipRole
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  clinic    Clinic               @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, userId])
+  @@index([userId])
+  @@map("clinic_membership")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_log")
 }

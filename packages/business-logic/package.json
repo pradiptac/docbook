@@ -9,9 +9,15 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "echo \"no lint configured\"",
-    "test": "echo \"no tests yet\""
+    "test": "vitest run"
   },
   "devDependencies": {
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@docbook/database": "workspace:*",
+    "@docbook/shared-types": "workspace:*",
+    "@docbook/validation": "workspace:*"
   }
 }

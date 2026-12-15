@@ -8,26 +8,32 @@ export default function HomePage() {
           Docbook
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-          Doctor booking platform foundation
+          Book care with confidence
         </h1>
         <p className="max-w-xl text-lg text-muted-foreground text-pretty">
-          Phase 1 monorepo shell is live. Product features (auth, discovery,
-          booking) land in later phases.
+          Phase 2 unlocks central authentication. Discover and booking land
+          next.
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
         <Link
-          href="/api/v1/health?deep=1"
+          href="/register"
           className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
+        >
+          Create account
+        </Link>
+        <Link
+          href="/login"
+          className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
+        >
+          Sign in
+        </Link>
+        <Link
+          href="/api/v1/health?deep=1"
+          className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
         >
           Health check
         </Link>
-        <a
-          href="https://github.com/pradiptac/docbook"
-          className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
-        >
-          Repository
-        </a>
       </div>
     </main>
   );

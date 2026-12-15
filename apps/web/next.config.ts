@@ -9,7 +9,9 @@ const nextConfig: NextConfig = {
     "@docbook/shared-types",
     "@docbook/api-client",
     "@docbook/business-logic",
+    "better-auth",
   ],
+
   serverExternalPackages: [
     "@prisma/client",
     "@prisma/client-runtime-utils",

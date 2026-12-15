@@ -1,36 +1,37 @@
 # Database Schema
 
-**Status:** Planned (Prisma). Not implemented.  
-**ORM:** Prisma · **DB:** PostgreSQL
+**Status:** Phase 2 implemented (auth + identity shells). Later domain tables remain planned.  
+**ORM:** Prisma 7 · **DB:** PostgreSQL
 
-A disposable prototype schema (raw SQL under `migrations/` on an earlier agent branch) is **not** the product schema and must not be carried into Phase 1.
+## Implemented (Phase 2)
 
-## Identity
-
-| Table | Notes |
+| Table / enum | Notes |
 | --- | --- |
-| `users` | Central identity |
-| `user_roles` | Multi-role; never trust client-sent roles |
-| `user_sessions` / provider tables | Per chosen auth library |
-| `user_verifications` | Email/mobile OTP/verification |
-| `user_devices` | Expo push tokens |
-| `audit_logs` | Sensitive actions |
+| `user`, `session`, `account`, `verification` | Better Auth |
+| `user_role` + `UserRoleName` | Multi-role; server-resolved only |
+| `patient_profile` | Unique `userId`; auto-provisioned |
+| `doctor_profile` | Shell for Phase 3; unique `userId` |
+| `clinic`, `clinic_membership` | Shells for Phase 4 |
+| `audit_log` | Foundation |
+| `VerificationStatus` | Shared doctor/clinic verification enum |
 
-## Patient
+## Still planned
 
-`patients` (unique `user_id`) · `patient_family_members` · `patient_addresses`
+### Patient extras
 
-## Doctor
+`patient_family_members` · `patient_addresses`
 
-`doctors` (unique `user_id`) · `specialities` · `doctor_specialities` · `doctor_qualifications` · `doctor_documents` · `doctor_verifications` · `doctor_practice_locations` · `doctor_reviews`
+### Doctor extras
 
-Verification enum: `DRAFT | PENDING | UNDER_REVIEW | APPROVED | REJECTED | SUSPENDED`
+`specialities` · `doctor_specialities` · `doctor_qualifications` · `doctor_documents` · `doctor_practice_locations` · `doctor_reviews`
 
-## Clinic
+### Clinic extras
 
-`clinics` · `clinic_branches` · `clinic_memberships` · `clinic_invitations` · `clinic_documents`
+`clinic_branches` · `clinic_invitations` · `clinic_documents`
 
-Same verification enum as doctors for organisation state.
+### Platform
+
+`user_devices` (Expo push)
 
 ## Associations
 

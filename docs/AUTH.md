@@ -1,0 +1,35 @@
+# Authentication & Authorisation (Phase 2)
+
+## Provider
+
+**Better Auth** with Prisma adapter (PostgreSQL). Password hashing uses Better Auth’s provider-supported **scrypt** (Node `crypto.scrypt`). Blueprint allows Argon2id *or* provider-supported hashing — see D-007.
+
+## Endpoints
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| `*` | `/api/auth/[...all]` | Better Auth handler |
+| `POST` | `/api/v1/auth/register` | Zod-validated signup; rejects client `roles`; provisions PATIENT |
+| `POST` | `/api/v1/auth/login` | Rate-limited sign-in |
+| `POST` | `/api/v1/auth/logout` | Clears session |
+| `GET` | `/api/v1/me` | Session + roles + profile ids |
+| `GET` | `/api/v1/patients/[userId]` | Ownership check example |
+
+## Provisioning
+
+On user create (`databaseHooks.user.create.after`):
+
+1. Upsert `UserRole` = `PATIENT`
+2. Upsert `PatientProfile`
+3. Write `AuditLog` `user.provisioned`
+
+## Authorisation rules
+
+- Roles are resolved server-side from `user_role` only.
+- Client-supplied `roles` on register → `ROLE_ESCALATION_REJECTED`.
+- Resource access: owner or `SUPER_ADMIN` (`requireUserResourceAccess`).
+- In-process rate limits on register/login (single-node; Redis later).
+
+## UI shells
+
+- `/register`, `/login`, `/patient` (role-aware gate)

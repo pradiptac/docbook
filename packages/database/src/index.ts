@@ -31,4 +31,4 @@ export async function checkDatabase(): Promise<"up" | "down"> {
 }
 
 export { PrismaClient };
-export type { SchemaMeta } from "./generated/prisma/client";
+export type * from "./generated/prisma/client";

@@ -12,7 +12,7 @@ Multi-tenant doctor discovery, appointment booking, and clinic SaaS (India-first
 
 ## Status
 
-Phase 1 monorepo foundation is in place. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+Phases 0–2 complete (monorepo + Better Auth identity). See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/AUTH.md](docs/AUTH.md).
 
 ## Quick start
 
