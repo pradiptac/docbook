@@ -1,7 +1,7 @@
 # ABDM foundation
 
-**Status:** Later-release track 2 — identity foundation only (D-018); sandbox session HTTP when `ABDM_CLIENT_*` set (D-029, D-036).  
-**Not yet:** live ABDM sandbox/production M1/M2/HIP APIs, care-context linking, consent artefacts, or FHIR exchange.
+**Status:** Identity + local care-context/consent stubs (D-018, D-041); sandbox session HTTP when `ABDM_CLIENT_*` set (D-029, D-036).  
+**Not yet:** live HIP FHIR exchange, HIU callbacks, encrypted M1 identifiers, or production gateway registration.
 
 ## What shipped
 
@@ -9,9 +9,11 @@
 | --- | --- |
 | Patient ABHA fields | `patient_profile.abhaNumber` (14 digits), `abhaAddress`, `abhaLinkedAt`, `abhaVerified` |
 | Facility placeholders | `doctor_profile.abdmFacilityId`, `clinic.abdmFacilityId` for future HIP registry |
-| Provider port | `AbdmProvider` — console (default) or `ABDM_PROVIDER=disabled` (store without verify) |
-| APIs | `GET\|PUT\|DELETE /api/v1/patients/me/abha` |
-| UI | `/patient/abha` |
+| Provider port | `AbdmProvider.link` + `linkCareContext` — console (default) or `ABDM_PROVIDER=disabled` |
+| Care contexts | `abdm_care_context` for completed visits when ABHA verified |
+| Consents | `abdm_consent` local GRANTED/REVOKED artefacts (no HIU) |
+| APIs | `GET\|PUT\|DELETE /api/v1/patients/me/abha`; care-contexts + consents under `/api/v1/patients/me/abdm/*` |
+| UI | `/patient/abha` — link ABHA, link visits, grant/revoke consents |
 
 ## Formats
 
@@ -22,7 +24,7 @@
 
 1. Encrypt login identifiers per ABDM M1 rules before network calls
 2. OTP / session bridge for ABHA verify
-3. HIP-initiated care-context link for completed appointments
-4. Consent artefact storage + HIU flows
+3. Real HIP-initiated care-context + FHIR document upload
+4. HIU consent request/notify webhooks
 
 Do not enable live ABDM egress until client id/secret and facility registration are configured.

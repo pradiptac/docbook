@@ -43,6 +43,8 @@ model User {
   waitlistEntries   AppointmentWaitlist[]
   payments          Payment[]
   devices           UserDevice[]
+  abdmCareContexts  AbdmCareContext[]
+  abdmConsents      AbdmConsent[]
   auditLogs         AuditLog[]         @relation("AuditActor")
 
   @@unique([email])
@@ -257,6 +259,7 @@ model DoctorProfile {
   reviews         DoctorReview[]
   waitlistEntries AppointmentWaitlist[]
   scheduleExceptions ScheduleException[]
+  abdmCareContexts AbdmCareContext[]
 
   @@index([verificationStatus])
   @@map("doctor_profile")
@@ -383,6 +386,7 @@ model Clinic {
   usageCounters UsageCounter[]
   usageEvents   UsageEvent[]
   reviews       ClinicReview[]
+  abdmCareContexts AbdmCareContext[]
 
   @@index([verificationStatus])
   @@map("clinic")
@@ -622,6 +626,7 @@ model Appointment {
   prescription     Prescription?
   review           DoctorReview?
   clinicReview     ClinicReview?
+  abdmCareContext  AbdmCareContext?
 
   @@index([doctorProfileId, startsAt])
   @@index([patientUserId, startsAt])
@@ -723,6 +728,70 @@ model ClinicReview {
   @@index([patientUserId])
   @@index([flagged, hidden])
   @@map("clinic_review")
+}
+
+enum AbdmCareContextStatus {
+  PENDING
+  LINKED
+  FAILED
+  REVOKED
+}
+
+enum AbdmConsentStatus {
+  REQUESTED
+  GRANTED
+  DENIED
+  REVOKED
+  EXPIRED
+}
+
+/// Local ABDM care-context stub linked to a completed visit (no FHIR/HIP yet).
+model AbdmCareContext {
+  id              String                @id @default(cuid())
+  appointmentId   String                @unique
+  patientUserId   String
+  doctorProfileId String
+  clinicId        String?
+  referenceNumber String
+  display         String
+  status          AbdmCareContextStatus @default(PENDING)
+  linkedAt        DateTime?
+  externalRef     String?
+  error           String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  appointment Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patient     User          @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  doctor      DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic      Clinic?       @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+
+  @@index([patientUserId, createdAt])
+  @@index([status])
+  @@map("abdm_care_context")
+}
+
+/// Local consent artefact stub until HIU/HIP consent APIs are wired.
+model AbdmConsent {
+  id                String            @id @default(cuid())
+  patientUserId     String
+  purpose           String
+  status            AbdmConsentStatus @default(REQUESTED)
+  /// JSON array of hiTypes e.g. ["Prescription","OPConsultation"]
+  scope             Json
+  requesterName     String?
+  requesterType     String?
+  grantedAt         DateTime?
+  expiresAt         DateTime?
+  revokedAt         DateTime?
+  externalConsentId String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  patient User @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+
+  @@index([patientUserId, status])
+  @@map("abdm_consent")
 }
 
 /// Patient interest in a doctor's day/slot window — notified when a booking cancels.

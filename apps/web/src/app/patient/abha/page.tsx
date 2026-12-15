@@ -6,6 +6,7 @@ import { getPatientAbha, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
 import { AbhaForm } from "./abha-form";
+import { AbdmExtensions } from "./abdm-extensions";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -29,12 +30,14 @@ async function Content() {
           Link ABHA
         </h1>
         <p className="text-muted-foreground">
-          Store your Ayushman Bharat Health Account identifiers for future
-          record linking. Live ABDM sandbox calls are not enabled yet.
+          Store ABHA identifiers, link completed visits as care-context stubs,
+          and manage local consent artefacts. Full FHIR/HIP exchange is not
+          enabled yet.
         </p>
       </div>
 
       <AbhaForm initial={initial} />
+      <AbdmExtensions abhaVerified={initial.abhaVerified} />
 
       <Link href="/patient" className="uv-btn-ghost h-10 w-fit">
         Back to patient home

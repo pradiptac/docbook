@@ -30,6 +30,8 @@ Highlights (Phases 7–8):
 - Cancel / reschedule: `POST /api/v1/appointments/:id/cancel`, `…/reschedule`
 - Family: `GET|POST /api/v1/patients/me/family`
 - ABHA: `GET|PUT|DELETE /api/v1/patients/me/abha`
+- ABDM care contexts: `GET|POST /api/v1/patients/me/abdm/care-contexts` (`?linkable=1`)
+- ABDM consents: `GET|POST /api/v1/patients/me/abdm/consents`, `POST …/consents/:id/revoke`
 - Assistant: `POST /api/v1/assistant/booking` (public; discovery suggestions only)
 - Analytics: `GET /api/v1/doctors/me/analytics`, `GET /api/v1/clinics/me/analytics`, `GET /api/v1/admin/analytics`
 - Lists: `GET /api/v1/appointments/me`, `GET /api/v1/doctors/me/appointments` (`?date=` day queue)

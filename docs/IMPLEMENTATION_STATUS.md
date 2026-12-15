@@ -77,6 +77,7 @@
 | 9 Waitlist one-tap book deep links | **Done** |
 | 10 Lobby auto-refresh (10s poll) | **Done** |
 | 11 Clinic reviews + patient report flag | **Done** |
+| 12 ABDM care-context + consent stubs | **Done** |
 
 ## Verification
 
@@ -84,4 +85,4 @@
 - business-logic / queue / workers unit tests (incl. OPD helpers)
 - Playwright: booking flow + support/SEO surfaces
 - OPD: migrate `opd_queue_enums` + `opd_queue_exclusion`
-- Follow-ons: migrate `reviews_moderation_waitlist`, `clinic_reviews`
+- Follow-ons: migrate `reviews_moderation_waitlist`, `clinic_reviews`, `abdm_care_context_consent`

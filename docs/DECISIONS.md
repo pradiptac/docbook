@@ -218,3 +218,8 @@ _(none)_
 - **Decision:** `clinic_review` mirrors doctor reviews for completed branch visits (one per appointment). Public clinic profile shows averages; patients can review doctor and/or clinic. Authenticated `POST /api/v1/reviews/:id/report` flags for Super Admin (`kind=doctor|clinic`). No ML auto-moderation.
 - **Date:** 2026-12-15
 
+### D-041 — ABDM care-context + consent stubs
+
+- **Decision:** After verified ABHA, patients can link completed appointments as `abdm_care_context` rows via `AbdmProvider.linkCareContext` (console/sandbox stub). Local `abdm_consent` artefacts support grant/revoke only — no FHIR, HIU callbacks, or gateway webhooks.
+- **Date:** 2026-12-15
+

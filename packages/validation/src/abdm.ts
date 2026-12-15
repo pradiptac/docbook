@@ -45,3 +45,22 @@ export const linkAbhaSchema = z
   });
 
 export type LinkAbhaInput = z.infer<typeof linkAbhaSchema>;
+
+export const linkCareContextSchema = z.object({
+  appointmentId: z.string().min(1),
+});
+
+export const createConsentSchema = z.object({
+  purpose: z.string().trim().min(3).max(200),
+  scope: z
+    .array(z.string().trim().min(1).max(64))
+    .min(1)
+    .max(12)
+    .default(["Prescription", "OPConsultation"]),
+  requesterName: z.string().trim().max(120).optional(),
+  requesterType: z.string().trim().max(64).optional(),
+  expiresAt: z.string().datetime({ offset: true }).optional(),
+});
+
+export type LinkCareContextInput = z.infer<typeof linkCareContextSchema>;
+export type CreateConsentInput = z.infer<typeof createConsentSchema>;

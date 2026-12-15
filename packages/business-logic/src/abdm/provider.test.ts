@@ -13,4 +13,16 @@ describe("console AbdmProvider", () => {
     expect(result.abhaAddress).toBe("demo.user@sbx");
     expect(result.provider).toBe("console");
   });
+
+  it("stubs a care-context link", async () => {
+    const provider = createConsoleAbdmProvider();
+    const result = await provider.linkCareContext({
+      appointmentId: "appt_abc12345",
+      patientUserId: "user_1",
+      display: "Visit with Dr. Test",
+      hiTypes: ["OPConsultation"],
+    });
+    expect(result.status).toBe("LINKED");
+    expect(result.referenceNumber).toContain("CC-");
+  });
 });

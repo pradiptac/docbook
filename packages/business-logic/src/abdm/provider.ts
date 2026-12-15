@@ -16,9 +16,27 @@ export type AbdmLinkResult = {
   referenceId: string;
 };
 
+export type AbdmCareContextLinkRequest = {
+  appointmentId: string;
+  patientUserId: string;
+  display: string;
+  hiTypes?: string[];
+};
+
+export type AbdmCareContextLinkResult = {
+  provider: string;
+  status: "LINKED" | "FAILED" | "PENDING";
+  referenceNumber: string;
+  externalRef?: string;
+  error?: string;
+};
+
 export type AbdmProvider = {
   name: string;
   link(request: AbdmLinkRequest): Promise<AbdmLinkResult>;
+  linkCareContext(
+    request: AbdmCareContextLinkRequest,
+  ): Promise<AbdmCareContextLinkResult>;
 };
 
 let shared: AbdmProvider | undefined;
@@ -44,6 +62,22 @@ function assertShape(request: AbdmLinkRequest) {
   return { abhaNumber, abhaAddress };
 }
 
+async function consoleCareContext(
+  request: AbdmCareContextLinkRequest,
+  provider: string,
+): Promise<AbdmCareContextLinkResult> {
+  const referenceNumber = `CC-${request.appointmentId.slice(0, 8).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+  console.info(
+    `[docbook:abdm:care-context] provider=${provider} appt=${request.appointmentId} display=${request.display} ref=${referenceNumber}`,
+  );
+  return {
+    provider,
+    status: "LINKED",
+    referenceNumber,
+    externalRef: `mock_${referenceNumber}`,
+  };
+}
+
 export function createConsoleAbdmProvider(): AbdmProvider {
   return {
     name: "console",
@@ -60,6 +94,9 @@ export function createConsoleAbdmProvider(): AbdmProvider {
         abhaAddress,
         referenceId,
       };
+    },
+    async linkCareContext(request) {
+      return consoleCareContext(request, "console");
     },
   };
 }
@@ -103,7 +140,6 @@ export function createSandboxAbdmProvider(): AbdmProvider {
           const token = session?.accessToken ?? session?.token;
           if (token) {
             referenceId = `abdm_sbx_tok_${Date.now()}`;
-            // Optional profile probe — path varies by ABDM release; non-2xx is OK.
             const profilePath =
               process.env.ABDM_PROFILE_PATH?.trim() ||
               "/v1/apps/profile/details";
@@ -140,6 +176,23 @@ export function createSandboxAbdmProvider(): AbdmProvider {
         referenceId,
       };
     },
+    async linkCareContext(request) {
+      // Live HIP care-context link not wired; keep console-compatible stub with session probe.
+      try {
+        await fetch(`${base}${sessionPath}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            clientId,
+            clientSecret,
+            grantType: "client_credentials",
+          }),
+        });
+      } catch {
+        /* ignore */
+      }
+      return consoleCareContext(request, "abdm-sandbox");
+    },
   };
 }
 
@@ -157,6 +210,14 @@ export function getAbdmProvider(): AbdmProvider {
           abhaNumber,
           abhaAddress,
           referenceId: `disabled_${Date.now()}`,
+        };
+      },
+      async linkCareContext(request) {
+        return {
+          provider: "disabled",
+          status: "FAILED",
+          referenceNumber: `DISABLED-${request.appointmentId.slice(0, 8)}`,
+          error: "ABDM provider disabled",
         };
       },
     };

@@ -1,0 +1,256 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+type Linkable = {
+  id: string;
+  startsAt: string;
+  doctor: { slug: string; displayName: string | null };
+  clinic: { name: string; slug: string } | null;
+};
+
+type CareContext = {
+  id: string;
+  referenceNumber: string;
+  display: string;
+  status: string;
+  linkedAt: string | null;
+};
+
+type Consent = {
+  id: string;
+  purpose: string;
+  status: string;
+  scope: unknown;
+  grantedAt: string | null;
+  revokedAt: string | null;
+};
+
+export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
+  const router = useRouter();
+  const [linkable, setLinkable] = useState<Linkable[]>([]);
+  const [contexts, setContexts] = useState<CareContext[]>([]);
+  const [consents, setConsents] = useState<Consent[]>([]);
+  const [purpose, setPurpose] = useState("Self access to prescriptions");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!abhaVerified) return;
+    setError(null);
+    try {
+      const [cc, link, cons] = await Promise.all([
+        fetch("/api/v1/patients/me/abdm/care-contexts"),
+        fetch("/api/v1/patients/me/abdm/care-contexts?linkable=1"),
+        fetch("/api/v1/patients/me/abdm/consents"),
+      ]);
+      if (!cc.ok || !link.ok || !cons.ok) {
+        setError("Could not load ABDM extensions.");
+        return;
+      }
+      const ccBody = (await cc.json()) as { results: CareContext[] };
+      const linkBody = (await link.json()) as { results: Linkable[] };
+      const consBody = (await cons.json()) as { results: Consent[] };
+      setContexts(ccBody.results);
+      setLinkable(linkBody.results);
+      setConsents(consBody.results);
+    } catch {
+      setError("Could not load ABDM extensions.");
+    }
+  }, [abhaVerified]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (!abhaVerified) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Verify ABHA above to link care contexts and manage consent stubs.
+      </p>
+    );
+  }
+
+  async function linkVisit(appointmentId: string) {
+    setPending(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/patients/me/abdm/care-contexts", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ appointmentId }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        setError(body?.message ?? "Could not link care context.");
+        return;
+      }
+      await load();
+      router.refresh();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function grantConsent(e: React.FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/patients/me/abdm/consents", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          purpose,
+          scope: ["Prescription", "OPConsultation"],
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        setError(body?.message ?? "Could not grant consent.");
+        return;
+      }
+      setPurpose("Self access to prescriptions");
+      await load();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function revoke(id: string) {
+    setPending(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/v1/patients/me/abdm/consents/${encodeURIComponent(id)}/revoke`,
+        { method: "POST" },
+      );
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        setError(body?.message ?? "Could not revoke consent.");
+        return;
+      }
+      await load();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-heading text-xl font-medium">Care contexts</h2>
+        <p className="text-sm text-muted-foreground">
+          Link completed visits as local care-context stubs (console / sandbox
+          shape — no FHIR HIP exchange yet).
+        </p>
+        {linkable.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No completed visits available to link.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {linkable.map((a) => (
+              <li
+                key={a.id}
+                className="uv-panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+              >
+                <span>
+                  {a.doctor.displayName ?? a.doctor.slug}
+                  {a.clinic ? ` · ${a.clinic.name}` : ""} ·{" "}
+                  {new Date(a.startsAt).toLocaleString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                  })}
+                </span>
+                <button
+                  type="button"
+                  className="uv-btn-secondary h-9 text-sm"
+                  disabled={pending}
+                  onClick={() => void linkVisit(a.id)}
+                >
+                  Link to ABHA
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {contexts.length > 0 ? (
+          <ul className="flex flex-col gap-2 pt-2">
+            {contexts.map((c) => (
+              <li key={c.id} className="text-sm text-muted-foreground">
+                {c.referenceNumber} · {c.display} · {c.status}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-heading text-xl font-medium">Consent artefacts</h2>
+        <p className="text-sm text-muted-foreground">
+          Local consent stubs until HIU flows are wired.
+        </p>
+        <form
+          onSubmit={(e) => void grantConsent(e)}
+          className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        >
+          <label className="flex flex-1 flex-col gap-1 text-sm">
+            Purpose
+            <input
+              className="uv-input h-10"
+              value={purpose}
+              onChange={(e) => setPurpose(e.target.value)}
+              required
+            />
+          </label>
+          <button
+            type="submit"
+            className="uv-btn-primary h-10"
+            disabled={pending}
+          >
+            Grant consent
+          </button>
+        </form>
+        <ul className="flex flex-col gap-2">
+          {consents.length === 0 ? (
+            <li className="text-sm text-muted-foreground">No consents yet.</li>
+          ) : (
+            consents.map((c) => (
+              <li
+                key={c.id}
+                className="uv-panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+              >
+                <span>
+                  {c.purpose} · {c.status}
+                </span>
+                {c.status !== "REVOKED" ? (
+                  <button
+                    type="button"
+                    className="uv-btn-ghost h-9 text-sm"
+                    disabled={pending}
+                    onClick={() => void revoke(c.id)}
+                  >
+                    Revoke
+                  </button>
+                ) : null}
+              </li>
+            ))
+          )}
+        </ul>
+      </section>
+    </div>
+  );
+}
