@@ -75,6 +75,7 @@
 | 7 Deeper ABDM / DLT / Twilio adapters | **Done** |
 | 8 Live telemedicine join UI (`twilio-video`) | **Done** |
 | 9 Waitlist one-tap book deep links | **Done** |
+| 10 Lobby auto-refresh (10s poll) | **Done** |
 
 ## Verification
 

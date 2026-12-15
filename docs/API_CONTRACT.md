@@ -38,7 +38,7 @@ Highlights (Phases 7–8):
 - Prescriptions: `GET|POST /api/v1/prescriptions`
 - Reviews: `GET|POST /api/v1/reviews`, `GET /api/v1/doctors/:slug/reviews`
 - Waitlist: `GET|POST /api/v1/waitlist`, `DELETE /api/v1/waitlist/:id` (notify deep-links `/book/:slug?date&startsAt&…&from=waitlist`)
-- Lobby (public): `GET /api/v1/public/lobby/:clinicSlug/:branchSlug?date=`
+- Lobby (public): `GET /api/v1/public/lobby/:clinicSlug/:branchSlug?date=` (polled ~10s by display board)
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
 - Payments: `POST /api/v1/payments/appointments/checkout`, `…/subscriptions/checkout`, `GET /api/v1/payments/:id`, `POST …/refund`, `POST /api/v1/payments/razorpay/webhook`
 - Invoices: `GET /api/v1/invoices`, `GET /api/v1/invoices/:id`, `GET /api/v1/invoices/:id/pdf`

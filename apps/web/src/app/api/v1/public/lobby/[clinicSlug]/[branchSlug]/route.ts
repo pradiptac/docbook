@@ -18,7 +18,8 @@ export async function GET(
       date,
     );
     return Response.json(data, {
-      headers: { "cache-control": "public, max-age=15" },
+      // Short TTL — lobby client polls ~10s; avoid long CDN caches.
+      headers: { "cache-control": "public, max-age=5, stale-while-revalidate=10" },
     });
   } catch (error) {
     return jsonError(error);

@@ -185,7 +185,7 @@ _(none)_
 
 ### D-034 — OPD lobby display board
 
-- **Decision:** Public `/lobby/:clinicSlug/:branchSlug` (approved clinics only) shows token numbers + doctor names — no patient PII. Clinic OPD page links out. Auto-refresh is client page reload; no websocket.
+- **Decision:** Public `/lobby/:clinicSlug/:branchSlug` (approved clinics only) shows token numbers + doctor names — no patient PII. Clinic OPD page links out. Live updates via polling (see D-039); no websocket.
 - **Date:** 2026-12-15
 
 ### D-035 — Appointment waitlist
@@ -206,5 +206,10 @@ _(none)_
 ### D-038 — Waitlist one-tap book
 
 - **Decision:** Waitlist notify emails/SMS/push include a prefilled `/book/:slug?date&startsAt&venue&from=waitlist` deep link. Book UI auto-loads the slot and offers “Book this slot” (hold+confirm). Login honours safe `?next=`. Freed `startsAt` is persisted on the waitlist row at notify time. No server-side hold on notify (avoids email-scanner holds and 5-min TTL races).
+- **Date:** 2026-12-15
+
+### D-039 — Lobby auto-refresh
+
+- **Decision:** Public lobby board polls `GET /api/v1/public/lobby/:clinic/:branch` every 10s from a client component; pauses while the tab is hidden; manual refresh control. No websocket/SSE for MVP display boards.
 - **Date:** 2026-12-15
 
