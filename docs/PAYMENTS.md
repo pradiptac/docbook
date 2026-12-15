@@ -51,4 +51,4 @@ Gross payment amounts are treated as tax-inclusive. PDF is rendered on first dow
 2. Point Razorpay dashboard webhook to `/api/v1/payments/razorpay/webhook`.
 3. Subscribe to at least `payment.captured` (and optionally `payment.failed`).
 4. Disable or protect `simulate-capture` in production (auto-rejected when Razorpay keys are set).
-5. Confirm GST rate/mode and seller legal details with finance before going live (no IRN/e-invoice yet).
+5. Confirm GST rate/mode and seller legal details with finance before going live. IRN handoff: `POST /api/v1/invoices/:id/einvoice` (D-050).

@@ -1,6 +1,6 @@
 # OpenAPI
 
-**Status:** Product extension track 4 (D-025) + partner completeness (D-045, doc version **1.1.0**).  
+**Status:** Product extension track 4 (D-025) + partner completeness (D-045) + platform finish (D-048–D-051, doc version **1.2.0**).  
 **Partner use:** Discover paths via OpenAPI; behavioural recipes and webhook notes live in `docs/INTEGRATIONS.md`.
 
 ## Surfaces
@@ -13,7 +13,12 @@
 
 ## Security schemes
 
-`sessionCookie` and `bearerAuth` (`dbk_live_…` partner keys, D-043). Mobile still authenticates by injecting the session **Cookie** header via `@docbook/api-client`. API key / webhook management paths are session-only in the document.
+`sessionCookie`, `bearerAuth` (`dbk_live_…` / `dbk_at_…`), and `oauth2ClientCredentials` (D-048). Mobile still authenticates by injecting the session **Cookie** header via `@docbook/api-client`. API key / OAuth client / webhook management paths are session-only in the document.
+
+## What 1.2.0 adds (D-048–D-051)
+
+- OAuth token + oauth-client paths; `oauth2ClientCredentials` scheme
+- ABDM inbound callback path; invoice e-invoice path; sandbox webhook catcher
 
 ## What 1.1.0 adds (D-045)
 

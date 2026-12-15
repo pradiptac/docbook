@@ -35,8 +35,17 @@ export function toInvoiceDto(row: InvoiceWithRelations) {
     currency: row.currency,
     status: row.status,
     billingName: row.billingName,
+    buyerGstin: row.buyerGstin ?? null,
     planSnapshot: row.planSnapshot,
     pdfAvailable: Boolean(row.pdfObjectKey),
+    einvoice: {
+      status: row.einvoiceStatus ?? "NOT_REQUESTED",
+      irn: row.irn ?? null,
+      ackNo: row.ackNo ?? null,
+      ackDate: row.ackDate?.toISOString() ?? null,
+      signedQr: row.signedQr ?? null,
+      error: row.einvoiceError ?? null,
+    },
     issuedAt: row.issuedAt.toISOString(),
     payment: {
       id: row.payment.id,

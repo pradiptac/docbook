@@ -1,7 +1,9 @@
 # ABDM foundation
 
 **Status:** Identity + local care-context/consent stubs (D-018, D-041); sandbox session HTTP when `ABDM_CLIENT_*` set (D-029, D-036).  
-**Not yet:** live HIP FHIR exchange, HIU callbacks, encrypted M1 identifiers, or production gateway registration.
+**Inbound callbacks (D-049):** `POST /api/v1/abdm/callbacks/{consent-request|consent-notify|care-context}` with optional `ABDM_CALLBACK_SECRET` / HMAC. Ledger: `abdm_callback_event`.
+
+**Not yet:** live HIP FHIR document exchange, encrypted M1 identifiers, or production gateway registration.
 
 ## What shipped
 
@@ -11,7 +13,7 @@
 | Facility placeholders | `doctor_profile.abdmFacilityId`, `clinic.abdmFacilityId` for future HIP registry |
 | Provider port | `AbdmProvider.link` + `linkCareContext` — console (default) or `ABDM_PROVIDER=disabled` |
 | Care contexts | `abdm_care_context` for completed visits when ABHA verified |
-| Consents | `abdm_consent` local GRANTED/REVOKED artefacts (no HIU) |
+| Consents | `abdm_consent` local artefacts; HIU notify/request callbacks update status (D-049) |
 | APIs | `GET\|PUT\|DELETE /api/v1/patients/me/abha`; care-contexts + consents under `/api/v1/patients/me/abdm/*` |
 | UI | `/patient/abha` — link ABHA, link visits, grant/revoke consents |
 
@@ -25,6 +27,6 @@
 1. Encrypt login identifiers per ABDM M1 rules before network calls
 2. OTP / session bridge for ABHA verify
 3. Real HIP-initiated care-context + FHIR document upload
-4. HIU consent request/notify webhooks
+4. Production gateway registration + M1 encryption
 
 Do not enable live ABDM egress until client id/secret and facility registration are configured.

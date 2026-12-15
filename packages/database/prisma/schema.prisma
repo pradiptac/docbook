@@ -46,6 +46,7 @@ model User {
   abdmCareContexts  AbdmCareContext[]
   abdmConsents      AbdmConsent[]
   apiKeysCreated    ApiKey[]           @relation("ApiKeyCreator")
+  oauthClientsCreated OauthClient[]    @relation("OauthClientCreator")
   webhookEndpointsCreated WebhookEndpoint[] @relation("WebhookEndpointCreator")
   auditLogs         AuditLog[]         @relation("AuditActor")
 
@@ -263,6 +264,7 @@ model DoctorProfile {
   scheduleExceptions ScheduleException[]
   abdmCareContexts AbdmCareContext[]
   apiKeys         ApiKey[]
+  oauthClients    OauthClient[]
   webhookEndpoints WebhookEndpoint[]
 
   @@index([verificationStatus])
@@ -374,6 +376,9 @@ model Clinic {
   logoObjectKey      String?
   /// Future ABDM HIP facility id (sandbox/production registry).
   abdmFacilityId     String?
+  /// Disposable partner playground clinic (D-051).
+  isSandbox          Boolean              @default(false)
+  sandboxExpiresAt   DateTime?
   onboardingStep     ClinicOnboardingStep @default(ORGANIZATION)
   verificationStatus VerificationStatus   @default(DRAFT)
   rejectionReason    String?
@@ -392,9 +397,11 @@ model Clinic {
   reviews       ClinicReview[]
   abdmCareContexts AbdmCareContext[]
   apiKeys       ApiKey[]
+  oauthClients  OauthClient[]
   webhookEndpoints WebhookEndpoint[]
 
   @@index([verificationStatus])
+  @@index([isSandbox, sandboxExpiresAt])
   @@map("clinic")
 }
 
@@ -1019,6 +1026,13 @@ enum InvoiceStatus {
   VOID
 }
 
+enum EinvoiceStatus {
+  NOT_REQUESTED
+  PENDING
+  ISSUED
+  FAILED
+}
+
 enum RefundStatus {
   PENDING
   PROCESSED
@@ -1077,9 +1091,18 @@ model Invoice {
   currency      String        @default("INR")
   status        InvoiceStatus @default(ISSUED)
   billingName   String?
+  /// Buyer GSTIN when known (B2B e-invoice).
+  buyerGstin    String?
   /// Immutable plan snapshot for subscription invoices.
   planSnapshot  Json?
   pdfObjectKey  String?
+  /// GST e-invoice / IRN lifecycle (D-050).
+  einvoiceStatus EinvoiceStatus @default(NOT_REQUESTED)
+  irn            String?
+  ackNo          String?
+  ackDate        DateTime?
+  signedQr       String?
+  einvoiceError  String?
   issuedAt      DateTime      @default(now())
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
@@ -1088,6 +1111,7 @@ model Invoice {
   lines   InvoiceLine[]
 
   @@index([issuedAt])
+  @@index([einvoiceStatus])
   @@map("invoice")
 }
 
@@ -1162,6 +1186,85 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_log")
+}
+
+/// ABDM HIU/HIP inbound callback ledger (D-049).
+model AbdmCallbackEvent {
+  id          String    @id @default(cuid())
+  /// consent-request | consent-notify | care-context
+  eventType   String
+  externalId  String
+  payload     Json
+  status      String    @default("RECEIVED")
+  processedAt DateTime?
+  error       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([eventType, externalId])
+  @@index([status, createdAt])
+  @@map("abdm_callback_event")
+}
+
+/// Ephemeral inbound payloads for the public sandbox webhook catcher (D-051).
+model SandboxCatcherEvent {
+  id          String   @id @default(cuid())
+  /// Optional tenant tag from query/header
+  tenantKey   String?
+  method      String
+  headers     Json
+  body        Json?
+  rawBody     String?
+  createdAt   DateTime @default(now())
+
+  @@index([tenantKey, createdAt])
+  @@index([createdAt])
+  @@map("sandbox_catcher_event")
+}
+
+/// Clinic/doctor OAuth2 client credentials (D-048).
+model OauthClient {
+  id                 String    @id @default(cuid())
+  name               String
+  /// Public client id, e.g. dbk_cid_…
+  clientId           String    @unique
+  /// SHA-256 of client secret
+  clientSecretHash   String
+  clientSecretPrefix String
+  scopes             String[]  @default([])
+  clinicId           String?
+  doctorProfileId    String?
+  createdByUserId    String
+  expiresAt          DateTime?
+  revokedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  doctor     DoctorProfile?    @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic     Clinic?           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy  User              @relation("OauthClientCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  tokens     OauthAccessToken[]
+
+  @@index([clinicId, revokedAt])
+  @@index([doctorProfileId, revokedAt])
+  @@index([createdByUserId])
+  @@map("oauth_client")
+}
+
+model OauthAccessToken {
+  id        String    @id @default(cuid())
+  /// SHA-256 of access token (dbk_at_…)
+  tokenHash String    @unique
+  clientId  String
+  scopes    String[]  @default([])
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  client OauthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, expiresAt])
+  @@map("oauth_access_token")
 }
 
 /// Partner / HIS machine credentials (D-043). Secret shown once at mint; only keyHash stored.

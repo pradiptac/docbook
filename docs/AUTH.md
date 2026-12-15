@@ -1,6 +1,6 @@
 # Authentication & Authorisation (Phase 2)
 
-**Partner / HIS auth:** session cookies **or** `Authorization: Bearer dbk_live_…` API keys (D-043). Key/webhook management is session-only. Outbound webhooks: D-044 — `docs/INTEGRATIONS.md`.
+**Partner / HIS auth:** session cookies, `Authorization: Bearer dbk_live_…` API keys (D-043), or OAuth2 access tokens `dbk_at_…` from client_credentials (D-048). Credential management is session-only. Outbound webhooks: D-044 — `docs/INTEGRATIONS.md`.
 
 ## Provider
 
@@ -32,6 +32,7 @@ On user create (`databaseHooks.user.create.after`):
 - Resource access: owner or `SUPER_ADMIN` (`requireUserResourceAccess`).
 - Rate limits on register/login via `takeRateLimitAsync` (Redis when `REDIS_URL` is set; in-process memory fallback) — D-032.
 - General `/api/v1` IP rate limits + per-API-key quotas; partner CORS via `DOCBOOK_CORS_ORIGINS` — D-047.
+- OAuth2 client_credentials: `POST /api/v1/oauth/token` → Bearer `dbk_at_…` — D-048.
 - Login UI honours same-origin `?next=` redirect after sign-in (open-redirect safe) — D-038.
 
 ## UI shells

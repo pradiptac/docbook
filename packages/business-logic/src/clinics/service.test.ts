@@ -23,6 +23,8 @@ describe("canSubmitClinic", () => {
       websiteUrl: null,
       logoObjectKey: null,
       abdmFacilityId: null,
+      isSandbox: false,
+      sandboxExpiresAt: null,
       onboardingStep: "ORGANIZATION",
       verificationStatus: "DRAFT",
       rejectionReason: null,

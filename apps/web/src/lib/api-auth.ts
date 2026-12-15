@@ -4,8 +4,10 @@ import {
   AuthorizationError,
   EntitlementError,
   authenticateApiKey,
+  authenticateOauthAccessToken,
   getMePayload,
   parseBearerApiKey,
+  parseBearerOauthAccessToken,
   requireRoles,
 } from "@docbook/business-logic";
 import type { MeResponse, UserRole } from "@docbook/shared-types";
@@ -20,9 +22,16 @@ export type AuthedPrincipal = {
   userId: string;
   me: MeResponse;
   roles: UserRole[];
-  authMethod: "session" | "api_key";
+  authMethod: "session" | "api_key" | "oauth";
   apiKey?: {
     id: string;
+    scopes: string[];
+    clinicId: string | null;
+    doctorProfileId: string | null;
+  };
+  oauth?: {
+    tokenId: string;
+    clientRecordId: string;
     scopes: string[];
     clinicId: string | null;
     doctorProfileId: string | null;
@@ -128,31 +137,100 @@ async function fromApiKey(
   };
 }
 
+async function fromOauthToken(
+  secret: string,
+  requiredRoles?: UserRole[],
+): Promise<AuthedPrincipal | Response> {
+  const token = await authenticateOauthAccessToken(prisma, secret);
+  if (!token) {
+    return Response.json(
+      { code: "UNAUTHORIZED", message: "Invalid or expired OAuth access token." },
+      { status: 401, headers: { "cache-control": "private, no-store" } },
+    );
+  }
+
+  const { limit, windowMs } = apiKeyRateLimitConfig();
+  const quota = await takeApiRateLimit(
+    `oauth:${token.clientRecordId}`,
+    limit,
+    windowMs,
+  );
+  if (!quota.allowed) {
+    return rateLimitedResponse(quota);
+  }
+
+  const me = await getMePayload(prisma, token.createdByUserId);
+  if (!me) {
+    return Response.json(
+      {
+        code: "UNAUTHORIZED",
+        message: "OAuth client owner no longer exists.",
+      },
+      { status: 401, headers: { "cache-control": "private, no-store" } },
+    );
+  }
+
+  if (requiredRoles?.length) {
+    try {
+      requireRoles(me.roles, requiredRoles);
+    } catch (error) {
+      return jsonError(error);
+    }
+  }
+
+  return {
+    userId: token.createdByUserId,
+    me,
+    roles: me.roles,
+    authMethod: "oauth",
+    oauth: {
+      tokenId: token.tokenId,
+      clientRecordId: token.clientRecordId,
+      scopes: token.scopes,
+      clinicId: token.clinicId,
+      doctorProfileId: token.doctorProfileId,
+    },
+  };
+}
+
 /**
- * Accept Better Auth session cookie **or** `Authorization: Bearer dbk_live_…`.
- * Prefer Bearer when both are present. Key management routes should require session.
+ * Accept Better Auth session cookie, `Bearer dbk_live_…`, or `Bearer dbk_at_…`.
+ * Prefer Bearer when present (API key before OAuth access token).
  */
 export async function requireAuthedUser(
   requiredRoles?: UserRole[],
 ): Promise<AuthedPrincipal | Response> {
   const headerStore = await headers();
-  const bearer = parseBearerApiKey(headerStore.get("authorization"));
-  if (bearer) {
-    return fromApiKey(bearer, requiredRoles);
+  const authorization = headerStore.get("authorization");
+  const apiKey = parseBearerApiKey(authorization);
+  if (apiKey) {
+    return fromApiKey(apiKey, requiredRoles);
+  }
+  const oauthToken = parseBearerOauthAccessToken(authorization);
+  if (oauthToken) {
+    return fromOauthToken(oauthToken, requiredRoles);
   }
   return fromSession(requiredRoles);
 }
 
-/** Session-only gate — partner API keys cannot manage keys. */
+function isMachineBearer(authorization: string | null): boolean {
+  return Boolean(
+    parseBearerApiKey(authorization) ||
+      parseBearerOauthAccessToken(authorization),
+  );
+}
+
+/** Session-only gate — partner API keys / OAuth tokens cannot manage credentials. */
 export async function requireSessionUser(
   requiredRoles?: UserRole[],
 ): Promise<AuthedPrincipal | Response> {
   const headerStore = await headers();
-  if (parseBearerApiKey(headerStore.get("authorization"))) {
+  if (isMachineBearer(headerStore.get("authorization"))) {
     return Response.json(
       {
         code: "SESSION_REQUIRED",
-        message: "API key management requires a user session, not a Bearer key.",
+        message:
+          "Credential management requires a user session, not a Bearer token.",
       },
       { status: 403, headers: { "cache-control": "private, no-store" } },
     );

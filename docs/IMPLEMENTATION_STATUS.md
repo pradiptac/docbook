@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** API rate limits + partner CORS (D-047); OAuth2 / clinic SSO next
+**Current phase:** Partner platform complete (D-043–D-051); product backlog open for invites / OTP / deeper ABDM FHIR
 
 ## Phase checklist
 
@@ -84,8 +84,12 @@
 | 16 OpenAPI completeness (v1.1.0 response DTOs + partner paths) | **Done** (D-045) |
 | 17 Inbound Razorpay webhook ledger hardening | **Done** (D-046) |
 | 18 API rate limits + partner CORS | **Done** (D-047) |
+| 19 OAuth2 client credentials | **Done** (D-048) |
+| 20 ABDM HIU/HIP inbound callbacks | **Done** (D-049) |
+| 21 GST IRN / e-invoice handoff | **Done** (D-050) |
+| 22 Sandbox tenant + webhook tester | **Done** (D-051) |
 
-## Partner platform (next)
+## Partner platform
 
 | Track | Status |
 | --- | --- |
@@ -94,10 +98,10 @@
 | 3 OpenAPI completeness (responses, webhook, partner paths) | **Done** |
 | 4 Inbound Razorpay webhook ledger hardening | **Done** |
 | 5 API rate limits + partner CORS | **Done** (D-047) |
-| 6 OAuth2 / clinic SSO | Planned |
-| 7 ABDM HIU/HIP inbound callbacks | Planned |
-| 8 GST IRN / e-invoice handoff | Planned |
-| 9 Sandbox tenant + webhook tester | Planned |
+| 6 OAuth2 / clinic SSO (client credentials) | **Done** (D-048) |
+| 7 ABDM HIU/HIP inbound callbacks | **Done** (D-049) |
+| 8 GST IRN / e-invoice handoff | **Done** (D-050) |
+| 9 Sandbox tenant + webhook tester | **Done** (D-051) |
 
 ## Verification
 
@@ -105,4 +109,4 @@
 - business-logic / queue / workers unit tests (incl. OPD helpers)
 - Playwright: booking flow + support/SEO surfaces
 - OPD: migrate `opd_queue_enums` + `opd_queue_exclusion`
-- Follow-ons: migrate `reviews_moderation_waitlist`, `clinic_reviews`, `abdm_care_context_consent`
+- Follow-ons: migrate through `partner_platform_finish` (OAuth, ABDM callbacks, e-invoice, sandbox)

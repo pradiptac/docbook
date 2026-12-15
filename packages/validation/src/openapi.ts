@@ -30,6 +30,12 @@ import { createReviewSchema, reportReviewSchema } from "./review";
 import { registerDeviceSchema } from "./device";
 import { createApiKeySchema } from "./api-key";
 import {
+  createOauthClientSchema,
+  createSandboxTenantSchema,
+  oauthTokenRequestSchema,
+  requestEinvoiceSchema,
+} from "./oauth";
+import {
   createWebhookEndpointSchema,
   updateWebhookEndpointSchema,
 } from "./webhook";
@@ -291,6 +297,10 @@ const componentSchemas = {
   ReportReview: zodToComponentSchema(reportReviewSchema),
   RegisterDevice: zodToComponentSchema(registerDeviceSchema),
   CreateApiKey: zodToComponentSchema(createApiKeySchema),
+  CreateOauthClient: zodToComponentSchema(createOauthClientSchema),
+  OauthTokenRequest: zodToComponentSchema(oauthTokenRequestSchema),
+  RequestEinvoice: zodToComponentSchema(requestEinvoiceSchema),
+  CreateSandboxTenant: zodToComponentSchema(createSandboxTenantSchema),
   CreateWebhookEndpoint: zodToComponentSchema(createWebhookEndpointSchema),
   UpdateWebhookEndpoint: zodToComponentSchema(updateWebhookEndpointSchema),
   JoinWaitlist: zodToComponentSchema(joinWaitlistSchema),
@@ -339,7 +349,7 @@ export function buildOpenApiDocument(options?: {
     openapi: "3.1.0",
     info: {
       title: "Docbook API",
-      version: "1.1.0",
+      version: "1.2.0",
       description:
         "Multi-tenant doctor discovery, booking, clinic SaaS, partner integrations, and admin APIs. Schemas from `@docbook/validation` (D-025/D-045). See docs/INTEGRATIONS.md.",
     },
@@ -370,7 +380,25 @@ export function buildOpenApiDocument(options?: {
           scheme: "bearer",
           bearerFormat: "API key",
           description:
-            "Partner API key: Authorization: Bearer dbk_live_… (D-043). Key management routes require a session.",
+            "Partner API key: Authorization: Bearer dbk_live_… (D-043), or OAuth access token dbk_at_… (D-048). Credential management requires a session.",
+        },
+        oauth2ClientCredentials: {
+          type: "oauth2",
+          description:
+            "Clinic/doctor OAuth2 client credentials (D-048). POST /api/v1/oauth/token.",
+          flows: {
+            clientCredentials: {
+              tokenUrl: "/api/v1/oauth/token",
+              scopes: {
+                "*": "Full access for the bound clinic or doctor",
+                "appointments:read": "Read appointments",
+                "appointments:write": "Create/update appointments",
+                "queue:write": "OPD queue transitions",
+                "payments:read": "Read payments/invoices",
+                "webhooks:manage": "Manage webhook endpoints",
+              },
+            },
+          },
         },
       },
     },
@@ -853,6 +881,133 @@ export function buildOpenApiDocument(options?: {
               additionalProperties: true,
             }),
             ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/invoices/{id}/einvoice": {
+        post: {
+          tags: ["Payments"],
+          summary: "Request GST e-invoice / IRN (D-050)",
+          parameters: [pathId()],
+          requestBody: jsonBody("RequestEinvoice"),
+          responses: {
+            ...jsonResponse("Invoice with IRN lifecycle fields", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/oauth/token": {
+        post: {
+          tags: ["Integrations"],
+          summary: "OAuth2 client_credentials token (D-048)",
+          security: [],
+          requestBody: jsonBody("OauthTokenRequest"),
+          responses: {
+            ...jsonResponse("Access token", {
+              type: "object",
+              properties: {
+                access_token: { type: "string" },
+                token_type: { type: "string" },
+                expires_in: { type: "integer" },
+                scope: { type: "string" },
+              },
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/clinics/me/oauth-clients": {
+        get: {
+          tags: ["Integrations"],
+          summary: "List clinic OAuth clients",
+          security: [{ sessionCookie: [] }],
+          responses: {
+            ...jsonResponse("OAuth clients", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+        post: {
+          tags: ["Integrations"],
+          summary: "Create clinic OAuth client",
+          security: [{ sessionCookie: [] }],
+          requestBody: jsonBody("CreateOauthClient"),
+          responses: {
+            ...jsonResponse("Created client + secret once", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/doctors/me/oauth-clients": {
+        get: {
+          tags: ["Integrations"],
+          summary: "List doctor OAuth clients",
+          security: [{ sessionCookie: [] }],
+          responses: {
+            ...jsonResponse("OAuth clients", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+        post: {
+          tags: ["Integrations"],
+          summary: "Create doctor OAuth client",
+          security: [{ sessionCookie: [] }],
+          requestBody: jsonBody("CreateOauthClient"),
+          responses: {
+            ...jsonResponse("Created client + secret once", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/abdm/callbacks/{kind}": {
+        post: {
+          tags: ["Care"],
+          summary: "ABDM HIU/HIP inbound callback (D-049)",
+          security: [],
+          parameters: [
+            {
+              name: "kind",
+              in: "path",
+              required: true,
+              schema: {
+                type: "string",
+                enum: ["consent-request", "consent-notify", "care-context"],
+              },
+            },
+          ],
+          responses: {
+            ...jsonResponse("Callback accepted", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/sandbox/webhook-catcher": {
+        post: {
+          tags: ["Integrations"],
+          summary: "Public sandbox webhook catcher (D-051)",
+          security: [],
+          responses: {
+            ...jsonResponse("Accepted", {
+              type: "object",
+              additionalProperties: true,
+            }),
           },
         },
       },

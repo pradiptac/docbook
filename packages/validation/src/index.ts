@@ -17,6 +17,7 @@ export * from "./prescription";
 export * from "./review";
 export * from "./waitlist";
 export * from "./api-key";
+export * from "./oauth";
 export * from "./webhook";
 export * from "./openapi";
 

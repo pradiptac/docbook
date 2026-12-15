@@ -5,7 +5,7 @@ describe("buildOpenApiDocument", () => {
   it("produces OpenAPI 3.1 with Zod-backed components and core paths", () => {
     const doc = buildOpenApiDocument({ serverUrl: "http://localhost:3000" });
     expect(doc.openapi).toBe("3.1.0");
-    expect(doc.info).toMatchObject({ title: "Docbook API", version: "1.1.0" });
+    expect(doc.info).toMatchObject({ title: "Docbook API", version: "1.2.0" });
     const schemas = (doc.components as { schemas: Record<string, unknown> })
       .schemas;
     expect(schemas.CreateHold).toBeTruthy();
@@ -28,6 +28,10 @@ describe("buildOpenApiDocument", () => {
     expect(paths["/api/v1/public/lobby/{clinicSlug}/{branchSlug}"]).toBeTruthy();
     expect(paths["/api/v1/payments/razorpay/webhook"]).toBeTruthy();
     expect(paths["/api/v1/waitlist"]).toBeTruthy();
+    expect(paths["/api/v1/oauth/token"]).toBeTruthy();
+    expect(paths["/api/v1/abdm/callbacks/{kind}"]).toBeTruthy();
+    expect(paths["/api/v1/invoices/{id}/einvoice"]).toBeTruthy();
+    expect(paths["/api/v1/sandbox/webhook-catcher"]).toBeTruthy();
     expect(Object.keys(paths).length).toBeGreaterThanOrEqual(50);
     const schemes = (
       doc.components as {
@@ -36,5 +40,6 @@ describe("buildOpenApiDocument", () => {
     ).securitySchemes;
     expect(schemes.bearerAuth).toBeTruthy();
     expect(schemes.sessionCookie).toBeTruthy();
+    expect(schemes.oauth2ClientCredentials).toBeTruthy();
   });
 });

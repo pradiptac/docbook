@@ -253,3 +253,23 @@ _(none)_
 - **Decision:** Apply IP rate limits to `/api/v1/*` via Next middleware (in-process on Edge; defaults `API_RATE_LIMIT=120` / `API_RATE_WINDOW_MS=60000`) with `X-RateLimit-Limit|Remaining|Reset` and `429 RATE_LIMITED` + `Retry-After`. Skip health, OpenAPI, and Razorpay inbound webhook. Partner API keys get a separate Redis-aware quota (`API_KEY_RATE_LIMIT=600` / window) keyed by `apikey:{id}` in `requireAuthedUser`. Partner browser origins come from `DOCBOOK_CORS_ORIGINS` (alias `DOCBOOK_TRUSTED_ORIGINS`) — middleware CORS for `/api/v1` and Better Auth `trustedOrigins` via `resolveTrustedOrigins()`. Login/register keep their existing tighter limits (D-032).
 - **Date:** 2026-12-15
 
+### D-048 — OAuth2 client credentials (clinic / doctor)
+
+- **Decision:** Ship clinic/doctor-scoped **OAuth2 client_credentials** (not SAML/OIDC patient SSO). `oauth_client` stores hashed `client_secret`; `POST /api/v1/oauth/token` mints short-lived `dbk_at_…` access tokens in `oauth_access_token`. Bearer `dbk_at_…` authenticates like API keys (acts as creating user + org binding). Client CRUD is session-only at `/clinics|doctors/me/oauth-clients`. OpenAPI adds `oauth2ClientCredentials` + doc **v1.2.0**. Enterprise IdP login remains deferred.
+- **Date:** 2026-12-15
+
+### D-049 — ABDM HIU/HIP inbound callbacks
+
+- **Decision:** Accept inbound ABDM callbacks at `POST /api/v1/abdm/callbacks/{consent-request|consent-notify|care-context}`. When `ABDM_CALLBACK_SECRET` (or `ABDM_CLIENT_SECRET`) is set, require `x-abdm-shared-secret` or HMAC `x-abdm-signature` **before** ledger write. Persist idempotent `abdm_callback_event` on `(eventType, externalId)`; apply best-effort updates to `abdm_consent` / `abdm_care_context`. No full FHIR document exchange in this slice.
+- **Date:** 2026-12-15
+
+### D-050 — GST e-invoice / IRN handoff
+
+- **Decision:** Add IRN lifecycle fields on `invoice` (`einvoiceStatus`, `irn`, `ackNo`, `ackDate`, `signedQr`, `buyerGstin`). `EinvoiceProvider` defaults to console; HTTP GSP when `EINVOICE_API_KEY` is set. `POST /api/v1/invoices/:id/einvoice` issues/retries IRN for the payer (or SUPER_ADMIN). Not a full NIC filing UI or credit-note flow.
+- **Date:** 2026-12-15
+
+### D-051 — Sandbox tenant + webhook tester
+
+- **Decision:** Super Admin can create disposable `clinic.isSandbox` tenants (TTL) with owner user, API key, and webhook pointed at `POST /api/v1/sandbox/webhook-catcher`. Catcher stores recent payloads in `sandbox_catcher_event` for `/admin/sandbox` inspection. Wipe deletes the clinic (cascade) and orphan sandbox owners. Reuses D-044 webhook infra.
+- **Date:** 2026-12-15
+

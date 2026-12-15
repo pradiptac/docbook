@@ -1,8 +1,8 @@
 # API Contract
 
 **Status:** Phases 2–11 surfaces implemented under `/api/v1` (mobile consumes the same contract).  
-**Validation:** Zod at boundaries. **Docs:** OpenAPI 3.1 **v1.1.0** from Zod via `buildOpenApiDocument()` — `GET /api/v1/openapi`, UI at `/api-docs` (D-025/D-045).  
-**Partner / HIS / webhook guide:** `docs/INTEGRATIONS.md` (D-042–D-047). Partner keys: `Authorization: Bearer dbk_live_…`. Rate limits: `X-RateLimit-*` / `429 RATE_LIMITED`.
+**Validation:** Zod at boundaries. **Docs:** OpenAPI 3.1 **v1.2.0** from Zod via `buildOpenApiDocument()` — `GET /api/v1/openapi`, UI at `/api-docs` (D-025/D-045/D-048+).  
+**Partner / HIS / webhook guide:** `docs/INTEGRATIONS.md` (D-042–D-051). Auth: session, `dbk_live_…`, or OAuth `dbk_at_…`. Rate limits: `X-RateLimit-*` / `429 RATE_LIMITED`.
 
 ## Conventions
 

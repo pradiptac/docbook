@@ -18,7 +18,7 @@ Docbook is a modular monolith. All product surfaces share one versioned REST API
 | Docbook Web (Next.js) | Same-origin session cookies (Better Auth) |
 | Docbook Mobile (Expo) | Better Auth Expo + cookie injection into `@docbook/api-client` |
 | Payment provider (Razorpay) | **Inbound** signed webhook |
-| External HIS / partners | Same `/api/v1` with **session** or **Bearer API key** (`dbk_live_…`, D-043). Outbound event webhooks are still roadmap. |
+| External HIS / partners | Same `/api/v1` with **session**, **Bearer API key** (`dbk_live_…`, D-043), or **OAuth access token** (`dbk_at_…`, D-048). Outbound signed webhooks (D-044). |
 
 There is **no separate partner gateway**. Partners should treat `/api/v1` + OpenAPI as the contract of record.
 
@@ -92,6 +92,18 @@ Authorization: Bearer dbk_live_<64 hex chars>
 | Doctor | `GET/POST /api/v1/doctors/me/api-keys`, `POST …/api-keys/:id/revoke` | `/doctor/api-keys` |
 | SUPER_ADMIN | `GET/POST /api/v1/admin/api-keys`, `POST …/api-keys/:id/revoke` | (API) |
 
+### OAuth2 client credentials (D-048)
+
+1. Create a client (session): `POST /api/v1/clinics/me/oauth-clients` or `/doctors/me/oauth-clients` → `client_id` (`dbk_cid_…`) + `client_secret` (`dbk_csec_…`, once).
+2. Exchange: `POST /api/v1/oauth/token` with `grant_type=client_credentials`.
+3. Call `/api/v1/*` with `Authorization: Bearer dbk_at_…`.
+
+UI: `/clinic/oauth-clients`, `/doctor/oauth-clients`.
+
+### Sandbox tenant (D-051)
+
+Super Admin `/admin/sandbox` creates a disposable clinic + API key + webhook aimed at `POST /api/v1/sandbox/webhook-catcher?tenant={slug}`. Wipe removes the tenant.
+
 ### Partner auth status
 
 | Capability | Status |
@@ -99,7 +111,7 @@ Authorization: Bearer dbk_live_<64 hex chars>
 | Session cookie (user-delegated) | **Available** |
 | Cookie header injection (mobile pattern) | **Available** |
 | Machine API keys (`Authorization: Bearer dbk_live_…`) | **Available** (D-043) |
-| OAuth2 client credentials / clinic-scoped tokens | **Planned** |
+| OAuth2 client credentials / clinic-scoped tokens | **Available** (D-048) — `POST /api/v1/oauth/token` |
 | Partner CORS / `trustedOrigins` for third-party browsers | **Available** — set `DOCBOOK_CORS_ORIGINS` (D-047) |
 | Outbound signed webhooks | **Available** (D-044) |
 | mTLS | Out of scope for near-term |
@@ -226,7 +238,7 @@ See `docs/PAYMENTS.md`.
 | Source | Status |
 | --- | --- |
 | Razorpay | **Implemented** |
-| ABDM HIU/HIP callbacks | Planned (see `docs/ABDM.md`) |
+| ABDM HIU/HIP callbacks | **Available** — `POST /api/v1/abdm/callbacks/{kind}` (D-049) |
 | DLT operator callbacks | Not required for current draft/submit flow |
 | Twilio status callbacks | Not wired (Access Token join only) |
 
@@ -299,7 +311,7 @@ Deep links: `/book/{slug}?date&startsAt&associationId|locationId&modality&from=w
 
 1. Prefer Docbook invoices: `GET /invoices`, `GET /invoices/{id}/pdf`.
 2. Do **not** invent capture state from Checkout redirects; subscribe to Razorpay → Docbook webhook, then read payment/invoice APIs.
-3. GST e-invoice / IRN is **not** implemented (`docs/INVOICES.md`).
+3. GST e-invoice / IRN handoff: `POST /api/v1/invoices/{id}/einvoice` (D-050; console without `EINVOICE_API_KEY`).
 
 ---
 
@@ -328,7 +340,8 @@ See `docs/SECURITY_AND_PRIVACY.md`.
 | `DOCBOOK_CORS_ORIGINS` | Comma-separated partner browser origins (CORS + Better Auth) |
 | `API_RATE_LIMIT` / `API_KEY_RATE_LIMIT` | Optional quota overrides (per-minute windows) |
 | `RAZORPAY_*` + `RAZORPAY_WEBHOOK_SECRET` | Live payments + inbound webhook |
-| `ABDM_CLIENT_*` | Optional ABDM sandbox adapter |
+| `ABDM_CLIENT_*` / `ABDM_CALLBACK_SECRET` | Optional ABDM adapter + inbound callback verify |
+| `EINVOICE_API_KEY` / `EINVOICE_API_BASE_URL` | Optional live GSP e-invoice (else console IRN) |
 | `TWILIO_*` | Optional live video tokens |
 
 Local Compose Postgres and seed: `docs/DEPLOYMENT.md`.
@@ -344,12 +357,12 @@ Ordered engineering track for partner-grade integration:
 3. ~~**OpenAPI completeness**~~ — **Done** (D-045, doc v1.1.0).
 4. ~~**Inbound webhook hardening**~~ — **Done** (D-046).
 5. ~~**API rate limits / CORS**~~ — **Done** (D-047).
-6. **OAuth2 / SSO** — optional IdP for enterprise clinics.
-7. **ABDM inbound callbacks** — HIP/HIU as credentials allow.
-8. **GST IRN / e-invoice** — finance system handoff.
-9. **Sandbox tenant** — disposable clinic + webhook tester.
+6. ~~**OAuth2 client credentials**~~ — **Done** (D-048). Enterprise IdP/SAML still deferred.
+7. ~~**ABDM inbound callbacks**~~ — **Done** (D-049).
+8. ~~**GST IRN / e-invoice**~~ — **Done** (D-050).
+9. ~~**Sandbox tenant**~~ — **Done** (D-051) — `/admin/sandbox` + `/api/v1/sandbox/webhook-catcher`.
 
-Track status in `docs/IMPLEMENTATION_STATUS.md`. New decisions will be recorded as D-042+.
+Partner platform track **complete** (D-043–D-051). Track status in `docs/IMPLEMENTATION_STATUS.md`.
 
 ---
 
@@ -364,7 +377,7 @@ Track status in `docs/IMPLEMENTATION_STATUS.md`. New decisions will be recorded 
 | `APPOINTMENT_ENGINE.md` | Holds, exclusion, OPD, waitlist |
 | `TELEMEDICINE.md` | Video join / Twilio |
 | `ABDM.md` | ABHA + care-context stubs |
-| `INVOICES.md` | PDF/GST (no IRN yet) |
+| `INVOICES.md` | PDF/GST + IRN handoff (D-050) |
 | `WORKERS.md` | Async jobs behind Redis |
 
 ---
