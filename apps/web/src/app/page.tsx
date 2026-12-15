@@ -33,7 +33,10 @@ export default function HomePage() {
             availability, appointments you can trust.
           </p>
           <div className="uv-fade-up-delay-2 flex flex-wrap gap-3 pt-2">
-            <Link href="/register" className="uv-btn-primary">
+            <Link href="/search" className="uv-btn-primary">
+              Find a doctor
+            </Link>
+            <Link href="/register" className="uv-btn-ghost">
               Start as patient
             </Link>
             <Link href="/register/doctor" className="uv-btn-ghost">

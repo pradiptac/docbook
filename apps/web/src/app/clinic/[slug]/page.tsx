@@ -1,7 +1,11 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getPublicClinicBySlug } from "@docbook/business-logic";
+import {
+  getPublicClinicBySlug,
+  listClinicBookableDoctors,
+} from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -11,8 +15,10 @@ async function Content({ params }: Props) {
   const clinic = await getPublicClinicBySlug(prisma, slug);
   if (!clinic) notFound();
 
+  const bookable = await listClinicBookableDoctors(prisma, slug);
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
           Clinic
@@ -27,6 +33,7 @@ async function Content({ params }: Props) {
       {clinic.description ? (
         <p className="max-w-2xl text-pretty">{clinic.description}</p>
       ) : null}
+
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-medium">Branches</h2>
         <ul className="text-muted-foreground">
@@ -51,6 +58,50 @@ async function Content({ params }: Props) {
             ))}
         </ul>
       </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">Doctors at this clinic</h2>
+        {bookable.length === 0 ? (
+          <p className="text-muted-foreground">
+            No bookable doctors listed yet.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {bookable.map((row) => (
+              <li
+                key={row.associationId}
+                className="uv-panel flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex flex-col gap-1">
+                  <p className="font-heading text-lg font-medium">
+                    {row.doctor.displayName ?? row.doctor.slug}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {row.doctor.specialities.map((s) => s.name).join(" · ") ||
+                      "Doctor"}
+                    {` · ${row.branch.name}, ${row.branch.city}`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href={`/doctor/${row.doctor.slug}`}
+                    className="uv-btn-ghost h-10"
+                  >
+                    Profile
+                  </Link>
+                  <Link
+                    href={`/book/${row.doctor.slug}?associationId=${encodeURIComponent(row.associationId)}`}
+                    className="uv-btn-primary h-10"
+                  >
+                    Book at branch
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <p className="text-sm text-muted-foreground">
         Contact: {clinic.contactPhone || clinic.contactEmail || "—"}
         {clinic.websiteUrl ? (

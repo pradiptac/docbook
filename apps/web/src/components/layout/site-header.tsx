@@ -18,6 +18,18 @@ export function SiteHeader({
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           <Link
+            href="/search"
+            className="rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Find care
+          </Link>
+          <Link
+            href="/patient/appointments"
+            className="hidden rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:inline"
+          >
+            Appointments
+          </Link>
+          <Link
             href="/login"
             className="rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
           >

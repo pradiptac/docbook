@@ -1,0 +1,274 @@
+import type { Prisma, PrismaClient } from "@docbook/database";
+import type { ClinicSearchQuery, DoctorSearchQuery } from "@docbook/validation";
+import { listAvailableSlots } from "../appointments/service";
+import { utcToIstParts } from "../appointments/time";
+
+const doctorCardInclude = {
+  specialities: { include: { speciality: true } },
+  locations: { orderBy: [{ isPrimary: "desc" as const }, { createdAt: "asc" as const }] },
+} satisfies Prisma.DoctorProfileInclude;
+
+export type DoctorCard = Prisma.DoctorProfileGetPayload<{
+  include: typeof doctorCardInclude;
+}>;
+
+function nextIsoDates(count: number): string[] {
+  const out: string[] = [];
+  const now = new Date();
+  for (let i = 1; i <= 21 && out.length < count; i++) {
+    const probe = new Date(now.getTime() + i * 86400_000);
+    const parts = utcToIstParts(probe);
+    const iso = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+    if (!out.includes(iso)) out.push(iso);
+  }
+  return out;
+}
+
+export async function findNextAvailableSlot(
+  db: PrismaClient,
+  doctor: DoctorCard,
+): Promise<string | null> {
+  const locationId = doctor.locations[0]?.id;
+  if (!locationId && (!doctor.weeklyAvailability || doctor.locations.length === 0)) {
+    return null;
+  }
+  if (!doctor.locations[0]) return null;
+
+  for (const date of nextIsoDates(5)) {
+    try {
+      const avail = await listAvailableSlots(db, {
+        doctorSlug: doctor.slug,
+        date,
+        locationId: doctor.locations[0].id,
+      });
+      if (avail.slots[0]) return avail.slots[0].startsAt;
+    } catch {
+      // Doctor may lack weekly hours; skip.
+    }
+  }
+  return null;
+}
+
+export async function searchDoctors(
+  db: PrismaClient,
+  query: DoctorSearchQuery,
+): Promise<
+  Array<{
+    id: string;
+    slug: string;
+    displayName: string | null;
+    yearsExperience: number | null;
+    consultationFeePaise: number | null;
+    verificationStatus: string;
+    specialities: Array<{ id: string; name: string; slug: string }>;
+    primaryLocation: {
+      id: string;
+      name: string;
+      city: string;
+      state: string;
+    } | null;
+    nextAvailableAt: string | null;
+  }>
+> {
+  const where: Prisma.DoctorProfileWhereInput = {
+    verificationStatus: "APPROVED",
+  };
+
+  if (query.q) {
+    where.displayName = { contains: query.q, mode: "insensitive" };
+  }
+  if (query.speciality) {
+    where.specialities = {
+      some: {
+        speciality: {
+          OR: [
+            { slug: query.speciality },
+            { name: { equals: query.speciality, mode: "insensitive" } },
+          ],
+        },
+      },
+    };
+  }
+  if (query.city || query.state) {
+    where.locations = {
+      some: {
+        ...(query.city
+          ? { city: { equals: query.city, mode: "insensitive" } }
+          : {}),
+        ...(query.state
+          ? { state: { equals: query.state, mode: "insensitive" } }
+          : {}),
+      },
+    };
+  }
+
+  const rows = await db.doctorProfile.findMany({
+    where,
+    include: doctorCardInclude,
+    orderBy: [{ displayName: "asc" }],
+    take: query.limit,
+  });
+
+  // Next-available is expensive (slot engine per doctor). Compute only for a
+  // small page so discovery stays fast under many APPROVED profiles.
+  const withNext = rows.slice(0, 5);
+  const nextMap = new Map<string, string | null>();
+  await Promise.all(
+    withNext.map(async (doctor) => {
+      nextMap.set(doctor.id, await findNextAvailableSlot(db, doctor));
+    }),
+  );
+
+  return rows.map((doctor) => {
+    const primary = doctor.locations[0] ?? null;
+    return {
+      id: doctor.id,
+      slug: doctor.slug,
+      displayName: doctor.displayName,
+      yearsExperience: doctor.yearsExperience,
+      consultationFeePaise: doctor.consultationFeePaise,
+      verificationStatus: doctor.verificationStatus,
+      specialities: doctor.specialities.map((s) => ({
+        id: s.speciality.id,
+        name: s.speciality.name,
+        slug: s.speciality.slug,
+      })),
+      primaryLocation: primary
+        ? {
+            id: primary.id,
+            name: primary.name,
+            city: primary.city,
+            state: primary.state,
+          }
+        : null,
+      nextAvailableAt: nextMap.get(doctor.id) ?? null,
+    };
+  });
+}
+
+export async function searchClinics(
+  db: PrismaClient,
+  query: ClinicSearchQuery,
+): Promise<
+  Array<{
+    id: string;
+    slug: string;
+    name: string;
+    description: string | null;
+    verificationStatus: string;
+    primaryBranch: {
+      id: string;
+      name: string;
+      city: string;
+      state: string;
+    } | null;
+    branchCount: number;
+  }>
+> {
+  const where: Prisma.ClinicWhereInput = {
+    verificationStatus: "APPROVED",
+  };
+  if (query.q) {
+    where.name = { contains: query.q, mode: "insensitive" };
+  }
+  if (query.city || query.state) {
+    where.branches = {
+      some: {
+        isActive: true,
+        ...(query.city
+          ? { city: { equals: query.city, mode: "insensitive" } }
+          : {}),
+        ...(query.state
+          ? { state: { equals: query.state, mode: "insensitive" } }
+          : {}),
+      },
+    };
+  }
+
+  const rows = await db.clinic.findMany({
+    where,
+    include: {
+      branches: {
+        where: { isActive: true },
+        orderBy: [{ isPrimary: "desc" }, { name: "asc" }],
+      },
+    },
+    orderBy: [{ name: "asc" }],
+    take: query.limit,
+  });
+
+  return rows.map((clinic) => {
+    const primary = clinic.branches[0] ?? null;
+    return {
+      id: clinic.id,
+      slug: clinic.slug,
+      name: clinic.name,
+      description: clinic.description,
+      verificationStatus: clinic.verificationStatus,
+      primaryBranch: primary
+        ? {
+            id: primary.id,
+            name: primary.name,
+            city: primary.city,
+            state: primary.state,
+          }
+        : null,
+      branchCount: clinic.branches.length,
+    };
+  });
+}
+
+export async function listClinicBookableDoctors(
+  db: PrismaClient,
+  clinicSlug: string,
+) {
+  const clinic = await db.clinic.findFirst({
+    where: { slug: clinicSlug, verificationStatus: "APPROVED" },
+    select: { id: true },
+  });
+  if (!clinic) return [];
+
+  const associations = await db.clinicDoctorAssociation.findMany({
+    where: {
+      clinicId: clinic.id,
+      status: "ACTIVE",
+      permissions: { canReceiveBookings: true },
+      doctor: { verificationStatus: "APPROVED" },
+    },
+    include: {
+      branch: true,
+      doctor: {
+        include: {
+          specialities: { include: { speciality: true } },
+        },
+      },
+      schedules: { where: { isActive: true }, take: 1 },
+    },
+    orderBy: { activatedAt: "desc" },
+  });
+
+  return associations.map((a) => ({
+    associationId: a.id,
+    branch: {
+      id: a.branch.id,
+      name: a.branch.name,
+      city: a.branch.city,
+      state: a.branch.state,
+      slug: a.branch.slug,
+    },
+    doctor: {
+      id: a.doctor.id,
+      slug: a.doctor.slug,
+      displayName: a.doctor.displayName,
+      consultationFeePaise: a.doctor.consultationFeePaise,
+      specialities: a.doctor.specialities.map((s) => ({
+        id: s.speciality.id,
+        name: s.speciality.name,
+        slug: s.speciality.slug,
+      })),
+    },
+    hasSchedule: Boolean(
+      a.schedules[0]?.weeklyAvailability ?? a.doctor.weeklyAvailability,
+    ),
+  }));
+}

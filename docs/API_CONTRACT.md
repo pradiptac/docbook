@@ -1,6 +1,6 @@
 # API Contract
 
-**Status:** Phases 2–7 surfaces implemented under `/api/v1`.  
+**Status:** Phases 2–8 surfaces implemented under `/api/v1`.  
 **Validation:** Zod at boundaries. **Docs:** OpenAPI generated from schemas/handlers (later).
 
 ## Conventions
@@ -20,11 +20,15 @@ Exact paths may follow the chosen auth library; these remain the product surface
 
 ### Doctors / Clinics / Associations / Availability / Appointments / Subscriptions
 
-Highlights (Phase 7):
+Highlights (Phases 7–8):
 
+- Discovery: `GET /api/v1/doctors?q&city&speciality`, `GET /api/v1/clinics?q&city`
+- Booking contexts: `GET /api/v1/doctors/:slug/booking-contexts`
+- Clinic doctors: `GET /api/v1/clinics/:slug/doctors`
 - Availability: `GET /api/v1/doctors/:slug/availability?date=YYYY-MM-DD&locationId=&associationId=`
 - Holds: `POST /api/v1/appointments/holds` → `POST /api/v1/appointments/holds/:id/confirm`
-- Cancel: `POST /api/v1/appointments/:id/cancel`
+- Cancel / reschedule: `POST /api/v1/appointments/:id/cancel`, `…/reschedule`
+- Family: `GET|POST /api/v1/patients/me/family`
 - Lists: `GET /api/v1/appointments/me`, `GET /api/v1/doctors/me/appointments`
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
 - Checkout / Razorpay webhook: Phase 9

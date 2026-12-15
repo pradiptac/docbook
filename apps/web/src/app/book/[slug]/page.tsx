@@ -1,37 +1,54 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getPublicDoctorBySlug } from "@docbook/business-logic";
+import { listDoctorBookingContexts } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
 import { BookClient } from "./book-client";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ associationId?: string }>;
+};
 
-async function Content({ params }: Props) {
+async function Content({ params, searchParams }: Props) {
   const { slug } = await params;
-  const doctor = await getPublicDoctorBySlug(prisma, slug);
-  if (!doctor) notFound();
+  const query = await searchParams;
+  let contexts;
+  try {
+    contexts = await listDoctorBookingContexts(prisma, slug);
+  } catch {
+    notFound();
+  }
+
+  if (
+    contexts.locations.length === 0 &&
+    contexts.associations.length === 0
+  ) {
+    notFound();
+  }
 
   const ctx = await getCurrentUserContext();
-  const primary =
-    doctor.locations.find((l) => l.isPrimary) ?? doctor.locations[0] ?? null;
 
   return (
     <BookClient
-      slug={doctor.slug}
-      doctorName={doctor.displayName ?? doctor.slug}
-      locationId={primary?.id ?? null}
+      slug={contexts.doctor.slug}
+      doctorName={contexts.doctor.displayName ?? contexts.doctor.slug}
+      contexts={{
+        locations: contexts.locations,
+        associations: contexts.associations,
+      }}
       isAuthed={Boolean(ctx)}
+      initialAssociationId={query.associationId ?? null}
     />
   );
 }
 
-export default function BookPage({ params }: Props) {
+export default function BookPage({ params, searchParams }: Props) {
   return (
     <PageShell width="lg">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <Content params={params} />
+        <Content params={params} searchParams={searchParams} />
       </Suspense>
     </PageShell>
   );

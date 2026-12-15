@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { AppointmentStatus, Prisma, PrismaClient } from "@docbook/database";
-import type { CreateHoldInput } from "@docbook/validation";
+import type {
+  CreateHoldInput,
+  RescheduleAppointmentInput,
+} from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
+import { assertFamilyMemberOwned } from "../patients/family";
 import { recordUsage } from "../subscriptions/service";
 import {
   type WeeklySlot,
@@ -26,6 +30,13 @@ const appointmentInclude = {
       slug: true,
       displayName: true,
       consultationFeePaise: true,
+    },
+  },
+  familyMember: {
+    select: {
+      id: true,
+      fullName: true,
+      relationship: true,
     },
   },
   practiceLocation: {
@@ -364,6 +375,16 @@ export async function createHold(
   const doctor = await loadDoctorForBooking(db, input.doctorSlug);
   await expireStaleHolds(db, doctor.id);
 
+  let familyMemberId: string | null = null;
+  if (input.familyMemberId) {
+    const member = await assertFamilyMemberOwned(
+      db,
+      patientUserId,
+      input.familyMemberId,
+    );
+    familyMemberId = member.id;
+  }
+
   const schedule = await resolveSchedule(db, doctor, {
     locationId: input.practiceLocationId,
     associationId: input.associationId,
@@ -408,6 +429,7 @@ export async function createHold(
         data: {
           doctorProfileId: doctor.id,
           patientUserId,
+          familyMemberId,
           practiceLocationId: schedule.practiceLocationId,
           associationId: schedule.associationId,
           clinicBranchId: schedule.clinicBranchId,
@@ -653,6 +675,68 @@ export async function listPatientAppointments(
   });
 }
 
+export async function getAppointmentForPatient(
+  db: PrismaClient,
+  patientUserId: string,
+  appointmentId: string,
+): Promise<AppointmentWithRelations> {
+  await expireStaleHolds(db);
+  const appointment = await db.appointment.findUnique({
+    where: { id: appointmentId },
+    include: appointmentInclude,
+  });
+  if (!appointment || appointment.patientUserId !== patientUserId) {
+    throw new AuthorizationError(
+      "APPOINTMENT_NOT_FOUND",
+      "Appointment not found.",
+      404,
+    );
+  }
+  return appointment;
+}
+
+export async function rescheduleAppointment(
+  db: PrismaClient,
+  patientUserId: string,
+  appointmentId: string,
+  input: RescheduleAppointmentInput,
+): Promise<AppointmentWithRelations> {
+  const existing = await getAppointmentForPatient(
+    db,
+    patientUserId,
+    appointmentId,
+  );
+  if (
+    existing.status !== "CONFIRMED" &&
+    existing.status !== "HELD" &&
+    existing.status !== "PENDING_CONFIRMATION"
+  ) {
+    throw new AuthorizationError(
+      "INVALID_STATE",
+      `Cannot reschedule appointment in status ${existing.status}.`,
+      409,
+    );
+  }
+
+  const doctorSlug = existing.doctor.slug;
+  await cancelAppointment(
+    db,
+    patientUserId,
+    appointmentId,
+    input.reason ?? "Rescheduled",
+  );
+
+  const hold = await createHold(db, patientUserId, {
+    doctorSlug,
+    startsAt: input.startsAt,
+    idempotencyKey: input.idempotencyKey,
+    practiceLocationId: input.practiceLocationId,
+    associationId: input.associationId,
+    familyMemberId: existing.familyMemberId ?? undefined,
+  });
+  return confirmHold(db, patientUserId, hold.id);
+}
+
 export async function listDoctorAppointments(
   db: PrismaClient,
   doctorUserId: string,
@@ -690,11 +774,13 @@ export function toAppointmentDto(row: AppointmentWithRelations) {
     cancellationReason: row.cancellationReason,
     idempotencyKey: row.idempotencyKey,
     doctor: row.doctor,
+    familyMember: row.familyMember,
     practiceLocation: row.practiceLocation,
     clinicBranch: row.clinicBranch,
     practiceLocationId: row.practiceLocationId,
     associationId: row.associationId,
     clinicBranchId: row.clinicBranchId,
+    familyMemberId: row.familyMemberId,
   };
 }
 

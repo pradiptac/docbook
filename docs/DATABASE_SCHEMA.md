@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Phase 7 implemented (appointments + exclusions). Payments and later domain tables remain planned.  
+**Status:** Phase 8 implemented (discovery UX + family members). Payments and later domain tables remain planned.  
 **ORM:** Prisma 7 · **DB:** PostgreSQL
 
 ## Implemented
@@ -12,6 +12,7 @@
 | `user`, `session`, `account`, `verification` | Better Auth |
 | `user_role` + `UserRoleName` | Multi-role; server-resolved only |
 | `patient_profile` | Unique `userId`; auto-provisioned |
+| `patient_family_member` + `FamilyRelationship` | Self/parent/spouse/child/other (Phase 8) |
 | `audit_log` | Foundation |
 | `VerificationStatus` | `DRAFT \| PENDING \| UNDER_REVIEW \| APPROVED \| REJECTED \| SUSPENDED` |
 
@@ -67,7 +68,7 @@
 
 | Table / enum | Notes |
 | --- | --- |
-| `appointment` | Holds + confirmed in one table; `idempotencyKey`; trigger-maintained `during` tstzrange |
+| `appointment` | Holds + confirmed; optional `familyMemberId`; trigger-maintained `during` tstzrange |
 | `appointment_status_history` | Status transitions |
 | `schedule_exception` | Closed / override days per doctor (+ optional location/association) |
 | `AppointmentStatus` / `AppointmentPaymentStatus` | Separate concerns |

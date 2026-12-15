@@ -5,6 +5,8 @@ export * from "./doctor";
 export * from "./clinic";
 export * from "./association";
 export * from "./appointment";
+export * from "./discovery";
+export * from "./patient";
 
 /** Shared Zod schemas. */
 

@@ -38,8 +38,14 @@ async function PatientHomeContent() {
         </p>
       </div>
       <div className="uv-fade-up-delay uv-panel flex flex-wrap gap-3 p-5">
-        <Link href="/patient/appointments" className="uv-btn-primary h-10">
+        <Link href="/search" className="uv-btn-primary h-10">
+          Find care
+        </Link>
+        <Link href="/patient/appointments" className="uv-btn-ghost h-10">
           My appointments
+        </Link>
+        <Link href="/patient/family" className="uv-btn-ghost h-10">
+          Family members
         </Link>
         <Link href="/register/doctor" className="uv-btn-ghost h-10">
           Doctor onboarding

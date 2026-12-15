@@ -9,6 +9,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { AppointmentActions } from "./appointment-actions";
 
 function formatIst(iso: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -51,14 +52,18 @@ async function Content() {
           Appointments
         </h1>
         <p className="text-muted-foreground">
-          Holds expire in five minutes if not confirmed.
+          Cancel or reschedule upcoming visits. Holds expire in five minutes if
+          not confirmed.
         </p>
       </div>
 
       {appointments.length === 0 ? (
         <p className="uv-fade-up-delay text-muted-foreground">
           No appointments yet.{" "}
-          <Link href="/" className="text-primary underline-offset-4 hover:underline">
+          <Link
+            href="/search"
+            className="text-primary underline-offset-4 hover:underline"
+          >
             Find a doctor
           </Link>
           .
@@ -66,29 +71,53 @@ async function Content() {
       ) : (
         <ul className="uv-fade-up-delay flex flex-col gap-4">
           {appointments.map((a) => (
-            <li key={a.id} className="uv-panel flex flex-col gap-1 p-5">
-              <p className="font-heading text-lg font-medium">
-                {a.doctor.displayName}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {formatIst(a.startsAt)} · {a.status}
-                {a.feePaise != null
-                  ? ` · ₹${(a.feePaise / 100).toFixed(0)}`
-                  : ""}
-              </p>
-              {a.practiceLocation ? (
-                <p className="text-sm text-muted-foreground">
-                  {a.practiceLocation.name}, {a.practiceLocation.city}
+            <li key={a.id} className="uv-panel flex flex-col gap-3 p-5">
+              <div className="flex flex-col gap-1">
+                <p className="font-heading text-lg font-medium">
+                  {a.doctor.displayName}
                 </p>
-              ) : null}
+                <p className="text-sm text-muted-foreground">
+                  {formatIst(a.startsAt)} · {a.status}
+                  {a.feePaise != null
+                    ? ` · ₹${(a.feePaise / 100).toFixed(0)}`
+                    : ""}
+                </p>
+                {a.familyMember ? (
+                  <p className="text-sm text-muted-foreground">
+                    For {a.familyMember.fullName}
+                  </p>
+                ) : null}
+                {a.practiceLocation ? (
+                  <p className="text-sm text-muted-foreground">
+                    {a.practiceLocation.name}, {a.practiceLocation.city}
+                  </p>
+                ) : null}
+                {a.clinicBranch ? (
+                  <p className="text-sm text-muted-foreground">
+                    {a.clinicBranch.name}, {a.clinicBranch.city}
+                  </p>
+                ) : null}
+              </div>
+              <AppointmentActions
+                appointmentId={a.id}
+                doctorSlug={a.doctor.slug}
+                status={a.status}
+                practiceLocationId={a.practiceLocationId}
+                associationId={a.associationId}
+              />
             </li>
           ))}
         </ul>
       )}
 
-      <Link href="/patient" className="uv-btn-ghost h-10 w-fit">
-        Back to patient home
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/search" className="uv-btn-primary h-10 w-fit">
+          Book again
+        </Link>
+        <Link href="/patient" className="uv-btn-ghost h-10 w-fit">
+          Back to patient home
+        </Link>
+      </div>
     </div>
   );
 }

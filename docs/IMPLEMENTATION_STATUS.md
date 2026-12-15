@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Prompt 7 complete — ready for Phase 8
+**Current phase:** Prompt 8 complete — ready for Phase 9
 
 ## Phase checklist
 
@@ -14,29 +14,28 @@
 | 4 | Clinic registration & branches | Done |
 | 5 | Doctor–clinic associations | Done |
 | 6 | Subscriptions & entitlements | Done |
-| 7 | Availability & appointment engine | **Done** |
-| 8 | Patient discovery & booking web | Not started |
+| 7 | Availability & appointment engine | Done |
+| 8 | Patient discovery & booking web | **Done** |
 | 9 | Payments & Razorpay | Not started |
 | 10 | Admin panel | Not started |
 | 11 | Expo mobile | Shell only (Phase 1) |
 | 12 | Notifications, SEO, production readiness | Not started |
 
-## Phase 7 deliverables
+## Phase 8 deliverables
 
-- `appointment` + `appointment_status_history` + `schedule_exception`
-- Postgres `EXCLUDE USING gist` overlap guard per doctor
-- Slot engine (IST weekly windows, notice/advance, exceptions)
-- Hold (5m TTL) → confirm → cancel; idempotent holds
-- Usage meter on confirm (`max_monthly_bookings`)
-- APIs: availability, holds, confirm, cancel, patient/doctor lists
-- UI: `/book/[slug]`, `/patient/appointments`, `/doctor/appointments`
+- Public doctor/clinic search (name, city, speciality)
+- `/search`, enhanced home CTA, clinic doctor list + branch booking
+- Booking UX: location/branch, family member, hold → confirm → `/book/confirmed`
+- Patient appointments cancel/reschedule entry; family members CRUD (self auto)
+- APIs: `GET /doctors`, `GET /clinics`, booking-contexts, family, reschedule
+- Playwright booking flow (`pnpm --filter @docbook/web test:e2e`)
 
 ## Verification
 
-- `pnpm db:generate` / migrate deploy — phase 7
-- `pnpm typecheck` / lint / build
-- business-logic + web appointment integration (incl. concurrent hold race)
+- typecheck / lint / build
+- unit + integration tests
+- Playwright e2e against local web
 
 ## Next action
 
-**Prompt 8 — Patient discovery & booking web**
+**Prompt 9 — Payments & Razorpay**

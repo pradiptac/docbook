@@ -1,4 +1,4 @@
-// Phase 7: availability & appointment engine on top of Phase 6 subscriptions.
+// Phase 8: patient discovery & booking web on top of Phase 7 appointments.
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("7")
+  phase     String   @default("8")
   updatedAt DateTime @updatedAt
 }
 
@@ -120,8 +120,33 @@ model PatientProfile {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyMembers PatientFamilyMember[]
 
   @@map("patient_profile")
+}
+
+enum FamilyRelationship {
+  SELF
+  PARENT
+  SPOUSE
+  CHILD
+  OTHER
+}
+
+model PatientFamilyMember {
+  id               String             @id @default(cuid())
+  patientProfileId String
+  fullName         String
+  relationship     FamilyRelationship
+  dateOfBirth      DateTime?          @db.Date
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  patientProfile PatientProfile @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  appointments   Appointment[]
+
+  @@index([patientProfileId])
+  @@map("patient_family_member")
 }
 
 enum VerificationStatus {
@@ -501,6 +526,7 @@ model Appointment {
   id                 String                   @id @default(cuid())
   doctorProfileId    String
   patientUserId      String
+  familyMemberId     String?
   practiceLocationId String?
   associationId      String?
   clinicBranchId     String?
@@ -521,6 +547,7 @@ model Appointment {
 
   doctor           DoctorProfile             @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
   patient          User                      @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  familyMember     PatientFamilyMember?      @relation(fields: [familyMemberId], references: [id], onDelete: SetNull)
   practiceLocation DoctorPracticeLocation?   @relation(fields: [practiceLocationId], references: [id], onDelete: SetNull)
   association      ClinicDoctorAssociation?  @relation(fields: [associationId], references: [id], onDelete: SetNull)
   clinicBranch     ClinicBranch?             @relation(fields: [clinicBranchId], references: [id], onDelete: SetNull)
@@ -531,6 +558,7 @@ model Appointment {
   @@index([status, expiresAt])
   @@index([practiceLocationId])
   @@index([associationId])
+  @@index([familyMemberId])
   @@map("appointment")
 }
 

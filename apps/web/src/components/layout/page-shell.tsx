@@ -8,14 +8,16 @@ export function PageShell({
 }: {
   children: ReactNode;
   showHeader?: boolean;
-  width?: "sm" | "md" | "lg";
+  width?: "sm" | "md" | "lg" | "xl";
 }) {
   const max =
     width === "sm"
       ? "max-w-md"
-      : width === "lg"
-        ? "max-w-3xl"
-        : "max-w-2xl";
+      : width === "xl"
+        ? "max-w-6xl"
+        : width === "lg"
+          ? "max-w-3xl"
+          : "max-w-2xl";
 
   return (
     <div className="flex min-h-full flex-1 flex-col">

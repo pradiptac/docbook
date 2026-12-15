@@ -25,6 +25,31 @@ type AppointmentDto = {
   feePaise: number | null;
 };
 
+type BookingContext = {
+  locations: Array<{
+    id: string;
+    name: string;
+    city: string;
+    state: string;
+    isPrimary: boolean;
+    kind: "practice";
+  }>;
+  associations: Array<{
+    id: string;
+    kind: "clinic";
+    clinicName: string;
+    clinicSlug: string;
+    branch: { id: string; name: string; city: string; state: string };
+    hasSchedule: boolean;
+  }>;
+};
+
+type FamilyMember = {
+  id: string;
+  fullName: string;
+  relationship: string;
+};
+
 function formatIst(iso: string) {
   return new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -52,9 +77,11 @@ async function fetchAvailability(
   slug: string,
   date: string,
   locationId: string | null,
+  associationId: string | null,
 ): Promise<Availability> {
   const params = new URLSearchParams({ date });
   if (locationId) params.set("locationId", locationId);
+  if (associationId) params.set("associationId", associationId);
   const res = await fetch(
     `/api/v1/doctors/${encodeURIComponent(slug)}/availability?${params}`,
   );
@@ -74,33 +101,85 @@ async function fetchAvailability(
 export function BookClient({
   slug,
   doctorName,
-  locationId,
+  contexts,
   isAuthed,
+  initialAssociationId,
 }: {
   slug: string;
   doctorName: string;
-  locationId: string | null;
+  contexts: BookingContext;
   isAuthed: boolean;
+  initialAssociationId?: string | null;
 }) {
   const router = useRouter();
+  const defaultContextKey = initialAssociationId
+    ? `assoc:${initialAssociationId}`
+    : contexts.locations[0]
+      ? `loc:${contexts.locations[0].id}`
+      : contexts.associations[0]
+        ? `assoc:${contexts.associations[0].id}`
+        : "";
+
+  const [contextKey, setContextKey] = useState(defaultContextKey);
   const [date, setDate] = useState("");
   const [availability, setAvailability] = useState<Availability | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [hold, setHold] = useState<AppointmentDto | null>(null);
+  const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
+  const [familyMemberId, setFamilyMemberId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadedOnce, setLoadedOnce] = useState(false);
+  const [familyLoaded, setFamilyLoaded] = useState(false);
+
+  const selectedContext = useMemo(() => {
+    if (contextKey.startsWith("loc:")) {
+      const id = contextKey.slice(4);
+      const loc = contexts.locations.find((l) => l.id === id);
+      return loc
+        ? { practiceLocationId: loc.id, associationId: null as string | null }
+        : null;
+    }
+    if (contextKey.startsWith("assoc:")) {
+      const id = contextKey.slice(6);
+      const assoc = contexts.associations.find((a) => a.id === id);
+      return assoc
+        ? { practiceLocationId: null as string | null, associationId: assoc.id }
+        : null;
+    }
+    return null;
+  }, [contextKey, contexts]);
+
+  async function ensureFamily() {
+    if (!isAuthed || familyLoaded) return;
+    const res = await fetch("/api/v1/patients/me/family");
+    if (!res.ok) return;
+    const rows = (await res.json()) as FamilyMember[];
+    setFamilyMembers(rows);
+    setFamilyMemberId(rows.find((m) => m.relationship === "SELF")?.id ?? rows[0]?.id ?? "");
+    setFamilyLoaded(true);
+  }
 
   async function loadSlots(nextDate: string) {
+    if (!selectedContext) {
+      setError("Select a practice location or clinic branch.");
+      return;
+    }
     setError(null);
     setSelected(null);
     setHold(null);
     setLoading(true);
     try {
-      const result = await fetchAvailability(slug, nextDate, locationId);
+      const result = await fetchAvailability(
+        slug,
+        nextDate,
+        selectedContext.practiceLocationId,
+        selectedContext.associationId,
+      );
       setAvailability(result);
       setLoadedOnce(true);
+      await ensureFamily();
     } catch (err) {
       setAvailability(null);
       setError(err instanceof Error ? err.message : "Could not load slots.");
@@ -115,7 +194,7 @@ export function BookClient({
   );
 
   async function createHold() {
-    if (!selectedSlot || !availability?.practiceLocationId) return;
+    if (!selectedSlot || !selectedContext) return;
     if (!isAuthed) {
       router.push(`/login?next=/book/${encodeURIComponent(slug)}`);
       return;
@@ -123,13 +202,16 @@ export function BookClient({
     setPending(true);
     setError(null);
     try {
+      await ensureFamily();
       const res = await fetch("/api/v1/appointments/holds", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           doctorSlug: slug,
           startsAt: selectedSlot.startsAt,
-          practiceLocationId: availability.practiceLocationId,
+          practiceLocationId: selectedContext.practiceLocationId ?? undefined,
+          associationId: selectedContext.associationId ?? undefined,
+          familyMemberId: familyMemberId || undefined,
           idempotencyKey: crypto.randomUUID(),
         }),
       });
@@ -171,7 +253,8 @@ export function BookClient({
         );
         return;
       }
-      router.push("/patient/appointments");
+      const confirmed = body as AppointmentDto;
+      router.push(`/book/confirmed?id=${encodeURIComponent(confirmed.id)}`);
       router.refresh();
     } finally {
       setPending(false);
@@ -188,12 +271,55 @@ export function BookClient({
           {doctorName}
         </h1>
         <p className="max-w-xl text-muted-foreground">
-          Choose a day, hold a slot for five minutes, then confirm. Times shown
-          in IST.
+          Choose a location, day, and patient. Hold a slot for five minutes,
+          then confirm. Times in IST.
         </p>
       </div>
 
       <section className="uv-fade-up-delay flex flex-col gap-4">
+        <label className="flex max-w-xl flex-col gap-1.5 text-sm font-medium">
+          Location / branch
+          <select
+            className="uv-field"
+            value={contextKey}
+            onChange={(e) => {
+              setContextKey(e.target.value);
+              setAvailability(null);
+              setLoadedOnce(false);
+              setSelected(null);
+              setHold(null);
+            }}
+          >
+            {contexts.locations.map((l) => (
+              <option key={l.id} value={`loc:${l.id}`}>
+                Chamber — {l.name}, {l.city}
+              </option>
+            ))}
+            {contexts.associations.map((a) => (
+              <option key={a.id} value={`assoc:${a.id}`}>
+                {a.clinicName} — {a.branch.name}, {a.branch.city}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {isAuthed && familyMembers.length > 0 ? (
+          <label className="flex max-w-xl flex-col gap-1.5 text-sm font-medium">
+            Patient
+            <select
+              className="uv-field"
+              value={familyMemberId}
+              onChange={(e) => setFamilyMemberId(e.target.value)}
+            >
+              {familyMembers.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.fullName} ({m.relationship.toLowerCase()})
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex max-w-xs flex-col gap-1.5 text-sm font-medium">
             Date
