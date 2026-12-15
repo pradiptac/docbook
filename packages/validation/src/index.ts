@@ -13,6 +13,7 @@ export * from "./device";
 export * from "./cms";
 export * from "./abdm";
 export * from "./assistant";
+export * from "./prescription";
 
 /** Shared Zod schemas. */
 

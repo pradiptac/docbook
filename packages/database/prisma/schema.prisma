@@ -37,6 +37,7 @@ model User {
   associationsInvited  ClinicDoctorAssociation[] @relation("AssociationInviter")
   associationsRequested ClinicDoctorAssociation[] @relation("AssociationRequester")
   appointments      Appointment[]
+  prescriptions     Prescription[]
   payments          Payment[]
   devices           UserDevice[]
   auditLogs         AuditLog[]         @relation("AuditActor")
@@ -249,6 +250,7 @@ model DoctorProfile {
   usageCounters   UsageCounter[]
   usageEvents     UsageEvent[]
   appointments    Appointment[]
+  prescriptions   Prescription[]
   scheduleExceptions ScheduleException[]
 
   @@index([verificationStatus])
@@ -611,6 +613,7 @@ model Appointment {
   clinicBranch     ClinicBranch?             @relation(fields: [clinicBranchId], references: [id], onDelete: SetNull)
   statusHistory    AppointmentStatusHistory[]
   payments         Payment[]
+  prescription     Prescription?
 
   @@index([doctorProfileId, startsAt])
   @@index([patientUserId, startsAt])
@@ -621,6 +624,42 @@ model Appointment {
   @@index([clinicBranchId, queueDate])
   @@index([doctorProfileId, queueDate])
   @@map("appointment")
+}
+
+/// Lightweight Rx after a visit — not a full EMR.
+model Prescription {
+  id              String   @id @default(cuid())
+  appointmentId   String   @unique
+  doctorProfileId String
+  patientUserId   String
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  appointment Appointment         @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  doctor      DoctorProfile       @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  patient     User                @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  items       PrescriptionItem[]
+
+  @@index([patientUserId, createdAt])
+  @@index([doctorProfileId, createdAt])
+  @@map("prescription")
+}
+
+model PrescriptionItem {
+  id             String  @id @default(cuid())
+  prescriptionId String
+  medicineName   String
+  dosage         String
+  frequency      String
+  duration       String
+  instructions   String?
+  sortOrder      Int     @default(0)
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@index([prescriptionId])
+  @@map("prescription_item")
 }
 
 model AppointmentStatusHistory {

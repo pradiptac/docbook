@@ -18,7 +18,7 @@
 - Full HIS / EMR
 - Live video media (WebRTC/Twilio) — telemedicine scaffolding shipped (mock rooms)
 - Live ABDM sandbox / TRAI DLT operator APIs / LLM assistant (when credentials allow)
-- Prescriptions, reviews, OpenAPI, PDF invoices — product extension tracks
+- Reviews, OpenAPI, PDF invoices — remaining product extension tracks; prescriptions + telemedicine scaffolding shipped
 
 ## Core principles
 

@@ -49,6 +49,9 @@ async function Content() {
         <Link href="/doctor/analytics" className="uv-btn-ghost h-10">
           Analytics
         </Link>
+        <Link href="/doctor/prescriptions" className="uv-btn-ghost h-10">
+          Prescriptions
+        </Link>
         {doctor.verificationStatus === "APPROVED" ? (
           <Link href={`/doctor/${doctor.slug}`} className="uv-btn-primary h-10">
             Public profile

@@ -93,6 +93,15 @@ async function PatientHomeContent() {
             Book for dependents
           </span>
         </Link>
+        <Link href="/patient/prescriptions" className="uv-tile">
+          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+            Care
+          </span>
+          <span className="font-heading text-lg font-semibold">Rx</span>
+          <span className="text-xs text-muted-foreground">
+            Your prescriptions
+          </span>
+        </Link>
         <Link href="/patient/abha" className="uv-tile">
           <span className="text-xs font-semibold tracking-wide text-primary uppercase">
             ABDM

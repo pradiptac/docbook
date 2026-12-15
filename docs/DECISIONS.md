@@ -128,3 +128,8 @@ _(none)_
 - **Decision:** Add `AppointmentModality` (`IN_PERSON`|`TELEMEDICINE`), doctor `offersTelemedicine`, plan feature `telemedicine`, and console `VideoRoomProvider` with join API + mock room page. No live WebRTC. Twilio/Zoom adapters deferred until credentials exist.
 - **Date:** 2026-12-15
 
+### D-023 — Lightweight prescriptions
+
+- **Decision:** One prescription per appointment (during `IN_CONSULTATION` or after `COMPLETED`), with line items (medicine, dosage, frequency, duration). Not an EMR — no inventory, interactions, or e-sign. Doctor write UI + patient read UI.
+- **Date:** 2026-12-15
+

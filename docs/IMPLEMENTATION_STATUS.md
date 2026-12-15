@@ -46,7 +46,7 @@
 | Track | Status |
 | --- | --- |
 | 1 Telemedicine scaffolding | **Done** |
-| 2 Prescriptions | Pending |
+| 2 Prescriptions | **Done** |
 | 3 Patient reviews | Pending |
 | 4 OpenAPI | Pending |
 | 5 PDF invoices | Pending |
