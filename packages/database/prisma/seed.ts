@@ -24,8 +24,7 @@ const SPECIALITIES = [
 ] as const;
 
 /**
- * Provisional Free limits (D-003 still open). Marked isPlaceholder=true.
- * Do not treat these as commercial commitments.
+ * Free plan limits (D-003 locked). Editable later via admin plan catalogue.
  */
 const DOCTOR_FREE_FEATURES: Array<{
   featureKey: string;
@@ -64,6 +63,7 @@ async function upsertPlan(input: {
   audience: "DOCTOR" | "CLINIC";
   description: string;
   isDefaultFree: boolean;
+  isPlaceholder?: boolean;
   sortOrder: number;
   pricePaise?: number | null;
   billingInterval?: string | null;
@@ -73,6 +73,7 @@ async function upsertPlan(input: {
     limitValue: number | null;
   }>;
 }) {
+  const isPlaceholder = input.isPlaceholder ?? false;
   const plan = await prisma.subscriptionPlan.upsert({
     where: { code: input.code },
     create: {
@@ -81,7 +82,7 @@ async function upsertPlan(input: {
       audience: input.audience,
       description: input.description,
       isDefaultFree: input.isDefaultFree,
-      isPlaceholder: true,
+      isPlaceholder,
       sortOrder: input.sortOrder,
       isActive: true,
       pricePaise: input.pricePaise ?? null,
@@ -92,7 +93,7 @@ async function upsertPlan(input: {
       name: input.name,
       description: input.description,
       isDefaultFree: input.isDefaultFree,
-      isPlaceholder: true,
+      isPlaceholder,
       sortOrder: input.sortOrder,
       isActive: true,
       pricePaise: input.pricePaise ?? null,
@@ -138,8 +139,9 @@ async function main() {
     name: "Doctor Free",
     audience: "DOCTOR",
     description:
-      "Provisional free doctor plan (placeholder limits — D-003 open).",
+      "Free doctor plan — 2 locations, 3 clinic associations, 50 bookings/month (D-003).",
     isDefaultFree: true,
+    isPlaceholder: false,
     sortOrder: 0,
     features: DOCTOR_FREE_FEATURES,
   });
@@ -149,8 +151,9 @@ async function main() {
     name: "Clinic Free",
     audience: "CLINIC",
     description:
-      "Provisional free clinic plan (placeholder limits — D-003 open).",
+      "Free clinic plan — 2 branches, 5 doctors, 3 staff, 100 bookings/month (D-003).",
     isDefaultFree: true,
+    isPlaceholder: false,
     sortOrder: 0,
     features: CLINIC_FREE_FEATURES,
   });

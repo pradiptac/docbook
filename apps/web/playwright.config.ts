@@ -17,7 +17,9 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_SKIP_WEBSERVER
     ? undefined
     : {
-        command: "pnpm exec next start --port 3000",
+        // Standalone output: copy static assets then run the generated server.
+        command:
+          "mkdir -p .next/standalone/apps/web/.next && cp -R .next/static .next/standalone/apps/web/.next/static && cp -R public .next/standalone/apps/web/public && PORT=3000 HOSTNAME=127.0.0.1 node .next/standalone/apps/web/server.js",
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

@@ -4,18 +4,18 @@ Format: open → decided. Update this file whenever a decision lands.
 
 ## Open
 
-### D-003 — Free plan numeric limits
-
-- Blueprint forbids hard-coding commercial limits without product-owner approval.
-- **Phase 6 interim:** Seeded `doctor_free` / `clinic_free` with `isPlaceholder=true` provisional numbers for engineering (branches/doctors/bookings). Services read limits from DB feature rows only — never plan-name branches.
-- **Still open:** Product owner must approve final Free/Basic numeric caps before treating seeds as commercial.
-- **Status:** Open (placeholders only)
+_(none)_
 
 ## Decided
 
 ### D-000 — Follow blueprint phasing
 
 - **Decision:** Implement Prompt 0 → 12 sequentially; one phase per task.
+- **Date:** 2026-12-15
+
+### D-003 — Free plan numeric limits
+
+- **Decision:** Lock initial Free caps in seed (editable later via admin plan catalogue). Doctor Free: 2 locations, 3 clinic associations, 50 monthly bookings. Clinic Free: 2 branches, 5 doctors, 3 staff, 100 monthly bookings. Services continue to read `plan_feature.limitValue` only — never plan-name branches. Seed rows use `isPlaceholder=false`.
 - **Date:** 2026-12-15
 
 ### D-001 — Auth provider = Better Auth

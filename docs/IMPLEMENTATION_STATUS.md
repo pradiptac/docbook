@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Post-12 track 4 complete — starting polish
+**Current phase:** Post-12 tracks 1–5 complete
 
 ## Phase checklist
 
@@ -19,15 +19,7 @@
 | 9 | Payments & Razorpay | Done |
 | 10 | Admin panel | Done |
 | 11 | Expo mobile | Done |
-| 12 | Notifications, SEO, production readiness | **Done** (MVP) |
-
-## Phase 12 deliverables
-
-- Email `NotificationPort` (console + optional Resend); confirm/cancel hooks; audit on send/fail
-- SEO: root metadata/OG, `robots.ts`, `sitemap.ts`, public doctor/clinic `generateMetadata`
-- Docker: `Dockerfile.web` (Next standalone), compose `prod` profile (web + nginx + postgres), `nginx.conf`
-- Ops docs: `docs/DEPLOYMENT.md`
-- Mobile web app shell (bottom tabs / safe areas) for patient flows
+| 12 | Notifications, SEO, production readiness | Done (MVP) |
 
 ## Post–Phase 12 tracks
 
@@ -37,13 +29,15 @@
 | 2 Expo push | **Done** |
 | 3 Admin CMS (templates / SEO / tickets) | **Done** |
 | 4 SMS / WhatsApp | **Done** |
-| 5 Polish (Playwright, Free plan limits) | Pending |
+| 5 Polish (Playwright, Free plan limits) | **Done** |
 
 ## Deferred further
 
 - Queue management UI, ABDM, AI booking assistant (PRD later releases)
+- Rich usage analytics UI; India DLT registration automation
 
 ## Verification
 
 - typecheck / web lint/build
-- business-logic notification unit tests + existing suites
+- business-logic / queue / workers unit tests
+- Playwright: booking flow + support/SEO surfaces
