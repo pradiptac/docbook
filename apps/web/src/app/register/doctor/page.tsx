@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUserContext } from "@/lib/session";
+import { PageShell } from "@/components/layout/page-shell";
 import { DoctorOnboardingWizard } from "@/components/doctor/onboarding-wizard";
 
 async function Content() {
@@ -13,12 +14,12 @@ async function Content() {
 
 export default function DoctorRegisterPage() {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-12">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+    <PageShell>
+      <div className="uv-fade-up flex flex-col gap-2">
+        <p className="text-sm font-medium tracking-wide text-primary uppercase">
           Doctor onboarding
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
           Build your professional profile
         </h1>
         <p className="text-muted-foreground">
@@ -26,9 +27,11 @@ export default function DoctorRegisterPage() {
           approved.
         </p>
       </div>
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <Content />
-      </Suspense>
-    </main>
+      <div className="uv-fade-up-delay uv-panel p-6 sm:p-8">
+        <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+          <Content />
+        </Suspense>
+      </div>
+    </PageShell>
   );
 }

@@ -90,7 +90,7 @@ export function ClinicAssociationsPanel({
           Doctor slug
           <input
             required
-            className="h-9 rounded-lg border border-border bg-background px-3"
+            className="uv-field"
             value={doctorSlug}
             onChange={(e) => setDoctorSlug(e.target.value)}
             placeholder="dr-amira-hassan"
@@ -99,7 +99,7 @@ export function ClinicAssociationsPanel({
         <label className="flex flex-col gap-1 text-sm">
           Branch
           <select
-            className="h-9 rounded-lg border border-border bg-background px-3"
+            className="uv-field"
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
           >
@@ -113,7 +113,7 @@ export function ClinicAssociationsPanel({
         <button
           type="submit"
           disabled={pending || !branchId}
-          className="inline-flex h-9 w-fit items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          className="uv-btn-primary w-fit disabled:opacity-50"
         >
           Send invite
         </button>

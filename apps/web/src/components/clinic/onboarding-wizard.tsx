@@ -236,7 +236,7 @@ export function ClinicOnboardingWizard() {
             Clinic name
             <input
               required
-              className="h-9 rounded-lg border border-border bg-background px-3"
+              className="uv-field"
               value={org.name}
               onChange={(e) => setOrg({ ...org, name: e.target.value })}
             />
@@ -244,7 +244,7 @@ export function ClinicOnboardingWizard() {
           <label className="flex flex-col gap-1 text-sm">
             Legal name
             <input
-              className="h-9 rounded-lg border border-border bg-background px-3"
+              className="uv-field"
               value={org.legalName}
               onChange={(e) => setOrg({ ...org, legalName: e.target.value })}
             />
@@ -252,7 +252,7 @@ export function ClinicOnboardingWizard() {
           <label className="flex flex-col gap-1 text-sm">
             Description
             <textarea
-              className="min-h-24 rounded-lg border border-border bg-background px-3 py-2"
+              className="uv-field min-h-24 py-2"
               value={org.description}
               onChange={(e) => setOrg({ ...org, description: e.target.value })}
             />
@@ -261,7 +261,7 @@ export function ClinicOnboardingWizard() {
             <label className="flex flex-col gap-1 text-sm">
               GSTIN
               <input
-                className="h-9 rounded-lg border border-border bg-background px-3"
+                className="uv-field"
                 value={org.gstin}
                 onChange={(e) => setOrg({ ...org, gstin: e.target.value })}
               />
@@ -269,7 +269,7 @@ export function ClinicOnboardingWizard() {
             <label className="flex flex-col gap-1 text-sm">
               Registration number
               <input
-                className="h-9 rounded-lg border border-border bg-background px-3"
+                className="uv-field"
                 value={org.registrationNumber}
                 onChange={(e) =>
                   setOrg({ ...org, registrationNumber: e.target.value })
@@ -280,7 +280,7 @@ export function ClinicOnboardingWizard() {
               Contact email
               <input
                 type="email"
-                className="h-9 rounded-lg border border-border bg-background px-3"
+                className="uv-field"
                 value={org.contactEmail}
                 onChange={(e) =>
                   setOrg({ ...org, contactEmail: e.target.value })
@@ -290,7 +290,7 @@ export function ClinicOnboardingWizard() {
             <label className="flex flex-col gap-1 text-sm">
               Contact phone
               <input
-                className="h-9 rounded-lg border border-border bg-background px-3"
+                className="uv-field"
                 value={org.contactPhone}
                 onChange={(e) =>
                   setOrg({ ...org, contactPhone: e.target.value })
@@ -301,7 +301,7 @@ export function ClinicOnboardingWizard() {
           <label className="flex flex-col gap-1 text-sm">
             Website
             <input
-              className="h-9 rounded-lg border border-border bg-background px-3"
+              className="uv-field"
               value={org.websiteUrl}
               onChange={(e) => setOrg({ ...org, websiteUrl: e.target.value })}
             />
@@ -309,7 +309,7 @@ export function ClinicOnboardingWizard() {
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex h-9 w-fit items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            className="uv-btn-primary w-fit disabled:opacity-50"
           >
             Save & continue
           </button>
@@ -347,7 +347,7 @@ export function ClinicOnboardingWizard() {
                 Name
                 <input
                   required
-                  className="h-9 rounded-lg border border-border bg-background px-3"
+                  className="uv-field"
                   value={branch.name}
                   onChange={(e) => {
                     const next = [...branches];
@@ -360,7 +360,7 @@ export function ClinicOnboardingWizard() {
                 Address line 1
                 <input
                   required
-                  className="h-9 rounded-lg border border-border bg-background px-3"
+                  className="uv-field"
                   value={branch.addressLine1}
                   onChange={(e) => {
                     const next = [...branches];
@@ -372,7 +372,7 @@ export function ClinicOnboardingWizard() {
               <label className="flex flex-col gap-1 text-sm">
                 Address line 2
                 <input
-                  className="h-9 rounded-lg border border-border bg-background px-3"
+                  className="uv-field"
                   value={branch.addressLine2}
                   onChange={(e) => {
                     const next = [...branches];
@@ -386,7 +386,7 @@ export function ClinicOnboardingWizard() {
                   City
                   <input
                     required
-                    className="h-9 rounded-lg border border-border bg-background px-3"
+                    className="uv-field"
                     value={branch.city}
                     onChange={(e) => {
                       const next = [...branches];
@@ -399,7 +399,7 @@ export function ClinicOnboardingWizard() {
                   State
                   <input
                     required
-                    className="h-9 rounded-lg border border-border bg-background px-3"
+                    className="uv-field"
                     value={branch.state}
                     onChange={(e) => {
                       const next = [...branches];
@@ -413,7 +413,7 @@ export function ClinicOnboardingWizard() {
                   <input
                     required
                     pattern="\d{6}"
-                    className="h-9 rounded-lg border border-border bg-background px-3"
+                    className="uv-field"
                     value={branch.pinCode}
                     onChange={(e) => {
                       const next = [...branches];
@@ -426,7 +426,7 @@ export function ClinicOnboardingWizard() {
               <label className="flex flex-col gap-1 text-sm">
                 Phone
                 <input
-                  className="h-9 rounded-lg border border-border bg-background px-3"
+                  className="uv-field"
                   value={branch.contactPhone}
                   onChange={(e) => {
                     const next = [...branches];
@@ -479,7 +479,7 @@ export function ClinicOnboardingWizard() {
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex h-9 w-fit items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            className="uv-btn-primary w-fit disabled:opacity-50"
           >
             Save & continue
           </button>
@@ -491,7 +491,7 @@ export function ClinicOnboardingWizard() {
           <label className="flex flex-col gap-1 text-sm">
             Document type
             <select
-              className="h-9 rounded-lg border border-border bg-background px-3"
+              className="uv-field"
               value={docType}
               onChange={(e) => setDocType(e.target.value)}
             >
@@ -555,7 +555,7 @@ export function ClinicOnboardingWizard() {
               type="button"
               disabled={pending}
               onClick={() => void submit()}
-              className="inline-flex h-9 w-fit items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+              className="uv-btn-primary w-fit disabled:opacity-50"
             >
               Submit for verification
             </button>

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getDoctorByUserId, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { PageShell } from "@/components/layout/page-shell";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -19,12 +20,12 @@ async function Content() {
   if (!doctor) redirect("/register/doctor");
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+    <>
+      <div className="uv-fade-up flex flex-col gap-2">
+        <p className="text-sm font-medium tracking-wide text-primary uppercase">
           Doctor dashboard
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
           {doctor.displayName ?? ctx.me.user.name}
         </h1>
         <p className="text-muted-foreground">
@@ -32,46 +33,28 @@ async function Content() {
           {doctor.onboardingStep}.
         </p>
       </div>
-      <div className="flex flex-wrap gap-3">
-        <Link
-          href="/register/doctor"
-          className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm"
-        >
+      <div className="uv-fade-up-delay flex flex-wrap gap-3">
+        <Link href="/register/doctor" className="uv-btn-ghost h-10">
           Edit / resume onboarding
         </Link>
+        <Link href="/doctor/associations" className="uv-btn-ghost h-10">
+          Clinic associations
+        </Link>
+        <Link href="/doctor/subscription" className="uv-btn-ghost h-10">
+          Subscription
+        </Link>
         {doctor.verificationStatus === "APPROVED" ? (
-          <Link
-            href={`/doctor/${doctor.slug}`}
-            className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
-          >
+          <Link href={`/doctor/${doctor.slug}`} className="uv-btn-primary h-10">
             Public profile
           </Link>
         ) : null}
-        <Link
-          href="/doctor/associations"
-          className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm"
-        >
-          Clinic associations
-        </Link>
-        <Link
-          href="/doctor/subscription"
-          className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm"
-        >
-          Subscription
-        </Link>
-        <Link
-          href="/api/v1/doctors/me"
-          className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm"
-        >
-          Raw profile JSON
-        </Link>
       </div>
-      <section className="flex flex-col gap-2 text-sm">
-        <h2 className="text-base font-medium">Specialities</h2>
+      <section className="uv-fade-up-delay-2 uv-panel flex flex-col gap-3 p-6 text-sm">
+        <h2 className="font-heading text-lg font-medium">Specialities</h2>
         <p className="text-muted-foreground">
           {doctor.specialities.map((s) => s.speciality.name).join(", ") || "—"}
         </p>
-        <h2 className="text-base font-medium">Locations</h2>
+        <h2 className="font-heading text-lg font-medium">Locations</h2>
         <ul className="text-muted-foreground">
           {doctor.locations.map((l) => (
             <li key={l.id}>
@@ -80,16 +63,16 @@ async function Content() {
           ))}
         </ul>
       </section>
-    </div>
+    </>
   );
 }
 
 export default function DoctorDashboardPage() {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-16">
+    <PageShell width="lg">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }

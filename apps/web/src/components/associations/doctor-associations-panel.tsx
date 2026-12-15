@@ -87,7 +87,7 @@ export function DoctorAssociationsPanel({
           Clinic slug
           <input
             required
-            className="h-9 rounded-lg border border-border bg-background px-3"
+            className="uv-field"
             value={clinicSlug}
             onChange={(e) => setClinicSlug(e.target.value)}
           />
@@ -96,7 +96,7 @@ export function DoctorAssociationsPanel({
           Branch slug
           <input
             required
-            className="h-9 rounded-lg border border-border bg-background px-3"
+            className="uv-field"
             value={branchSlug}
             onChange={(e) => setBranchSlug(e.target.value)}
           />
@@ -104,7 +104,7 @@ export function DoctorAssociationsPanel({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-9 w-fit items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          className="uv-btn-primary w-fit disabled:opacity-50"
         >
           Send request
         </button>

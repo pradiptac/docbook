@@ -40,36 +40,40 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1.5 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
         Full name
         <input
           name="name"
           type="text"
           required
           autoComplete="name"
-          className="h-10 rounded-lg border border-border bg-background px-3"
+          className="uv-field"
+          placeholder="Your name"
         />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
         Email
         <input
           name="email"
           type="email"
           required
           autoComplete="email"
-          className="h-10 rounded-lg border border-border bg-background px-3"
+          className="uv-field"
+          placeholder="you@example.com"
         />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm">
-        Mobile (optional)
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        Mobile{" "}
+        <span className="font-normal text-muted-foreground">(optional)</span>
         <input
           name="phone"
           type="tel"
           autoComplete="tel"
-          className="h-10 rounded-lg border border-border bg-background px-3"
+          className="uv-field"
+          placeholder="+91…"
         />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
         Password
         <input
           name="password"
@@ -77,15 +81,16 @@ export function RegisterForm() {
           required
           minLength={8}
           autoComplete="new-password"
-          className="h-10 rounded-lg border border-border bg-background px-3"
+          className="uv-field"
+          placeholder="At least 8 characters"
         />
       </label>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
-      >
+      {error ? (
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+      <button type="submit" disabled={pending} className="uv-btn-primary mt-1">
         {pending ? "Creating…" : "Create account"}
       </button>
     </form>

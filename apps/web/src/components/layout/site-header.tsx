@@ -1,0 +1,33 @@
+import Link from "next/link";
+
+export function SiteHeader({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
+  return (
+    <header
+      className={`sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-md ${
+        compact ? "py-3" : "py-4"
+      }`}
+    >
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6">
+        <Link href="/" className="uv-brand-mark">
+          <span className="uv-brand-dot" aria-hidden />
+          Docbook
+        </Link>
+        <nav className="flex items-center gap-2 text-sm">
+          <Link
+            href="/login"
+            className="rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Sign in
+          </Link>
+          <Link href="/register" className="uv-btn-primary h-9 px-4 text-xs">
+            Get started
+          </Link>
+        </nav>
+      </div>
+    </header>
+  );
+}

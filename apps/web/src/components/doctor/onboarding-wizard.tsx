@@ -374,7 +374,7 @@ export function DoctorOnboardingWizard() {
               type="button"
               disabled={pending}
               onClick={() => void submit()}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+              className="uv-btn-primary disabled:opacity-50"
             >
               {pending ? "Submitting…" : "Submit for verification"}
             </button>
@@ -403,7 +403,7 @@ function Field(props: {
         type={props.type ?? "text"}
         required={props.required}
         defaultValue={props.defaultValue}
-        className="h-10 rounded-lg border border-border bg-background px-3"
+        className="uv-field"
       />
     </label>
   );
@@ -414,7 +414,7 @@ function Submit({ pending, label }: { pending: boolean; label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+      className="uv-btn-primary disabled:opacity-50"
     >
       {pending ? "Saving…" : label}
     </button>

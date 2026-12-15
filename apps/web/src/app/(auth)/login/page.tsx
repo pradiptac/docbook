@@ -1,25 +1,33 @@
 import Link from "next/link";
+import { PageShell } from "@/components/layout/page-shell";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 py-16">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-          Docbook
+    <PageShell width="sm">
+      <div className="uv-fade-up flex flex-col gap-2">
+        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+          Welcome back
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">Sign in</h1>
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
+          Sign in
+        </h1>
         <p className="text-muted-foreground">
-          Access your patient account. Doctors and clinics use the same login.
+          Patients, doctors, and clinics share one Docbook login.
         </p>
       </div>
-      <LoginForm />
-      <p className="text-sm text-muted-foreground">
+      <div className="uv-fade-up-delay uv-panel p-6 sm:p-8">
+        <LoginForm />
+      </div>
+      <p className="uv-fade-up-delay-2 text-sm text-muted-foreground">
         No account yet?{" "}
-        <Link href="/register" className="underline underline-offset-4">
+        <Link
+          href="/register"
+          className="font-medium text-primary underline-offset-4 hover:underline"
+        >
           Create one
         </Link>
       </p>
-    </main>
+    </PageShell>
   );
 }

@@ -1,46 +1,50 @@
+import Image from "next/image";
 import Link from "next/link";
+import { SiteHeader } from "@/components/layout/site-header";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-6 py-16">
-      <div className="flex flex-col gap-3">
-        <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-          Docbook
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-          Book care with confidence
-        </h1>
-        <p className="max-w-xl text-lg text-muted-foreground text-pretty">
-          Register as a patient, doctor, or clinic. Discovery and booking land
-          next.
-        </p>
+    <div className="relative flex min-h-full flex-1 flex-col overflow-hidden">
+      <div className="absolute inset-0 -z-10">
+        <Image
+          src="https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&fit=crop&w=2400&q=80"
+          alt=""
+          fill
+          priority
+          className="object-cover object-center"
+          sizes="100vw"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[oklch(0.97_0.02_175/0.94)] via-[oklch(0.97_0.015_175/0.82)] to-[oklch(0.95_0.02_185/0.35)]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
       </div>
-      <div className="flex flex-wrap gap-3">
-        <Link
-          href="/register"
-          className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
-        >
-          Patient account
-        </Link>
-        <Link
-          href="/register/doctor"
-          className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
-        >
-          Doctor onboarding
-        </Link>
-        <Link
-          href="/register/clinic"
-          className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
-        >
-          Clinic onboarding
-        </Link>
-        <Link
-          href="/login"
-          className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
-        >
-          Sign in
-        </Link>
-      </div>
-    </main>
+
+      <SiteHeader />
+
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-16 sm:py-24">
+        <div className="flex max-w-xl flex-col gap-6">
+          <p className="uv-fade-up font-heading text-5xl font-semibold tracking-tight text-foreground sm:text-6xl md:text-7xl">
+            Docbook
+          </p>
+          <h1 className="uv-fade-up-delay font-heading text-3xl font-medium tracking-tight text-balance text-foreground/90 sm:text-4xl">
+            Book care with calm confidence
+          </h1>
+          <p className="uv-fade-up-delay max-w-md text-lg text-pretty text-ink-soft">
+            Discover doctors and clinics across India — one identity, clear
+            availability, appointments you can trust.
+          </p>
+          <div className="uv-fade-up-delay-2 flex flex-wrap gap-3 pt-2">
+            <Link href="/register" className="uv-btn-primary">
+              Start as patient
+            </Link>
+            <Link href="/register/doctor" className="uv-btn-ghost">
+              Doctor
+            </Link>
+            <Link href="/register/clinic" className="uv-btn-ghost">
+              Clinic
+            </Link>
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }

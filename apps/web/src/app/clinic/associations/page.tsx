@@ -9,6 +9,7 @@ import {
   toAssociationDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { PageShell } from "@/components/layout/page-shell";
 import { ClinicAssociationsPanel } from "@/components/associations/clinic-associations-panel";
 
 async function Content() {
@@ -27,41 +28,46 @@ async function Content() {
   const associations = await listClinicAssociations(prisma, ctx.me.user.id);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+    <>
+      <div className="uv-fade-up flex flex-col gap-2">
+        <p className="text-sm font-medium tracking-wide text-primary uppercase">
           {clinic.name}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
           Doctor associations
         </h1>
         <p className="text-muted-foreground">
           Invite doctors to a branch or review join requests.
         </p>
       </div>
-      <Link href="/clinic" className="text-sm underline">
+      <Link
+        href="/clinic"
+        className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+      >
         Back to clinic dashboard
       </Link>
-      <ClinicAssociationsPanel
-        branches={clinic.branches.map((b) => ({
-          id: b.id,
-          name: b.name,
-          slug: b.slug,
-        }))}
-        initialRows={associations.map((r) =>
-          toAssociationDto(r, { includeInviteTokenHint: true }),
-        )}
-      />
-    </div>
+      <div className="uv-fade-up-delay uv-panel p-6">
+        <ClinicAssociationsPanel
+          branches={clinic.branches.map((b) => ({
+            id: b.id,
+            name: b.name,
+            slug: b.slug,
+          }))}
+          initialRows={associations.map((r) =>
+            toAssociationDto(r, { includeInviteTokenHint: true }),
+          )}
+        />
+      </div>
+    </>
   );
 }
 
 export default function ClinicAssociationsPage() {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-16">
+    <PageShell>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }

@@ -9,6 +9,7 @@ import {
   toPlanDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { PageShell } from "@/components/layout/page-shell";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -29,12 +30,12 @@ async function Content() {
   });
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+    <>
+      <div className="uv-fade-up flex flex-col gap-2">
+        <p className="text-sm font-medium tracking-wide text-primary uppercase">
           Clinic subscription
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
           {plan?.name ?? "No plan"}
         </h1>
         <p className="text-muted-foreground">
@@ -44,11 +45,14 @@ async function Content() {
           {plan?.isPlaceholder ? " · Placeholder limits (D-003 open)." : ""}
         </p>
       </div>
-      <Link href="/clinic" className="text-sm underline">
+      <Link
+        href="/clinic"
+        className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+      >
         Back to clinic dashboard
       </Link>
-      <section className="flex flex-col gap-2 text-sm">
-        <h2 className="text-base font-medium">Entitlements</h2>
+      <section className="uv-fade-up-delay uv-panel flex flex-col gap-2 p-6 text-sm">
+        <h2 className="font-heading text-lg font-medium">Entitlements</h2>
         <ul className="text-muted-foreground">
           {entitlements.map((e) => (
             <li key={e.featureKey}>
@@ -65,20 +69,20 @@ async function Content() {
         </ul>
       </section>
       {plan ? (
-        <pre className="overflow-auto rounded-lg border border-border p-3 text-xs">
+        <pre className="uv-fade-up-delay-2 overflow-auto rounded-xl border border-border bg-white/50 p-3 text-xs">
           {JSON.stringify(toPlanDto(plan), null, 2)}
         </pre>
       ) : null}
-    </div>
+    </>
   );
 }
 
 export default function ClinicSubscriptionPage() {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-16">
+    <PageShell>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }

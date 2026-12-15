@@ -1,28 +1,33 @@
 import Link from "next/link";
+import { PageShell } from "@/components/layout/page-shell";
 import { RegisterForm } from "./register-form";
 
 export default function RegisterPage() {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 py-16">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-          Docbook
+    <PageShell width="sm">
+      <div className="uv-fade-up flex flex-col gap-2">
+        <p className="text-sm font-medium tracking-wide text-primary uppercase">
+          Patient account
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Create patient account
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
+          Create your Docbook profile
         </h1>
         <p className="text-muted-foreground">
-          You start as a patient. Doctor and clinic roles are added in later
-          onboarding flows.
+          Start as a patient. Add doctor or clinic roles when you are ready.
         </p>
       </div>
-      <RegisterForm />
-      <p className="text-sm text-muted-foreground">
+      <div className="uv-fade-up-delay uv-panel p-6 sm:p-8">
+        <RegisterForm />
+      </div>
+      <p className="uv-fade-up-delay-2 text-sm text-muted-foreground">
         Already registered?{" "}
-        <Link href="/login" className="underline underline-offset-4">
+        <Link
+          href="/login"
+          className="font-medium text-primary underline-offset-4 hover:underline"
+        >
           Sign in
         </Link>
       </p>
-    </main>
+    </PageShell>
   );
 }

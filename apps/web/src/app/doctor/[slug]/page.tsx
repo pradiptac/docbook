@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getPublicDoctorBySlug } from "@docbook/business-logic";
+import { PageShell } from "@/components/layout/page-shell";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -22,7 +23,7 @@ async function Content({ params }: Props) {
           {doctor.specialities.map((s) => s.speciality.name).join(" · ") ||
             "Doctor"}
         </p>
-        <h1 className="text-4xl font-semibold tracking-tight">
+        <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">
           {doctor.displayName}
         </h1>
         <p className="text-muted-foreground">
@@ -65,10 +66,10 @@ async function Content({ params }: Props) {
 
 export default function PublicDoctorPage({ params }: Props) {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-16">
+    <PageShell width="lg">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content params={params} />
       </Suspense>
-    </main>
+    </PageShell>
   );
 }
