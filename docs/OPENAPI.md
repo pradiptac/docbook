@@ -13,9 +13,9 @@
 
 ## Security schemes
 
-Only `sessionCookie` is declared. A previous `bearerAuth` scheme was removed because no Bearer/API-key guard exists yet (D-042). Mobile still authenticates by injecting the session **Cookie** header via `@docbook/api-client`.
+`sessionCookie` and `bearerAuth` (`dbk_live_…` partner keys, D-043). Mobile still authenticates by injecting the session **Cookie** header via `@docbook/api-client`. API key create/list/revoke paths are session-only in the document.
 
-The document covers core product paths (~27); many admin/`me`/webhook routes exist in the app but are not yet listed — see `API_CONTRACT.md` and `INTEGRATIONS.md`.
+The document covers core product + integrations paths; many admin/`me`/webhook routes exist in the app but are not yet listed — see `API_CONTRACT.md` and `INTEGRATIONS.md`.
 
 ## How it stays in sync
 

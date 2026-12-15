@@ -110,6 +110,7 @@ Tax lines + PDF: `invoice_line` + `Invoice.pdfObjectKey` (D-026)
 | `clinic_review` | Clinic ratings after branch visits; same moderation fields (D-040) |
 | `abdm_care_context` / `abdm_consent` | Local ABHA-linked visit stubs + consent artefacts (D-041) |
 | `appointment_waitlist` | Patient day preference + optional venue; notify on cancel (D-035) |
+| `api_key` | Partner Bearer keys; SHA-256 `keyHash`; clinic XOR doctor; `revokedAt` (D-043) |
 
 ## Soft delete / retention
 

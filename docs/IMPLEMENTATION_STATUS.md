@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Partner integrations docs + platform roadmap (D-042); prior follow-ons complete
+**Current phase:** Partner API keys (D-043); outbound webhooks next
 
 ## Phase checklist
 
@@ -78,13 +78,14 @@
 | 10 Lobby auto-refresh (10s poll) | **Done** |
 | 11 Clinic reviews + patient report flag | **Done** |
 | 12 ABDM care-context + consent stubs | **Done** |
-| 13 Partner integrations guide (`INTEGRATIONS.md`) | **Done** (docs; API keys + outbound webhooks still planned) |
+| 13 Partner integrations guide (`INTEGRATIONS.md`) | **Done** |
+| 14 Partner API keys (Bearer `dbk_live_…`) | **Done** (D-043) |
 
 ## Partner platform (next)
 
 | Track | Status |
 | --- | --- |
-| 1 Partner API keys (Bearer, org-scoped) | Planned |
+| 1 Partner API keys (Bearer, org-scoped) | **Done** |
 | 2 Outbound signed webhooks + retry/replay | Planned |
 | 3 OpenAPI completeness (responses, webhook, admin/`me`) | Planned |
 | 4 Inbound Razorpay webhook ledger hardening | Planned |

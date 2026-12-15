@@ -23,6 +23,7 @@ import {
 import { createPrescriptionSchema } from "./prescription";
 import { createReviewSchema } from "./review";
 import { registerDeviceSchema } from "./device";
+import { createApiKeySchema } from "./api-key";
 
 type JsonSchema = Record<string, unknown>;
 
@@ -115,6 +116,7 @@ const componentSchemas = {
   CreatePrescription: zodToComponentSchema(createPrescriptionSchema),
   CreateReview: zodToComponentSchema(createReviewSchema),
   RegisterDevice: zodToComponentSchema(registerDeviceSchema),
+  CreateApiKey: zodToComponentSchema(createApiKeySchema),
 } as const;
 
 const errorResponses = {
@@ -170,6 +172,7 @@ export function buildOpenApiDocument(options?: {
       { name: "Payments" },
       { name: "Care" },
       { name: "Devices" },
+      { name: "Integrations" },
       { name: "System" },
     ],
     components: {
@@ -180,11 +183,18 @@ export function buildOpenApiDocument(options?: {
           in: "cookie",
           name: "better-auth.session_token",
           description:
-            "Better Auth session cookie. Web uses credentials:include; Expo injects the Cookie header. Machine Bearer API keys are not implemented yet — see docs/INTEGRATIONS.md.",
+            "Better Auth session cookie. Web uses credentials:include; Expo injects the Cookie header.",
+        },
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "API key",
+          description:
+            "Partner API key: Authorization: Bearer dbk_live_… (D-043). Key management routes require a session.",
         },
       },
     },
-    security: [{ sessionCookie: [] }],
+    security: [{ sessionCookie: [] }, { bearerAuth: [] }],
     paths: {
       "/api/v1/health": {
         get: {
@@ -707,6 +717,106 @@ export function buildOpenApiDocument(options?: {
               type: "object",
               additionalProperties: true,
             }),
+          },
+        },
+      },
+      "/api/v1/clinics/me/api-keys": {
+        get: {
+          tags: ["Integrations"],
+          summary: "List clinic API keys",
+          security: [{ sessionCookie: [] }],
+          responses: {
+            ...jsonResponse("API key list (no secrets)", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+        post: {
+          tags: ["Integrations"],
+          summary: "Create clinic API key (secret returned once)",
+          security: [{ sessionCookie: [] }],
+          requestBody: jsonBody("CreateApiKey"),
+          responses: {
+            ...jsonResponse(
+              "Created key + plaintext secret",
+              { type: "object", additionalProperties: true },
+              "201",
+            ),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/clinics/me/api-keys/{id}/revoke": {
+        post: {
+          tags: ["Integrations"],
+          summary: "Revoke clinic API key",
+          security: [{ sessionCookie: [] }],
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            ...jsonResponse("Revoked key metadata", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/doctors/me/api-keys": {
+        get: {
+          tags: ["Integrations"],
+          summary: "List doctor API keys",
+          security: [{ sessionCookie: [] }],
+          responses: {
+            ...jsonResponse("API key list (no secrets)", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+        post: {
+          tags: ["Integrations"],
+          summary: "Create doctor API key (secret returned once)",
+          security: [{ sessionCookie: [] }],
+          requestBody: jsonBody("CreateApiKey"),
+          responses: {
+            ...jsonResponse(
+              "Created key + plaintext secret",
+              { type: "object", additionalProperties: true },
+              "201",
+            ),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/doctors/me/api-keys/{id}/revoke": {
+        post: {
+          tags: ["Integrations"],
+          summary: "Revoke doctor API key",
+          security: [{ sessionCookie: [] }],
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            ...jsonResponse("Revoked key metadata", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
           },
         },
       },

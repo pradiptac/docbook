@@ -228,3 +228,8 @@ _(none)_
 - **Decision:** Publish `docs/INTEGRATIONS.md` as the partner-facing guide for `/api/v1`, OpenAPI discovery, session auth today, and the inbound Razorpay webhook. Outbound Docbook→partner webhooks and machine API keys are **documented as roadmap**, not implemented in this slice. One public REST surface remains the contract; no separate partner gateway until keys + signed outbound delivery ship. OpenAPI advertises only `sessionCookie` (remove unimplemented `bearerAuth` until a real Bearer/API-key guard exists).
 - **Date:** 2026-12-15
 
+### D-043 — Partner API keys (Bearer, org-scoped)
+
+- **Decision:** Introduce `api_key` rows hashed at rest (SHA-256 of `dbk_live_…` secrets), public `keyPrefix`, `scopes` string[], and org binding as **exactly one of** `clinicId` XOR `doctorProfileId` (same CHECK pattern as `subscription`). Soft-revoke via `revokedAt`; track `lastUsedAt` and `createdByUserId`. `requireAuthedUser` accepts a Better Auth session **or** `Authorization: Bearer dbk_live_…` (Bearer preferred when both present). Key create/list/revoke requires a **session** (`requireSessionUser`) — API keys cannot manage keys. Clinic OWNER and doctors manage keys under `/api/v1/clinics|doctors/me/api-keys` and UI pages; SUPER_ADMIN via `/api/v1/admin/api-keys`. Restore OpenAPI `bearerAuth`. Scopes are stored (`*` default); fine-grained enforcement can tighten later. Outbound webhooks remain the next platform track.
+- **Date:** 2026-12-15
+

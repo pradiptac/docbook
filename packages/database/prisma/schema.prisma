@@ -45,6 +45,7 @@ model User {
   devices           UserDevice[]
   abdmCareContexts  AbdmCareContext[]
   abdmConsents      AbdmConsent[]
+  apiKeysCreated    ApiKey[]           @relation("ApiKeyCreator")
   auditLogs         AuditLog[]         @relation("AuditActor")
 
   @@unique([email])
@@ -260,6 +261,7 @@ model DoctorProfile {
   waitlistEntries AppointmentWaitlist[]
   scheduleExceptions ScheduleException[]
   abdmCareContexts AbdmCareContext[]
+  apiKeys         ApiKey[]
 
   @@index([verificationStatus])
   @@map("doctor_profile")
@@ -387,6 +389,7 @@ model Clinic {
   usageEvents   UsageEvent[]
   reviews       ClinicReview[]
   abdmCareContexts AbdmCareContext[]
+  apiKeys       ApiKey[]
 
   @@index([verificationStatus])
   @@map("clinic")
@@ -1156,6 +1159,36 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_log")
+}
+
+/// Partner / HIS machine credentials (D-043). Secret shown once at mint; only keyHash stored.
+model ApiKey {
+  id              String    @id @default(cuid())
+  name            String
+  /// Public listing prefix, e.g. "dbk_live_a1b2c3d4"
+  keyPrefix       String
+  /// SHA-256 hex of the full secret
+  keyHash         String    @unique
+  /// Coarse scopes; "*" means full org access for this binding
+  scopes          String[]  @default([])
+  doctorProfileId String?
+  clinicId        String?
+  createdByUserId String
+  lastUsedAt      DateTime?
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  doctor    DoctorProfile? @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic    Clinic?        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy User           @relation("ApiKeyCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([keyPrefix])
+  @@index([clinicId, revokedAt])
+  @@index([doctorProfileId, revokedAt])
+  @@index([createdByUserId])
+  @@map("api_key")
 }
 
 enum NotificationChannel {

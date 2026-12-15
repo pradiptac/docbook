@@ -49,6 +49,9 @@ async function Content() {
         <Link href="/clinic/subscription" className="uv-btn-ghost h-10">
           Subscription
         </Link>
+        <Link href="/clinic/api-keys" className="uv-btn-ghost h-10">
+          API keys
+        </Link>
         {clinic.verificationStatus === "APPROVED" ? (
           <Link href={`/clinic/${clinic.slug}`} className="uv-btn-primary h-10">
             Public profile

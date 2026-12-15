@@ -2,7 +2,7 @@
 
 **Status:** Phases 2–11 surfaces implemented under `/api/v1` (mobile consumes the same contract).  
 **Validation:** Zod at boundaries. **Docs:** OpenAPI 3.1 from Zod via `buildOpenApiDocument()` — `GET /api/v1/openapi`, UI at `/api-docs`.  
-**Partner / HIS / webhook guide:** `docs/INTEGRATIONS.md` (D-042).
+**Partner / HIS / webhook guide:** `docs/INTEGRATIONS.md` (D-042/D-043). Partner keys: `Authorization: Bearer dbk_live_…`.
 
 ## Conventions
 

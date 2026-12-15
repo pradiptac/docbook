@@ -1,0 +1,162 @@
+"use client";
+
+import { useCallback, useEffect, useState, useTransition } from "react";
+
+type ApiKeyRow = {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  scopes: string[];
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+};
+
+export function ApiKeysManager({ listPath }: { listPath: string }) {
+  const [keys, setKeys] = useState<ApiKeyRow[]>([]);
+  const [name, setName] = useState("HIS integration");
+  const [secretOnce, setSecretOnce] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const load = useCallback(() => {
+    startTransition(async () => {
+      setError(null);
+      const res = await fetch(listPath, { credentials: "include" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message ?? "Failed to load API keys.");
+        return;
+      }
+      setKeys(data.apiKeys ?? []);
+    });
+  }, [listPath]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  function createKey() {
+    startTransition(async () => {
+      setError(null);
+      setSecretOnce(null);
+      const res = await fetch(listPath, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name, scopes: ["*"] }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message ?? "Failed to create API key.");
+        return;
+      }
+      setSecretOnce(data.secret ?? null);
+      setName("HIS integration");
+      load();
+    });
+  }
+
+  function revokeKey(id: string) {
+    startTransition(async () => {
+      setError(null);
+      const res = await fetch(`${listPath}/${id}/revoke`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message ?? "Failed to revoke API key.");
+        return;
+      }
+      load();
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {secretOnce ? (
+        <section className="uv-panel flex flex-col gap-2 border border-primary/30 p-6 text-sm">
+          <h2 className="font-heading text-lg font-medium">Copy secret now</h2>
+          <p className="text-muted-foreground">
+            This value is shown once. Store it in your HIS vault; Docbook only
+            keeps a hash.
+          </p>
+          <code className="break-all rounded-md bg-muted/60 p-3 font-mono text-xs">
+            {secretOnce}
+          </code>
+          <button
+            type="button"
+            className="uv-btn-ghost h-9 w-fit"
+            onClick={() => setSecretOnce(null)}
+          >
+            Dismiss
+          </button>
+        </section>
+      ) : null}
+
+      <section className="uv-panel flex flex-col gap-3 p-6">
+        <h2 className="font-heading text-lg font-medium">Create key</h2>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">Name</span>
+          <input
+            className="h-10 rounded-md border border-border bg-background px-3"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={80}
+          />
+        </label>
+        <button
+          type="button"
+          className="uv-btn-primary h-10 w-fit"
+          disabled={pending || name.trim().length < 2}
+          onClick={createKey}
+        >
+          {pending ? "Working…" : "Create API key"}
+        </button>
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      </section>
+
+      <section className="uv-panel flex flex-col gap-3 p-6 text-sm">
+        <h2 className="font-heading text-lg font-medium">Keys</h2>
+        {keys.length === 0 ? (
+          <p className="text-muted-foreground">No API keys yet.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {keys.map((k) => (
+              <li
+                key={k.id}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3 last:border-0"
+              >
+                <div>
+                  <p className="font-medium">{k.name}</p>
+                  <p className="font-mono text-xs text-muted-foreground">
+                    {k.keyPrefix}…
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    scopes: {k.scopes.join(", ")}
+                    {k.revokedAt ? " · revoked" : ""}
+                    {k.lastUsedAt
+                      ? ` · last used ${new Date(k.lastUsedAt).toLocaleString()}`
+                      : " · never used"}
+                  </p>
+                </div>
+                {!k.revokedAt ? (
+                  <button
+                    type="button"
+                    className="uv-btn-ghost h-9"
+                    disabled={pending}
+                    onClick={() => revokeKey(k.id)}
+                  >
+                    Revoke
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

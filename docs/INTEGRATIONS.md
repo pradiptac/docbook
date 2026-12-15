@@ -18,9 +18,9 @@ Docbook is a modular monolith. All product surfaces share one versioned REST API
 | Docbook Web (Next.js) | Same-origin session cookies (Better Auth) |
 | Docbook Mobile (Expo) | Better Auth Expo + cookie injection into `@docbook/api-client` |
 | Payment provider (Razorpay) | **Inbound** signed webhook |
-| External HIS / partners | **Today:** same REST API with a user session (or browser OAuth-style login). **Roadmap:** API keys / OAuth client credentials + outbound event webhooks |
+| External HIS / partners | Same `/api/v1` with **session** or **Bearer API key** (`dbk_live_…`, D-043). Outbound event webhooks are still roadmap. |
 
-There is **no separate partner gateway** yet. Partners should treat `/api/v1` + OpenAPI as the contract of record.
+There is **no separate partner gateway**. Partners should treat `/api/v1` + OpenAPI as the contract of record.
 
 ---
 
@@ -45,38 +45,56 @@ Internal package `@docbook/api-client` wraps common paths for the Expo app. Part
 
 ## 3. Authentication & authorisation
 
-### Current auth (session only)
+### Session auth
 
 1. Register / login via:
    - `POST /api/v1/auth/register`
    - `POST /api/v1/auth/login`
    - Better Auth handler: `/api/auth/[...all]`
 2. Session cookie (`better-auth.session_token`) is set; subsequent `/api/v1/*` calls must include cookies (`credentials: include` on web).
-3. Expo / native clients inject the same session via the `Cookie` header (`@docbook/api-client` + Better Auth Expo). That is **not** an `Authorization: Bearer` token.
-4. Roles are **server-resolved** from `user_role` (`PATIENT`, `DOCTOR`, `CLINIC_OWNER`, `CLINIC_STAFF`, `SUPER_ADMIN`). Never send roles in the body to escalate.
+3. Expo / native clients inject the same session via the `Cookie` header (`@docbook/api-client` + Better Auth Expo).
+4. Roles are **server-resolved** from `user_role`. Never send roles in the body to escalate.
 
 Logout: `POST /api/v1/auth/logout`.  
 Current principal: `GET /api/v1/me`.
 
 Login/register are rate-limited (`takeRateLimitAsync`; Redis when `REDIS_URL` is set). **Other API routes are not rate-limited yet.**
 
-OpenAPI declares only the `sessionCookie` scheme. Do not send `Authorization: Bearer` expecting it to work — machine keys are not implemented.
+### Partner API keys (D-043) — **available**
 
-### Partner auth (roadmap)
+```http
+Authorization: Bearer dbk_live_<64 hex chars>
+```
+
+| Detail | Behaviour |
+| --- | --- |
+| Binding | Exactly one of `clinicId` or `doctorProfileId` |
+| Storage | SHA-256 `keyHash` only; plaintext secret returned **once** on create |
+| Prefix | `keyPrefix` (first 16 chars) shown in list UI |
+| Scopes | Default `["*"]`; stored for future fine-grained checks |
+| Principal | Acts as the **creating user** (roles from `user_role`) |
+| Revocation | Soft `revokedAt`; expired keys rejected |
+| Key management | **Session only** — Bearer keys cannot create/list/revoke keys |
+
+**Manage keys**
+
+| Who | API | UI |
+| --- | --- |
+| Clinic OWNER | `GET/POST /api/v1/clinics/me/api-keys`, `POST …/api-keys/:id/revoke` | `/clinic/api-keys` |
+| Doctor | `GET/POST /api/v1/doctors/me/api-keys`, `POST …/api-keys/:id/revoke` | `/doctor/api-keys` |
+| SUPER_ADMIN | `GET/POST /api/v1/admin/api-keys`, `POST …/api-keys/:id/revoke` | (API) |
+
+### Partner auth status
 
 | Capability | Status |
 | --- | --- |
 | Session cookie (user-delegated) | **Available** |
 | Cookie header injection (mobile pattern) | **Available** |
-| Machine API keys (`Authorization: Bearer dbk_…`) | **Planned** |
+| Machine API keys (`Authorization: Bearer dbk_live_…`) | **Available** (D-043) |
 | OAuth2 client credentials / clinic-scoped tokens | **Planned** |
 | Partner CORS / `trustedOrigins` for third-party browsers | **Planned** (not configured today) |
+| Outbound signed webhooks | **Planned** |
 | mTLS | Out of scope for near-term |
-
-Until API keys ship, server-to-server partners must either:
-
-- Act on behalf of a provisioned Docbook user (session/cookie jar or headless login — not recommended for production), or
-- Call only **public** endpoints (discovery, availability, public reviews, lobby, OpenAPI).
 
 ---
 
@@ -307,7 +325,7 @@ Local Compose Postgres and seed: `docs/DEPLOYMENT.md`.
 
 Ordered engineering track for partner-grade integration:
 
-1. **Partner API keys** — clinic/doctor/org-scoped keys, hashed at rest, `Authorization: Bearer`, last-used audit; restore a real `bearerAuth` scheme in OpenAPI only when the guard exists.
+1. ~~**Partner API keys**~~ — **Done** (D-043).
 2. **Outbound webhooks** — subscription CRUD, signed delivery, retries, replay UI (event catalog in §7).
 3. **OpenAPI completeness** — response schemas, error component, webhook + admin/`me` paths; partner changelog.
 4. **Inbound webhook hardening** — verify signature before `webhook_event` insert; drop weak event-id fallbacks.

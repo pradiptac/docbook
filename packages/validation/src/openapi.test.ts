@@ -15,5 +15,13 @@ describe("buildOpenApiDocument", () => {
     expect(paths["/api/v1/appointments/holds"]).toBeTruthy();
     expect(paths["/api/v1/reviews"]).toBeTruthy();
     expect(paths["/api/v1/openapi"]).toBeTruthy();
+    expect(paths["/api/v1/clinics/me/api-keys"]).toBeTruthy();
+    const schemes = (
+      doc.components as {
+        securitySchemes: Record<string, unknown>;
+      }
+    ).securitySchemes;
+    expect(schemes.bearerAuth).toBeTruthy();
+    expect(schemes.sessionCookie).toBeTruthy();
   });
 });
