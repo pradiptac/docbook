@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Prompt 6 complete — ready for Phase 7
+**Current phase:** Prompt 7 complete — ready for Phase 8
 
 ## Phase checklist
 
@@ -13,31 +13,30 @@
 | 3 | Doctor registration & profile | Done |
 | 4 | Clinic registration & branches | Done |
 | 5 | Doctor–clinic associations | Done |
-| 6 | Subscriptions & entitlements | **Done** |
-| 7 | Availability & appointment engine | Not started |
+| 6 | Subscriptions & entitlements | Done |
+| 7 | Availability & appointment engine | **Done** |
 | 8 | Patient discovery & booking web | Not started |
 | 9 | Payments & Razorpay | Not started |
 | 10 | Admin panel | Not started |
 | 11 | Expo mobile | Shell only (Phase 1) |
 | 12 | Notifications, SEO, production readiness | Not started |
 
-## Phase 6 deliverables
+## Phase 7 deliverables
 
-- Plans/features/subscriptions/usage counters (XOR doctor|clinic owner)
-- Config-driven entitlements (no plan-name checks in services)
-- Free plan auto-assigned on doctor/clinic APPROVED
-- Inventory limits: `max_branches`, `max_doctors`, `max_clinic_associations`
-- Metered usage with advisory-lock concurrency (`recordUsage`)
-- APIs: `/api/v1/plans`, `…/subscription`, `…/entitlements`
-- UI: `/doctor/subscription`, `/clinic/subscription`
-- Placeholder Free limits seeded (`isPlaceholder`, D-003 still open)
+- `appointment` + `appointment_status_history` + `schedule_exception`
+- Postgres `EXCLUDE USING gist` overlap guard per doctor
+- Slot engine (IST weekly windows, notice/advance, exceptions)
+- Hold (5m TTL) → confirm → cancel; idempotent holds
+- Usage meter on confirm (`max_monthly_bookings`)
+- APIs: availability, holds, confirm, cancel, patient/doctor lists
+- UI: `/book/[slug]`, `/patient/appointments`, `/doctor/appointments`
 
 ## Verification
 
-- `pnpm typecheck` — ok
-- `pnpm --filter @docbook/web lint` / `build` — ok
-- business-logic tests 10/10; web tests 20/20 (includes concurrent usage)
+- `pnpm db:generate` / migrate deploy — phase 7
+- `pnpm typecheck` / lint / build
+- business-logic + web appointment integration (incl. concurrent hold race)
 
 ## Next action
 
-**Prompt 7 — Availability & appointment engine**
+**Prompt 8 — Patient discovery & booking web**

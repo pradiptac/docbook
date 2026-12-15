@@ -1,7 +1,7 @@
 # API Contract
 
-**Status:** Planned. Versioned REST under `/api/v1`.  
-**Validation:** Zod at boundaries. **Docs:** OpenAPI generated from schemas/handlers.
+**Status:** Phases 2–7 surfaces implemented under `/api/v1`.  
+**Validation:** Zod at boundaries. **Docs:** OpenAPI generated from schemas/handlers (later).
 
 ## Conventions
 
@@ -20,12 +20,14 @@ Exact paths may follow the chosen auth library; these remain the product surface
 
 ### Doctors / Clinics / Associations / Availability / Appointments / Subscriptions
 
-See blueprint §11. Highlights:
+Highlights (Phase 7):
 
-- Holds: `POST /appointments/holds` then confirm `POST /appointments`
-- Entitlements: `GET /subscriptions/entitlements`
-- Checkout: `POST /subscriptions/checkout`
-- Razorpay webhook: `POST /payments/razorpay/webhook` (signature-verified)
+- Availability: `GET /api/v1/doctors/:slug/availability?date=YYYY-MM-DD&locationId=&associationId=`
+- Holds: `POST /api/v1/appointments/holds` → `POST /api/v1/appointments/holds/:id/confirm`
+- Cancel: `POST /api/v1/appointments/:id/cancel`
+- Lists: `GET /api/v1/appointments/me`, `GET /api/v1/doctors/me/appointments`
+- Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
+- Checkout / Razorpay webhook: Phase 9
 
 ### Entitlement errors
 

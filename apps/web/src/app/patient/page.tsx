@@ -34,10 +34,13 @@ async function PatientHomeContent() {
           Hello, {ctx.me.user.name}
         </h1>
         <p className="text-muted-foreground">
-          Roles: {ctx.roles.join(", ")}. Booking flows arrive in later phases.
+          Roles: {ctx.roles.join(", ")}.
         </p>
       </div>
       <div className="uv-fade-up-delay uv-panel flex flex-wrap gap-3 p-5">
+        <Link href="/patient/appointments" className="uv-btn-primary h-10">
+          My appointments
+        </Link>
         <Link href="/register/doctor" className="uv-btn-ghost h-10">
           Doctor onboarding
         </Link>
@@ -48,7 +51,7 @@ async function PatientHomeContent() {
           View /api/v1/me
         </Link>
         <form action={signOutAction}>
-          <button type="submit" className="uv-btn-primary h-10">
+          <button type="submit" className="uv-btn-ghost h-10">
             Sign out
           </button>
         </form>

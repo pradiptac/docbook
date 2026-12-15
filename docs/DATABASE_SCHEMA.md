@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Phase 6 implemented (subscriptions & entitlements). Appointment engine and later domain tables remain planned.  
+**Status:** Phase 7 implemented (appointments + exclusions). Payments and later domain tables remain planned.  
 **ORM:** Prisma 7 · **DB:** PostgreSQL
 
 ## Implemented
@@ -65,9 +65,15 @@
 
 ## Scheduling & appointments (Phase 7)
 
-`availability_schedules` · `availability_breaks` · `schedule_exceptions` · `doctor_time_blocks` · `appointment_holds` · `appointments` · `appointment_status_history` · `appointment_cancellations` · `appointment_notes`
+| Table / enum | Notes |
+| --- | --- |
+| `appointment` | Holds + confirmed in one table; `idempotencyKey`; trigger-maintained `during` tstzrange |
+| `appointment_status_history` | Status transitions |
+| `schedule_exception` | Closed / override days per doctor (+ optional location/association) |
+| `AppointmentStatus` / `AppointmentPaymentStatus` | Separate concerns |
+| Exclusion constraint | `appointment_no_overlap_per_doctor` (gist) for active statuses |
 
-Hard rule: no overlapping active holds/confirmed appointments for the same doctor across locations.
+Weekly hours live on `doctor_profile.weeklyAvailability` and `clinic_doctor_schedule` (slot duration / notice / advance columns). Hard rule: no overlapping active holds/confirmed appointments for the same doctor across locations.
 
 ### Subscriptions & entitlements (Phase 6)
 

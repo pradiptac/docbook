@@ -1,4 +1,4 @@
-// Phase 6: subscriptions & entitlements on top of Phase 5 associations.
+// Phase 7: availability & appointment engine on top of Phase 6 subscriptions.
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("6")
+  phase     String   @default("7")
   updatedAt DateTime @updatedAt
 }
 
@@ -36,6 +36,7 @@ model User {
   clinicMemberships ClinicMembership[]
   associationsInvited  ClinicDoctorAssociation[] @relation("AssociationInviter")
   associationsRequested ClinicDoctorAssociation[] @relation("AssociationRequester")
+  appointments      Appointment[]
   auditLogs         AuditLog[]         @relation("AuditActor")
 
   @@unique([email])
@@ -193,6 +194,8 @@ model DoctorProfile {
   subscriptions   Subscription[]
   usageCounters   UsageCounter[]
   usageEvents     UsageEvent[]
+  appointments    Appointment[]
+  scheduleExceptions ScheduleException[]
 
   @@index([verificationStatus])
   @@map("doctor_profile")
@@ -249,6 +252,8 @@ model DoctorPracticeLocation {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  appointments    Appointment[]
+  scheduleExceptions ScheduleException[]
 
   @@index([doctorProfileId])
   @@index([city])
@@ -338,6 +343,7 @@ model ClinicBranch {
   updatedAt    DateTime @updatedAt
   clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   associations ClinicDoctorAssociation[]
+  appointments Appointment[]
 
   @@unique([clinicId, slug])
   @@index([clinicId])
@@ -426,6 +432,8 @@ model ClinicDoctorAssociation {
   requestedBy  User?                  @relation("AssociationRequester", fields: [requestedByUserId], references: [id], onDelete: SetNull)
   permissions  AssociationPermission?
   schedules    ClinicDoctorSchedule[]
+  appointments Appointment[]
+  scheduleExceptions ScheduleException[]
 
   @@index([clinicId, status])
   @@index([doctorProfileId, status])
@@ -447,13 +455,16 @@ model AssociationPermission {
   @@map("association_permission")
 }
 
-/// Placeholder for Phase 7 branch schedules tied to an active association.
+/// Branch schedules tied to an active association (weekly JSON draft).
 model ClinicDoctorSchedule {
   id                 String                  @id @default(cuid())
   associationId      String
   /// Simple weekly hours draft: [{day:0-6,start:"09:00",end:"13:00"}]
   weeklyAvailability Json?
   timezone           String                  @default("Asia/Kolkata")
+  slotDurationMin    Int                     @default(30)
+  bookingNoticeHours Int                     @default(2)
+  advanceBookingDays Int                     @default(30)
   isActive           Boolean                 @default(true)
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
@@ -461,6 +472,103 @@ model ClinicDoctorSchedule {
 
   @@index([associationId])
   @@map("clinic_doctor_schedule")
+}
+
+enum AppointmentStatus {
+  HELD
+  PENDING_CONFIRMATION
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+  COMPLETED
+  NO_SHOW
+}
+
+enum AppointmentPaymentStatus {
+  NOT_REQUIRED
+  PENDING
+  PAID
+  FAILED
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+/// Holds and confirmed bookings share one table (status HELD → CONFIRMED).
+/// Overlap prevention: Postgres EXCLUDE USING gist on (doctorProfileId, during)
+/// for active statuses — see migration SQL (btree_gist).
+model Appointment {
+  id                 String                   @id @default(cuid())
+  doctorProfileId    String
+  patientUserId      String
+  practiceLocationId String?
+  associationId      String?
+  clinicBranchId     String?
+  startsAt           DateTime
+  endsAt             DateTime
+  timezone           String                   @default("Asia/Kolkata")
+  status             AppointmentStatus
+  paymentStatus      AppointmentPaymentStatus @default(NOT_REQUIRED)
+  feePaise           Int?
+  /// Hold TTL; null after confirm.
+  expiresAt          DateTime?
+  idempotencyKey     String                   @unique
+  confirmedAt        DateTime?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  doctor           DoctorProfile             @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  patient          User                      @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  practiceLocation DoctorPracticeLocation?   @relation(fields: [practiceLocationId], references: [id], onDelete: SetNull)
+  association      ClinicDoctorAssociation?  @relation(fields: [associationId], references: [id], onDelete: SetNull)
+  clinicBranch     ClinicBranch?             @relation(fields: [clinicBranchId], references: [id], onDelete: SetNull)
+  statusHistory    AppointmentStatusHistory[]
+
+  @@index([doctorProfileId, startsAt])
+  @@index([patientUserId, startsAt])
+  @@index([status, expiresAt])
+  @@index([practiceLocationId])
+  @@index([associationId])
+  @@map("appointment")
+}
+
+model AppointmentStatusHistory {
+  id            String             @id @default(cuid())
+  appointmentId String
+  fromStatus    AppointmentStatus?
+  toStatus      AppointmentStatus
+  actorId       String?
+  metadata      Json?
+  createdAt     DateTime           @default(now())
+  appointment   Appointment        @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+  @@index([createdAt])
+  @@map("appointment_status_history")
+}
+
+model ScheduleException {
+  id                 String   @id @default(cuid())
+  doctorProfileId    String
+  practiceLocationId String?
+  associationId      String?
+  /// Calendar date in location timezone (stored as UTC midnight of that date).
+  date               DateTime @db.Date
+  isClosed           Boolean  @default(true)
+  startMinute        Int?
+  endMinute          Int?
+  reason             String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  doctor           DoctorProfile            @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  practiceLocation DoctorPracticeLocation?  @relation(fields: [practiceLocationId], references: [id], onDelete: Cascade)
+  association      ClinicDoctorAssociation? @relation(fields: [associationId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId, date])
+  @@map("schedule_exception")
 }
 
 enum PlanAudience {

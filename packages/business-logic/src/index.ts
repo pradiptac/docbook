@@ -1,5 +1,5 @@
 /**
- * Domain services. Phase 2–6: authz, doctors, clinics, associations, subscriptions.
+ * Domain services. Phase 2–7: authz through appointments.
  */
 
 export const DOMAIN_MODULES = [
@@ -33,3 +33,5 @@ export * from "./associations/service";
 export * from "./subscriptions/errors";
 export * from "./subscriptions/feature-keys";
 export * from "./subscriptions/service";
+export * from "./appointments/service";
+export * from "./appointments/time";

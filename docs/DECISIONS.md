@@ -53,3 +53,8 @@ Format: open → decided. Update this file whenever a decision lands.
 - **Decision:** Use Better Auth default **scrypt** (Node `crypto.scrypt` via `@better-auth/utils`). Blueprint allows Argon2id *or* provider-supported secure hashing.
 - **Date:** 2026-12-15
 
+### D-008 — Appointment overlap locking
+
+- **Decision:** Use PostgreSQL `btree_gist` + `EXCLUDE USING gist` on `(doctorProfileId, during)` for active `HELD` / `PENDING_CONFIRMATION` / `CONFIRMED` rows. Single `appointment` table for holds and bookings; hold TTL 5 minutes; idempotency key required on hold create.
+- **Date:** 2026-12-15
+

@@ -1,38 +1,39 @@
 # Appointment Engine
 
-**Status:** Spec only (Phase 7). Highest engineering risk area.
+**Status:** Phase 7 implemented.
 
 ## Practice context
 
 Every bookable schedule is scoped to either:
 
-- an independent doctor practice location, or
-- a clinic branch + doctor association
+- an independent doctor **practice location**, or
+- a clinic branch via an **ACTIVE** doctor association (+ optional `ClinicDoctorSchedule`)
 
-## Scheduling features (MVP)
+## Scheduling (MVP shipped)
 
-Weekly recurring availability · effective dates · duration · breaks · holidays · leave · clinic closures · one-off sessions · max bookings per session · lead time · advance window · IANA time zone (India: `Asia/Kolkata`) · UTC storage
+- Weekly recurring availability (`weeklyAvailability` JSON on doctor or association schedule)
+- Slot duration, booking notice hours, advance window
+- Schedule exceptions (`schedule_exception`) — closed days
+- IANA timezone default `Asia/Kolkata`; wall times interpreted as IST; UTC storage
+- Soft expire of `HELD` rows on read paths (`expireStaleHolds`)
 
-## Concurrency rules
+## Concurrency rules (implemented)
 
-1. Never trust frontend availability.
-2. Create temporary **holds** in a transaction; configurable TTL (default proposal: 5 minutes).
-3. Confirm holds transactionally; expire holds via worker **and** treat as expired in availability reads.
-4. Idempotency key on booking creation.
-5. Prevent overlapping active holds/confirmed appointments for the **same doctor across all locations**.
-6. Appointment status ≠ payment status.
-7. Late payment after expired hold + rebooked slot → no double-book; refund/reconcile.
+1. Never trust frontend availability — server regenerates slots and re-validates on hold.
+2. Temporary **holds** (`status=HELD`, TTL **5 minutes**) with unique `idempotencyKey`.
+3. Confirm: `HELD` → `CONFIRMED`; expired holds → `EXPIRED` / 410 on confirm.
+4. Idempotent hold create on the same key + patient.
+5. **No overlapping** active `HELD` / `PENDING_CONFIRMATION` / `CONFIRMED` for the same doctor across locations — PostgreSQL `EXCLUDE USING gist` on `(doctorProfileId, during)` where `during = tstzrange(startsAt, endsAt, '[)')`.
+6. Appointment status ≠ payment status (`AppointmentPaymentStatus`).
+7. Confirmed bookings meter `max_monthly_bookings` (clinic association → clinic plan; else doctor). Meter failure after confirm is audited, not rolled back (preserve exclusion-guarded booking).
 
-## Suggested statuses
+## Statuses
 
 Appointments: `HELD | PENDING_CONFIRMATION | CONFIRMED | CANCELLED | EXPIRED | COMPLETED | NO_SHOW`  
 Payments: `NOT_REQUIRED | PENDING | PAID | FAILED | REFUND_PENDING | PARTIALLY_REFUNDED | REFUNDED`
 
-## Locking strategy (to implement in Phase 7)
+## Locking strategy
 
-Document the chosen approach here when implemented (likely combination of):
+**Chosen:** `btree_gist` + `EXCLUDE USING gist` on active intervals per doctor (migration `20261215170000_phase7_appointments`). `during` is a trigger-maintained `tstzrange` (Postgres rejects generated `tstzrange` as non-immutable). Application maps exclusion / unique conflicts to `SLOT_UNAVAILABLE` (409).
 
-- PostgreSQL transaction + `SELECT … FOR UPDATE` on conflicting rows, and/or
-- `tstzrange` + `EXCLUDE USING gist` on active appointment intervals per doctor
-
-Acceptance: concurrent booking tests prove at most one valid booking for the same contested slot/interval.
+Acceptance: concurrent hold race test proves exactly one winner for a contested slot.

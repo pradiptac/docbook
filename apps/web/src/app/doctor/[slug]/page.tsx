@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getPublicDoctorBySlug } from "@docbook/business-logic";
@@ -60,6 +61,9 @@ async function Content({ params }: Props) {
       <p className="text-sm text-muted-foreground">
         Languages: {doctor.languages.join(", ") || "—"}
       </p>
+      <Link href={`/book/${doctor.slug}`} className="uv-btn-primary h-10 w-fit">
+        Book appointment
+      </Link>
     </div>
   );
 }

@@ -1,0 +1,705 @@
+import { randomUUID } from "node:crypto";
+import type { AppointmentStatus, Prisma, PrismaClient } from "@docbook/database";
+import type { CreateHoldInput } from "@docbook/validation";
+import { AuthorizationError } from "../authz/permissions";
+import { recordUsage } from "../subscriptions/service";
+import {
+  type WeeklySlot,
+  istDateDayOfWeek,
+  istWallToUtc,
+  parseHm,
+  parseIsoDate,
+  utcToIstParts,
+} from "./time";
+
+const HOLD_TTL_MS = 5 * 60 * 1000;
+const ACTIVE_STATUSES: AppointmentStatus[] = [
+  "HELD",
+  "PENDING_CONFIRMATION",
+  "CONFIRMED",
+];
+
+const appointmentInclude = {
+  doctor: {
+    select: {
+      id: true,
+      slug: true,
+      displayName: true,
+      consultationFeePaise: true,
+    },
+  },
+  practiceLocation: {
+    select: {
+      id: true,
+      name: true,
+      city: true,
+      state: true,
+      timezone: true,
+    },
+  },
+  clinicBranch: {
+    select: { id: true, name: true, city: true, state: true, slug: true },
+  },
+} satisfies Prisma.AppointmentInclude;
+
+export type AppointmentWithRelations = Prisma.AppointmentGetPayload<{
+  include: typeof appointmentInclude;
+}>;
+
+export type SlotDto = {
+  startsAt: string;
+  endsAt: string;
+  feePaise: number | null;
+};
+
+function asWeeklySlots(value: unknown): WeeklySlot[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (s): s is WeeklySlot =>
+      s &&
+      typeof s === "object" &&
+      typeof (s as WeeklySlot).day === "number" &&
+      typeof (s as WeeklySlot).start === "string" &&
+      typeof (s as WeeklySlot).end === "string",
+  );
+}
+
+export async function expireStaleHolds(
+  db: PrismaClient,
+  doctorProfileId?: string,
+): Promise<number> {
+  const result = await db.appointment.updateMany({
+    where: {
+      status: "HELD",
+      expiresAt: { lt: new Date() },
+      ...(doctorProfileId ? { doctorProfileId } : {}),
+    },
+    data: { status: "EXPIRED" },
+  });
+  return result.count;
+}
+
+async function loadDoctorForBooking(db: PrismaClient, slug: string) {
+  const doctor = await db.doctorProfile.findUnique({
+    where: { slug },
+    include: {
+      locations: { orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }] },
+    },
+  });
+  if (!doctor || doctor.verificationStatus !== "APPROVED") {
+    throw new AuthorizationError(
+      "DOCTOR_NOT_FOUND",
+      "Doctor is not available for booking.",
+      404,
+    );
+  }
+  return doctor;
+}
+
+type ScheduleContext = {
+  weekly: WeeklySlot[];
+  durationMin: number;
+  noticeHours: number;
+  advanceDays: number;
+  timezone: string;
+  feePaise: number | null;
+  practiceLocationId: string | null;
+  associationId: string | null;
+  clinicBranchId: string | null;
+};
+
+async function resolveSchedule(
+  db: PrismaClient,
+  doctor: Awaited<ReturnType<typeof loadDoctorForBooking>>,
+  opts: { locationId?: string; associationId?: string },
+): Promise<ScheduleContext> {
+  if (opts.associationId) {
+    const association = await db.clinicDoctorAssociation.findUnique({
+      where: { id: opts.associationId },
+      include: {
+        branch: true,
+        schedules: { where: { isActive: true }, take: 1 },
+      },
+    });
+    if (
+      !association ||
+      association.doctorProfileId !== doctor.id ||
+      association.status !== "ACTIVE"
+    ) {
+      throw new AuthorizationError(
+        "ASSOCIATION_NOT_FOUND",
+        "Active clinic association not found.",
+        404,
+      );
+    }
+    const schedule = association.schedules[0];
+    const weekly = asWeeklySlots(
+      schedule?.weeklyAvailability ?? doctor.weeklyAvailability,
+    );
+    if (weekly.length === 0) {
+      throw new AuthorizationError(
+        "NO_AVAILABILITY",
+        "No weekly availability configured for this clinic association.",
+        400,
+      );
+    }
+    return {
+      weekly,
+      durationMin:
+        schedule?.slotDurationMin ?? doctor.appointmentDurationMin ?? 30,
+      noticeHours:
+        schedule?.bookingNoticeHours ?? doctor.bookingNoticeHours ?? 2,
+      advanceDays:
+        schedule?.advanceBookingDays ?? doctor.advanceBookingDays ?? 30,
+      timezone: schedule?.timezone ?? "Asia/Kolkata",
+      feePaise: doctor.consultationFeePaise,
+      practiceLocationId: null,
+      associationId: association.id,
+      clinicBranchId: association.clinicBranchId,
+    };
+  }
+
+  const location =
+    (opts.locationId
+      ? doctor.locations.find((l) => l.id === opts.locationId)
+      : doctor.locations.find((l) => l.isPrimary) ?? doctor.locations[0]) ??
+    null;
+  if (!location) {
+    throw new AuthorizationError(
+      "LOCATION_NOT_FOUND",
+      "Doctor has no practice location.",
+      404,
+    );
+  }
+  const weekly = asWeeklySlots(doctor.weeklyAvailability);
+  if (weekly.length === 0) {
+    throw new AuthorizationError(
+      "NO_AVAILABILITY",
+      "Doctor has no weekly availability.",
+      400,
+    );
+  }
+  return {
+    weekly,
+    durationMin: doctor.appointmentDurationMin ?? 30,
+    noticeHours: doctor.bookingNoticeHours ?? 2,
+    advanceDays: doctor.advanceBookingDays ?? 30,
+    timezone: location.timezone || "Asia/Kolkata",
+    feePaise: doctor.consultationFeePaise,
+    practiceLocationId: location.id,
+    associationId: null,
+    clinicBranchId: null,
+  };
+}
+
+function generateCandidateSlots(
+  date: string,
+  schedule: ScheduleContext,
+  now: Date,
+): Array<{ startsAt: Date; endsAt: Date }> {
+  const { year, month, day } = parseIsoDate(date);
+  const dayOfWeek = istDateDayOfWeek(year, month, day);
+  const windows = schedule.weekly.filter((w) => w.day === dayOfWeek);
+  if (windows.length === 0) return [];
+
+  const earliest = new Date(now.getTime() + schedule.noticeHours * 3600_000);
+  const latestDay = new Date(now.getTime() + schedule.advanceDays * 86400_000);
+  const dayStart = istWallToUtc(year, month, day, 0);
+  if (dayStart > latestDay) return [];
+
+  const slots: Array<{ startsAt: Date; endsAt: Date }> = [];
+  for (const window of windows) {
+    const startMin = parseHm(window.start);
+    const endMin = parseHm(window.end);
+    for (
+      let cursor = startMin;
+      cursor + schedule.durationMin <= endMin;
+      cursor += schedule.durationMin
+    ) {
+      const startsAt = istWallToUtc(year, month, day, cursor);
+      const endsAt = istWallToUtc(
+        year,
+        month,
+        day,
+        cursor + schedule.durationMin,
+      );
+      if (startsAt < earliest) continue;
+      slots.push({ startsAt, endsAt });
+    }
+  }
+  return slots;
+}
+
+export async function listAvailableSlots(
+  db: PrismaClient,
+  input: {
+    doctorSlug: string;
+    date: string;
+    locationId?: string;
+    associationId?: string;
+  },
+): Promise<{
+  timezone: string;
+  durationMin: number;
+  feePaise: number | null;
+  practiceLocationId: string | null;
+  associationId: string | null;
+  clinicBranchId: string | null;
+  slots: SlotDto[];
+}> {
+  const doctor = await loadDoctorForBooking(db, input.doctorSlug);
+  await expireStaleHolds(db, doctor.id);
+  const schedule = await resolveSchedule(db, doctor, {
+    locationId: input.locationId,
+    associationId: input.associationId,
+  });
+
+  const { year, month, day } = parseIsoDate(input.date);
+  const exception = await db.scheduleException.findFirst({
+    where: {
+      doctorProfileId: doctor.id,
+      date: new Date(Date.UTC(year, month - 1, day)),
+      ...(schedule.practiceLocationId
+        ? { practiceLocationId: schedule.practiceLocationId }
+        : schedule.associationId
+          ? { associationId: schedule.associationId }
+          : {}),
+    },
+  });
+  if (exception?.isClosed) {
+    return {
+      timezone: schedule.timezone,
+      durationMin: schedule.durationMin,
+      feePaise: schedule.feePaise,
+      practiceLocationId: schedule.practiceLocationId,
+      associationId: schedule.associationId,
+      clinicBranchId: schedule.clinicBranchId,
+      slots: [],
+    };
+  }
+
+  const candidates = generateCandidateSlots(input.date, schedule, new Date());
+  if (candidates.length === 0) {
+    return {
+      timezone: schedule.timezone,
+      durationMin: schedule.durationMin,
+      feePaise: schedule.feePaise,
+      practiceLocationId: schedule.practiceLocationId,
+      associationId: schedule.associationId,
+      clinicBranchId: schedule.clinicBranchId,
+      slots: [],
+    };
+  }
+
+  const dayStart = candidates[0]!.startsAt;
+  const dayEnd = candidates[candidates.length - 1]!.endsAt;
+  const busy = await db.appointment.findMany({
+    where: {
+      doctorProfileId: doctor.id,
+      status: { in: ACTIVE_STATUSES },
+      startsAt: { lt: dayEnd },
+      endsAt: { gt: dayStart },
+      OR: [
+        { status: { not: "HELD" } },
+        { status: "HELD", expiresAt: { gt: new Date() } },
+      ],
+    },
+    select: { startsAt: true, endsAt: true },
+  });
+
+  const free = candidates.filter(
+    (slot) =>
+      !busy.some(
+        (b) => slot.startsAt < b.endsAt && slot.endsAt > b.startsAt,
+      ),
+  );
+
+  return {
+    timezone: schedule.timezone,
+    durationMin: schedule.durationMin,
+    feePaise: schedule.feePaise,
+    practiceLocationId: schedule.practiceLocationId,
+    associationId: schedule.associationId,
+    clinicBranchId: schedule.clinicBranchId,
+    slots: free.map((s) => ({
+      startsAt: s.startsAt.toISOString(),
+      endsAt: s.endsAt.toISOString(),
+      feePaise: schedule.feePaise,
+    })),
+  };
+}
+
+function isExclusionConflict(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const e = error as { code?: string; meta?: { code?: string }; message?: string };
+  if (e.code === "P2002") return true;
+  const msg = String(e.message ?? "");
+  return (
+    msg.includes("appointment_no_overlap_per_doctor") ||
+    msg.includes("exclusion") ||
+    msg.includes("23P01")
+  );
+}
+
+export async function createHold(
+  db: PrismaClient,
+  patientUserId: string,
+  input: CreateHoldInput,
+): Promise<AppointmentWithRelations> {
+  const existing = await db.appointment.findUnique({
+    where: { idempotencyKey: input.idempotencyKey },
+    include: appointmentInclude,
+  });
+  if (existing) {
+    if (existing.patientUserId !== patientUserId) {
+      throw new AuthorizationError(
+        "IDEMPOTENCY_CONFLICT",
+        "Idempotency key belongs to another user.",
+        409,
+      );
+    }
+    return existing;
+  }
+
+  const doctor = await loadDoctorForBooking(db, input.doctorSlug);
+  await expireStaleHolds(db, doctor.id);
+
+  const schedule = await resolveSchedule(db, doctor, {
+    locationId: input.practiceLocationId,
+    associationId: input.associationId,
+  });
+
+  const startsAt = new Date(input.startsAt);
+  const endsAt = new Date(
+    startsAt.getTime() + schedule.durationMin * 60_000,
+  );
+  const now = new Date();
+  if (startsAt.getTime() < now.getTime() + schedule.noticeHours * 3600_000) {
+    throw new AuthorizationError(
+      "SLOT_TOO_SOON",
+      "This slot is inside the booking notice window.",
+      400,
+    );
+  }
+
+  // Verify the start aligns to a generated free slot for that IST day.
+  const ist = utcToIstParts(startsAt);
+  const date = `${ist.year}-${String(ist.month).padStart(2, "0")}-${String(ist.day).padStart(2, "0")}`;
+  const availability = await listAvailableSlots(db, {
+    doctorSlug: input.doctorSlug,
+    date,
+    locationId: schedule.practiceLocationId ?? undefined,
+    associationId: schedule.associationId ?? undefined,
+  });
+  const match = availability.slots.find(
+    (s) => s.startsAt === startsAt.toISOString(),
+  );
+  if (!match) {
+    throw new AuthorizationError(
+      "SLOT_UNAVAILABLE",
+      "Selected slot is no longer available.",
+      409,
+    );
+  }
+
+  try {
+    return await db.$transaction(async (tx) => {
+      const created = await tx.appointment.create({
+        data: {
+          doctorProfileId: doctor.id,
+          patientUserId,
+          practiceLocationId: schedule.practiceLocationId,
+          associationId: schedule.associationId,
+          clinicBranchId: schedule.clinicBranchId,
+          startsAt,
+          endsAt,
+          timezone: schedule.timezone,
+          status: "HELD",
+          paymentStatus: "NOT_REQUIRED",
+          feePaise: schedule.feePaise,
+          expiresAt: new Date(Date.now() + HOLD_TTL_MS),
+          idempotencyKey: input.idempotencyKey,
+          statusHistory: {
+            create: {
+              fromStatus: null,
+              toStatus: "HELD",
+              actorId: patientUserId,
+            },
+          },
+        },
+        include: appointmentInclude,
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: patientUserId,
+          action: "appointment.held",
+          entityType: "appointment",
+          entityId: created.id,
+          metadata: { startsAt: startsAt.toISOString() },
+        },
+      });
+      return created;
+    });
+  } catch (error) {
+    if (isExclusionConflict(error)) {
+      throw new AuthorizationError(
+        "SLOT_UNAVAILABLE",
+        "Selected slot was just taken.",
+        409,
+      );
+    }
+    throw error;
+  }
+}
+
+export async function confirmHold(
+  db: PrismaClient,
+  patientUserId: string,
+  appointmentId: string,
+): Promise<AppointmentWithRelations> {
+  await expireStaleHolds(db);
+
+  const appointment = await db.appointment.findUnique({
+    where: { id: appointmentId },
+    include: appointmentInclude,
+  });
+  if (!appointment) {
+    throw new AuthorizationError(
+      "APPOINTMENT_NOT_FOUND",
+      "Appointment not found.",
+      404,
+    );
+  }
+  if (appointment.patientUserId !== patientUserId) {
+    throw new AuthorizationError(
+      "FORBIDDEN",
+      "You cannot confirm another patient's hold.",
+      403,
+    );
+  }
+  if (appointment.status === "CONFIRMED") {
+    return appointment;
+  }
+  if (appointment.status !== "HELD") {
+    throw new AuthorizationError(
+      "INVALID_STATE",
+      `Cannot confirm appointment in status ${appointment.status}.`,
+      409,
+    );
+  }
+  if (appointment.expiresAt && appointment.expiresAt.getTime() < Date.now()) {
+    await db.appointment.update({
+      where: { id: appointment.id },
+      data: { status: "EXPIRED" },
+    });
+    throw new AuthorizationError(
+      "HOLD_EXPIRED",
+      "This hold has expired. Please pick another slot.",
+      410,
+    );
+  }
+
+  const confirmed = await db.$transaction(async (tx) => {
+    const updated = await tx.appointment.update({
+      where: { id: appointment.id },
+      data: {
+        status: "CONFIRMED",
+        expiresAt: null,
+        confirmedAt: new Date(),
+        statusHistory: {
+          create: {
+            fromStatus: "HELD",
+            toStatus: "CONFIRMED",
+            actorId: patientUserId,
+          },
+        },
+      },
+      include: appointmentInclude,
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: patientUserId,
+        action: "appointment.confirmed",
+        entityType: "appointment",
+        entityId: appointment.id,
+      },
+    });
+    return updated;
+  });
+
+  // Meter confirmed bookings (clinic association → clinic plan; else doctor).
+  try {
+    if (confirmed.associationId && confirmed.clinicBranchId) {
+      const association = await db.clinicDoctorAssociation.findUnique({
+        where: { id: confirmed.associationId },
+      });
+      if (association) {
+        await recordUsage(
+          db,
+          { kind: "clinic", clinicId: association.clinicId },
+          "max_monthly_bookings",
+          1,
+          { appointmentId: confirmed.id },
+        );
+      }
+    } else {
+      await recordUsage(
+        db,
+        { kind: "doctor", doctorProfileId: confirmed.doctorProfileId },
+        "max_monthly_bookings",
+        1,
+        { appointmentId: confirmed.id },
+      );
+    }
+  } catch {
+    // Entitlement overage after confirm is logged via audit; do not roll back
+    // a successfully exclusion-guarded booking (downgrade rule: preserve data).
+    await db.auditLog.create({
+      data: {
+        actorId: patientUserId,
+        action: "appointment.usage_meter_failed",
+        entityType: "appointment",
+        entityId: confirmed.id,
+      },
+    });
+  }
+
+  return confirmed;
+}
+
+export async function cancelAppointment(
+  db: PrismaClient,
+  actorUserId: string,
+  appointmentId: string,
+  reason?: string,
+): Promise<AppointmentWithRelations> {
+  const appointment = await db.appointment.findUnique({
+    where: { id: appointmentId },
+    include: appointmentInclude,
+  });
+  if (!appointment) {
+    throw new AuthorizationError(
+      "APPOINTMENT_NOT_FOUND",
+      "Appointment not found.",
+      404,
+    );
+  }
+
+  const doctorOwner = await db.doctorProfile.findUnique({
+    where: { id: appointment.doctorProfileId },
+    select: { userId: true },
+  });
+  const isPatient = appointment.patientUserId === actorUserId;
+  const isDoctor = doctorOwner?.userId === actorUserId;
+  if (!isPatient && !isDoctor) {
+    throw new AuthorizationError(
+      "FORBIDDEN",
+      "You cannot cancel this appointment.",
+      403,
+    );
+  }
+  if (
+    appointment.status !== "HELD" &&
+    appointment.status !== "CONFIRMED" &&
+    appointment.status !== "PENDING_CONFIRMATION"
+  ) {
+    throw new AuthorizationError(
+      "INVALID_STATE",
+      `Cannot cancel appointment in status ${appointment.status}.`,
+      409,
+    );
+  }
+
+  return db.$transaction(async (tx) => {
+    const updated = await tx.appointment.update({
+      where: { id: appointment.id },
+      data: {
+        status: "CANCELLED",
+        cancelledAt: new Date(),
+        cancellationReason: reason,
+        expiresAt: null,
+        statusHistory: {
+          create: {
+            fromStatus: appointment.status,
+            toStatus: "CANCELLED",
+            actorId: actorUserId,
+            metadata: reason ? { reason } : undefined,
+          },
+        },
+      },
+      include: appointmentInclude,
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: actorUserId,
+        action: "appointment.cancelled",
+        entityType: "appointment",
+        entityId: appointment.id,
+      },
+    });
+    return updated;
+  });
+}
+
+export async function listPatientAppointments(
+  db: PrismaClient,
+  patientUserId: string,
+) {
+  await expireStaleHolds(db);
+  return db.appointment.findMany({
+    where: { patientUserId },
+    include: appointmentInclude,
+    orderBy: { startsAt: "asc" },
+  });
+}
+
+export async function listDoctorAppointments(
+  db: PrismaClient,
+  doctorUserId: string,
+) {
+  const doctor = await db.doctorProfile.findUnique({
+    where: { userId: doctorUserId },
+  });
+  if (!doctor) {
+    throw new AuthorizationError(
+      "DOCTOR_NOT_FOUND",
+      "Doctor profile not found.",
+      404,
+    );
+  }
+  await expireStaleHolds(db, doctor.id);
+  return db.appointment.findMany({
+    where: { doctorProfileId: doctor.id },
+    include: appointmentInclude,
+    orderBy: { startsAt: "asc" },
+  });
+}
+
+export function toAppointmentDto(row: AppointmentWithRelations) {
+  return {
+    id: row.id,
+    status: row.status,
+    paymentStatus: row.paymentStatus,
+    startsAt: row.startsAt.toISOString(),
+    endsAt: row.endsAt.toISOString(),
+    timezone: row.timezone,
+    feePaise: row.feePaise,
+    expiresAt: row.expiresAt?.toISOString() ?? null,
+    confirmedAt: row.confirmedAt?.toISOString() ?? null,
+    cancelledAt: row.cancelledAt?.toISOString() ?? null,
+    cancellationReason: row.cancellationReason,
+    idempotencyKey: row.idempotencyKey,
+    doctor: row.doctor,
+    practiceLocation: row.practiceLocation,
+    clinicBranch: row.clinicBranch,
+    practiceLocationId: row.practiceLocationId,
+    associationId: row.associationId,
+    clinicBranchId: row.clinicBranchId,
+  };
+}
+
+export function newIdempotencyKey(): string {
+  return randomUUID();
+}
+
+export { HOLD_TTL_MS };
