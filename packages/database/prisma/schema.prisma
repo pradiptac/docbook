@@ -1,4 +1,4 @@
-// Phase 10: Super Admin panel (verification, plans, audits).
+// Phase 11: Expo mobile (patient/doctor) on shared /api/v1 — no schema tables.
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -12,7 +12,7 @@ datasource db {
 
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("10")
+  phase     String   @default("11")
   updatedAt DateTime @updatedAt
 }
 

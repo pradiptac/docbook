@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Prompt 10 complete — ready for Phase 11
+**Current phase:** Prompt 11 complete — ready for Phase 12
 
 ## Phase checklist
 
@@ -17,25 +17,22 @@
 | 7 | Availability & appointment engine | Done |
 | 8 | Patient discovery & booking web | Done |
 | 9 | Payments & Razorpay | Done |
-| 10 | Admin panel | **Done** |
-| 11 | Expo mobile | Shell only (Phase 1) |
+| 10 | Admin panel | Done |
+| 11 | Expo mobile | **Done** (basic patient/doctor) |
 | 12 | Notifications, SEO, production readiness | Not started |
 
-## Phase 10 deliverables
+## Phase 11 deliverables
 
-- SUPER_ADMIN gate on `/admin` + `/api/v1/admin/*`
-- Verification queue (approve / reject / suspend / claim review)
-- Users role management; speciality CRUD; plan catalogue editor
-- Complimentary subscription grants with audit trail
-- Audit log browser; appointments/payments oversight
-- Seed bootstrap via `DOCBOOK_SUPER_ADMIN_EMAIL`
-- Docs: `docs/ADMIN.md`
+- Better Auth Expo client + SecureStore; server `expo()` plugin + trusted origins
+- Expanded `@docbook/api-client` (auth, me, discovery, booking, family, doctor me)
+- Role-aware Expo Router tabs: patient search/book/visits/family; doctor schedule tab
+- Docs: `docs/MOBILE.md`
 
 ## Verification
 
-- typecheck / lint / build
-- admin integration (approve + grant + plan snapshot immutability + speciality)
+- typecheck (incl. mobile) / web lint/build
+- api-client unit tests; existing web/business-logic suites
 
 ## Next action
 
-**Prompt 11 — Expo mobile**
+**Prompt 12 — Notifications, SEO, production readiness**

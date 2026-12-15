@@ -68,3 +68,8 @@ Format: open → decided. Update this file whenever a decision lands.
 - **Decision:** Phase 10 ships SUPER_ADMIN verification, plans/features, specialities, complimentary grants, and audit browser. Notification templates, SEO CMS, and support tickets deferred to Phase 12. Plan catalogue edits never rewrite issued `Invoice.planSnapshot` rows.
 - **Date:** 2026-12-15
 
+### D-011 — Expo mobile MVP
+
+- **Decision:** Phase 11 mobile is patient + doctor only against shared `/api/v1`. Clinic owner and Super Admin remain web-first. Auth uses `@better-auth/expo` + SecureStore; API calls reuse `@docbook/api-client` with cookie injection — no duplicated booking rules on device.
+- **Date:** 2026-12-15
+

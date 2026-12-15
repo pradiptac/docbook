@@ -1,6 +1,6 @@
 # API Contract
 
-**Status:** Phases 2–10 surfaces implemented under `/api/v1`.  
+**Status:** Phases 2–11 surfaces implemented under `/api/v1` (mobile consumes the same contract).  
 **Validation:** Zod at boundaries. **Docs:** OpenAPI generated from schemas/handlers (later).
 
 ## Conventions

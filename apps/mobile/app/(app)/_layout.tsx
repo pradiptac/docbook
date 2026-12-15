@@ -1,0 +1,97 @@
+import { Redirect, Tabs } from "expo-router";
+import {
+  ActivityIndicator,
+  Text,
+  View,
+  type ColorValue,
+} from "react-native";
+import { useSession } from "@/lib/session";
+import { colors } from "@/lib/theme";
+
+export default function AppLayout() {
+  const { loading, me, roles } = useSession();
+  const isDoctor = roles.includes("DOCTOR");
+
+  if (loading) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors.bg,
+        }}
+      >
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (!me) return <Redirect href="/(auth)/login" />;
+
+  return (
+    <Tabs
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
+        tabBarActiveTintColor: colors.primary,
+        tabBarStyle: { backgroundColor: colors.bg },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Home",
+          tabBarIcon: ({ color }) => <TabGlyph label="H" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="search"
+        options={{
+          title: "Search",
+          tabBarIcon: ({ color }) => <TabGlyph label="S" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="appointments"
+        options={{
+          title: "Visits",
+          tabBarIcon: ({ color }) => <TabGlyph label="V" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="doctor-home"
+        options={{
+          title: "Doctor",
+          href: isDoctor ? undefined : null,
+          tabBarIcon: ({ color }) => <TabGlyph label="D" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="account"
+        options={{
+          title: "Account",
+          tabBarIcon: ({ color }) => <TabGlyph label="A" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="doctor-appointments"
+        options={{ href: null, title: "Doctor visits" }}
+      />
+      <Tabs.Screen name="family" options={{ href: null, title: "Family" }} />
+    </Tabs>
+  );
+}
+
+function TabGlyph({
+  label,
+  color,
+}: {
+  label: string;
+  color: ColorValue;
+}) {
+  return (
+    <Text style={{ color, fontWeight: "700", fontSize: 13 }}>{label}</Text>
+  );
+}

@@ -217,10 +217,10 @@ async function main() {
 
   await prisma.schemaMeta.upsert({
     where: { id: "singleton" },
-    create: { id: "singleton", phase: "10" },
-    update: { phase: "10" },
+    create: { id: "singleton", phase: "11" },
+    update: { phase: "11" },
   });
-  console.log("seed: schema phase=10");
+  console.log("seed: schema phase=11");
 }
 
 main()
