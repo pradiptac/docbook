@@ -61,3 +61,4 @@ export * from "./dlt/service";
 export * from "./telemedicine/provider";
 export * from "./telemedicine/service";
 export * from "./prescriptions/service";
+export * from "./reviews/service";

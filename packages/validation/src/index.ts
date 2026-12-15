@@ -14,6 +14,7 @@ export * from "./cms";
 export * from "./abdm";
 export * from "./assistant";
 export * from "./prescription";
+export * from "./review";
 
 /** Shared Zod schemas. */
 

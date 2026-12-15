@@ -38,6 +38,7 @@ model User {
   associationsRequested ClinicDoctorAssociation[] @relation("AssociationRequester")
   appointments      Appointment[]
   prescriptions     Prescription[]
+  doctorReviews     DoctorReview[]
   payments          Payment[]
   devices           UserDevice[]
   auditLogs         AuditLog[]         @relation("AuditActor")
@@ -251,6 +252,7 @@ model DoctorProfile {
   usageEvents     UsageEvent[]
   appointments    Appointment[]
   prescriptions   Prescription[]
+  reviews         DoctorReview[]
   scheduleExceptions ScheduleException[]
 
   @@index([verificationStatus])
@@ -614,6 +616,7 @@ model Appointment {
   statusHistory    AppointmentStatusHistory[]
   payments         Payment[]
   prescription     Prescription?
+  review           DoctorReview?
 
   @@index([doctorProfileId, startsAt])
   @@index([patientUserId, startsAt])
@@ -660,6 +663,26 @@ model PrescriptionItem {
 
   @@index([prescriptionId])
   @@map("prescription_item")
+}
+
+model DoctorReview {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  patientUserId   String
+  appointmentId   String   @unique
+  /// 1–5 stars
+  rating          Int
+  comment         String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  doctor      DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  patient     User          @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  appointment Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId, createdAt])
+  @@index([patientUserId])
+  @@map("doctor_review")
 }
 
 model AppointmentStatusHistory {

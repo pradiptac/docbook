@@ -3,7 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getPublicDoctorBySlug } from "@docbook/business-logic";
+import {
+  getPublicDoctorBySlug,
+  listDoctorReviews,
+  toReviewDto,
+} from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -37,11 +41,16 @@ async function Content({ params }: Props) {
   const { slug } = await params;
   const doctor = await getPublicDoctorBySlug(prisma, slug);
   if (!doctor) notFound();
+  const reviews = await listDoctorReviews(prisma, slug);
 
   const fee =
     doctor.consultationFeePaise != null
       ? `₹${(doctor.consultationFeePaise / 100).toFixed(0)}`
       : "—";
+  const ratingLabel =
+    reviews.count > 0 && reviews.averageRating != null
+      ? `${reviews.averageRating.toFixed(1)}★ (${reviews.count})`
+      : "No reviews yet";
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,7 +63,8 @@ async function Content({ params }: Props) {
           {doctor.displayName}
         </h1>
         <p className="text-muted-foreground">
-          {doctor.yearsExperience ?? "—"} years experience · Consultation {fee}
+          {doctor.yearsExperience ?? "—"} years experience · Consultation {fee}{" "}
+          · {ratingLabel}
         </p>
       </div>
       {doctor.bio ? <p className="max-w-2xl text-pretty">{doctor.bio}</p> : null}
@@ -87,6 +97,26 @@ async function Content({ params }: Props) {
       <p className="text-sm text-muted-foreground">
         Languages: {doctor.languages.join(", ") || "—"}
       </p>
+      {reviews.results.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-medium">Patient reviews</h2>
+          <ul className="flex flex-col gap-3">
+            {reviews.results.slice(0, 5).map((r) => {
+              const dto = toReviewDto(r);
+              return (
+                <li key={dto.id} className="uv-panel p-4 text-sm">
+                  <p className="font-medium">
+                    {dto.rating}★ · {dto.patient.name}
+                  </p>
+                  {dto.comment ? (
+                    <p className="mt-1 text-muted-foreground">{dto.comment}</p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
       <Link href={`/book/${doctor.slug}`} className="uv-btn-primary h-10 w-fit">
         Book appointment
       </Link>

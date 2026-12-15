@@ -36,6 +36,7 @@ Highlights (Phases 7–8):
 - OPD queue: `GET /api/v1/clinics/me/appointments?date&branchId`, `POST /api/v1/appointments/walk-ins`, `POST /api/v1/appointments/:id/queue` (`check_in`|`start_consult`|`complete`|`no_show`)
 - Telemedicine: hold `modality`; `POST /api/v1/appointments/:id/video/join`
 - Prescriptions: `GET|POST /api/v1/prescriptions`
+- Reviews: `GET|POST /api/v1/reviews`, `GET /api/v1/doctors/:slug/reviews`
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
 - Payments: `POST /api/v1/payments/appointments/checkout`, `…/subscriptions/checkout`, `GET /api/v1/payments/:id`, `POST …/refund`, `POST /api/v1/payments/razorpay/webhook`
 

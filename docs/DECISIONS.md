@@ -133,3 +133,8 @@ _(none)_
 - **Decision:** One prescription per appointment (during `IN_CONSULTATION` or after `COMPLETED`), with line items (medicine, dosage, frequency, duration). Not an EMR — no inventory, interactions, or e-sign. Doctor write UI + patient read UI.
 - **Date:** 2026-12-15
 
+### D-024 — Patient reviews
+
+- **Decision:** One review per completed appointment (1–5 stars + optional comment). Shown on public doctor profile with average. No clinic reviews in this slice; no moderation queue beyond audit log.
+- **Date:** 2026-12-15
+
