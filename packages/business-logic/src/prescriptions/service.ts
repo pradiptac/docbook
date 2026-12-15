@@ -92,6 +92,19 @@ export async function createPrescription(
     return created;
   });
 
+  const { emitPartnerEvent } = await import("../webhooks/service");
+  await emitPartnerEvent(db, {
+    event: "prescription.issued",
+    doctorProfileId: row.doctorProfileId,
+    clinicId: null,
+    data: {
+      prescriptionId: row.id,
+      appointmentId: row.appointmentId,
+      doctorProfileId: row.doctorProfileId,
+      itemCount: input.items.length,
+    },
+  }).catch(() => undefined);
+
   return row;
 }
 

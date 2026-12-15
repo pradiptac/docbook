@@ -580,6 +580,52 @@ export async function processPaymentWebhook(
       where: { id: stored.id },
       data: { status: "PROCESSED", processedAt: new Date() },
     });
+
+    const { emitPartnerEvent } = await import("../webhooks/service");
+    if (payment.appointmentId) {
+      const appt = await db.appointment.findUnique({
+        where: { id: payment.appointmentId },
+        select: {
+          id: true,
+          doctorProfileId: true,
+          associationId: true,
+          clinicBranchId: true,
+          startsAt: true,
+          status: true,
+        },
+      });
+      if (appt) {
+        const { emitAppointmentEvent } = await import("../webhooks/service");
+        await emitAppointmentEvent(db, "payment.captured", {
+          ...appt,
+          paymentStatus: "PAID",
+        }, {
+          paymentId: payment.id,
+          amountPaise: payment.amountPaise,
+          providerPaymentId,
+        }).catch(() => undefined);
+      }
+    } else if (payment.subscriptionId) {
+      const sub = await db.subscription.findUnique({
+        where: { id: payment.subscriptionId },
+        select: { doctorProfileId: true, clinicId: true },
+      });
+      if (sub) {
+        await emitPartnerEvent(db, {
+          event: "payment.captured",
+          doctorProfileId: sub.doctorProfileId,
+          clinicId: sub.clinicId,
+          data: {
+            paymentId: payment.id,
+            purpose: payment.purpose,
+            amountPaise: payment.amountPaise,
+            subscriptionId: payment.subscriptionId,
+            providerPaymentId,
+          },
+        }).catch(() => undefined);
+      }
+    }
+
     return {
       webhookEventId: stored.id,
       status: "PROCESSED",

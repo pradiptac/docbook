@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Partner API keys (D-043); outbound webhooks next
+**Current phase:** Outbound partner webhooks (D-044); OpenAPI completeness next
 
 ## Phase checklist
 
@@ -80,13 +80,14 @@
 | 12 ABDM care-context + consent stubs | **Done** |
 | 13 Partner integrations guide (`INTEGRATIONS.md`) | **Done** |
 | 14 Partner API keys (Bearer `dbk_live_…`) | **Done** (D-043) |
+| 15 Outbound signed webhooks | **Done** (D-044) |
 
 ## Partner platform (next)
 
 | Track | Status |
 | --- | --- |
 | 1 Partner API keys (Bearer, org-scoped) | **Done** |
-| 2 Outbound signed webhooks + retry/replay | Planned |
+| 2 Outbound signed webhooks + retry/replay | **Done** |
 | 3 OpenAPI completeness (responses, webhook, admin/`me`) | Planned |
 | 4 Inbound Razorpay webhook ledger hardening | Planned |
 | 5 API rate limits + partner CORS | Planned |

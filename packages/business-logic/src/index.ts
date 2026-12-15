@@ -70,6 +70,8 @@ export * from "./reviews/service";
 export * from "./waitlist/service";
 export * from "./lobby/service";
 export * from "./api-keys/service";
+export * from "./webhooks/crypto";
+export * from "./webhooks/service";
 export * from "./invoices/tax";
 export * from "./invoices/pdf";
 export * from "./invoices/seller";

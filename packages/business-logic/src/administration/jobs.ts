@@ -2,6 +2,7 @@ import {
   listManagedQueues,
   QUEUE_EMAIL_RETRY,
   QUEUE_HOLD_EXPIRY,
+  QUEUE_WEBHOOK_DELIVERY,
   isQueueEnabled,
 } from "@docbook/queue";
 import { AuthorizationError } from "../authz/permissions";
@@ -38,7 +39,11 @@ function requireQueue(name: string) {
 }
 
 export function listQueueNames() {
-  return [QUEUE_HOLD_EXPIRY, QUEUE_EMAIL_RETRY] as const;
+  return [
+    QUEUE_HOLD_EXPIRY,
+    QUEUE_EMAIL_RETRY,
+    QUEUE_WEBHOOK_DELIVERY,
+  ] as const;
 }
 
 export async function getQueueOverview() {

@@ -638,6 +638,10 @@ export async function confirmHold(
   }
 
   await notifyAppointmentConfirmed(db, confirmed);
+  const { emitAppointmentEvent } = await import("../webhooks/service");
+  await emitAppointmentEvent(db, "appointment.confirmed", confirmed).catch(
+    () => undefined,
+  );
   return confirmed;
 }
 
@@ -721,6 +725,11 @@ export async function cancelAppointment(
     const { notifyWaitlistForFreedSlot } = await import("../waitlist/service");
     await notifyWaitlistForFreedSlot(db, updated).catch(() => undefined);
   }
+  const { emitAppointmentEvent } = await import("../webhooks/service");
+  await emitAppointmentEvent(db, "appointment.cancelled", updated, {
+    reason: reason ?? null,
+    priorStatus,
+  }).catch(() => undefined);
   return updated;
 }
 
@@ -796,7 +805,12 @@ export async function rescheduleAppointment(
     familyMemberId: existing.familyMemberId ?? undefined,
     modality: existing.modality,
   });
-  return confirmHold(db, patientUserId, hold.id);
+  const confirmed = await confirmHold(db, patientUserId, hold.id);
+  const { emitAppointmentEvent } = await import("../webhooks/service");
+  await emitAppointmentEvent(db, "appointment.rescheduled", confirmed, {
+    previousAppointmentId: appointmentId,
+  }).catch(() => undefined);
+  return confirmed;
 }
 
 export async function listDoctorAppointments(

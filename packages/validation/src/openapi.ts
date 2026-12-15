@@ -24,6 +24,7 @@ import { createPrescriptionSchema } from "./prescription";
 import { createReviewSchema } from "./review";
 import { registerDeviceSchema } from "./device";
 import { createApiKeySchema } from "./api-key";
+import { createWebhookEndpointSchema } from "./webhook";
 
 type JsonSchema = Record<string, unknown>;
 
@@ -117,6 +118,7 @@ const componentSchemas = {
   CreateReview: zodToComponentSchema(createReviewSchema),
   RegisterDevice: zodToComponentSchema(registerDeviceSchema),
   CreateApiKey: zodToComponentSchema(createApiKeySchema),
+  CreateWebhookEndpoint: zodToComponentSchema(createWebhookEndpointSchema),
 } as const;
 
 const errorResponses = {
@@ -816,6 +818,62 @@ export function buildOpenApiDocument(options?: {
               type: "object",
               additionalProperties: true,
             }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/clinics/me/webhooks": {
+        get: {
+          tags: ["Integrations"],
+          summary: "List clinic outbound webhook endpoints",
+          security: [{ sessionCookie: [] }],
+          responses: {
+            ...jsonResponse("Webhook endpoints", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+        post: {
+          tags: ["Integrations"],
+          summary: "Create clinic webhook endpoint (secret once)",
+          security: [{ sessionCookie: [] }],
+          requestBody: jsonBody("CreateWebhookEndpoint"),
+          responses: {
+            ...jsonResponse(
+              "Created endpoint + signing secret",
+              { type: "object", additionalProperties: true },
+              "201",
+            ),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/doctors/me/webhooks": {
+        get: {
+          tags: ["Integrations"],
+          summary: "List doctor outbound webhook endpoints",
+          security: [{ sessionCookie: [] }],
+          responses: {
+            ...jsonResponse("Webhook endpoints", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+        post: {
+          tags: ["Integrations"],
+          summary: "Create doctor webhook endpoint (secret once)",
+          security: [{ sessionCookie: [] }],
+          requestBody: jsonBody("CreateWebhookEndpoint"),
+          responses: {
+            ...jsonResponse(
+              "Created endpoint + signing secret",
+              { type: "object", additionalProperties: true },
+              "201",
+            ),
             ...errorResponses,
           },
         },

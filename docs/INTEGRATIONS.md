@@ -93,7 +93,7 @@ Authorization: Bearer dbk_live_<64 hex chars>
 | Machine API keys (`Authorization: Bearer dbk_live_…`) | **Available** (D-043) |
 | OAuth2 client credentials / clinic-scoped tokens | **Planned** |
 | Partner CORS / `trustedOrigins` for third-party browsers | **Planned** (not configured today) |
-| Outbound signed webhooks | **Planned** |
+| Outbound signed webhooks | **Available** (D-044) |
 | mTLS | Out of scope for near-term |
 
 ---
@@ -226,35 +226,38 @@ See `docs/PAYMENTS.md`.
 
 ## 7. Outbound webhooks (Docbook → your software)
 
-**Status: planned (not shipped).**
+**Status: available (D-044).**
 
-Partners will eventually register HTTPS endpoints to receive Docbook domain events.
+Register HTTPS endpoints to receive Docbook domain events. Signing secret (`whsec_…`) is shown once at create; verify `X-Docbook-Signature` = HMAC-SHA256 hex of the **raw** body.
 
-### Proposed event catalog
+### Manage endpoints
+
+| Who | API | UI |
+| --- | --- |
+| Clinic OWNER | `GET/POST /api/v1/clinics/me/webhooks`, `PATCH/DELETE …/webhooks/:id`, `POST …/test`, `GET …/deliveries` | `/clinic/webhooks` |
+| Doctor | Same under `/api/v1/doctors/me/webhooks` | `/doctor/webhooks` |
+| SUPER_ADMIN | `GET/POST /api/v1/admin/webhooks` | (API) |
+
+### Event catalog (emitted today)
 
 | Event | When |
 | --- | --- |
-| `appointment.held` | Hold created |
 | `appointment.confirmed` | Hold confirmed |
-| `appointment.cancelled` | Cancelled (may include waitlist side-effects) |
-| `appointment.rescheduled` | Reschedule succeeded |
+| `appointment.cancelled` | Cancelled |
+| `appointment.rescheduled` | Reschedule succeeded (also emits cancel+confirm) |
 | `appointment.queue_updated` | Check-in / start / complete / no-show |
-| `payment.captured` | Payment marked paid after verified webhook |
-| `payment.refunded` | Refund completed |
+| `payment.captured` | Payment marked paid after verified Razorpay webhook |
 | `prescription.issued` | Prescription created |
 | `review.created` | Doctor or clinic review submitted |
-| `review.reported` | Patient reported a review |
-| `abha.linked` / `abdm.care_context_linked` | ABDM identity / care-context stubs |
-| `subscription.changed` | Plan grant / entitlement change |
+| `webhook.test` | Manual test ping from UI/API |
 
-### Proposed delivery guarantees
+### Delivery guarantees
 
-- HTTPS POST JSON; `X-Docbook-Signature` HMAC-SHA256 of raw body with per-endpoint secret.
-- `X-Docbook-Event`, `X-Docbook-Delivery-Id`, `X-Docbook-Timestamp`.
-- At-least-once delivery with exponential retries (BullMQ); consumers must be idempotent on `deliveryId` / business ids.
-- Admin UI to register URLs, rotate secrets, and replay failed deliveries.
-
-Until this ships, poll authenticated list APIs (e.g. appointments, payments) or read `audit_log` via Super Admin tooling.
+- HTTPS POST JSON (localhost `http://` allowed for local testing).
+- Headers: `X-Docbook-Signature`, `X-Docbook-Event`, `X-Docbook-Delivery-Id`, `X-Docbook-Timestamp`.
+- At-least-once via BullMQ `webhook-delivery` (5 attempts, exponential backoff). Without `REDIS_URL`, Docbook attempts inline delivery.
+- Consumers must be idempotent on `deliveryId` / business ids.
+- Delivery history: `GET …/webhooks/:id/deliveries`.
 
 ---
 
@@ -326,7 +329,7 @@ Local Compose Postgres and seed: `docs/DEPLOYMENT.md`.
 Ordered engineering track for partner-grade integration:
 
 1. ~~**Partner API keys**~~ — **Done** (D-043).
-2. **Outbound webhooks** — subscription CRUD, signed delivery, retries, replay UI (event catalog in §7).
+2. ~~**Outbound webhooks**~~ — **Done** (D-044).
 3. **OpenAPI completeness** — response schemas, error component, webhook + admin/`me` paths; partner changelog.
 4. **Inbound webhook hardening** — verify signature before `webhook_event` insert; drop weak event-id fallbacks.
 5. **API rate limits / CORS** — per-key quotas, `X-RateLimit-*`, partner origins in Better Auth `trustedOrigins`.

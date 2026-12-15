@@ -642,7 +642,7 @@ export async function transitionQueueAppointment(
     );
   }
 
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     let tokenNumber = appointment.tokenNumber;
     let queueDate = appointment.queueDate;
     let checkedInAt = appointment.checkedInAt;
@@ -695,6 +695,12 @@ export async function transitionQueueAppointment(
     });
     return updated;
   });
+
+  const { emitAppointmentEvent } = await import("../webhooks/service");
+  await emitAppointmentEvent(db, "appointment.queue_updated", result, {
+    action,
+  }).catch(() => undefined);
+  return result;
 }
 
 export function toQueueAppointmentDto(row: AppointmentWithRelations) {

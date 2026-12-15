@@ -52,6 +52,9 @@ async function Content() {
         <Link href="/clinic/api-keys" className="uv-btn-ghost h-10">
           API keys
         </Link>
+        <Link href="/clinic/webhooks" className="uv-btn-ghost h-10">
+          Webhooks
+        </Link>
         {clinic.verificationStatus === "APPROVED" ? (
           <Link href={`/clinic/${clinic.slug}`} className="uv-btn-primary h-10">
             Public profile

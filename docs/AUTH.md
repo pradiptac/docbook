@@ -1,6 +1,6 @@
 # Authentication & Authorisation (Phase 2)
 
-**Partner / HIS auth:** session cookies **or** `Authorization: Bearer dbk_live_…` API keys (D-043). Key management is session-only. Outbound webhooks remain roadmap — `docs/INTEGRATIONS.md`.
+**Partner / HIS auth:** session cookies **or** `Authorization: Bearer dbk_live_…` API keys (D-043). Key/webhook management is session-only. Outbound webhooks: D-044 — `docs/INTEGRATIONS.md`.
 
 ## Provider
 

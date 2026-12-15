@@ -46,6 +46,9 @@ async function Content() {
         <Link href="/doctor/api-keys" className="uv-btn-ghost h-10">
           API keys
         </Link>
+        <Link href="/doctor/webhooks" className="uv-btn-ghost h-10">
+          Webhooks
+        </Link>
         <Link href="/doctor/appointments" className="uv-btn-primary h-10">
           Day queue
         </Link>

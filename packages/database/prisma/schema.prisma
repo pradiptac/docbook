@@ -46,6 +46,7 @@ model User {
   abdmCareContexts  AbdmCareContext[]
   abdmConsents      AbdmConsent[]
   apiKeysCreated    ApiKey[]           @relation("ApiKeyCreator")
+  webhookEndpointsCreated WebhookEndpoint[] @relation("WebhookEndpointCreator")
   auditLogs         AuditLog[]         @relation("AuditActor")
 
   @@unique([email])
@@ -262,6 +263,7 @@ model DoctorProfile {
   scheduleExceptions ScheduleException[]
   abdmCareContexts AbdmCareContext[]
   apiKeys         ApiKey[]
+  webhookEndpoints WebhookEndpoint[]
 
   @@index([verificationStatus])
   @@map("doctor_profile")
@@ -390,6 +392,7 @@ model Clinic {
   reviews       ClinicReview[]
   abdmCareContexts AbdmCareContext[]
   apiKeys       ApiKey[]
+  webhookEndpoints WebhookEndpoint[]
 
   @@index([verificationStatus])
   @@map("clinic")
@@ -1189,6 +1192,65 @@ model ApiKey {
   @@index([doctorProfileId, revokedAt])
   @@index([createdByUserId])
   @@map("api_key")
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  DEAD
+}
+
+/// Partner outbound webhook subscription (D-044). Secret encrypted at rest for HMAC.
+model WebhookEndpoint {
+  id              String    @id @default(cuid())
+  name            String
+  url             String
+  /// AES-256-GCM ciphertext (iv:tag:ciphertext hex)
+  secretEncrypted String
+  /// Public listing prefix of the signing secret
+  secretPrefix    String
+  /// Subscribed event names, or ["*"]
+  events          String[]  @default([])
+  enabled         Boolean   @default(true)
+  doctorProfileId String?
+  clinicId        String?
+  createdByUserId String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  doctor     DoctorProfile?    @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic     Clinic?           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy  User              @relation("WebhookEndpointCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([clinicId, enabled])
+  @@index([doctorProfileId, enabled])
+  @@index([createdByUserId])
+  @@map("webhook_endpoint")
+}
+
+model WebhookDelivery {
+  id             String                @id @default(cuid())
+  endpointId     String
+  event          String
+  deliveryId     String                @unique
+  payload        Json
+  status         WebhookDeliveryStatus @default(PENDING)
+  attempts       Int                   @default(0)
+  nextAttemptAt  DateTime?
+  responseStatus Int?
+  responseBody   String?
+  lastError      String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  completedAt    DateTime?
+
+  endpoint WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@index([endpointId, createdAt])
+  @@index([status, nextAttemptAt])
+  @@map("webhook_delivery")
 }
 
 enum NotificationChannel {

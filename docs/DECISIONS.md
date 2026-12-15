@@ -233,3 +233,8 @@ _(none)_
 - **Decision:** Introduce `api_key` rows hashed at rest (SHA-256 of `dbk_live_…` secrets), public `keyPrefix`, `scopes` string[], and org binding as **exactly one of** `clinicId` XOR `doctorProfileId` (same CHECK pattern as `subscription`). Soft-revoke via `revokedAt`; track `lastUsedAt` and `createdByUserId`. `requireAuthedUser` accepts a Better Auth session **or** `Authorization: Bearer dbk_live_…` (Bearer preferred when both present). Key create/list/revoke requires a **session** (`requireSessionUser`) — API keys cannot manage keys. Clinic OWNER and doctors manage keys under `/api/v1/clinics|doctors/me/api-keys` and UI pages; SUPER_ADMIN via `/api/v1/admin/api-keys`. Restore OpenAPI `bearerAuth`. Scopes are stored (`*` default); fine-grained enforcement can tighten later. Outbound webhooks remain the next platform track.
 - **Date:** 2026-12-15
 
+### D-044 — Outbound partner webhooks
+
+- **Decision:** Partners register HTTPS `webhook_endpoint` rows (clinic XOR doctor, events[], enabled) with AES-GCM–encrypted signing secrets (`whsec_…`, shown once). Domain events create `webhook_delivery` rows and enqueue BullMQ `webhook-delivery` (5 attempts, exponential backoff); when Redis is off, deliver inline best-effort. POSTs include `X-Docbook-Signature` (HMAC-SHA256 of raw body), `X-Docbook-Event`, `X-Docbook-Delivery-Id`, `X-Docbook-Timestamp`. Emit from appointment confirm/cancel/reschedule/queue, payment captured, prescription issued, review created — never throw. Session-managed CRUD + test ping + deliveries UI under clinic/doctor; manage APIs mirror API keys.
+- **Date:** 2026-12-15
+

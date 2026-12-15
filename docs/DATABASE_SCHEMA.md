@@ -111,6 +111,7 @@ Tax lines + PDF: `invoice_line` + `Invoice.pdfObjectKey` (D-026)
 | `abdm_care_context` / `abdm_consent` | Local ABHA-linked visit stubs + consent artefacts (D-041) |
 | `appointment_waitlist` | Patient day preference + optional venue; notify on cancel (D-035) |
 | `api_key` | Partner Bearer keys; SHA-256 `keyHash`; clinic XOR doctor; `revokedAt` (D-043) |
+| `webhook_endpoint` / `webhook_delivery` | Outbound partner webhooks; encrypted signing secret; delivery ledger (D-044) |
 
 ## Soft delete / retention
 

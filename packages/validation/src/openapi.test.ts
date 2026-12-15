@@ -16,6 +16,7 @@ describe("buildOpenApiDocument", () => {
     expect(paths["/api/v1/reviews"]).toBeTruthy();
     expect(paths["/api/v1/openapi"]).toBeTruthy();
     expect(paths["/api/v1/clinics/me/api-keys"]).toBeTruthy();
+    expect(paths["/api/v1/clinics/me/webhooks"]).toBeTruthy();
     const schemes = (
       doc.components as {
         securitySchemes: Record<string, unknown>;

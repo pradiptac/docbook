@@ -70,6 +70,21 @@ export async function createDoctorReview(
       },
     });
     return row;
+  }).then(async (row) => {
+    const { emitPartnerEvent } = await import("../webhooks/service");
+    await emitPartnerEvent(db, {
+      event: "review.created",
+      doctorProfileId: appointment.doctorProfileId,
+      clinicId: null,
+      data: {
+        kind: "doctor",
+        reviewId: row.id,
+        appointmentId: appointment.id,
+        doctorProfileId: appointment.doctorProfileId,
+        rating: input.rating,
+      },
+    }).catch(() => undefined);
+    return row;
   });
 }
 
@@ -139,6 +154,21 @@ export async function createClinicReview(
         metadata: { rating: input.rating, clinicId },
       },
     });
+    return row;
+  }).then(async (row) => {
+    const { emitPartnerEvent } = await import("../webhooks/service");
+    await emitPartnerEvent(db, {
+      event: "review.created",
+      doctorProfileId: null,
+      clinicId,
+      data: {
+        kind: "clinic",
+        reviewId: row.id,
+        appointmentId: appointment.id,
+        clinicId,
+        rating: input.rating,
+      },
+    }).catch(() => undefined);
     return row;
   });
 }
