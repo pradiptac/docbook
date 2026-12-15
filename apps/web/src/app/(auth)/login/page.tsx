@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
 import { LoginForm } from "./login-form";
+import { OtpLoginForm } from "./otp-form";
 
 export default function LoginPage() {
   return (
@@ -17,10 +18,13 @@ export default function LoginPage() {
           Patients, doctors, and clinics share one Docbook login.
         </p>
       </div>
-      <div className="uv-fade-up-delay uv-panel p-6 sm:p-8">
+      <div className="uv-fade-up-delay uv-panel flex flex-col gap-6 p-6 sm:p-8">
         <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
           <LoginForm />
         </Suspense>
+        <div className="border-t border-border/60 pt-6">
+          <OtpLoginForm />
+        </div>
       </div>
       <p className="uv-fade-up-delay-2 text-sm text-muted-foreground">
         No account yet?{" "}

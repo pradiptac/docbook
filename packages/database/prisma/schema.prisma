@@ -374,11 +374,18 @@ model Clinic {
   contactPhone       String?
   websiteUrl         String?
   logoObjectKey      String?
+  /// Paid custom branding (D-052) — hex colors when custom_branding entitlement on.
+  brandPrimaryColor  String?
+  brandAccentColor   String?
   /// Future ABDM HIP facility id (sandbox/production registry).
   abdmFacilityId     String?
   /// Disposable partner playground clinic (D-051).
   isSandbox          Boolean              @default(false)
   sandboxExpiresAt   DateTime?
+  /// Optional OIDC issuer for clinic SSO (D-052).
+  ssoIssuerUrl       String?
+  ssoClientId        String?
+  ssoClientSecretEnc String?
   onboardingStep     ClinicOnboardingStep @default(ORGANIZATION)
   verificationStatus VerificationStatus   @default(DRAFT)
   rejectionReason    String?
@@ -388,6 +395,7 @@ model Clinic {
   updatedAt          DateTime             @updatedAt
 
   memberships  ClinicMembership[]
+  invitations  ClinicInvitation[]
   branches     ClinicBranch[]
   documents     ClinicDocument[]
   associations  ClinicDoctorAssociation[]
@@ -403,6 +411,70 @@ model Clinic {
   @@index([verificationStatus])
   @@index([isSandbox, sandboxExpiresAt])
   @@map("clinic")
+}
+
+enum ClinicInvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+/// Clinic staff invite (D-052).
+model ClinicInvitation {
+  id              String                 @id @default(cuid())
+  clinicId        String
+  email           String
+  role            ClinicMembershipRole   @default(STAFF)
+  status          ClinicInvitationStatus @default(PENDING)
+  inviteTokenHash String                 @unique
+  invitedByUserId String
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  acceptedUserId  String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, status])
+  @@index([email, status])
+  @@map("clinic_invitation")
+}
+
+/// Phone OTP challenges for login/register (D-052).
+model PhoneOtpChallenge {
+  id        String   @id @default(cuid())
+  phone     String
+  /// SHA-256 of OTP code
+  codeHash  String
+  purpose   String   @default("login")
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([phone, purpose, expiresAt])
+  @@map("phone_otp_challenge")
+}
+
+/// Lightweight visit / EMR notes on completed appointments (D-052).
+model VisitNote {
+  id            String   @id @default(cuid())
+  appointmentId String   @unique
+  authorUserId  String
+  chiefComplaint String?
+  examination   String?
+  assessment    String?
+  plan          String?
+  vitalsJson    Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([authorUserId])
+  @@map("visit_note")
 }
 
 model ClinicBranch {
@@ -608,6 +680,8 @@ model Appointment {
   modality           AppointmentModality      @default(IN_PERSON)
   paymentStatus      AppointmentPaymentStatus @default(NOT_REQUIRED)
   feePaise           Int?
+  /// Marketplace platform fee withheld from gross (D-052).
+  platformFeePaise   Int                      @default(0)
   /// Hold TTL; null after confirm.
   expiresAt          DateTime?
   idempotencyKey     String                   @unique
@@ -625,6 +699,9 @@ model Appointment {
   confirmedAt        DateTime?
   cancelledAt        DateTime?
   cancellationReason String?
+  /// SMS/WhatsApp reminder markers (D-052).
+  reminder24hSentAt  DateTime?
+  reminder2hSentAt   DateTime?
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
 
@@ -637,6 +714,7 @@ model Appointment {
   statusHistory    AppointmentStatusHistory[]
   payments         Payment[]
   prescription     Prescription?
+  visitNote        VisitNote?
   review           DoctorReview?
   clinicReview     ClinicReview?
   abdmCareContext  AbdmCareContext?
@@ -1053,6 +1131,8 @@ model Payment {
   providerOrderId   String?
   providerPaymentId String?
   amountPaise       Int
+  /// Platform marketplace fee included in amountPaise when purpose=APPOINTMENT (D-052).
+  platformFeePaise  Int                 @default(0)
   currency          String              @default("INR")
   status            PaymentRecordStatus @default(CREATED)
   purpose           PaymentPurpose
@@ -1062,6 +1142,8 @@ model Payment {
   subscriptionId    String?
   /// Target plan for subscription checkout before activation.
   planId            String?
+  /// Razorpay subscription id when using recurring billing (D-052).
+  providerSubscriptionId String?
   metadata          Json?
   paidAt            DateTime?
   createdAt         DateTime            @default(now())

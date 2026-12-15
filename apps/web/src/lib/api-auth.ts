@@ -3,11 +3,14 @@ import { prisma } from "@docbook/database";
 import {
   AuthorizationError,
   EntitlementError,
+  apiKeyHasScope,
   authenticateApiKey,
   authenticateOauthAccessToken,
   getMePayload,
+  hasFeature,
   parseBearerApiKey,
   parseBearerOauthAccessToken,
+  recordUsage,
   requireRoles,
 } from "@docbook/business-logic";
 import type { MeResponse, UserRole } from "@docbook/shared-types";
@@ -107,6 +110,60 @@ async function fromApiKey(
     return rateLimitedResponse(quota);
   }
 
+  if (key.clinicId) {
+    const allowed = await hasFeature(
+      prisma,
+      { kind: "clinic", clinicId: key.clinicId },
+      "partner_api",
+    );
+    if (!allowed) {
+      return Response.json(
+        {
+          code: "PLAN_FEATURE_REQUIRED",
+          message: "Partner API requires a plan with partner_api enabled.",
+        },
+        { status: 402, headers: { "cache-control": "private, no-store" } },
+      );
+    }
+    try {
+      await recordUsage(
+        prisma,
+        { kind: "clinic", clinicId: key.clinicId },
+        "max_api_requests_monthly",
+        1,
+        { apiKeyId: key.apiKeyId },
+      );
+    } catch (error) {
+      return jsonError(error);
+    }
+  } else if (key.doctorProfileId) {
+    const allowed = await hasFeature(
+      prisma,
+      { kind: "doctor", doctorProfileId: key.doctorProfileId },
+      "partner_api",
+    );
+    if (!allowed) {
+      return Response.json(
+        {
+          code: "PLAN_FEATURE_REQUIRED",
+          message: "Partner API requires a plan with partner_api enabled.",
+        },
+        { status: 402, headers: { "cache-control": "private, no-store" } },
+      );
+    }
+    try {
+      await recordUsage(
+        prisma,
+        { kind: "doctor", doctorProfileId: key.doctorProfileId },
+        "max_api_requests_monthly",
+        1,
+        { apiKeyId: key.apiKeyId },
+      );
+    } catch (error) {
+      return jsonError(error);
+    }
+  }
+
   const me = await getMePayload(prisma, key.createdByUserId);
   if (!me) {
     return Response.json(
@@ -157,6 +214,60 @@ async function fromOauthToken(
   );
   if (!quota.allowed) {
     return rateLimitedResponse(quota);
+  }
+
+  if (token.clinicId) {
+    const allowed = await hasFeature(
+      prisma,
+      { kind: "clinic", clinicId: token.clinicId },
+      "partner_api",
+    );
+    if (!allowed) {
+      return Response.json(
+        {
+          code: "PLAN_FEATURE_REQUIRED",
+          message: "Partner API requires a plan with partner_api enabled.",
+        },
+        { status: 402, headers: { "cache-control": "private, no-store" } },
+      );
+    }
+    try {
+      await recordUsage(
+        prisma,
+        { kind: "clinic", clinicId: token.clinicId },
+        "max_api_requests_monthly",
+        1,
+        { oauthClientId: token.clientRecordId },
+      );
+    } catch (error) {
+      return jsonError(error);
+    }
+  } else if (token.doctorProfileId) {
+    const allowed = await hasFeature(
+      prisma,
+      { kind: "doctor", doctorProfileId: token.doctorProfileId },
+      "partner_api",
+    );
+    if (!allowed) {
+      return Response.json(
+        {
+          code: "PLAN_FEATURE_REQUIRED",
+          message: "Partner API requires a plan with partner_api enabled.",
+        },
+        { status: 402, headers: { "cache-control": "private, no-store" } },
+      );
+    }
+    try {
+      await recordUsage(
+        prisma,
+        { kind: "doctor", doctorProfileId: token.doctorProfileId },
+        "max_api_requests_monthly",
+        1,
+        { oauthClientId: token.clientRecordId },
+      );
+    } catch (error) {
+      return jsonError(error);
+    }
   }
 
   const me = await getMePayload(prisma, token.createdByUserId);
@@ -236,4 +347,24 @@ export async function requireSessionUser(
     );
   }
   return fromSession(requiredRoles);
+}
+
+/** Enforce API key / OAuth scopes. Sessions skip scope checks. */
+export function requirePrincipalScope(
+  principal: AuthedPrincipal,
+  scope: string,
+): Response | null {
+  if (principal.authMethod === "session") return null;
+  const scopes =
+    principal.apiKey?.scopes ?? principal.oauth?.scopes ?? [];
+  if (!apiKeyHasScope(scopes, scope)) {
+    return Response.json(
+      {
+        code: "SCOPE_DENIED",
+        message: `Missing required scope: ${scope}`,
+      },
+      { status: 403, headers: { "cache-control": "private, no-store" } },
+    );
+  }
+  return null;
 }

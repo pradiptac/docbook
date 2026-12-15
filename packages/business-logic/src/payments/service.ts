@@ -103,8 +103,8 @@ export async function createAppointmentCheckout(
       409,
     );
   }
-  const amountPaise = appointment.feePaise ?? 0;
-  if (amountPaise <= 0) {
+  const feePaise = appointment.feePaise ?? 0;
+  if (feePaise <= 0) {
     throw new AuthorizationError(
       "PAYMENT_NOT_REQUIRED",
       "This appointment has no fee to collect online.",
@@ -112,11 +112,19 @@ export async function createAppointmentCheckout(
     );
   }
 
+  const { splitAppointmentAmount } = await import("./platform-fee");
+  const split = splitAppointmentAmount(feePaise);
+  const amountPaise = split.totalPaise;
+
   const order = await provider.createOrder({
     amountPaise,
     currency: "INR",
     receipt: `appt_${appointment.id}`.slice(0, 40),
-    notes: { appointmentId: appointment.id, purpose: "APPOINTMENT" },
+    notes: {
+      appointmentId: appointment.id,
+      purpose: "APPOINTMENT",
+      platformFeePaise: String(split.platformFeePaise),
+    },
   });
 
   const payment = await db.$transaction(async (tx) => {
@@ -125,19 +133,27 @@ export async function createAppointmentCheckout(
         provider: order.provider,
         providerOrderId: order.orderId,
         amountPaise,
+        platformFeePaise: split.platformFeePaise,
         currency: order.currency,
         status: "PENDING",
         purpose: "APPOINTMENT",
         idempotencyKey: input.idempotencyKey,
         payerUserId,
         appointmentId: appointment.id,
-        metadata: { receipt: order.orderId },
+        metadata: {
+          receipt: order.orderId,
+          doctorFeePaise: split.doctorPaise,
+          platformFeePaise: split.platformFeePaise,
+        },
       },
       include: paymentInclude,
     });
     await tx.appointment.update({
       where: { id: appointment.id },
-      data: { paymentStatus: "PENDING" },
+      data: {
+        paymentStatus: "PENDING",
+        platformFeePaise: split.platformFeePaise,
+      },
     });
     await tx.auditLog.create({
       data: {
@@ -145,7 +161,11 @@ export async function createAppointmentCheckout(
         action: "payment.appointment_checkout",
         entityType: "payment",
         entityId: created.id,
-        metadata: { orderId: order.orderId, amountPaise },
+        metadata: {
+          orderId: order.orderId,
+          amountPaise,
+          platformFeePaise: split.platformFeePaise,
+        },
       },
     });
     return created;

@@ -41,6 +41,9 @@ const DOCTOR_FREE_FEATURES: Array<{
   { featureKey: "priority_support", enabled: false, limitValue: null },
   { featureKey: "sms_reminders", enabled: false, limitValue: null },
   { featureKey: "telemedicine", enabled: false, limitValue: null },
+  { featureKey: "partner_api", enabled: true, limitValue: null },
+  { featureKey: "max_api_requests_monthly", enabled: true, limitValue: 1000 },
+  { featureKey: "visit_notes", enabled: false, limitValue: null },
 ];
 
 const CLINIC_FREE_FEATURES: Array<{
@@ -56,7 +59,54 @@ const CLINIC_FREE_FEATURES: Array<{
   { featureKey: "advanced_analytics", enabled: false, limitValue: null },
   { featureKey: "data_export", enabled: false, limitValue: null },
   { featureKey: "priority_support", enabled: false, limitValue: null },
+  { featureKey: "sms_reminders", enabled: false, limitValue: null },
+  { featureKey: "partner_api", enabled: true, limitValue: null },
+  { featureKey: "max_api_requests_monthly", enabled: true, limitValue: 2000 },
+  { featureKey: "clinic_sso", enabled: false, limitValue: null },
+  { featureKey: "visit_notes", enabled: false, limitValue: null },
 ];
+
+const DOCTOR_PRO_FEATURES = DOCTOR_FREE_FEATURES.map((f) => {
+  if (f.featureKey === "max_monthly_bookings") return { ...f, limitValue: 1000 };
+  if (f.featureKey === "max_locations") return { ...f, limitValue: 10 };
+  if (f.featureKey === "max_clinic_associations") return { ...f, limitValue: 20 };
+  if (f.featureKey === "max_api_requests_monthly") return { ...f, limitValue: 50_000 };
+  if (
+    [
+      "advanced_analytics",
+      "data_export",
+      "priority_support",
+      "sms_reminders",
+      "telemedicine",
+      "visit_notes",
+    ].includes(f.featureKey)
+  ) {
+    return { ...f, enabled: true };
+  }
+  return f;
+});
+
+const CLINIC_PRO_FEATURES = CLINIC_FREE_FEATURES.map((f) => {
+  if (f.featureKey === "max_branches") return { ...f, limitValue: 25 };
+  if (f.featureKey === "max_doctors") return { ...f, limitValue: 100 };
+  if (f.featureKey === "max_staff") return { ...f, limitValue: 50 };
+  if (f.featureKey === "max_monthly_bookings") return { ...f, limitValue: 5000 };
+  if (f.featureKey === "max_api_requests_monthly") return { ...f, limitValue: 100_000 };
+  if (
+    [
+      "custom_branding",
+      "advanced_analytics",
+      "data_export",
+      "priority_support",
+      "sms_reminders",
+      "clinic_sso",
+      "visit_notes",
+    ].includes(f.featureKey)
+  ) {
+    return { ...f, enabled: true };
+  }
+  return f;
+});
 
 async function upsertPlan(input: {
   code: string;
@@ -163,8 +213,10 @@ async function main() {
     code: "doctor_basic",
     name: "Doctor Basic",
     audience: "DOCTOR",
-    description: "Paid doctor plan (placeholder pricing — sandbox checkout).",
+    description:
+      "Paid doctor plan — telemedicine, SMS reminders, 200 bookings/mo (D-052).",
     isDefaultFree: false,
+    isPlaceholder: false,
     sortOrder: 10,
     pricePaise: 49900,
     billingInterval: "MONTHLY",
@@ -172,7 +224,14 @@ async function main() {
       if (f.featureKey === "max_monthly_bookings") {
         return { ...f, limitValue: 200 };
       }
-      if (f.featureKey === "telemedicine") {
+      if (f.featureKey === "max_api_requests_monthly") {
+        return { ...f, limitValue: 10_000 };
+      }
+      if (
+        ["telemedicine", "sms_reminders", "visit_notes", "data_export"].includes(
+          f.featureKey,
+        )
+      ) {
         return { ...f, enabled: true };
       }
       return f;
@@ -183,19 +242,61 @@ async function main() {
     code: "clinic_basic",
     name: "Clinic Basic",
     audience: "CLINIC",
-    description: "Paid clinic plan (placeholder pricing — sandbox checkout).",
+    description:
+      "Paid clinic plan — branding, SMS reminders, 5 branches (D-052).",
     isDefaultFree: false,
+    isPlaceholder: false,
     sortOrder: 10,
     pricePaise: 199900,
     billingInterval: "MONTHLY",
-    features: CLINIC_FREE_FEATURES.map((f) =>
-      f.featureKey === "max_branches" ? { ...f, limitValue: 5 } : f,
-    ),
+    features: CLINIC_FREE_FEATURES.map((f) => {
+      if (f.featureKey === "max_branches") return { ...f, limitValue: 5 };
+      if (f.featureKey === "max_monthly_bookings") return { ...f, limitValue: 500 };
+      if (f.featureKey === "max_api_requests_monthly") {
+        return { ...f, limitValue: 25_000 };
+      }
+      if (
+        [
+          "custom_branding",
+          "sms_reminders",
+          "visit_notes",
+          "data_export",
+        ].includes(f.featureKey)
+      ) {
+        return { ...f, enabled: true };
+      }
+      return f;
+    }),
   });
 
-  console.log(
-    "seed: free + basic paid plans (placeholder limits/pricing)",
-  );
+  await upsertPlan({
+    code: "doctor_pro",
+    name: "Doctor Pro",
+    audience: "DOCTOR",
+    description: "Pro doctor — analytics, 1000 bookings/mo, 50k API calls (D-052).",
+    isDefaultFree: false,
+    isPlaceholder: false,
+    sortOrder: 20,
+    pricePaise: 149900,
+    billingInterval: "MONTHLY",
+    features: DOCTOR_PRO_FEATURES,
+  });
+
+  await upsertPlan({
+    code: "clinic_pro",
+    name: "Clinic Pro",
+    audience: "CLINIC",
+    description:
+      "Pro clinic — SSO, branding, 25 branches, 100k API calls (D-052).",
+    isDefaultFree: false,
+    isPlaceholder: false,
+    sortOrder: 20,
+    pricePaise: 499900,
+    billingInterval: "MONTHLY",
+    features: CLINIC_PRO_FEATURES,
+  });
+
+  console.log("seed: free + basic + pro paid plans (D-052 commercial catalogue)");
 
   const adminEmail = process.env.DOCBOOK_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
   if (adminEmail) {
@@ -237,6 +338,20 @@ async function main() {
       subject: "Appointment cancelled with {{doctorName}}",
       bodyText:
         "Hi {{patientName}},\n\nYour Docbook appointment was cancelled.\n\nDoctor: {{doctorName}}\nWhen: {{when}} (IST)\nReason: {{reason}}\n\n— Docbook",
+    },
+    {
+      key: "appointment_reminder_24h",
+      channel: "SMS" as const,
+      subject: "Reminder",
+      bodyText:
+        "Docbook: appointment with {{doctorName}} tomorrow at {{when}} IST.",
+    },
+    {
+      key: "appointment_reminder_2h",
+      channel: "SMS" as const,
+      subject: "Reminder",
+      bodyText:
+        "Docbook: appointment with {{doctorName}} in ~2h at {{when}} IST.",
     },
   ];
   for (const t of templates) {

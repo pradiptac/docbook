@@ -273,3 +273,8 @@ _(none)_
 - **Decision:** Super Admin can create disposable `clinic.isSandbox` tenants (TTL) with owner user, API key, and webhook pointed at `POST /api/v1/sandbox/webhook-catcher`. Catcher stores recent payloads in `sandbox_catcher_event` for `/admin/sandbox` inspection. Wipe deletes the clinic (cascade) and orphan sandbox owners. Reuses D-044 webhook infra.
 - **Date:** 2026-12-15
 
+### D-052 — Commercial pack (plans, staff, OTP, fees, scopes, reminders, notes, SEO, SSO hook)
+
+- **Decision:** Ship the commercial backlog as one pack: lock Free/Basic/Pro catalogue (`isPlaceholder=false`) with `partner_api`, `max_api_requests_monthly`, `visit_notes`, `clinic_sso`, `sms_reminders` keys; staff invites (`clinic_invitation`); phone OTP login/register (`phone_otp_challenge` + session cookie); enforce API scopes + plan metering on Bearer/OAuth; marketplace take-rate via `PLATFORM_FEE_BPS` on appointment checkout; clinic branding fields gated by `custom_branding`; visit notes EMR lite; appointment reminder sweep (24h/2h); assistant explicit hold; SEO city/speciality pages `/doctors/[city]/[speciality]`; Google OIDC when `GOOGLE_CLIENT_*` set. Full SAML and live NIC/DLT operator portals remain deferred behind credential-gated providers already present.
+- **Date:** 2026-12-15
+

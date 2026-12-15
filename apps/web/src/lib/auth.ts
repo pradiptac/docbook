@@ -11,6 +11,9 @@ import { resolveTrustedOrigins } from "@/lib/cors";
  * Domain roles live in UserRole — never trust client-sent role claims.
  * Partner browser origins: DOCBOOK_CORS_ORIGINS / DOCBOOK_TRUSTED_ORIGINS (D-047).
  */
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
@@ -19,6 +22,16 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
   },
+  /** Clinic / enterprise SSO entry via Google OIDC when env is set (D-052). */
+  socialProviders:
+    googleClientId && googleClientSecret
+      ? {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        }
+      : undefined,
   user: {
     additionalFields: {
       phone: {

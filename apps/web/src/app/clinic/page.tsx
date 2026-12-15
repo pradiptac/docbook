@@ -55,6 +55,9 @@ async function Content() {
         <Link href="/clinic/oauth-clients" className="uv-btn-ghost h-10">
           OAuth clients
         </Link>
+        <Link href="/clinic/staff" className="uv-btn-ghost h-10">
+          Staff
+        </Link>
         <Link href="/clinic/webhooks" className="uv-btn-ghost h-10">
           Webhooks
         </Link>

@@ -11,6 +11,9 @@ export const DOCTOR_FEATURE_KEYS = [
   "priority_support",
   "sms_reminders",
   "telemedicine",
+  "partner_api",
+  "max_api_requests_monthly",
+  "visit_notes",
 ] as const;
 
 export const CLINIC_FEATURE_KEYS = [
@@ -22,6 +25,11 @@ export const CLINIC_FEATURE_KEYS = [
   "advanced_analytics",
   "data_export",
   "priority_support",
+  "sms_reminders",
+  "partner_api",
+  "max_api_requests_monthly",
+  "clinic_sso",
+  "visit_notes",
 ] as const;
 
 export type DoctorFeatureKey = (typeof DOCTOR_FEATURE_KEYS)[number];
