@@ -1,4 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@docbook/queue", () => ({
+  enqueueEmailRetry: vi.fn(async () => false),
+}));
+
+import { enqueueEmailRetry } from "@docbook/queue";
 import {
   createConsoleEmailProvider,
   type EmailMessage,
@@ -87,5 +93,36 @@ describe("notification service", () => {
         }),
       }),
     );
+    expect(enqueueEmailRetry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "cancelled",
+        appointmentId: "appt_1",
+      }),
+    );
+  });
+
+  it("skips enqueue when enqueueRetryOnFailure is false", async () => {
+    vi.mocked(enqueueEmailRetry).mockClear();
+    const provider = {
+      name: "broken",
+      send: async () => {
+        throw new Error("smtp down");
+      },
+    };
+    const db = {
+      user: {
+        findUnique: vi.fn(async () => ({
+          email: "asha@example.com",
+          name: "Asha",
+        })),
+      },
+      auditLog: { create: vi.fn(async () => ({})) },
+    };
+
+    await notifyAppointmentConfirmed(db as never, fakeAppointment(), provider, {
+      enqueueRetryOnFailure: false,
+    });
+
+    expect(enqueueEmailRetry).not.toHaveBeenCalled();
   });
 });

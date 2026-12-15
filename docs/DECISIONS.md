@@ -78,3 +78,8 @@ Format: open → decided. Update this file whenever a decision lands.
 - **Decision:** Phase 12 ships email-only notifications behind an injectable provider (console locally; Resend when `RESEND_API_KEY` is set), hooked after appointment confirm/cancel with `audit_log` delivery records. SEO is Next metadata + `robots`/`sitemap` (no CMS tables). SMS/WhatsApp, Expo push, BullMQ retries, and admin template/SEO CMS remain deferred.
 - **Date:** 2026-12-15
 
+### D-013 — BullMQ workers
+
+- **Decision:** Optional Redis (`REDIS_URL`) powers `@docbook/queue` producers and `@docbook/workers`. Soft hold expiry on read paths remains; workers add periodic sweep + delayed per-hold expiry and email retry with exponential backoff. Without Redis, behavior matches Phase 12.
+- **Date:** 2026-12-15
+

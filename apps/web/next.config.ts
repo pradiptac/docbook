@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
     "@docbook/shared-types",
     "@docbook/api-client",
     "@docbook/business-logic",
+    "@docbook/queue",
     "better-auth",
   ],
 
@@ -26,6 +27,8 @@ const nextConfig: NextConfig = {
     "@prisma/client-runtime-utils",
     "@prisma/adapter-pg",
     "pg",
+    "bullmq",
+    "ioredis",
   ],
 
   turbopack: {

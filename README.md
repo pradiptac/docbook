@@ -35,9 +35,12 @@ pnpm --filter @docbook/web dev
 # Public profiles (APPROVED only): /doctor/[slug], /clinic/[slug]
 
 pnpm --filter @docbook/mobile start
+
+# Optional workers (requires REDIS_URL — compose starts redis on :6379)
+# REDIS_URL=redis://localhost:6379 pnpm workers:dev
 ```
 
-Production Compose (web + Nginx + Postgres): see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Production Compose (web + Nginx + Postgres + Redis + workers): see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/WORKERS.md](docs/WORKERS.md).
 
 ## Workspace layout
 

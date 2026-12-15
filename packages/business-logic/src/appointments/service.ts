@@ -4,6 +4,7 @@ import type {
   CreateHoldInput,
   RescheduleAppointmentInput,
 } from "@docbook/validation";
+import { enqueueHoldExpiry } from "@docbook/queue";
 import { AuthorizationError } from "../authz/permissions";
 import {
   notifyAppointmentCancelled,
@@ -20,7 +21,8 @@ import {
   utcToIstParts,
 } from "./time";
 
-const HOLD_TTL_MS = 5 * 60 * 1000;
+export const HOLD_TTL_MS = 5 * 60 * 1000;
+const HOLD_EXPIRY_JOB_BUFFER_MS = 2_000;
 const ACTIVE_STATUSES: AppointmentStatus[] = [
   "HELD",
   "PENDING_CONFIRMATION",
@@ -428,8 +430,8 @@ export async function createHold(
   }
 
   try {
-    return await db.$transaction(async (tx) => {
-      const created = await tx.appointment.create({
+    const created = await db.$transaction(async (tx) => {
+      const row = await tx.appointment.create({
         data: {
           doctorProfileId: doctor.id,
           patientUserId,
@@ -460,12 +462,19 @@ export async function createHold(
           actorId: patientUserId,
           action: "appointment.held",
           entityType: "appointment",
-          entityId: created.id,
+          entityId: row.id,
           metadata: { startsAt: startsAt.toISOString() },
         },
       });
-      return created;
+      return row;
     });
+
+    await enqueueHoldExpiry(
+      created.id,
+      HOLD_TTL_MS + HOLD_EXPIRY_JOB_BUFFER_MS,
+    ).catch(() => false);
+
+    return created;
   } catch (error) {
     if (isExclusionConflict(error)) {
       throw new AuthorizationError(
@@ -798,5 +807,3 @@ export function toAppointmentDto(row: AppointmentWithRelations) {
 export function newIdempotencyKey(): string {
   return randomUUID();
 }
-
-export { HOLD_TTL_MS };

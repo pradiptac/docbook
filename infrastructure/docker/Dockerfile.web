@@ -17,7 +17,9 @@ COPY packages/validation/package.json packages/validation/
 COPY packages/shared-types/package.json packages/shared-types/
 COPY packages/api-client/package.json packages/api-client/
 COPY packages/business-logic/package.json packages/business-logic/
+COPY packages/queue/package.json packages/queue/
 COPY packages/config/package.json packages/config/
+COPY workers/package.json workers/
 RUN pnpm install --frozen-lockfile
 
 FROM base AS builder

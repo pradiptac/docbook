@@ -12,6 +12,8 @@
     "db:migrate": "pnpm --filter @docbook/database migrate",
     "db:studio": "pnpm --filter @docbook/database studio",
     "db:seed": "pnpm --filter @docbook/database seed",
+    "workers:dev": "pnpm --filter @docbook/workers dev",
+    "workers:start": "pnpm --filter @docbook/workers start",
     "format": "prettier --write ."
   },
   "devDependencies": {

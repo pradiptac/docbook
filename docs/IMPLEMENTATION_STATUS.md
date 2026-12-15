@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Prompt 12 complete — MVP production readiness
+**Current phase:** Post-12 track 1 complete — starting Expo push
 
 ## Phase checklist
 
@@ -29,10 +29,19 @@
 - Ops docs: `docs/DEPLOYMENT.md`
 - Mobile web app shell (bottom tabs / safe areas) for patient flows
 
-## Deferred beyond Phase 12
+## Post–Phase 12 tracks
 
-- SMS / WhatsApp, Expo push, BullMQ/Redis notification retries
-- Admin notification-template CMS, SEO CMS, support tickets UI
+| Track | Status |
+| --- | --- |
+| 1 BullMQ hold expiry + email retries | **Done** |
+| 2 Expo push | Pending |
+| 3 Admin CMS (templates / SEO / tickets) | Pending |
+| 4 SMS / WhatsApp | Pending |
+| 5 Polish (Playwright, Free plan limits) | Pending |
+
+## Deferred further
+
+- Queue management UI, ABDM, AI booking assistant (PRD later releases)
 
 ## Verification
 

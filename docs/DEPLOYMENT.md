@@ -52,7 +52,7 @@ Expect `status: "ok"` and `database: "up"` when Postgres is reachable.
 - Without `RESEND_API_KEY`, booking confirm/cancel emails go to the **console** provider (logged + `audit_log`).
 - With `RESEND_API_KEY` and `EMAIL_FROM`, messages are sent via Resend.
 
-SMS, WhatsApp, Expo push, and BullMQ retries are deferred.
+Optional: set `REDIS_URL` and run `@docbook/workers` for hold-expiry sweeps and email retries (`docs/WORKERS.md`). SMS, WhatsApp, and Expo push remain separate tracks.
 
 ### SEO
 

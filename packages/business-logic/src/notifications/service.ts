@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { enqueueEmailRetry } from "@docbook/queue";
 import {
   type EmailProvider,
   getEmailProvider,
@@ -25,6 +26,11 @@ export type NotifiableAppointment = {
     name: string;
     city: string;
   } | null;
+};
+
+export type NotifyOptions = {
+  /** When false, failures are audited only (worker retries use this). Default true. */
+  enqueueRetryOnFailure?: boolean;
 };
 
 function locationLabel(appointment: NotifiableAppointment): string | null {
@@ -59,14 +65,43 @@ async function loadPatient(
   return user;
 }
 
+async function auditFailure(
+  db: PrismaClient,
+  appointment: NotifiableAppointment,
+  action: string,
+  err: unknown,
+  queued: boolean,
+) {
+  await db.auditLog
+    .create({
+      data: {
+        actorId: appointment.patientUserId,
+        action,
+        entityType: "appointment",
+        entityId: appointment.id,
+        metadata: {
+          error: err instanceof Error ? err.message : "unknown",
+          channel: "email",
+          retryQueued: queued,
+        },
+      },
+    })
+    .catch(() => {
+      /* swallow secondary audit failure */
+    });
+}
+
 /**
- * Fire-and-forget safe: never throws to callers. Failures are written to audit_log.
+ * Fire-and-forget safe: never throws to callers. Failures are written to audit_log
+ * and optionally enqueued for BullMQ retry when REDIS_URL is set.
  */
 export async function notifyAppointmentConfirmed(
   db: PrismaClient,
   appointment: NotifiableAppointment,
   provider: EmailProvider = getEmailProvider(),
+  options: NotifyOptions = {},
 ): Promise<void> {
+  const enqueueRetryOnFailure = options.enqueueRetryOnFailure !== false;
   try {
     const patient = await loadPatient(db, appointment.patientUserId);
     if (!patient) return;
@@ -100,22 +135,20 @@ export async function notifyAppointmentConfirmed(
       },
     });
   } catch (err) {
-    await db.auditLog
-      .create({
-        data: {
-          actorId: appointment.patientUserId,
-          action: "notification.appointment_confirmed_failed",
-          entityType: "appointment",
-          entityId: appointment.id,
-          metadata: {
-            error: err instanceof Error ? err.message : "unknown",
-            channel: "email",
-          },
-        },
-      })
-      .catch(() => {
-        /* swallow secondary audit failure */
-      });
+    let queued = false;
+    if (enqueueRetryOnFailure) {
+      queued = await enqueueEmailRetry({
+        kind: "confirmed",
+        appointmentId: appointment.id,
+      }).catch(() => false);
+    }
+    await auditFailure(
+      db,
+      appointment,
+      "notification.appointment_confirmed_failed",
+      err,
+      queued,
+    );
   }
 }
 
@@ -124,7 +157,9 @@ export async function notifyAppointmentCancelled(
   appointment: NotifiableAppointment,
   reason?: string | null,
   provider: EmailProvider = getEmailProvider(),
+  options: NotifyOptions = {},
 ): Promise<void> {
+  const enqueueRetryOnFailure = options.enqueueRetryOnFailure !== false;
   try {
     const patient = await loadPatient(db, appointment.patientUserId);
     if (!patient) return;
@@ -159,21 +194,20 @@ export async function notifyAppointmentCancelled(
       },
     });
   } catch (err) {
-    await db.auditLog
-      .create({
-        data: {
-          actorId: appointment.patientUserId,
-          action: "notification.appointment_cancelled_failed",
-          entityType: "appointment",
-          entityId: appointment.id,
-          metadata: {
-            error: err instanceof Error ? err.message : "unknown",
-            channel: "email",
-          },
-        },
-      })
-      .catch(() => {
-        /* swallow secondary audit failure */
-      });
+    let queued = false;
+    if (enqueueRetryOnFailure) {
+      queued = await enqueueEmailRetry({
+        kind: "cancelled",
+        appointmentId: appointment.id,
+        reason,
+      }).catch(() => false);
+    }
+    await auditFailure(
+      db,
+      appointment,
+      "notification.appointment_cancelled_failed",
+      err,
+      queued,
+    );
   }
 }

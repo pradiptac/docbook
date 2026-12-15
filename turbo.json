@@ -1,6 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalPassThroughEnv": ["DATABASE_URL", "NODE_ENV"],
+  "globalPassThroughEnv": ["DATABASE_URL", "NODE_ENV", "REDIS_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
