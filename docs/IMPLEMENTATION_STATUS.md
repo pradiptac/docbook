@@ -48,7 +48,7 @@
 | 1 Telemedicine scaffolding | **Done** |
 | 2 Prescriptions | **Done** |
 | 3 Patient reviews | **Done** |
-| 4 OpenAPI | Pending |
+| 4 OpenAPI | **Done** |
 | 5 PDF invoices | Pending |
 
 ## Verification

@@ -138,3 +138,8 @@ _(none)_
 - **Decision:** One review per completed appointment (1–5 stars + optional comment). Shown on public doctor profile with average. No clinic reviews in this slice; no moderation queue beyond audit log.
 - **Date:** 2026-12-15
 
+### D-025 — OpenAPI from Zod
+
+- **Decision:** Generate OpenAPI 3.1 with Zod 4 `z.toJSONSchema` (`io: "input"`) in `packages/validation`. Serve JSON at `/api/v1/openapi` and Scalar UI at `/api-docs`. Document core product paths with Zod request schemas; response DTOs stay lightly typed until handlers share response schemas. No separate codegen pipeline in this slice.
+- **Date:** 2026-12-15
+

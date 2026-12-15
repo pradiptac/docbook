@@ -1,0 +1,23 @@
+# OpenAPI
+
+**Status:** Product extension track 4 (D-025).
+
+## Surfaces
+
+| Surface | Path |
+| --- | --- |
+| OpenAPI 3.1 JSON | `GET /api/v1/openapi` |
+| Interactive docs | `/api-docs` (Scalar) |
+| Generator | `buildOpenApiDocument()` in `@docbook/validation` |
+
+## How it stays in sync
+
+Request bodies and query params in the document are produced from the same Zod schemas route handlers call (`safeParse`). Response bodies are intentionally generic objects until shared response DTOs exist.
+
+Transforms (e.g. ABHA number normalization) use Zod’s `io: "input"` JSON Schema mode so clients see the wire shape.
+
+## Extending
+
+1. Add or update a Zod schema in `packages/validation`.
+2. Register it in `componentSchemas` and a `paths` entry in `openapi.ts`.
+3. Keep `openapi.test.ts` asserting critical paths/components.

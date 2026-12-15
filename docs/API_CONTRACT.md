@@ -1,7 +1,7 @@
 # API Contract
 
 **Status:** Phases 2–11 surfaces implemented under `/api/v1` (mobile consumes the same contract).  
-**Validation:** Zod at boundaries. **Docs:** OpenAPI generated from schemas/handlers (later).
+**Validation:** Zod at boundaries. **Docs:** OpenAPI 3.1 from Zod via `buildOpenApiDocument()` — `GET /api/v1/openapi`, UI at `/api-docs`.
 
 ## Conventions
 
@@ -66,4 +66,8 @@ Highlights (Phases 7–8):
 
 ## OpenAPI
 
-Produce OpenAPI in Phase 2+ once auth and first resources exist; keep it in sync with Zod schemas in `packages/validation`.
+- Generator: `buildOpenApiDocument()` in `@docbook/validation` (Zod 4 `z.toJSONSchema`, `io: "input"`)
+- Document: `GET /api/v1/openapi`
+- Interactive UI: `/api-docs` (Scalar CDN)
+- Scope: core discovery, appointments/OPD/telemedicine, patient/ABHA, payments, prescriptions, reviews, devices — request schemas from Zod; responses lightly typed
+- Decision: D-025
