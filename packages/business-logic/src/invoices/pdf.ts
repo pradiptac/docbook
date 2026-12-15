@@ -14,6 +14,13 @@ export type InvoicePdfInput = {
   amountPaise: number;
   taxPaise: number;
   purpose: string;
+  seller?: {
+    name: string;
+    gstin: string | null;
+    address: string | null;
+    email: string | null;
+    phone: string | null;
+  };
   lines: Array<{
     kind: string;
     description: string;
@@ -36,8 +43,20 @@ export function renderInvoicePdf(input: InvoicePdfInput): Buffer {
     y -= size + 6;
   };
 
-  write("Docbook Tax Invoice", 18);
+  write("Tax Invoice", 18);
   y -= 4;
+  if (input.seller) {
+    write(`Seller: ${input.seller.name}`, 12);
+    if (input.seller.gstin) write(`GSTIN: ${input.seller.gstin}`, 10);
+    if (input.seller.address) write(input.seller.address, 10);
+    if (input.seller.email || input.seller.phone) {
+      write(
+        [input.seller.email, input.seller.phone].filter(Boolean).join(" · "),
+        10,
+      );
+    }
+    y -= 6;
+  }
   write(`Invoice: ${input.invoiceNumber}`, 12);
   write(`Issued: ${input.issuedAt.toISOString().slice(0, 10)}`);
   write(`Bill to: ${input.billingName?.trim() || "Customer"}`);

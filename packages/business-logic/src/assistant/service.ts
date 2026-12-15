@@ -1,7 +1,8 @@
 import type { PrismaClient } from "@docbook/database";
 import type { BookingAssistantInput } from "@docbook/validation";
 import { searchDoctors } from "../discovery/service";
-import { intentSummary, parseBookingIntent } from "./parse";
+import { parseBookingIntentWithLlm } from "./llm";
+import { intentSummary } from "./parse";
 
 export type AssistantSuggestion = {
   id: string;
@@ -31,7 +32,7 @@ export async function runBookingAssistant(
   db: PrismaClient,
   input: BookingAssistantInput,
 ): Promise<BookingAssistantReply> {
-  const intent = parseBookingIntent(input.message);
+  const intent = await parseBookingIntentWithLlm(input.message);
   const city = input.city?.trim() || intent.cityHint || undefined;
   const speciality = intent.specialityHint || undefined;
   const q = intent.queryHint || undefined;

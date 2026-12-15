@@ -40,6 +40,10 @@ Highlights (Phases 7–8):
 - Entitlements: `GET /api/v1/doctors/me/entitlements`, `GET /api/v1/clinics/me/entitlements`
 - Payments: `POST /api/v1/payments/appointments/checkout`, `…/subscriptions/checkout`, `GET /api/v1/payments/:id`, `POST …/refund`, `POST /api/v1/payments/razorpay/webhook`
 - Invoices: `GET /api/v1/invoices`, `GET /api/v1/invoices/:id`, `GET /api/v1/invoices/:id/pdf`
+- Clinic OPD context: `GET /api/v1/clinics/me/opd-context`
+- Analytics CSV: same analytics GETs with `?format=csv`
+- Admin jobs: `GET /api/v1/admin/jobs`, `GET|POST /api/v1/admin/jobs/:queue`, `POST …/:queue/:jobId/retry`
+
 
 ### Admin (Phase 10, SUPER_ADMIN only)
 

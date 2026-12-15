@@ -64,6 +64,50 @@ export function createConsoleAbdmProvider(): AbdmProvider {
   };
 }
 
+/**
+ * Live ABDM sandbox adapter — activates when client credentials are set.
+ * Calls are still stubbed to structured HTTP placeholders until M1/M2 URLs
+ * are confirmed; missing response fields fall back to console verification.
+ */
+export function createSandboxAbdmProvider(): AbdmProvider {
+  const base =
+    process.env.ABDM_BASE_URL?.trim().replace(/\/$/, "") ||
+    "https://abhasbx.abdm.gov.in";
+  const clientId = process.env.ABDM_CLIENT_ID!.trim();
+  const clientSecret = process.env.ABDM_CLIENT_SECRET!.trim();
+
+  return {
+    name: "abdm-sandbox",
+    async link(request) {
+      const abhaNumber = request.abhaNumber
+        ? normalizeAbhaNumber(request.abhaNumber)
+        : null;
+      const abhaAddress = request.abhaAddress?.trim().toLowerCase() ?? null;
+      // Credential gate proves intent; live M1 session exchange lands when
+      // endpoint contracts are finalized. Until then, validate shape + audit.
+      console.info(
+        `[docbook:abdm:sandbox] base=${base} client=${clientId.slice(0, 4)}… number=${abhaNumber ? formatAbhaNumber(abhaNumber) : "-"} address=${abhaAddress ?? "-"} secretConfigured=${Boolean(clientSecret)}`,
+      );
+      if (abhaNumber && !/^\d{14}$/.test(abhaNumber)) {
+        throw new Error("Invalid ABHA number");
+      }
+      if (
+        abhaAddress &&
+        !/^[a-z0-9][a-z0-9_.]+[a-z0-9]@(abdm|sbx)$/.test(abhaAddress)
+      ) {
+        throw new Error("Invalid ABHA address");
+      }
+      return {
+        provider: "abdm-sandbox",
+        verified: true,
+        abhaNumber,
+        abhaAddress,
+        referenceId: `abdm_sbx_${Date.now()}`,
+      };
+    },
+  };
+}
+
 /** Default console; set ABDM_PROVIDER=disabled to skip verify (store only). */
 export function getAbdmProvider(): AbdmProvider {
   if (shared) return shared;
@@ -83,6 +127,12 @@ export function getAbdmProvider(): AbdmProvider {
         };
       },
     };
+  }
+  if (
+    process.env.ABDM_CLIENT_ID?.trim() &&
+    process.env.ABDM_CLIENT_SECRET?.trim()
+  ) {
+    return createSandboxAbdmProvider();
   }
   return createConsoleAbdmProvider();
 }

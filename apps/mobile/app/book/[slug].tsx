@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import type {
   AvailabilityResponse,
   BookingContexts,
@@ -17,6 +18,7 @@ import {
   Title,
 } from "@/components/ui";
 import { api } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/config";
 import { colors } from "@/lib/theme";
 
 function tomorrowIsoDate() {
@@ -132,7 +134,34 @@ export default function BookScreen() {
         ...(familyMemberId ? { familyMemberId } : {}),
       });
       const confirmed = await api.confirmHold(hold.id);
-      setMessage(`Booked for ${formatIst(confirmed.startsAt)}`);
+
+      const fee = confirmed.feePaise ?? availability.feePaise;
+      const needsPay =
+        Boolean(fee && fee > 0) &&
+        confirmed.paymentStatus &&
+        confirmed.paymentStatus !== "NOT_REQUIRED" &&
+        confirmed.paymentStatus !== "PAID";
+
+      if (needsPay) {
+        const checkout = await api.checkoutAppointment({
+          appointmentId: confirmed.id,
+          idempotencyKey: `pay_${confirmed.id}_${Date.now()}`,
+        });
+        if (checkout.order.provider === "sandbox") {
+          await api.simulatePaymentCapture(checkout.payment.id);
+          setMessage(
+            `Booked & paid (sandbox) for ${formatIst(confirmed.startsAt)}`,
+          );
+        } else {
+          const payUrl = `${API_BASE_URL}/pay/${encodeURIComponent(checkout.payment.id)}`;
+          await WebBrowser.openBrowserAsync(payUrl);
+          setMessage(
+            `Booked for ${formatIst(confirmed.startsAt)}. Complete Razorpay checkout in the browser.`,
+          );
+        }
+      } else {
+        setMessage(`Booked for ${formatIst(confirmed.startsAt)}`);
+      }
       router.replace("/(app)/appointments");
     } catch (err) {
       setError(
@@ -146,7 +175,9 @@ export default function BookScreen() {
   return (
     <Screen style={{ paddingBottom: 0 }}>
       <Title>Book visit</Title>
-      <Muted>Hold + confirm against the shared appointment engine.</Muted>
+      <Muted>
+        Hold + confirm; paid slots open Razorpay (sandbox simulates capture).
+      </Muted>
       <ErrorText>{error}</ErrorText>
       {message ? <Text style={{ color: colors.primary }}>{message}</Text> : null}
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }}>

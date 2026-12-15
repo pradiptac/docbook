@@ -11,6 +11,10 @@ import { colors } from "@/lib/theme";
 export default function AppLayout() {
   const { loading, me, roles } = useSession();
   const isDoctor = roles.includes("DOCTOR");
+  const isClinic =
+    roles.includes("CLINIC_OWNER") ||
+    roles.includes("CLINIC_STAFF") ||
+    roles.includes("SUPER_ADMIN");
 
   if (loading) {
     return (
@@ -66,6 +70,14 @@ export default function AppLayout() {
           title: "Doctor",
           href: isDoctor ? undefined : null,
           tabBarIcon: ({ color }) => <TabGlyph label="D" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="clinic-queue"
+        options={{
+          title: "Clinic",
+          href: isClinic ? undefined : null,
+          tabBarIcon: ({ color }) => <TabGlyph label="C" color={color} />,
         }}
       />
       <Tabs.Screen

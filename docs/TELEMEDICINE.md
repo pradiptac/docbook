@@ -1,6 +1,6 @@
 # Telemedicine scaffolding
 
-**Status:** Foundation (D-022). Console mock rooms only — no WebRTC/Twilio/Zoom.
+**Status:** Foundation (D-022). Console mock rooms by default; Twilio-shaped adapter when `TWILIO_ACCOUNT_SID` + API key pair are set (D-029).
 
 ## Behaviour
 

@@ -30,6 +30,12 @@ async function Content() {
         <p className="text-muted-foreground">
           Booking volume, speciality coverage, and payments (14 days).
         </p>
+        <a
+          href="/api/v1/admin/analytics?format=csv"
+          className="uv-btn-ghost h-9 w-fit text-sm"
+        >
+          Download CSV
+        </a>
       </div>
       <AdminNav current="/admin/analytics" />
 

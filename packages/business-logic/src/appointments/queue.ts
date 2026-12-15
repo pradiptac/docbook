@@ -299,6 +299,74 @@ export async function listDoctorDayQueue(
   });
 }
 
+/** Branches + walk-in targets for clinic OPD consoles (web/mobile). */
+export async function getClinicOpdContext(
+  db: PrismaClient,
+  clinicUserId: string,
+  opts: { branchId?: string } = {},
+) {
+  const membership = await db.clinicMembership.findFirst({
+    where: { userId: clinicUserId },
+    include: {
+      clinic: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          branches: {
+            where: { isActive: true },
+            orderBy: [{ isPrimary: "desc" }, { name: "asc" }],
+            select: {
+              id: true,
+              name: true,
+              city: true,
+              state: true,
+              isPrimary: true,
+            },
+          },
+        },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  if (!membership) {
+    throw new AuthorizationError(
+      "CLINIC_NOT_FOUND",
+      "Clinic membership not found.",
+      404,
+    );
+  }
+
+  const associations = await db.clinicDoctorAssociation.findMany({
+    where: {
+      clinicId: membership.clinicId,
+      status: "ACTIVE",
+      ...(opts.branchId ? { clinicBranchId: opts.branchId } : {}),
+    },
+    include: {
+      doctor: { select: { id: true, displayName: true, slug: true } },
+      branch: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  return {
+    clinic: {
+      id: membership.clinic.id,
+      name: membership.clinic.name,
+      slug: membership.clinic.slug,
+    },
+    membershipRole: membership.role,
+    branches: membership.clinic.branches,
+    walkInTargets: associations.map((a) => ({
+      kind: "association" as const,
+      id: a.id,
+      doctorProfileId: a.doctorProfileId,
+      label: `${a.doctor.displayName ?? a.doctor.slug} · ${a.branch.name}`,
+    })),
+  };
+}
+
 export async function listClinicDayQueue(
   db: PrismaClient,
   clinicUserId: string,

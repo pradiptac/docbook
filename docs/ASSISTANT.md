@@ -1,6 +1,6 @@
 # Booking assistant
 
-**Status:** Later-release track 3 — heuristic intent → discovery (D-019).  
+**Status:** Later-release track 3 — heuristic intent → discovery (D-019); optional OpenAI when `OPENAI_API_KEY` set (D-029).  
 **Not yet:** LLM provider, multi-turn memory, auto hold/confirm without user action.
 
 ## Behaviour

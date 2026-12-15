@@ -35,3 +35,8 @@ docker compose -f infrastructure/docker/docker-compose.yml --profile prod up -d 
 
 - `@docbook/queue` — connection + producers (safe to import from business-logic)
 - `@docbook/workers` — BullMQ workers process
+
+## Super Admin
+
+- UI: `/admin/jobs`
+- APIs: `GET /api/v1/admin/jobs`, `GET /api/v1/admin/jobs/:queue?state=`, `POST …/:queue` (`action: clean`), `POST …/:queue/:jobId/retry`

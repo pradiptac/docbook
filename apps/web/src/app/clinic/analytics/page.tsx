@@ -34,6 +34,12 @@ async function Content() {
           Branch bookings over the last 14 days
           {data.plan ? ` · plan ${data.plan.name}` : ""}.
         </p>
+        <a
+          href="/api/v1/clinics/me/analytics?format=csv"
+          className="uv-btn-ghost h-9 w-fit text-sm"
+        >
+          Download CSV
+        </a>
       </div>
 
       <section className="uv-fade-up-delay uv-panel flex flex-col gap-4 p-5">

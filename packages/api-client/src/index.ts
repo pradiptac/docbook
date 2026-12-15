@@ -94,6 +94,54 @@ export type DoctorMeDto = {
   verificationStatus: string;
 };
 
+export type QueueAppointmentDto = AppointmentDto & {
+  source?: string;
+  tokenNumber?: number | null;
+  patient?: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+  } | null;
+  clinicBranch?: { id: string; name: string } | null;
+  practiceLocation?: { id: string; name: string } | null;
+};
+
+export type ClinicOpdContext = {
+  clinic: { id: string; name: string; slug: string };
+  membershipRole: string;
+  branches: Array<{
+    id: string;
+    name: string;
+    city: string;
+    state: string;
+    isPrimary: boolean;
+  }>;
+  walkInTargets: Array<{
+    kind: "association";
+    id: string;
+    doctorProfileId: string;
+    label: string;
+  }>;
+};
+
+export type PaymentCheckoutResult = {
+  payment: {
+    id: string;
+    status: string;
+    amountPaise: number;
+    currency: string;
+    purpose: string;
+  };
+  order: {
+    orderId: string;
+    publicKey: string;
+    amountPaise: number;
+    currency: string;
+    provider: string;
+  };
+};
+
 async function parseError(res: Response): Promise<ApiErrorBody | null> {
   try {
     return (await res.json()) as ApiErrorBody;
@@ -258,6 +306,65 @@ export function createApiClient(options: ApiClientOptions) {
 
     async listDoctorAppointments() {
       return request<AppointmentDto[]>("/api/v1/doctors/me/appointments");
+    },
+
+    async getClinicOpdContext(params?: { branchId?: string }) {
+      const qs = new URLSearchParams();
+      if (params?.branchId) qs.set("branchId", params.branchId);
+      const suffix = qs.toString() ? `?${qs}` : "";
+      return request<ClinicOpdContext>(`/api/v1/clinics/me/opd-context${suffix}`);
+    },
+
+    async listClinicDayQueue(params?: { date?: string; branchId?: string }) {
+      const qs = new URLSearchParams();
+      if (params?.date) qs.set("date", params.date);
+      if (params?.branchId) qs.set("branchId", params.branchId);
+      const suffix = qs.toString() ? `?${qs}` : "";
+      return request<{ date?: string; results: QueueAppointmentDto[] }>(
+        `/api/v1/clinics/me/appointments${suffix}`,
+      );
+    },
+
+    async createWalkIn(input: {
+      doctorProfileId: string;
+      associationId?: string;
+      practiceLocationId?: string;
+      patientName?: string;
+      patientEmail?: string;
+      patientPhone?: string;
+      idempotencyKey: string;
+    }) {
+      return request<QueueAppointmentDto>("/api/v1/appointments/walk-ins", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    async queueTransition(
+      id: string,
+      action: "check_in" | "start_consult" | "complete" | "no_show",
+    ) {
+      return request<QueueAppointmentDto>(
+        `/api/v1/appointments/${encodeURIComponent(id)}/queue`,
+        { method: "POST", body: JSON.stringify({ action }) },
+      );
+    },
+
+    async checkoutAppointment(input: {
+      appointmentId: string;
+      idempotencyKey: string;
+    }) {
+      return request<PaymentCheckoutResult>(
+        "/api/v1/payments/appointments/checkout",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async simulatePaymentCapture(paymentId: string) {
+      return request<{ payment: { id: string; status: string } }>(
+        `/api/v1/payments/${encodeURIComponent(paymentId)}/simulate-capture`,
+        { method: "POST" },
+      );
     },
 
     async registerDevice(input: {

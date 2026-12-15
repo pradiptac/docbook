@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getObjectStore } from "../storage/object-store";
 import { renderInvoicePdf } from "./pdf";
+import { getInvoiceSeller } from "./seller";
 import { buildTaxInclusiveBreakdown } from "./tax";
 
 const invoiceInclude = {
@@ -131,6 +132,7 @@ export async function ensureInvoicePdf(
     amountPaise: invoice.amountPaise,
     taxPaise: invoice.taxPaise,
     purpose: invoice.payment.purpose,
+    seller: getInvoiceSeller(),
     lines,
   });
 

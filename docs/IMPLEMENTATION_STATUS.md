@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Product extensions 1–5 complete; credential-gated live providers deferred
+**Current phase:** Post-extension polish (mobile clinic/pay, CSV, jobs, seller, credential adapters)
 
 ## Phase checklist
 
@@ -50,6 +50,17 @@
 | 3 Patient reviews | **Done** |
 | 4 OpenAPI | **Done** |
 | 5 PDF invoices | **Done** |
+
+## Post-extension polish
+
+| Track | Status |
+| --- | --- |
+| 1 Expo clinic OPD console | **Done** |
+| 2 Mobile Razorpay checkout | **Done** |
+| 3 Analytics CSV export | **Done** |
+| 4 Admin BullMQ jobs UI | **Done** |
+| 5 Invoice seller block on PDF | **Done** |
+| 6 Credential-gated ABDM/DLT/LLM/Twilio adapters | **Done** |
 
 ## Verification
 

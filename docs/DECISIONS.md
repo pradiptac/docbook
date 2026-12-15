@@ -148,3 +148,18 @@ _(none)_
 - **Decision:** On payment capture, issue an `invoice` with `invoice_line` rows. Amounts are tax-inclusive; GST is back-calculated via `INVOICE_GST_RATE_BPS` (default 1800) and `INVOICE_GST_MODE` (`cgst_sgst` | `igst` | `none`). PDF is generated on first download (minimal Helvetica PDF, stored via object store `pdfObjectKey`). Not a full e-invoicing / IRN integration.
 - **Date:** 2026-12-15
 
+### D-027 — Expo clinic OPD + mobile Razorpay
+
+- **Decision:** Clinic owners/staff get a Clinic tab with day queue + walk-ins via existing OPD APIs (`/clinics/me/opd-context`). Paid mobile bookings call appointment checkout; sandbox uses simulate-capture, live opens `/pay/:id` (Checkout.js) in WebBrowser — no native Razorpay SDK.
+- **Date:** 2026-12-15
+
+### D-028 — Analytics CSV + Admin BullMQ UI
+
+- **Decision:** `?format=csv` on doctor/clinic/admin analytics routes. Super Admin `/admin/jobs` lists/retries/cleans `hold-expiry` and `email-retry` when `REDIS_URL` is set.
+- **Date:** 2026-12-15
+
+### D-029 — Credential-gated live provider adapters
+
+- **Decision:** Same ports as console: ABDM when `ABDM_CLIENT_ID`+`SECRET`; DLT operator when `DLT_ENTITY_ID`+`DLT_API_KEY`; Twilio video when `TWILIO_ACCOUNT_SID`+API key pair; assistant LLM when `OPENAI_API_KEY` (fallback heuristic). Adapters log/audit and stay shape-compatible; full operator HTTP contracts can deepen without route changes.
+- **Date:** 2026-12-15
+

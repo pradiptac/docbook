@@ -7,6 +7,9 @@ export {
   enqueueEmailRetry,
   enqueueHoldExpiry,
   ensureHoldExpirySweep,
+  getEmailQueue,
+  getHoldQueue,
+  listManagedQueues,
   resetQueuesForTests,
 } from "./producers";
 export {

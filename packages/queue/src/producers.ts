@@ -10,7 +10,7 @@ import {
 let holdQueue: Queue<HoldExpiryJob> | null | undefined;
 let emailQueue: Queue<EmailRetryJob> | null | undefined;
 
-function getHoldQueue(): Queue<HoldExpiryJob> | null {
+export function getHoldQueue(): Queue<HoldExpiryJob> | null {
   if (!isQueueEnabled()) return null;
   if (holdQueue !== undefined) return holdQueue;
   const connection = getRedisConnection();
@@ -22,7 +22,7 @@ function getHoldQueue(): Queue<HoldExpiryJob> | null {
   return holdQueue;
 }
 
-function getEmailQueue(): Queue<EmailRetryJob> | null {
+export function getEmailQueue(): Queue<EmailRetryJob> | null {
   if (!isQueueEnabled()) return null;
   if (emailQueue !== undefined) return emailQueue;
   const connection = getRedisConnection();
@@ -32,6 +32,17 @@ function getEmailQueue(): Queue<EmailRetryJob> | null {
   }
   emailQueue = new Queue<EmailRetryJob>(QUEUE_EMAIL_RETRY, { connection });
   return emailQueue;
+}
+
+/** Named queues for Super Admin inspection. */
+export function listManagedQueues(): Array<{
+  name: string;
+  queue: Queue | null;
+}> {
+  return [
+    { name: QUEUE_HOLD_EXPIRY, queue: getHoldQueue() },
+    { name: QUEUE_EMAIL_RETRY, queue: getEmailQueue() },
+  ];
 }
 
 /** Schedule a single-appointment expire after hold TTL (plus small buffer). */

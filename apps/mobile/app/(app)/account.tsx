@@ -24,9 +24,14 @@ export default function AccountScreen() {
         roles.includes("SUPER_ADMIN")) && (
         <Panel>
           <Muted>
-            Clinic and admin consoles are web-first in this MVP. Open the Docbook
-            web app for those workflows.
+            Clinic OPD is available in the Clinic tab. Super Admin tools (jobs,
+            DLT, plans) remain on the Docbook web app.
           </Muted>
+          <Button
+            label="Open clinic queue"
+            variant="ghost"
+            onPress={() => router.push("/(app)/clinic-queue")}
+          />
         </Panel>
       )}
       <Button

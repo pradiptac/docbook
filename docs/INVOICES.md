@@ -13,6 +13,15 @@
 
 See `docs/PAYMENTS.md` — `INVOICE_GST_RATE_BPS`, `INVOICE_GST_MODE`.
 
+Seller block on PDF (env):
+
+| Env | Purpose |
+| --- | --- |
+| `INVOICE_SELLER_NAME` | Legal / trade name |
+| `INVOICE_SELLER_GSTIN` | GSTIN |
+| `INVOICE_SELLER_ADDRESS` | Address line |
+| `INVOICE_SELLER_EMAIL` / `INVOICE_SELLER_PHONE` | Contact |
+
 ## Out of scope
 
 - GST e-invoice / IRN

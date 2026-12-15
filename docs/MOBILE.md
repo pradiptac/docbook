@@ -27,8 +27,10 @@ On a physical device, set `EXPO_PUBLIC_API_URL` to your machine’s LAN URL (and
 | Auth | `/(auth)/login`, `/(auth)/register` |
 | Patient | Home, Search, Doctor detail, Book, Visits, Family, Account |
 | Doctor | Doctor tab + schedule list (when `DOCTOR` role present) |
+| Clinic | Clinic tab OPD day queue + walk-ins (when `CLINIC_OWNER` / `CLINIC_STAFF`) |
+| Payments | Paid bookings: sandbox simulate-capture or open `/pay/:id` Razorpay Checkout via WebBrowser |
 | Push | Registers Expo push token via `POST /api/v1/devices` after login (physical device + permission) |
-| Deferred | Clinic console, Super Admin, Razorpay Checkout UI |
+| Deferred | Super Admin console on mobile |
 
 ## Push notes
 
