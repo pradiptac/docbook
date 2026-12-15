@@ -201,7 +201,7 @@ x-razorpay-signature: <HMAC hex>
 | Idempotency | Rows in `webhook_event` unique on `(provider, eventId)`. Duplicate deliveries return safely. |
 | Handled events | `payment.captured` and `payment.authorized` drive capture/activation; other types are recorded as `IGNORED`. |
 | Trust model | Browser/Checkout success is **not** authoritative. Capture/activation follows verified webhook processing. |
-| Hardening backlog | Prefer signature verification before ledger insert; avoid anonymous event-id fallbacks — tracked under partner platform polish. |
+| Hardening (D-046) | Signature verified **before** `webhook_event` insert; stable `eventId` required (`payload.id` or `x-razorpay-event-id`); no `anon_*` fallbacks. |
 
 **Configure in Razorpay dashboard**
 
@@ -331,7 +331,7 @@ Ordered engineering track for partner-grade integration:
 1. ~~**Partner API keys**~~ — **Done** (D-043).
 2. ~~**Outbound webhooks**~~ — **Done** (D-044).
 3. ~~**OpenAPI completeness**~~ — **Done** (D-045, doc v1.1.0).
-4. **Inbound webhook hardening** — verify signature before `webhook_event` insert; drop weak event-id fallbacks.
+4. ~~**Inbound webhook hardening**~~ — **Done** (D-046).
 5. **API rate limits / CORS** — per-key quotas, `X-RateLimit-*`, partner origins in Better Auth `trustedOrigins`.
 6. **OAuth2 / SSO** — optional IdP for enterprise clinics.
 7. **ABDM inbound callbacks** — HIP/HIU as credentials allow.

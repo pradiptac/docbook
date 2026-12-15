@@ -3,8 +3,9 @@ import { prisma } from "@docbook/database";
 import { getPaymentProvider, processPaymentWebhook } from "@docbook/business-logic";
 
 /**
- * Razorpay (or sandbox) webhook. Signature verified on the raw body.
- * Never activate subscriptions/payments from browser redirects alone.
+ * Razorpay (or sandbox) webhook. Signature verified on the raw body before
+ * any ledger write (D-046). Never activate subscriptions/payments from
+ * browser redirects alone.
  */
 export async function POST(request: Request) {
   await connection();
@@ -12,6 +13,16 @@ export async function POST(request: Request) {
   const signature =
     request.headers.get("x-razorpay-signature") ??
     request.headers.get("x-docbook-signature");
+
+  if (!signature?.trim()) {
+    return Response.json(
+      {
+        code: "WEBHOOK_UNSIGNED",
+        message: "Missing x-razorpay-signature header.",
+      },
+      { status: 400 },
+    );
+  }
 
   let payload: unknown;
   try {
@@ -30,7 +41,18 @@ export async function POST(request: Request) {
   const eventId =
     (payload as { id?: string }).id ??
     request.headers.get("x-razorpay-event-id") ??
-    `anon_${Date.now()}`;
+    null;
+
+  if (!eventId || String(eventId).startsWith("anon_")) {
+    return Response.json(
+      {
+        code: "WEBHOOK_MISSING_EVENT_ID",
+        message:
+          "Webhook must include a stable event id (payload.id or x-razorpay-event-id).",
+      },
+      { status: 400 },
+    );
+  }
 
   const provider = getPaymentProvider();
 
@@ -52,7 +74,9 @@ export async function POST(request: Request) {
       return Response.json(
         {
           code: "WEBHOOK_REJECTED",
-          message: "Webhook rejected (invalid signature or unknown payment).",
+          message:
+            result.reason ??
+            "Webhook rejected (invalid signature, missing event id, or unknown payment).",
           result,
         },
         { status: 400 },

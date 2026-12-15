@@ -6,8 +6,8 @@
 
 1. Never store card data.
 2. Never trust client-side payment success for activation.
-3. Webhook signature verification on the **raw** request body.
-4. Unique `(provider, eventId)` on `webhook_event` — retries are idempotent.
+3. Webhook signature verification on the **raw** request body (**before** any `webhook_event` insert — D-046).
+4. Unique `(provider, eventId)` on `webhook_event` — retries are idempotent. Event id must be stable (`payload.id` or `x-razorpay-event-id`); no `anon_*` fallbacks.
 5. Appointment status ≠ payment status.
 6. If payment captures after a hold expires/cancels → **refund**, do not double-book.
 
@@ -24,7 +24,7 @@
 - `invoice` — amount, tax, optional plan snapshot, `pdfObjectKey`
 - `invoice_line` — LINE_ITEM + CGST/SGST or IGST (D-026)
 - `refund` — refund attempts + provider refund id
-- `webhook_event` — signature result + processing status
+- `webhook_event` — only written after a valid signature; processing status ledger
 
 ## APIs
 

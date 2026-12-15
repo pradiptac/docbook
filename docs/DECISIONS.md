@@ -243,3 +243,8 @@ _(none)_
 - **Decision:** Bump OpenAPI doc to **1.1.0**. Add Zod-backed **response** component schemas for core partner DTOs (`HealthResponse`, `MeResponse`, `AvailabilityResponse`, `ApiKeyCreated`, `WebhookEndpointCreated`, `WebhookDeliverySummary`, `PaymentSummary`, `LobbyResponse`, `PartnerEventPayload`, `ErrorEnvelope`). Document previously missing partner-facing paths: auth/`me`, specialities/plans, doctor/clinic slug + booking-contexts/reviews, public lobby, waitlist, Razorpay inbound webhook, payments get, ABDM care-contexts/consents, webhook CRUD/test/deliveries. Admin-only CMS/jobs routes remain out of the partner document (use `API_CONTRACT.md`). Full handler DTO sharing can continue incrementally.
 - **Date:** 2026-12-15
 
+### D-046 — Inbound Razorpay webhook ledger hardening
+
+- **Decision:** Verify HMAC signature **before** inserting `webhook_event`. Reject missing signatures and missing/unstable event ids (`anon_*` / empty / `unknown`) with no ledger write, so forged requests cannot poison `(provider, eventId)` uniqueness and block a later genuine delivery. Route returns `WEBHOOK_UNSIGNED` / `WEBHOOK_MISSING_EVENT_ID` / `WEBHOOK_REJECTED` as appropriate. Valid signed events continue to be idempotent on `(provider, eventId)`.
+- **Date:** 2026-12-15
+

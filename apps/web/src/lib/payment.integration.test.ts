@@ -286,7 +286,7 @@ describe("payments integration", () => {
     expect(appointment.status).not.toBe("CONFIRMED");
   });
 
-  it("rejects invalid webhook signatures", async () => {
+  it("rejects invalid webhook signatures without poisoning the ledger", async () => {
     const payload = { id: `evt_bad_${suffix}`, event: "payment.captured" };
     const rawBody = JSON.stringify(payload);
     const result = await processPaymentWebhook(
@@ -302,5 +302,68 @@ describe("payments integration", () => {
       provider,
     );
     expect(result.status).toBe("FAILED");
+    expect(result.webhookEventId).toBeNull();
+    expect(result.reason).toMatch(/signature/i);
+
+    const poisoned = await prisma.webhookEvent.findUnique({
+      where: {
+        provider_eventId: { provider: "sandbox", eventId: payload.id },
+      },
+    });
+    expect(poisoned).toBeNull();
+
+    // A later valid delivery with the same event id must still be insertable.
+    const goodSig = razorpayWebhookSignature(rawBody, "pay_test_whsec");
+    const accepted = await processPaymentWebhook(
+      prisma,
+      {
+        provider: "sandbox",
+        eventId: payload.id,
+        eventType: "payment.captured",
+        rawBody,
+        signature: goodSig,
+        payload,
+      },
+      provider,
+    );
+    // No matching payment → IGNORED or FAILED after ledger insert, not blocked by poison.
+    expect(["IGNORED", "FAILED", "PROCESSED"]).toContain(accepted.status);
+    expect(accepted.webhookEventId).toBeTruthy();
+  });
+
+  it("rejects missing signature and unstable event ids without ledger writes", async () => {
+    const payload = { id: `evt_miss_${suffix}`, event: "payment.captured" };
+    const rawBody = JSON.stringify(payload);
+
+    const unsigned = await processPaymentWebhook(
+      prisma,
+      {
+        provider: "sandbox",
+        eventId: payload.id,
+        eventType: "payment.captured",
+        rawBody,
+        signature: null,
+        payload,
+      },
+      provider,
+    );
+    expect(unsigned.status).toBe("FAILED");
+    expect(unsigned.webhookEventId).toBeNull();
+
+    const anon = await processPaymentWebhook(
+      prisma,
+      {
+        provider: "sandbox",
+        eventId: `anon_${Date.now()}`,
+        eventType: "payment.captured",
+        rawBody,
+        signature: "whatever",
+        payload,
+      },
+      provider,
+    );
+    expect(anon.status).toBe("FAILED");
+    expect(anon.reason).toMatch(/event id/i);
+    expect(anon.webhookEventId).toBeNull();
   });
 });

@@ -464,14 +464,27 @@ async function activateSubscriptionFromPayment(
 }
 
 export type WebhookProcessResult = {
-  webhookEventId: string;
+  /** Set when a `webhook_event` row was written (never for unsigned / id-less rejects). */
+  webhookEventId: string | null;
   status: "PROCESSED" | "IGNORED" | "FAILED" | "DUPLICATE";
   paymentId?: string;
+  reason?: string;
 };
+
+function isStableWebhookEventId(eventId: string): boolean {
+  const id = eventId.trim();
+  if (!id || id === "unknown") return false;
+  if (id.startsWith("anon_")) return false;
+  return id.length >= 8 && id.length <= 200;
+}
 
 /**
  * Process a provider webhook. Idempotent on (provider, eventId).
  * Never trusts client-side payment success — this is the activation path.
+ *
+ * D-046: Verify signature **before** inserting `webhook_event` so a forged
+ * request cannot poison the unique (provider, eventId) ledger. Reject
+ * missing/unstable event ids (no `anon_*` fallbacks).
  */
 export async function processPaymentWebhook(
   db: PrismaClient,
@@ -485,10 +498,33 @@ export async function processPaymentWebhook(
   },
   paymentProvider: PaymentProvider = getPaymentProvider(),
 ): Promise<WebhookProcessResult> {
+  if (!opts.signature?.trim()) {
+    return {
+      webhookEventId: null,
+      status: "FAILED",
+      reason: "Missing webhook signature",
+    };
+  }
+
+  if (!isStableWebhookEventId(opts.eventId)) {
+    return {
+      webhookEventId: null,
+      status: "FAILED",
+      reason: "Missing or unstable webhook event id",
+    };
+  }
+
   const signatureValid = paymentProvider.verifyWebhookSignature(
     opts.rawBody,
     opts.signature,
   );
+  if (!signatureValid) {
+    return {
+      webhookEventId: null,
+      status: "FAILED",
+      reason: "Invalid webhook signature",
+    };
+  }
 
   try {
     const stored = await db.webhookEvent.create({
@@ -496,16 +532,12 @@ export async function processPaymentWebhook(
         provider: opts.provider,
         eventId: opts.eventId,
         eventType: opts.eventType,
-        signatureValid,
+        signatureValid: true,
         payload: opts.payload as Prisma.InputJsonValue,
-        status: signatureValid ? "RECEIVED" : "FAILED",
-        error: signatureValid ? null : "Invalid webhook signature",
+        status: "RECEIVED",
+        error: null,
       },
     });
-
-    if (!signatureValid) {
-      return { webhookEventId: stored.id, status: "FAILED" };
-    }
 
     const payload = opts.payload as {
       payload?: {
@@ -647,7 +679,7 @@ export async function processPaymentWebhook(
         },
       });
       return {
-        webhookEventId: again?.id ?? "duplicate",
+        webhookEventId: again?.id ?? null,
         status: "DUPLICATE",
       };
     }
