@@ -330,7 +330,7 @@ Ordered engineering track for partner-grade integration:
 
 1. ~~**Partner API keys**~~ — **Done** (D-043).
 2. ~~**Outbound webhooks**~~ — **Done** (D-044).
-3. **OpenAPI completeness** — response schemas, error component, webhook + admin/`me` paths; partner changelog.
+3. ~~**OpenAPI completeness**~~ — **Done** (D-045, doc v1.1.0).
 4. **Inbound webhook hardening** — verify signature before `webhook_event` insert; drop weak event-id fallbacks.
 5. **API rate limits / CORS** — per-key quotas, `X-RateLimit-*`, partner origins in Better Auth `trustedOrigins`.
 6. **OAuth2 / SSO** — optional IdP for enterprise clinics.

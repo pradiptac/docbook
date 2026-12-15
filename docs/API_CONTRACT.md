@@ -1,8 +1,8 @@
 # API Contract
 
 **Status:** Phases 2–11 surfaces implemented under `/api/v1` (mobile consumes the same contract).  
-**Validation:** Zod at boundaries. **Docs:** OpenAPI 3.1 from Zod via `buildOpenApiDocument()` — `GET /api/v1/openapi`, UI at `/api-docs`.  
-**Partner / HIS / webhook guide:** `docs/INTEGRATIONS.md` (D-042/D-043). Partner keys: `Authorization: Bearer dbk_live_…`.
+**Validation:** Zod at boundaries. **Docs:** OpenAPI 3.1 **v1.1.0** from Zod via `buildOpenApiDocument()` — `GET /api/v1/openapi`, UI at `/api-docs` (D-025/D-045).  
+**Partner / HIS / webhook guide:** `docs/INTEGRATIONS.md` (D-042–D-044). Partner keys: `Authorization: Bearer dbk_live_…`.
 
 ## Conventions
 
@@ -81,6 +81,6 @@ Highlights (Phases 7–8):
 - Generator: `buildOpenApiDocument()` in `@docbook/validation` (Zod 4 `z.toJSONSchema`, `io: "input"`)
 - Document: `GET /api/v1/openapi`
 - Interactive UI: `/api-docs` (Scalar CDN)
-- Scope: core discovery, appointments/OPD/telemedicine, patient/ABHA, payments, prescriptions, reviews, devices — request schemas from Zod; responses lightly typed
-- Decision: D-025
-- External integrators: `docs/INTEGRATIONS.md` (auth, inbound Razorpay webhook, outbound webhook roadmap)
+- Scope: partner-facing discovery, auth/`me`, appointments/OPD/telemedicine, waitlist, lobby, patient/ABHA/ABDM stubs, payments (+ Razorpay webhook), prescriptions, reviews, devices, API keys, outbound webhooks — request + core response schemas from Zod (D-045)
+- Decisions: D-025, D-045
+- External integrators: `docs/INTEGRATIONS.md`

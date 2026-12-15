@@ -238,3 +238,8 @@ _(none)_
 - **Decision:** Partners register HTTPS `webhook_endpoint` rows (clinic XOR doctor, events[], enabled) with AES-GCM–encrypted signing secrets (`whsec_…`, shown once). Domain events create `webhook_delivery` rows and enqueue BullMQ `webhook-delivery` (5 attempts, exponential backoff); when Redis is off, deliver inline best-effort. POSTs include `X-Docbook-Signature` (HMAC-SHA256 of raw body), `X-Docbook-Event`, `X-Docbook-Delivery-Id`, `X-Docbook-Timestamp`. Emit from appointment confirm/cancel/reschedule/queue, payment captured, prescription issued, review created — never throw. Session-managed CRUD + test ping + deliveries UI under clinic/doctor; manage APIs mirror API keys.
 - **Date:** 2026-12-15
 
+### D-045 — OpenAPI completeness (partner surface)
+
+- **Decision:** Bump OpenAPI doc to **1.1.0**. Add Zod-backed **response** component schemas for core partner DTOs (`HealthResponse`, `MeResponse`, `AvailabilityResponse`, `ApiKeyCreated`, `WebhookEndpointCreated`, `WebhookDeliverySummary`, `PaymentSummary`, `LobbyResponse`, `PartnerEventPayload`, `ErrorEnvelope`). Document previously missing partner-facing paths: auth/`me`, specialities/plans, doctor/clinic slug + booking-contexts/reviews, public lobby, waitlist, Razorpay inbound webhook, payments get, ABDM care-contexts/consents, webhook CRUD/test/deliveries. Admin-only CMS/jobs routes remain out of the partner document (use `API_CONTRACT.md`). Full handler DTO sharing can continue incrementally.
+- **Date:** 2026-12-15
+

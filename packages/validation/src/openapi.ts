@@ -9,7 +9,12 @@ import {
   rescheduleAppointmentSchema,
 } from "./appointment";
 import { bookingAssistantSchema } from "./assistant";
-import { linkAbhaSchema } from "./abdm";
+import {
+  createConsentSchema,
+  linkAbhaSchema,
+  linkCareContextSchema,
+} from "./abdm";
+import { loginBodySchema, registerBodySchema } from "./auth";
 import {
   doctorSearchQuerySchema,
   clinicSearchQuerySchema,
@@ -21,10 +26,14 @@ import {
   subscriptionCheckoutSchema,
 } from "./payment";
 import { createPrescriptionSchema } from "./prescription";
-import { createReviewSchema } from "./review";
+import { createReviewSchema, reportReviewSchema } from "./review";
 import { registerDeviceSchema } from "./device";
 import { createApiKeySchema } from "./api-key";
-import { createWebhookEndpointSchema } from "./webhook";
+import {
+  createWebhookEndpointSchema,
+  updateWebhookEndpointSchema,
+} from "./webhook";
+import { joinWaitlistSchema } from "./waitlist";
 
 type JsonSchema = Record<string, unknown>;
 
@@ -45,6 +54,141 @@ const errorEnvelopeSchema = z.object({
   limit: z.number().optional(),
   upgradeUrl: z.string().optional(),
 });
+
+/** Documented response DTOs (D-045) — wire shapes for partner codegen. */
+const healthResponseSchema = z.object({
+  status: z.enum(["ok", "degraded"]),
+  service: z.literal("docbook"),
+  database: z.enum(["up", "down", "unknown"]),
+  timestamp: z.string(),
+});
+
+const meResponseSchema = z.object({
+  user: z.object({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    emailVerified: z.boolean(),
+    phone: z.string().nullable(),
+    image: z.string().nullable(),
+  }),
+  roles: z.array(
+    z.enum([
+      "PATIENT",
+      "DOCTOR",
+      "CLINIC_OWNER",
+      "CLINIC_STAFF",
+      "SUPER_ADMIN",
+    ]),
+  ),
+  patientProfileId: z.string().nullable(),
+  doctorProfileId: z.string().nullable(),
+  clinicMemberships: z.array(
+    z.object({
+      clinicId: z.string(),
+      role: z.enum(["OWNER", "STAFF"]),
+    }),
+  ),
+});
+
+const appointmentSummarySchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  modality: z.string().optional(),
+  paymentStatus: z.string().optional(),
+  startsAt: z.string(),
+  endsAt: z.string().optional(),
+  feePaise: z.number().int().nullable().optional(),
+  doctorProfileId: z.string().optional(),
+  clinicBranchId: z.string().nullable().optional(),
+  tokenNumber: z.number().int().nullable().optional(),
+});
+
+const slotSchema = z.object({
+  startsAt: z.string(),
+  endsAt: z.string(),
+  feePaise: z.number().int().nullable(),
+});
+
+const availabilityResponseSchema = z.object({
+  date: z.string().optional(),
+  timezone: z.string().optional(),
+  slots: z.array(slotSchema).optional(),
+}).passthrough();
+
+const apiKeyPublicSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  keyPrefix: z.string(),
+  scopes: z.array(z.string()),
+  clinicId: z.string().nullable(),
+  doctorProfileId: z.string().nullable(),
+  lastUsedAt: z.string().nullable().optional(),
+  expiresAt: z.string().nullable().optional(),
+  revokedAt: z.string().nullable().optional(),
+  createdAt: z.string(),
+  createdByUserId: z.string(),
+});
+
+const apiKeyCreatedSchema = z.object({
+  apiKey: apiKeyPublicSchema,
+  secret: z.string(),
+});
+
+const webhookEndpointPublicSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  url: z.string(),
+  secretPrefix: z.string(),
+  events: z.array(z.string()),
+  enabled: z.boolean(),
+  clinicId: z.string().nullable(),
+  doctorProfileId: z.string().nullable(),
+  createdAt: z.string(),
+  createdByUserId: z.string(),
+});
+
+const webhookEndpointCreatedSchema = z.object({
+  endpoint: webhookEndpointPublicSchema,
+  secret: z.string(),
+});
+
+const webhookDeliverySummarySchema = z.object({
+  id: z.string(),
+  deliveryId: z.string(),
+  event: z.string(),
+  status: z.enum(["PENDING", "SUCCESS", "FAILED", "DEAD"]),
+  attempts: z.number().int(),
+  responseStatus: z.number().int().nullable(),
+  lastError: z.string().nullable(),
+  createdAt: z.string(),
+  completedAt: z.string().nullable().optional(),
+});
+
+const paymentSummarySchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  purpose: z.string().optional(),
+  amountPaise: z.number().int().optional(),
+  appointmentId: z.string().nullable().optional(),
+  subscriptionId: z.string().nullable().optional(),
+}).passthrough();
+
+const lobbyResponseSchema = z.object({
+  clinic: z.object({ name: z.string(), slug: z.string() }).passthrough(),
+  branch: z.object({ name: z.string(), slug: z.string() }).passthrough(),
+  date: z.string().optional(),
+  queue: z.array(z.record(z.string(), z.unknown())).optional(),
+}).passthrough();
+
+const partnerEventPayloadSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  createdAt: z.string(),
+  data: z.record(z.string(), z.unknown()),
+});
+
+const okSchema = z.object({ ok: z.boolean() });
 
 function zodToComponentSchema(schema: z.ZodType): JsonSchema {
   const json = z.toJSONSchema(schema, { io: "input" }) as JsonSchema;
@@ -96,9 +240,35 @@ function jsonResponse(
   };
 }
 
+function refResponse(description: string, ref: string, status = "200") {
+  return jsonResponse(description, { $ref: `#/components/schemas/${ref}` }, status);
+}
+
+function pathId(name = "id") {
+  return {
+    name,
+    in: "path" as const,
+    required: true,
+    schema: { type: "string" },
+  };
+}
+
 const componentSchemas = {
   ErrorEnvelope: zodToComponentSchema(errorEnvelopeSchema),
   HealthQuery: zodToComponentSchema(healthQuerySchema),
+  HealthResponse: zodToComponentSchema(healthResponseSchema),
+  MeResponse: zodToComponentSchema(meResponseSchema),
+  AppointmentSummary: zodToComponentSchema(appointmentSummarySchema),
+  AvailabilityResponse: zodToComponentSchema(availabilityResponseSchema),
+  ApiKeyPublic: zodToComponentSchema(apiKeyPublicSchema),
+  ApiKeyCreated: zodToComponentSchema(apiKeyCreatedSchema),
+  WebhookEndpointPublic: zodToComponentSchema(webhookEndpointPublicSchema),
+  WebhookEndpointCreated: zodToComponentSchema(webhookEndpointCreatedSchema),
+  WebhookDeliverySummary: zodToComponentSchema(webhookDeliverySummarySchema),
+  PaymentSummary: zodToComponentSchema(paymentSummarySchema),
+  LobbyResponse: zodToComponentSchema(lobbyResponseSchema),
+  PartnerEventPayload: zodToComponentSchema(partnerEventPayloadSchema),
+  Ok: zodToComponentSchema(okSchema),
   DoctorSearchQuery: zodToComponentSchema(doctorSearchQuerySchema),
   ClinicSearchQuery: zodToComponentSchema(clinicSearchQuerySchema),
   AvailabilityQuery: zodToComponentSchema(availabilityQuerySchema),
@@ -110,15 +280,22 @@ const componentSchemas = {
   QueueTransition: zodToComponentSchema(queueTransitionSchema),
   CreateFamilyMember: zodToComponentSchema(createFamilyMemberSchema),
   LinkAbha: zodToComponentSchema(linkAbhaSchema),
+  LinkCareContext: zodToComponentSchema(linkCareContextSchema),
+  CreateConsent: zodToComponentSchema(createConsentSchema),
   BookingAssistant: zodToComponentSchema(bookingAssistantSchema),
   AppointmentCheckout: zodToComponentSchema(appointmentCheckoutSchema),
   SubscriptionCheckout: zodToComponentSchema(subscriptionCheckoutSchema),
   RefundPayment: zodToComponentSchema(refundPaymentSchema),
   CreatePrescription: zodToComponentSchema(createPrescriptionSchema),
   CreateReview: zodToComponentSchema(createReviewSchema),
+  ReportReview: zodToComponentSchema(reportReviewSchema),
   RegisterDevice: zodToComponentSchema(registerDeviceSchema),
   CreateApiKey: zodToComponentSchema(createApiKeySchema),
   CreateWebhookEndpoint: zodToComponentSchema(createWebhookEndpointSchema),
+  UpdateWebhookEndpoint: zodToComponentSchema(updateWebhookEndpointSchema),
+  JoinWaitlist: zodToComponentSchema(joinWaitlistSchema),
+  RegisterBody: zodToComponentSchema(registerBodySchema),
+  LoginBody: zodToComponentSchema(loginBodySchema),
 } as const;
 
 const errorResponses = {
@@ -149,9 +326,9 @@ const errorResponses = {
 };
 
 /**
- * OpenAPI 3.1 document generated from Zod request schemas in this package.
- * Response shapes stay lightly typed (handlers own DTOs); request bodies/queries
- * stay in sync with runtime validation.
+ * OpenAPI 3.1 document generated from Zod request + response schemas (D-045).
+ * Request bodies/queries stay in sync with runtime validation; core partner
+ * response DTOs are documented for codegen.
  */
 export function buildOpenApiDocument(options?: {
   serverUrl?: string;
@@ -162,9 +339,9 @@ export function buildOpenApiDocument(options?: {
     openapi: "3.1.0",
     info: {
       title: "Docbook API",
-      version: "1.0.0",
+      version: "1.1.0",
       description:
-        "Multi-tenant doctor discovery, booking, clinic SaaS, and admin APIs. Request schemas are generated from `@docbook/validation` Zod definitions.",
+        "Multi-tenant doctor discovery, booking, clinic SaaS, partner integrations, and admin APIs. Schemas from `@docbook/validation` (D-025/D-045). See docs/INTEGRATIONS.md.",
     },
     servers: [{ url: serverUrl, description: "App origin" }],
     tags: [
@@ -174,6 +351,7 @@ export function buildOpenApiDocument(options?: {
       { name: "Payments" },
       { name: "Care" },
       { name: "Devices" },
+      { name: "Auth" },
       { name: "Integrations" },
       { name: "System" },
     ],
@@ -205,10 +383,7 @@ export function buildOpenApiDocument(options?: {
           security: [],
           parameters: queryParamsFromSchema(healthQuerySchema),
           responses: {
-            ...jsonResponse("Service status", {
-              type: "object",
-              additionalProperties: true,
-            }),
+            ...refResponse("Service status", "HealthResponse"),
           },
         },
       },
@@ -255,10 +430,7 @@ export function buildOpenApiDocument(options?: {
             ...queryParamsFromSchema(availabilityQuerySchema),
           ],
           responses: {
-            ...jsonResponse("Available slots", {
-              type: "object",
-              additionalProperties: true,
-            }),
+            ...refResponse("Available slots", "AvailabilityResponse"),
             ...errorResponses,
           },
         },
@@ -741,11 +913,7 @@ export function buildOpenApiDocument(options?: {
           security: [{ sessionCookie: [] }],
           requestBody: jsonBody("CreateApiKey"),
           responses: {
-            ...jsonResponse(
-              "Created key + plaintext secret",
-              { type: "object", additionalProperties: true },
-              "201",
-            ),
+            ...refResponse("Created key + plaintext secret", "ApiKeyCreated", "201"),
             ...errorResponses,
           },
         },
@@ -791,11 +959,7 @@ export function buildOpenApiDocument(options?: {
           security: [{ sessionCookie: [] }],
           requestBody: jsonBody("CreateApiKey"),
           responses: {
-            ...jsonResponse(
-              "Created key + plaintext secret",
-              { type: "object", additionalProperties: true },
-              "201",
-            ),
+            ...refResponse("Created key + plaintext secret", "ApiKeyCreated", "201"),
             ...errorResponses,
           },
         },
@@ -841,9 +1005,9 @@ export function buildOpenApiDocument(options?: {
           security: [{ sessionCookie: [] }],
           requestBody: jsonBody("CreateWebhookEndpoint"),
           responses: {
-            ...jsonResponse(
+            ...refResponse(
               "Created endpoint + signing secret",
-              { type: "object", additionalProperties: true },
+              "WebhookEndpointCreated",
               "201",
             ),
             ...errorResponses,
@@ -858,7 +1022,12 @@ export function buildOpenApiDocument(options?: {
           responses: {
             ...jsonResponse("Webhook endpoints", {
               type: "object",
-              additionalProperties: true,
+              properties: {
+                endpoints: {
+                  type: "array",
+                  items: { $ref: "#/components/schemas/WebhookEndpointPublic" },
+                },
+              },
             }),
             ...errorResponses,
           },
@@ -869,11 +1038,450 @@ export function buildOpenApiDocument(options?: {
           security: [{ sessionCookie: [] }],
           requestBody: jsonBody("CreateWebhookEndpoint"),
           responses: {
-            ...jsonResponse(
+            ...refResponse(
               "Created endpoint + signing secret",
-              { type: "object", additionalProperties: true },
+              "WebhookEndpointCreated",
               "201",
             ),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/me": {
+        get: {
+          tags: ["Auth"],
+          summary: "Current authenticated principal",
+          responses: {
+            ...refResponse("Session user + roles", "MeResponse"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/auth/register": {
+        post: {
+          tags: ["Auth"],
+          summary: "Register patient account",
+          security: [],
+          requestBody: jsonBody("RegisterBody"),
+          responses: {
+            ...refResponse("Registered user session payload", "MeResponse", "201"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/auth/login": {
+        post: {
+          tags: ["Auth"],
+          summary: "Login",
+          security: [],
+          requestBody: jsonBody("LoginBody"),
+          responses: {
+            ...refResponse("Authenticated principal", "MeResponse"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/auth/logout": {
+        post: {
+          tags: ["Auth"],
+          summary: "Logout / clear session",
+          responses: {
+            ...refResponse("Logged out", "Ok"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/specialities": {
+        get: {
+          tags: ["Discovery"],
+          summary: "List specialities",
+          security: [],
+          responses: {
+            ...jsonResponse("Speciality catalog", {
+              type: "object",
+              additionalProperties: true,
+            }),
+          },
+        },
+      },
+      "/api/v1/plans": {
+        get: {
+          tags: ["Discovery"],
+          summary: "List public subscription plans",
+          security: [],
+          responses: {
+            ...jsonResponse("Plan catalog", {
+              type: "object",
+              additionalProperties: true,
+            }),
+          },
+        },
+      },
+      "/api/v1/doctors/{slug}": {
+        get: {
+          tags: ["Discovery"],
+          summary: "Public doctor profile",
+          security: [],
+          parameters: [pathId("slug")],
+          responses: {
+            ...jsonResponse("Doctor profile", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/doctors/{slug}/booking-contexts": {
+        get: {
+          tags: ["Discovery"],
+          summary: "Doctor booking venues (locations + associations)",
+          security: [],
+          parameters: [pathId("slug")],
+          responses: {
+            ...jsonResponse("Booking contexts", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/clinics/{slug}": {
+        get: {
+          tags: ["Discovery"],
+          summary: "Public clinic profile",
+          security: [],
+          parameters: [pathId("slug")],
+          responses: {
+            ...jsonResponse("Clinic profile", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/clinics/{slug}/doctors": {
+        get: {
+          tags: ["Discovery"],
+          summary: "Doctors associated with a clinic",
+          security: [],
+          parameters: [pathId("slug")],
+          responses: {
+            ...jsonResponse("Clinic doctors", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/clinics/{slug}/reviews": {
+        get: {
+          tags: ["Care"],
+          summary: "Public clinic reviews",
+          security: [],
+          parameters: [pathId("slug")],
+          responses: {
+            ...jsonResponse("Clinic reviews", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/public/lobby/{clinicSlug}/{branchSlug}": {
+        get: {
+          tags: ["Discovery"],
+          summary: "Public OPD lobby board (minimal PII)",
+          security: [],
+          parameters: [
+            pathId("clinicSlug"),
+            pathId("branchSlug"),
+            {
+              name: "date",
+              in: "query",
+              required: false,
+              schema: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+            },
+          ],
+          responses: {
+            ...refResponse("Lobby queue snapshot", "LobbyResponse"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/payments/{id}": {
+        get: {
+          tags: ["Payments"],
+          summary: "Get payment",
+          parameters: [pathId()],
+          responses: {
+            ...refResponse("Payment detail", "PaymentSummary"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/payments/razorpay/webhook": {
+        post: {
+          tags: ["Payments"],
+          summary: "Inbound Razorpay payment webhook",
+          security: [],
+          parameters: [
+            {
+              name: "x-razorpay-signature",
+              in: "header",
+              required: true,
+              schema: { type: "string" },
+              description: "HMAC-SHA256 hex of raw body",
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { type: "object", additionalProperties: true },
+              },
+            },
+          },
+          responses: {
+            ...jsonResponse("Webhook processing result", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/waitlist": {
+        get: {
+          tags: ["Appointments"],
+          summary: "List my waitlist entries",
+          responses: {
+            ...jsonResponse("Waitlist entries", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+        post: {
+          tags: ["Appointments"],
+          summary: "Join waitlist for a doctor/day",
+          requestBody: jsonBody("JoinWaitlist"),
+          responses: {
+            ...jsonResponse("Waitlist entry", {
+              type: "object",
+              additionalProperties: true,
+            }, "201"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/waitlist/{id}": {
+        delete: {
+          tags: ["Appointments"],
+          summary: "Leave waitlist",
+          parameters: [pathId()],
+          responses: {
+            "204": { description: "Removed" },
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/reviews/{id}/report": {
+        post: {
+          tags: ["Care"],
+          summary: "Report a review for moderation",
+          parameters: [pathId()],
+          requestBody: jsonBody("ReportReview"),
+          responses: {
+            ...jsonResponse("Report accepted", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/patients/me/abdm/care-contexts": {
+        get: {
+          tags: ["Patient"],
+          summary: "List linked ABDM care contexts",
+          responses: {
+            ...jsonResponse("Care contexts", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+        post: {
+          tags: ["Patient"],
+          summary: "Link appointment as ABDM care context",
+          requestBody: jsonBody("LinkCareContext"),
+          responses: {
+            ...jsonResponse("Linked care context", {
+              type: "object",
+              additionalProperties: true,
+            }, "201"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/patients/me/abdm/consents": {
+        get: {
+          tags: ["Patient"],
+          summary: "List ABDM consent artefacts",
+          responses: {
+            ...jsonResponse("Consents", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+        post: {
+          tags: ["Patient"],
+          summary: "Grant ABDM consent artefact",
+          requestBody: jsonBody("CreateConsent"),
+          responses: {
+            ...jsonResponse("Consent artefact", {
+              type: "object",
+              additionalProperties: true,
+            }, "201"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/clinics/me/webhooks/{id}": {
+        patch: {
+          tags: ["Integrations"],
+          summary: "Update clinic webhook endpoint",
+          security: [{ sessionCookie: [] }],
+          parameters: [pathId()],
+          requestBody: jsonBody("UpdateWebhookEndpoint"),
+          responses: {
+            ...jsonResponse("Updated endpoint", {
+              type: "object",
+              properties: {
+                endpoint: { $ref: "#/components/schemas/WebhookEndpointPublic" },
+              },
+            }),
+            ...errorResponses,
+          },
+        },
+        delete: {
+          tags: ["Integrations"],
+          summary: "Delete clinic webhook endpoint",
+          security: [{ sessionCookie: [] }],
+          parameters: [pathId()],
+          responses: {
+            ...refResponse("Deleted", "Ok"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/clinics/me/webhooks/{id}/test": {
+        post: {
+          tags: ["Integrations"],
+          summary: "Send test ping to clinic webhook",
+          security: [{ sessionCookie: [] }],
+          parameters: [pathId()],
+          responses: {
+            ...jsonResponse("Queued test delivery", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/clinics/me/webhooks/{id}/deliveries": {
+        get: {
+          tags: ["Integrations"],
+          summary: "List clinic webhook deliveries",
+          security: [{ sessionCookie: [] }],
+          parameters: [pathId()],
+          responses: {
+            ...jsonResponse("Delivery history", {
+              type: "object",
+              properties: {
+                deliveries: {
+                  type: "array",
+                  items: {
+                    $ref: "#/components/schemas/WebhookDeliverySummary",
+                  },
+                },
+              },
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/doctors/me/webhooks/{id}": {
+        patch: {
+          tags: ["Integrations"],
+          summary: "Update doctor webhook endpoint",
+          security: [{ sessionCookie: [] }],
+          parameters: [pathId()],
+          requestBody: jsonBody("UpdateWebhookEndpoint"),
+          responses: {
+            ...jsonResponse("Updated endpoint", {
+              type: "object",
+              properties: {
+                endpoint: { $ref: "#/components/schemas/WebhookEndpointPublic" },
+              },
+            }),
+            ...errorResponses,
+          },
+        },
+        delete: {
+          tags: ["Integrations"],
+          summary: "Delete doctor webhook endpoint",
+          security: [{ sessionCookie: [] }],
+          parameters: [pathId()],
+          responses: {
+            ...refResponse("Deleted", "Ok"),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/doctors/me/webhooks/{id}/test": {
+        post: {
+          tags: ["Integrations"],
+          summary: "Send test ping to doctor webhook",
+          security: [{ sessionCookie: [] }],
+          parameters: [pathId()],
+          responses: {
+            ...jsonResponse("Queued test delivery", {
+              type: "object",
+              additionalProperties: true,
+            }),
+            ...errorResponses,
+          },
+        },
+      },
+      "/api/v1/doctors/me/webhooks/{id}/deliveries": {
+        get: {
+          tags: ["Integrations"],
+          summary: "List doctor webhook deliveries",
+          security: [{ sessionCookie: [] }],
+          parameters: [pathId()],
+          responses: {
+            ...jsonResponse("Delivery history", {
+              type: "object",
+              properties: {
+                deliveries: {
+                  type: "array",
+                  items: {
+                    $ref: "#/components/schemas/WebhookDeliverySummary",
+                  },
+                },
+              },
+            }),
             ...errorResponses,
           },
         },
