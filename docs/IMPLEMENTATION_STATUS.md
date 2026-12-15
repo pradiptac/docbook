@@ -1,7 +1,7 @@
 # Implementation Status
 
 **Last updated:** 2026-12-15  
-**Current phase:** Prompt 2 complete — ready for Phase 3
+**Current phase:** Prompt 3 complete — ready for Phase 4
 
 ## Phase checklist
 
@@ -9,8 +9,8 @@
 | --- | --- | --- |
 | 0 | Repository discovery & technical plan | Done |
 | 1 | Monorepo foundation | Done |
-| 2 | Database & authentication | **Done** |
-| 3 | Doctor registration & profile | Not started |
+| 2 | Database & authentication | Done |
+| 3 | Doctor registration & profile | **Done** |
 | 4 | Clinic registration & branches | Not started |
 | 5 | Doctor–clinic associations | Not started |
 | 6 | Subscriptions & entitlements | Not started |
@@ -21,24 +21,22 @@
 | 11 | Expo mobile | Shell only (Phase 1) |
 | 12 | Notifications, SEO, production readiness | Not started |
 
-## Phase 2 deliverables
+## Phase 3 deliverables
 
-- Better Auth + Prisma models (`user`, `session`, `account`, `verification`)
-- Domain: `user_role`, `patient_profile`, doctor/clinic shells, memberships, `audit_log`
-- Register / login / logout / `/api/v1/me` + ownership-protected patient route
-- Authz helpers + in-process rate limits
-- Vitest: permission unit tests + auth integration tests
-- UI shells: `/register`, `/login`, `/patient`
+- Doctor profile fields, specialities, qualifications, practice locations, documents
+- Idempotent `ensureDoctorProfile` (one profile + DOCTOR role; keeps PATIENT)
+- Draft/resume onboarding APIs under `/api/v1/doctors/me/*`
+- Private document storage (local `.uploads`; R2-ready interface)
+- Public `/doctor/[slug]` only for `APPROVED`
+- UI: `/register/doctor` wizard, `/doctor` dashboard
+- Seed specialities (`pnpm db:seed`)
 
 ## Verification
 
 - `pnpm typecheck` — ok
-- `pnpm --filter @docbook/web lint` — ok
-- `pnpm --filter @docbook/web build` — ok
-- `pnpm --filter @docbook/business-logic test` — 4 passed
-- `pnpm --filter @docbook/web test` — 5 passed
-- Smoke: register → `/api/v1/me` returns PATIENT; client `roles` rejected
+- `pnpm --filter @docbook/web lint` / `build` — ok
+- business-logic tests 6/6; web tests 8/8
 
 ## Next action
 
-**Prompt 3 — Doctor registration and profile**
+**Prompt 4 — Clinic registration and branches**

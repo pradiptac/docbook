@@ -1,19 +1,31 @@
 # Database Schema
 
-**Status:** Phase 2 implemented (auth + identity shells). Later domain tables remain planned.  
+**Status:** Phase 3 implemented (doctor onboarding). Clinic branches and later domain tables remain planned.  
 **ORM:** Prisma 7 · **DB:** PostgreSQL
 
-## Implemented (Phase 2)
+## Implemented
+
+### Auth & identity (Phase 2)
 
 | Table / enum | Notes |
 | --- | --- |
 | `user`, `session`, `account`, `verification` | Better Auth |
 | `user_role` + `UserRoleName` | Multi-role; server-resolved only |
 | `patient_profile` | Unique `userId`; auto-provisioned |
-| `doctor_profile` | Shell for Phase 3; unique `userId` |
 | `clinic`, `clinic_membership` | Shells for Phase 4 |
 | `audit_log` | Foundation |
-| `VerificationStatus` | Shared doctor/clinic verification enum |
+| `VerificationStatus` | `DRAFT \| SUBMITTED \| UNDER_REVIEW \| APPROVED \| REJECTED \| SUSPENDED` |
+
+### Doctor onboarding (Phase 3)
+
+| Table / enum | Notes |
+| --- | --- |
+| `doctor_profile` | Full fields: slug, bio, languages, fees (paise), experience, weekly availability JSON draft, verification |
+| `speciality` | Catalog; seeded |
+| `doctor_speciality` | M2M |
+| `doctor_qualification` | Degree / institution / year |
+| `doctor_practice_location` | Chamber / clinic address |
+| `doctor_document` + `DoctorDocumentType` | Private uploads (local store path) |
 
 ## Still planned
 
@@ -23,7 +35,7 @@
 
 ### Doctor extras
 
-`specialities` · `doctor_specialities` · `doctor_qualifications` · `doctor_documents` · `doctor_practice_locations` · `doctor_reviews`
+`doctor_reviews` (Phase 8+)
 
 ### Clinic extras
 

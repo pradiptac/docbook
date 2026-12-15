@@ -10,6 +10,7 @@
     "generate": "prisma generate",
     "migrate": "prisma migrate deploy",
     "migrate:dev": "prisma migrate dev",
+    "seed": "tsx prisma/seed.ts",
     "studio": "prisma studio",
     "typecheck": "prisma generate && tsc --noEmit",
     "lint": "echo \"no lint configured\"",
@@ -28,6 +29,7 @@
     "@types/pg": "^8.15.5",
     "dotenv": "^18.0.10",
     "prisma": "7.1.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.2",
     "vitest": "^5.1.2"
   }

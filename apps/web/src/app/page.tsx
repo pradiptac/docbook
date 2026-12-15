@@ -20,19 +20,19 @@ export default function HomePage() {
           href="/register"
           className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
         >
-          Create account
+          Patient account
+        </Link>
+        <Link
+          href="/register/doctor"
+          className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
+        >
+          Doctor onboarding
         </Link>
         <Link
           href="/login"
           className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
         >
           Sign in
-        </Link>
-        <Link
-          href="/api/v1/health?deep=1"
-          className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium"
-        >
-          Health check
         </Link>
       </div>
     </main>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export * from "./auth";
+export * from "./doctor";
 
 /** Shared Zod schemas. */
 

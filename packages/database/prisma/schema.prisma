@@ -1,4 +1,4 @@
-// Phase 2: Better Auth models + central identity / roles foundation.
+// Phase 3: doctor onboarding models on top of Better Auth identity.
 // Prisma 7 pinned for Better Auth adapter (docs/DECISIONS.md D-001).
 
 generator client {
@@ -10,10 +10,9 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Placeholder from Phase 1 baseline.
 model SchemaMeta {
   id        String   @id @default("singleton")
-  phase     String   @default("2")
+  phase     String   @default("3")
   updatedAt DateTime @updatedAt
 }
 
@@ -90,7 +89,7 @@ model Verification {
   @@map("verification")
 }
 
-// --- Domain identity (Phase 2) ---
+// --- Domain identity ---
 
 enum UserRoleName {
   PATIENT
@@ -131,20 +130,141 @@ enum VerificationStatus {
   SUSPENDED
 }
 
-/// Minimal doctor shell — full onboarding is Phase 3.
-model DoctorProfile {
-  id                 String             @id @default(cuid())
-  userId             String             @unique
-  displayName        String?
-  verificationStatus VerificationStatus @default(DRAFT)
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+enum DoctorGender {
+  FEMALE
+  MALE
+  OTHER
+  UNSPECIFIED
+}
 
+enum DoctorOnboardingStep {
+  PROFESSIONAL
+  PRACTICE
+  CONSULTATION
+  AVAILABILITY
+  DOCUMENTS
+  REVIEW
+  SUBMITTED
+}
+
+enum DoctorDocumentType {
+  PROFILE_PHOTO
+  MEDICAL_REGISTRATION
+  QUALIFICATION_CERTIFICATE
+  OTHER
+}
+
+model DoctorProfile {
+  id                   String               @id @default(cuid())
+  userId               String               @unique
+  slug                 String               @unique
+  displayName          String?
+  gender               DoctorGender         @default(UNSPECIFIED)
+  bio                  String?
+  registrationCouncil  String?
+  registrationNumber   String?
+  registrationYear     Int?
+  yearsExperience      Int?
+  languages            String[]             @default([])
+  consultationFeePaise Int?
+  followUpFeePaise     Int?
+  appointmentDurationMin Int?               @default(30)
+  bookingNoticeHours   Int?                 @default(2)
+  advanceBookingDays   Int?                 @default(30)
+  /// Simple weekly hours draft: [{day:0-6,start:"09:00",end:"13:00"}]
+  weeklyAvailability   Json?
+  photoObjectKey       String?
+  onboardingStep       DoctorOnboardingStep @default(PROFESSIONAL)
+  verificationStatus   VerificationStatus   @default(DRAFT)
+  rejectionReason      String?
+  submittedAt          DateTime?
+  reviewedAt           DateTime?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialities    DoctorSpeciality[]
+  qualifications  DoctorQualification[]
+  locations       DoctorPracticeLocation[]
+  documents       DoctorDocument[]
+
+  @@index([verificationStatus])
   @@map("doctor_profile")
 }
 
-/// Minimal clinic shell — full onboarding is Phase 4.
+model Speciality {
+  id        String             @id @default(cuid())
+  name      String             @unique
+  slug      String             @unique
+  createdAt DateTime           @default(now())
+  doctors   DoctorSpeciality[]
+
+  @@map("speciality")
+}
+
+model DoctorSpeciality {
+  id              String        @id @default(cuid())
+  doctorProfileId String
+  specialityId    String
+  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  speciality      Speciality    @relation(fields: [specialityId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorProfileId, specialityId])
+  @@index([specialityId])
+  @@map("doctor_speciality")
+}
+
+model DoctorQualification {
+  id              String        @id @default(cuid())
+  doctorProfileId String
+  degree          String
+  institution     String
+  year            Int?
+  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId])
+  @@map("doctor_qualification")
+}
+
+model DoctorPracticeLocation {
+  id              String        @id @default(cuid())
+  doctorProfileId String
+  name            String
+  addressLine1    String
+  addressLine2    String?
+  city            String
+  state           String
+  pinCode         String
+  latitude        Float?
+  longitude       Float?
+  contactPhone    String?
+  timezone        String        @default("Asia/Kolkata")
+  isPrimary       Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId])
+  @@index([city])
+  @@map("doctor_practice_location")
+}
+
+model DoctorDocument {
+  id              String             @id @default(cuid())
+  doctorProfileId String
+  type            DoctorDocumentType
+  fileName        String
+  contentType     String
+  sizeBytes       Int
+  objectKey       String
+  isPrivate       Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  doctor          DoctorProfile      @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId])
+  @@map("doctor_document")
+}
+
 model Clinic {
   id                 String             @id @default(cuid())
   name               String
