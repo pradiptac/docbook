@@ -14,12 +14,14 @@ import { Button, ErrorText, Field, Muted, Screen, Title } from "@/components/ui"
 import { authClient } from "@/lib/auth-client";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
+import { useT } from "@/lib/i18n/locale";
 
 const STEPS = ["name", "contact", "password"] as const;
 type Step = (typeof STEPS)[number];
 
 export default function RegisterScreen() {
   const { me, refresh, loading } = useSession();
+  const t = useT();
   const [step, setStep] = useState<Step>("name");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -100,7 +102,7 @@ export default function RegisterScreen() {
 
   function nextFromName() {
     if (name.trim().length < 2) {
-      setError("Enter your full name.");
+      setError(t("auth.enterFullName"));
       return;
     }
     setError(null);
@@ -109,7 +111,7 @@ export default function RegisterScreen() {
 
   function nextFromContact() {
     if (!email.trim().includes("@")) {
-      setError("Enter a valid email.");
+      setError(t("auth.enterValidEmail"));
       return;
     }
     setError(null);
@@ -134,8 +136,8 @@ export default function RegisterScreen() {
           <View style={{ alignItems: "flex-start", marginBottom: 4 }}>
             <DocbookLogo size={56} />
           </View>
-          <Title>Create free account</Title>
-          <Muted>Patients are always free. Three quick steps.</Muted>
+          <Title>{t("auth.createFreeAccount")}</Title>
+          <Muted>{t("common.patientsAlwaysFree")}</Muted>
 
           <View
             style={{
@@ -155,13 +157,16 @@ export default function RegisterScreen() {
             />
           </View>
           <Muted>
-            Step {stepIndex + 1} of {STEPS.length}
+            {t("auth.stepOf", {
+              current: stepIndex + 1,
+              total: STEPS.length,
+            })}
           </Muted>
 
           {step === "name" ? (
             <>
               <Field
-                placeholder="Full name"
+                placeholder={t("auth.fullName")}
                 value={name}
                 onChangeText={setName}
                 autoComplete="name"
@@ -170,9 +175,9 @@ export default function RegisterScreen() {
                 style={{ minHeight: 52, fontSize: 17 }}
               />
               <ErrorText>{error}</ErrorText>
-              <Button label="Continue" onPress={nextFromName} />
+              <Button label={t("common.continue")} onPress={nextFromName} />
               <Button
-                label="Continue with Google"
+                label={t("auth.continueGoogle")}
                 variant="ghost"
                 onPress={() => void onGoogle()}
                 loading={busy}
@@ -186,7 +191,7 @@ export default function RegisterScreen() {
                 autoCapitalize="none"
                 keyboardType="email-address"
                 autoComplete="email"
-                placeholder="Email"
+                placeholder={t("auth.email")}
                 value={email}
                 onChangeText={setEmail}
                 returnKeyType="next"
@@ -196,7 +201,7 @@ export default function RegisterScreen() {
                 autoCapitalize="none"
                 keyboardType="phone-pad"
                 autoComplete="tel"
-                placeholder="Phone (optional)"
+                placeholder={t("auth.phoneOptional")}
                 value={phone}
                 onChangeText={setPhone}
                 returnKeyType="done"
@@ -204,13 +209,15 @@ export default function RegisterScreen() {
                 style={{ minHeight: 52, fontSize: 17 }}
               />
               <ErrorText>{error}</ErrorText>
-              <Button label="Continue" onPress={nextFromContact} />
+              <Button label={t("common.continue")} onPress={nextFromContact} />
               <Pressable
                 onPress={() => setStep("name")}
                 hitSlop={12}
                 style={{ minHeight: 44, justifyContent: "center" }}
               >
-                <Text style={{ color: colors.primary, fontSize: 16 }}>Back</Text>
+                <Text style={{ color: colors.primary, fontSize: 16 }}>
+                  {t("common.back")}
+                </Text>
               </Pressable>
             </>
           ) : null}
@@ -220,7 +227,7 @@ export default function RegisterScreen() {
               <Field
                 secureTextEntry
                 autoComplete="new-password"
-                placeholder="Password (min 8)"
+                placeholder={t("auth.password")}
                 value={password}
                 onChangeText={setPassword}
                 returnKeyType="done"
@@ -229,10 +236,10 @@ export default function RegisterScreen() {
                 }}
                 style={{ minHeight: 52, fontSize: 17 }}
               />
-              <Muted>Use at least 8 characters.</Muted>
+              <Muted>{t("auth.passwordHint")}</Muted>
               <ErrorText>{error}</ErrorText>
               <Button
-                label="Create free account"
+                label={t("auth.createFreeAccount")}
                 onPress={() => void onSubmit()}
                 loading={busy}
                 disabled={password.length < 8}
@@ -242,7 +249,9 @@ export default function RegisterScreen() {
                 hitSlop={12}
                 style={{ minHeight: 44, justifyContent: "center" }}
               >
-                <Text style={{ color: colors.primary, fontSize: 16 }}>Back</Text>
+                <Text style={{ color: colors.primary, fontSize: 16 }}>
+                  {t("common.back")}
+                </Text>
               </Pressable>
             </>
           ) : null}
@@ -251,7 +260,7 @@ export default function RegisterScreen() {
             href="/(auth)/login"
             style={{ color: colors.primary, marginTop: 8, fontSize: 16 }}
           >
-            Already have an account?
+            {t("auth.alreadyHaveAccount")}
           </Link>
         </ScrollView>
       </KeyboardAvoidingView>

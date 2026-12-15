@@ -44,6 +44,7 @@ export type MeResponse = {
     emailVerified: boolean;
     phone: string | null;
     image: string | null;
+    preferredLocale: string | null;
   };
   roles: UserRole[];
   patientProfileId: string | null;

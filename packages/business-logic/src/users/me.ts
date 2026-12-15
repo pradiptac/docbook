@@ -25,6 +25,7 @@ export async function getMePayload(
       emailVerified: user.emailVerified,
       phone: user.phone,
       image: user.image,
+      preferredLocale: user.preferredLocale,
     },
     roles: user.roles.map((r) => r.role as UserRole),
     patientProfileId: user.patientProfile?.id ?? null,

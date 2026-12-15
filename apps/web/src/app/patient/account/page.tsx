@@ -5,8 +5,11 @@ import { requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
 import { signOutAction } from "../actions";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { getTranslator } from "@/lib/i18n/server-t";
 
 async function Content() {
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/patient/account");
 
@@ -26,7 +29,7 @@ async function Content() {
     <>
       <div className="uv-fade-up flex flex-col gap-1">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
-          Account
+          {t("patient.accountTitle")}
         </h1>
         <p className="text-sm text-muted-foreground">{ctx.me.user.email}</p>
       </div>
@@ -35,7 +38,7 @@ async function Content() {
         <div className="uv-list-row px-3">
           <div className="min-w-0 flex-1">
             <p className="uv-label text-muted-foreground">
-              Name
+              {t("patient.name")}
             </p>
             <p className="font-medium">{ctx.me.user.name}</p>
           </div>
@@ -43,38 +46,50 @@ async function Content() {
         <div className="uv-list-row px-3">
           <div className="min-w-0 flex-1">
             <p className="uv-label text-muted-foreground">
-              Roles
+              {t("patient.roles")}
             </p>
             <p className="font-medium">{ctx.roles.join(", ")}</p>
           </div>
         </div>
       </section>
 
+      <section className="uv-fade-up-delay uv-panel flex flex-col gap-2 p-4">
+        <div>
+          <p className="font-heading text-lg font-semibold">
+            {t("patient.language")}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {t("patient.languageHint")}
+          </p>
+        </div>
+        <LanguageSwitcher />
+      </section>
+
       <section className="uv-fade-up-delay flex flex-col gap-2">
         <Link href="/patient/family" className="uv-tile">
           <span className="font-heading text-lg font-semibold">
-            Family members
+            {t("patient.familyMembers")}
           </span>
           <span className="text-sm text-muted-foreground">
-            Manage who you can book for
+            {t("patient.familyMembersHint")}
           </span>
         </Link>
         {ctx.roles.includes("DOCTOR") ? (
           <Link href="/doctor" className="uv-tile">
             <span className="font-heading text-lg font-semibold">
-              Doctor dashboard
+              {t("patient.doctorDashboard")}
             </span>
             <span className="text-sm text-muted-foreground">
-              Practice, schedule, associations
+              {t("patient.doctorDashboardHint")}
             </span>
           </Link>
         ) : (
           <Link href="/register/doctor" className="uv-tile">
             <span className="font-heading text-lg font-semibold">
-              Become a doctor
+              {t("patient.becomeDoctor")}
             </span>
             <span className="text-sm text-muted-foreground">
-              Start doctor onboarding
+              {t("patient.becomeDoctorHint")}
             </span>
           </Link>
         )}
@@ -112,7 +127,7 @@ async function Content() {
 
       <form action={signOutAction} className="uv-fade-up-delay-2">
         <button type="submit" className="uv-btn-ghost h-12 w-full">
-          Sign out
+          {t("patient.signOut")}
         </button>
       </form>
     </>

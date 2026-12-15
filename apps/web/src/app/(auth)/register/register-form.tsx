@@ -2,12 +2,14 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useT } from "@/components/i18n/locale-provider";
 
 const STEPS = ["name", "contact", "password"] as const;
 type Step = (typeof STEPS)[number];
 
 export function RegisterForm() {
   const router = useRouter();
+  const t = useT();
   const [step, setStep] = useState<Step>("name");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -24,7 +26,7 @@ export function RegisterForm() {
 
   function nextFromName() {
     if (name.trim().length < 2) {
-      setError("Enter your full name.");
+      setError(t("auth.enterFullName"));
       return;
     }
     setError(null);
@@ -33,7 +35,7 @@ export function RegisterForm() {
 
   function nextFromContact() {
     if (!email.trim().includes("@")) {
-      setError("Enter a valid email.");
+      setError(t("auth.enterValidEmail"));
       return;
     }
     setError(null);
@@ -43,7 +45,7 @@ export function RegisterForm() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (password.length < 8) {
-      setError("Use at least 8 characters.");
+      setError(t("auth.passwordHint"));
       return;
     }
     setError(null);
@@ -63,7 +65,7 @@ export function RegisterForm() {
         const body = (await res.json().catch(() => null)) as {
           message?: string;
         } | null;
-        setError(body?.message ?? "Registration failed.");
+        setError(body?.message ?? t("auth.registrationFailed"));
         return;
       }
       router.push("/patient");
@@ -78,10 +80,17 @@ export function RegisterForm() {
       <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 pb-2 backdrop-blur-md">
         <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
           <span className="font-medium uppercase tracking-wide text-foreground">
-            {step}
+            {step === "name"
+              ? t("auth.stepName")
+              : step === "contact"
+                ? t("auth.stepContact")
+                : t("auth.stepPassword")}
           </span>
           <span>
-            Step {stepIndex + 1} of {STEPS.length}
+            {t("auth.stepOf", {
+              current: stepIndex + 1,
+              total: STEPS.length,
+            })}
           </span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-border/70">
@@ -91,14 +100,14 @@ export function RegisterForm() {
           />
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Patients are always free. Three quick steps.
+          {t("common.patientsAlwaysFree")}
         </p>
       </div>
 
       {step === "name" ? (
         <>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Full name
+            {t("auth.fullName")}
             <input
               name="name"
               type="text"
@@ -124,7 +133,7 @@ export function RegisterForm() {
             className="uv-btn-primary mt-1 min-h-12 touch-manipulation"
             onClick={nextFromName}
           >
-            Continue
+            {t("common.continue")}
           </button>
         </>
       ) : null}
@@ -132,7 +141,7 @@ export function RegisterForm() {
       {step === "contact" ? (
         <>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Email
+            {t("auth.email")}
             <input
               name="email"
               type="email"
@@ -147,8 +156,7 @@ export function RegisterForm() {
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Mobile{" "}
-            <span className="font-normal text-muted-foreground">(optional)</span>
+            {t("auth.mobileOptional")}
             <input
               name="phone"
               type="tel"
@@ -173,7 +181,7 @@ export function RegisterForm() {
             className="uv-btn-primary mt-1 min-h-12 touch-manipulation"
             onClick={nextFromContact}
           >
-            Continue
+            {t("common.continue")}
           </button>
           <button
             type="button"
@@ -183,7 +191,7 @@ export function RegisterForm() {
               setStep("name");
             }}
           >
-            Back
+            {t("common.back")}
           </button>
         </>
       ) : null}
@@ -191,7 +199,7 @@ export function RegisterForm() {
       {step === "password" ? (
         <>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Password
+            {t("auth.password")}
             <input
               name="password"
               type="password"
@@ -206,7 +214,7 @@ export function RegisterForm() {
             />
           </label>
           <p className="text-xs text-muted-foreground">
-            Use at least 8 characters.
+            {t("auth.passwordHint")}
           </p>
           {error ? (
             <p
@@ -221,7 +229,7 @@ export function RegisterForm() {
             disabled={pending || password.length < 8}
             className="uv-btn-primary mt-1 min-h-12 touch-manipulation"
           >
-            {pending ? "Creating…" : "Create free account"}
+            {pending ? t("auth.creating") : t("auth.createFreeAccount")}
           </button>
           <button
             type="button"
@@ -231,7 +239,7 @@ export function RegisterForm() {
               setStep("contact");
             }}
           >
-            Back
+            {t("common.back")}
           </button>
         </>
       ) : null}

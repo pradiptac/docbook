@@ -9,20 +9,11 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
-
-function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
-}
+import { getTranslator } from "@/lib/i18n/server-t";
+import { formatDateTime } from "@docbook/i18n";
 
 async function PatientHomeContent() {
+  const { t, locale } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/patient");
 
@@ -47,50 +38,50 @@ async function PatientHomeContent() {
   return (
     <>
       <div className="uv-fade-up flex flex-col gap-1">
-        <p className="text-sm font-medium text-primary">Good to see you</p>
+        <p className="text-sm font-medium text-primary">{t("patient.goodToSeeYou")}</p>
         <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
           {firstName}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Book care in a few taps — same trusted Docbook account.
+          {t("patient.homeSupport")}
         </p>
       </div>
 
       <section className="uv-fade-up-delay uv-stagger grid grid-cols-2 gap-3">
         <Link href="/search" className="uv-tile">
           <span className="uv-label">
-            Discover
+            {t("patient.discover")}
           </span>
-          <span className="font-heading text-lg font-semibold">Find care</span>
+          <span className="font-heading text-lg font-semibold">{t("patient.findCare")}</span>
           <span className="text-xs text-muted-foreground">
-            Doctors & clinics near you
+            {t("patient.findCareHint")}
           </span>
         </Link>
         <Link href="/assistant" className="uv-tile">
           <span className="uv-label">
-            Assist
+            {t("patient.assist")}
           </span>
-          <span className="font-heading text-lg font-semibold">Ask</span>
+          <span className="font-heading text-lg font-semibold">{t("patient.ask")}</span>
           <span className="text-xs text-muted-foreground">
-            Plain-language booking help
+            {t("patient.askHint")}
           </span>
         </Link>
         <Link href="/patient/appointments" className="uv-tile">
           <span className="uv-label">
-            Schedule
+            {t("patient.schedule")}
           </span>
-          <span className="font-heading text-lg font-semibold">Visits</span>
+          <span className="font-heading text-lg font-semibold">{t("patient.visits")}</span>
           <span className="text-xs text-muted-foreground">
-            Upcoming & past bookings
+            {t("patient.visitsHint")}
           </span>
         </Link>
         <Link href="/patient/family" className="uv-tile">
           <span className="uv-label">
-            Family
+            {t("patient.family")}
           </span>
-          <span className="font-heading text-lg font-semibold">Members</span>
+          <span className="font-heading text-lg font-semibold">{t("patient.members")}</span>
           <span className="text-xs text-muted-foreground">
-            Book for dependents
+            {t("patient.membersHint")}
           </span>
         </Link>
         <Link href="/patient/prescriptions" className="uv-tile">
@@ -142,7 +133,7 @@ async function PatientHomeContent() {
           <span className="uv-label">
             You
           </span>
-          <span className="font-heading text-lg font-semibold">Account</span>
+          <span className="font-heading text-lg font-semibold">{t("patient.accountTitle")}</span>
           <span className="text-xs text-muted-foreground">
             Profile & roles
           </span>
@@ -173,7 +164,7 @@ async function PatientHomeContent() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{a.doctor.displayName}</p>
                   <p className="text-sm text-muted-foreground">
-                    {formatIst(a.startsAt)}, {a.status}
+                    {formatDateTime(a.startsAt, locale)}, {a.status}
                   </p>
                 </div>
               </li>
@@ -188,7 +179,7 @@ async function PatientHomeContent() {
 export default function PatientHomePage() {
   return (
     <PageShell width="lg" chrome="app">
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted-foreground">…</p>}>
         <PatientHomeContent />
       </Suspense>
     </PageShell>

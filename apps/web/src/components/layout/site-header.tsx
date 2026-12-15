@@ -1,12 +1,16 @@
 import Link from "next/link";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { getTranslator } from "@/lib/i18n/server-t";
 
-export function SiteHeader({
+export async function SiteHeader({
   compact = false,
   variant = "marketing",
 }: {
   compact?: boolean;
   variant?: "marketing" | "app";
 }) {
+  const { t } = await getTranslator();
+
   return (
     <header
       className={`uv-chrome-in sticky top-0 z-40 border-b border-border/60 bg-background/75 backdrop-blur-md ${
@@ -16,14 +20,15 @@ export function SiteHeader({
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link href={variant === "app" ? "/patient" : "/"} className="uv-brand-mark">
           <span className="uv-brand-dot" aria-hidden />
-          Docbook
+          {t("common.brand")}
         </Link>
         <nav className="flex items-center gap-1 text-sm sm:gap-2">
+          <LanguageSwitcher compact />
           <Link
             href={variant === "marketing" ? "/#search" : "/search"}
             className="uv-nav-link"
           >
-            Find care
+            {t("nav.findCare")}
           </Link>
           {variant === "app" ? (
             <>
@@ -31,22 +36,22 @@ export function SiteHeader({
                 href="/patient/appointments"
                 className="uv-nav-link hidden sm:inline"
               >
-                Visits
+                {t("nav.visits")}
               </Link>
               <Link
                 href="/patient/account"
                 className="uv-btn-primary h-9 px-4 text-xs"
               >
-                Account
+                {t("nav.account")}
               </Link>
             </>
           ) : (
             <>
               <Link href="/login" className="uv-nav-link">
-                Sign in
+                {t("nav.signIn")}
               </Link>
               <Link href="/register" className="uv-btn-primary h-9 px-4 text-xs">
-                Start free
+                {t("nav.startFree")}
               </Link>
             </>
           )}

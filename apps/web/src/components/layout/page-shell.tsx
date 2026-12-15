@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppHeader } from "./app-header";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { SiteHeader } from "./site-header";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
 export function PageShell({
   children,
@@ -52,7 +53,10 @@ export function PageShell({
       ) : null}
       {showHeader && useAuth ? (
         <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 px-5 py-3 backdrop-blur-md">
-          <LinkBrand />
+          <div className="flex items-center justify-between gap-3">
+            <LinkBrand />
+            <LanguageSwitcher compact />
+          </div>
         </header>
       ) : null}
 

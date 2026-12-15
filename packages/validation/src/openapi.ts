@@ -77,6 +77,7 @@ const meResponseSchema = z.object({
     emailVerified: z.boolean(),
     phone: z.string().nullable(),
     image: z.string().nullable(),
+    preferredLocale: z.string().nullable(),
   }),
   roles: z.array(
     z.enum([

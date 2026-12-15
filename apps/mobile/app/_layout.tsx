@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { AnimatedSplash } from "@/components/animated-splash";
 import { SessionProvider, useSession } from "@/lib/session";
+import { LocaleProvider } from "@/lib/i18n/locale";
 import { colors } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -62,7 +63,9 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <RootNavigator />
+      <LocaleProvider>
+        <RootNavigator />
+      </LocaleProvider>
     </SessionProvider>
   );
 }

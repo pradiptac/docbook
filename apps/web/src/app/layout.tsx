@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist_Mono, Manrope } from "next/font/google";
+import { Fraunces, Geist_Mono, Manrope, Noto_Sans } from "next/font/google";
 import { JsMotion } from "@/components/motion/js-motion";
+import { LocaleProvider } from "@/components/i18n/locale-provider";
+import { getRequestLocale } from "@/lib/i18n/get-locale";
+import { LOCALE_LABELS } from "@docbook/i18n";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -16,6 +19,12 @@ const manrope = Manrope({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+const notoSans = Noto_Sans({
+  variable: "--font-indic",
+  subsets: ["latin", "devanagari"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const siteUrl =
@@ -62,15 +71,20 @@ export const viewport: Viewport = {
   themeColor: "#e8f3f0",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getRequestLocale();
+  const lang = LOCALE_LABELS[locale].bcp47;
+
   return (
     <html
-      lang="en"
-      className={`${fraunces.variable} ${manrope.variable} ${geistMono.variable} h-full antialiased`}
+      lang={lang}
+      className={`${fraunces.variable} ${manrope.variable} ${geistMono.variable} ${notoSans.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans overscroll-none">
-        <JsMotion />
-        {children}
+        <LocaleProvider initialLocale={locale}>
+          <JsMotion />
+          {children}
+        </LocaleProvider>
       </body>
     </html>
   );

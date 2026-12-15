@@ -27,6 +27,8 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   phone         String?
+  /// UI locale preference (en, hi, ta, …). Cookie used when signed out.
+  preferredLocale String?
   sessions      Session[]
   accounts      Account[]
 

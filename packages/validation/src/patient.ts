@@ -18,3 +18,24 @@ export const createFamilyMemberSchema = z.object({
 });
 
 export type CreateFamilyMemberInput = z.infer<typeof createFamilyMemberSchema>;
+
+export const preferredLocaleSchema = z.enum([
+  "en",
+  "hi",
+  "bn",
+  "ta",
+  "te",
+  "mr",
+  "gu",
+  "kn",
+  "ml",
+  "pa",
+]);
+
+export const updatePreferredLocaleSchema = z.object({
+  locale: preferredLocaleSchema,
+});
+
+export type UpdatePreferredLocaleInput = z.infer<
+  typeof updatePreferredLocaleSchema
+>;

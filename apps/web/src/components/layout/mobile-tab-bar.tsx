@@ -2,26 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-const TABS = [
-  { href: "/patient", label: "Home", match: (p: string) => p === "/patient" },
-  {
-    href: "/search",
-    label: "Search",
-    match: (p: string) => p.startsWith("/search") || p.startsWith("/doctor/") || p.startsWith("/clinic/") || p.startsWith("/book/"),
-  },
-  {
-    href: "/patient/appointments",
-    label: "Visits",
-    match: (p: string) => p.startsWith("/patient/appointments"),
-  },
-  {
-    href: "/patient/account",
-    label: "Account",
-    match: (p: string) =>
-      p.startsWith("/patient/account") || p.startsWith("/patient/family"),
-  },
-] as const;
+import { useT } from "@/components/i18n/locale-provider";
 
 function TabIcon({ name, active }: { name: string; active: boolean }) {
   const stroke = active ? "currentColor" : "currentColor";
@@ -38,20 +19,20 @@ function TabIcon({ name, active }: { name: string; active: boolean }) {
   };
 
   switch (name) {
-    case "Home":
+    case "home":
       return (
         <svg {...common}>
           <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" />
         </svg>
       );
-    case "Search":
+    case "search":
       return (
         <svg {...common}>
           <circle cx="11" cy="11" r="6.5" />
           <path d="m16.5 16.5 3.5 3.5" />
         </svg>
       );
-    case "Visits":
+    case "visits":
       return (
         <svg {...common}>
           <rect x="4" y="5" width="16" height="15" rx="2" />
@@ -70,13 +51,43 @@ function TabIcon({ name, active }: { name: string; active: boolean }) {
 
 export function MobileTabBar() {
   const pathname = usePathname() ?? "/";
+  const t = useT();
+
+  const tabs = [
+    {
+      href: "/patient",
+      key: "home" as const,
+      label: t("nav.home"),
+      match: (p: string) => p === "/patient",
+    },
+    {
+      href: "/search",
+      key: "search" as const,
+      label: t("nav.search"),
+      match: (p: string) =>
+        p.startsWith("/search") ||
+        p.startsWith("/doctor/") ||
+        p.startsWith("/clinic/") ||
+        p.startsWith("/book/"),
+    },
+    {
+      href: "/patient/appointments",
+      key: "visits" as const,
+      label: t("nav.visits"),
+      match: (p: string) => p.startsWith("/patient/appointments"),
+    },
+    {
+      href: "/patient/account",
+      key: "account" as const,
+      label: t("nav.account"),
+      match: (p: string) =>
+        p.startsWith("/patient/account") || p.startsWith("/patient/family"),
+    },
+  ];
 
   return (
-    <nav
-      className="uv-tab-bar md:hidden"
-      aria-label="Primary"
-    >
-      {TABS.map((tab) => {
+    <nav className="uv-tab-bar md:hidden" aria-label="Primary">
+      {tabs.map((tab) => {
         const active = tab.match(pathname);
         return (
           <Link
@@ -85,7 +96,7 @@ export function MobileTabBar() {
             className={`uv-tab-item ${active ? "is-active" : ""}`}
             aria-current={active ? "page" : undefined}
           >
-            <TabIcon name={tab.label} active={active} />
+            <TabIcon name={tab.key} active={active} />
             <span>{tab.label}</span>
           </Link>
         );
