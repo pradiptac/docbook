@@ -40,6 +40,9 @@ async function Content() {
         <Link href="/clinic/appointments" className="uv-btn-primary h-10">
           OPD queue
         </Link>
+        <Link href="/clinic/analytics" className="uv-btn-ghost h-10">
+          Analytics
+        </Link>
         <Link href="/clinic/associations" className="uv-btn-ghost h-10">
           Doctor associations
         </Link>

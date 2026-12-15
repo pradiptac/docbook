@@ -39,7 +39,10 @@ All under `/api/v1/admin/*` with `requireAuthedUser(["SUPER_ADMIN"])`:
 - `/admin/seo` — path title/description overrides
 - `/admin/tickets` — support ticket triage (`POST /api/v1/support/tickets`, public `/support`)
 
-Still deferred: rich usage analytics UI.
+## Analytics
+
+- `/admin/analytics` — platform 14-day bookings, specialities, payments (D-020)
+- Doctor `/doctor/analytics` · Clinic `/clinic/analytics` — usage meters + day series
 
 ## OPD queue (clinic / doctor — not Super Admin)
 

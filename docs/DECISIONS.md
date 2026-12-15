@@ -113,3 +113,8 @@ _(none)_
 - **Decision:** Ship a heuristic booking assistant (no external LLM required) that parses speciality/city/urgency from natural language, runs existing `searchDoctors`, and returns bookable suggestions via `POST /api/v1/assistant/booking` and `/assistant`. Does not auto-create holds. LLM providers remain optional future.
 - **Date:** 2026-12-15
 
+### D-020 — Usage analytics UI
+
+- **Decision:** Ship read-only usage analytics for doctor, clinic, and Super Admin (14-day booking series, status/branch breakdowns, entitlement meters, platform speciality + payment aggregates). CSS bar charts only — no BI vendor. Export/CSV and cohort funnels deferred.
+- **Date:** 2026-12-15
+
