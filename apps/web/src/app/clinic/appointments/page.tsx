@@ -10,6 +10,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { getTranslator } from "@/lib/i18n/server-t";
 import { QueueBoard } from "./queue-board";
 
 async function Content({
@@ -17,6 +18,7 @@ async function Content({
 }: {
   searchParams: Promise<{ date?: string; branchId?: string }>;
 }) {
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/clinic/appointments");
 
@@ -76,16 +78,16 @@ async function Content({
           {membership.clinic.name}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          OPD queue
+          {t("portal.opdQueue")}
         </h1>
         <p className="text-muted-foreground">
-          Check in slot bookings, add walk-ins, and advance the day queue.
+          {t("portal.opdQueueSupport")}
         </p>
       </div>
 
       <form className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
-          Date (IST)
+          {t("portal.dateIst")}
           <input
             className="uv-input h-10"
             type="date"
@@ -94,13 +96,13 @@ async function Content({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Branch
+          {t("portal.branch")}
           <select
             className="uv-input h-10"
             name="branchId"
             defaultValue={branchId ?? ""}
           >
-            <option value="">All branches</option>
+            <option value="">{t("portal.allBranches")}</option>
             {membership.clinic.branches.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
@@ -109,7 +111,7 @@ async function Content({
           </select>
         </label>
         <button type="submit" className="uv-btn-secondary h-10">
-          Apply
+          {t("portal.apply")}
         </button>
       </form>
 
@@ -129,11 +131,11 @@ async function Content({
             target="_blank"
             rel="noreferrer"
           >
-            Lobby, {b.name}
+            {t("portal.lobby", { name: b.name })}
           </Link>
         ))}
         <Link href="/clinic" className="uv-btn-ghost h-10 w-fit">
-          Back to clinic dashboard
+          {t("portal.backToClinicDashboard")}
         </Link>
       </div>
     </div>

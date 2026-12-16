@@ -10,6 +10,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { getTranslator } from "@/lib/i18n/server-t";
 import {
   QueueBoard,
   type WalkInTarget,
@@ -20,6 +21,7 @@ async function Content({
 }: {
   searchParams: Promise<{ date?: string }>;
 }) {
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor/appointments");
 
@@ -53,20 +55,19 @@ async function Content({
     <div className="flex flex-col gap-8">
       <div className="uv-fade-up flex flex-col gap-2">
         <p className="uv-label">
-          Schedule
+          {t("portal.schedule")}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Day queue
+          {t("portal.dayQueue")}
         </h1>
         <p className="text-muted-foreground">
-          Check in patients, run consults, and register walk-ins at your
-          chambers.
+          {t("portal.dayQueueSupport")}
         </p>
       </div>
 
       <form className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
-          Date (IST)
+          {t("portal.dateIst")}
           <input
             className="uv-input h-10"
             type="date"
@@ -75,7 +76,7 @@ async function Content({
           />
         </label>
         <button type="submit" className="uv-btn-secondary h-10">
-          Apply
+          {t("portal.apply")}
         </button>
       </form>
 
@@ -87,7 +88,7 @@ async function Content({
       />
 
       <Link href="/doctor" className="uv-btn-ghost h-10 w-fit">
-        Back to dashboard
+        {t("portal.backToDoctorDashboard")}
       </Link>
     </div>
   );

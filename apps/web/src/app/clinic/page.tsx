@@ -31,8 +31,10 @@ async function Content() {
           {clinic.name}
         </h1>
         <p className="text-muted-foreground">
-          Verification: {clinic.verificationStatus}. Onboarding step:{" "}
-          {clinic.onboardingStep}.
+          {t("portal.verificationStatus", {
+            status: clinic.verificationStatus,
+            step: clinic.onboardingStep,
+          })}
         </p>
       </div>
       <div className="uv-fade-up-delay flex flex-wrap gap-3">
@@ -43,42 +45,42 @@ async function Content() {
           {t("portal.opdQueue")}
         </Link>
         <Link href="/clinic/analytics" className="uv-btn-ghost h-10">
-          Analytics
+          {t("portal.analytics")}
         </Link>
         <Link href="/clinic/associations" className="uv-btn-ghost h-10">
-          Doctor associations
+          {t("portal.doctorAssociations")}
         </Link>
         <Link href="/clinic/subscription" className="uv-btn-ghost h-10">
-          Subscription
+          {t("portal.subscription")}
         </Link>
         <Link href="/clinic/api-keys" className="uv-btn-ghost h-10">
-          API keys
+          {t("portal.apiKeys")}
         </Link>
         <Link href="/clinic/oauth-clients" className="uv-btn-ghost h-10">
-          OAuth clients
+          {t("portal.oauthClients")}
         </Link>
         <Link href="/clinic/staff" className="uv-btn-ghost h-10">
-          Staff
+          {t("portal.staff")}
         </Link>
         <Link href="/clinic/webhooks" className="uv-btn-ghost h-10">
-          Webhooks
+          {t("portal.webhooks")}
         </Link>
         {clinic.verificationStatus === "APPROVED" ? (
           <>
             <Link href={`/clinic/${clinic.slug}`} className="uv-btn-primary h-10">
-              Public profile
+              {t("portal.publicProfile")}
             </Link>
             <Link
               href={`/clinic/${clinic.slug}#promote`}
               className="uv-btn-ghost h-10"
             >
-              Promo kit
+              {t("portal.promoKit")}
             </Link>
           </>
         ) : null}
       </div>
       <section className="uv-fade-up-delay-2 uv-panel flex flex-col gap-3 p-6 text-sm">
-        <h2 className="font-heading text-lg font-medium">Branches</h2>
+        <h2 className="font-heading text-lg font-medium">{t("portal.branches")}</h2>
         <ul className="text-muted-foreground">
           {clinic.branches.map((b) => (
             <li key={b.id}>

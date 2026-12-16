@@ -9,9 +9,11 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { getTranslator } from "@/lib/i18n/server-t";
 import { DoctorAssociationsPanel } from "@/components/associations/doctor-associations-panel";
 
 async function Content() {
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor/associations");
 
@@ -27,20 +29,20 @@ async function Content() {
     <>
       <div className="uv-fade-up flex flex-col gap-2">
         <p className="uv-label">
-          Doctor
+          {t("portal.doctorLabel")}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Clinic associations
+          {t("portal.clinicAssociations")}
         </h1>
         <p className="text-muted-foreground">
-          Accept clinic invites or request to join a branch.
+          {t("portal.associationsDoctorSupport")}
         </p>
       </div>
       <Link
         href="/doctor"
         className="text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        Back to doctor dashboard
+        {t("portal.backToDoctorDashboard")}
       </Link>
       <div className="uv-fade-up-delay uv-panel p-6">
         <DoctorAssociationsPanel

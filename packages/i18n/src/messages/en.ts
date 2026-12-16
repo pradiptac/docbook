@@ -63,6 +63,62 @@ export type MessageTree = {
     practice: string;
     schedule: string;
     editOnboarding: string;
+    associations: string;
+    clinicAssociations: string;
+    doctorAssociations: string;
+    subscription: string;
+    apiKeys: string;
+    oauthClients: string;
+    webhooks: string;
+    analytics: string;
+    prescriptions: string;
+    staff: string;
+    publicProfile: string;
+    promoKit: string;
+    specialities: string;
+    locations: string;
+    branches: string;
+    backToDoctorDashboard: string;
+    backToClinicDashboard: string;
+    verificationStatus: string;
+    doctorLabel: string;
+    clinicLabel: string;
+    doctorIntegrations: string;
+    clinicIntegrations: string;
+    doctorSubscription: string;
+    clinicSubscription: string;
+    dayQueueSupport: string;
+    opdQueueSupport: string;
+    associationsDoctorSupport: string;
+    associationsClinicSupport: string;
+    apiKeysSupport: string;
+    oauthSupport: string;
+    webhooksSupport: string;
+    prescriptionsSupport: string;
+    staffSupport: string;
+    analyticsSupport: string;
+    subscriptionFreeHint: string;
+    bookingsPerDay: string;
+    byStatus: string;
+    byBranch: string;
+    planMeters: string;
+    entitlements: string;
+    upgrade: string;
+    upgradeHint: string;
+    write: string;
+    recent: string;
+    members: string;
+    invitations: string;
+    inviteStaff: string;
+    shareInviteToken: string;
+    dateIst: string;
+    branch: string;
+    allBranches: string;
+    apply: string;
+    lobby: string;
+    exportCsv: string;
+    noPlan: string;
+    statusLabel: string;
   };
   patient: {
     goodToSeeYou: string;
@@ -164,6 +220,73 @@ export const en: MessageTree = {
     practice: "Practice",
     schedule: "Schedule",
     editOnboarding: "Edit / resume onboarding",
+    associations: "Associations",
+    clinicAssociations: "Clinic associations",
+    doctorAssociations: "Doctor associations",
+    subscription: "Subscription",
+    apiKeys: "API keys",
+    oauthClients: "OAuth clients",
+    webhooks: "Webhooks",
+    analytics: "Analytics",
+    prescriptions: "Prescriptions",
+    staff: "Staff",
+    publicProfile: "Public profile",
+    promoKit: "Promo kit",
+    specialities: "Specialities",
+    locations: "Locations",
+    branches: "Branches",
+    backToDoctorDashboard: "Back to doctor dashboard",
+    backToClinicDashboard: "Back to clinic dashboard",
+    verificationStatus: "Verification: {status}. Onboarding step: {step}.",
+    doctorLabel: "Doctor",
+    clinicLabel: "Clinic",
+    doctorIntegrations: "Doctor integrations",
+    clinicIntegrations: "Clinic integrations",
+    doctorSubscription: "Doctor subscription",
+    clinicSubscription: "Clinic subscription",
+    dayQueueSupport:
+      "Check in patients, run consults, and register walk-ins at your chambers.",
+    opdQueueSupport:
+      "Check in slot bookings, add walk-ins, and advance the day queue.",
+    associationsDoctorSupport:
+      "Accept clinic invites or request to join a branch.",
+    associationsClinicSupport:
+      "Invite doctors to branches and manage association status.",
+    apiKeysSupport:
+      "Issue Bearer keys for practice software. Secrets are shown once at creation.",
+    oauthSupport:
+      "Register OAuth clients for partner apps that act on behalf of your practice.",
+    webhooksSupport:
+      "Receive appointment and payment events at your HTTPS endpoints.",
+    prescriptionsSupport:
+      "Write visit prescriptions and review recent Rx history.",
+    staffSupport:
+      "Invite desk staff. They accept while signed in with the invited email.",
+    analyticsSupport: "Booking volume, status mix, and plan meter usage.",
+    subscriptionFreeHint:
+      "Free plan entitlements apply until approval assigns a subscription.",
+    bookingsPerDay: "Bookings / day",
+    byStatus: "By status",
+    byBranch: "By branch",
+    planMeters: "Plan meters",
+    entitlements: "Entitlements",
+    upgrade: "Upgrade",
+    upgradeHint:
+      "Paid activation happens only after a verified payment webhook — never from a browser redirect alone.",
+    write: "Write",
+    recent: "Recent",
+    members: "Members",
+    invitations: "Invitations",
+    inviteStaff: "Invite staff",
+    shareInviteToken: "Share this invite token once:",
+    dateIst: "Date (IST)",
+    branch: "Branch",
+    allBranches: "All branches",
+    apply: "Apply",
+    lobby: "Lobby, {name}",
+    exportCsv: "Export CSV",
+    noPlan: "No plan",
+    statusLabel: "Status: {status}",
   },
   patient: {
     goodToSeeYou: "Good to see you",

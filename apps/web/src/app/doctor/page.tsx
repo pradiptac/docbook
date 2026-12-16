@@ -31,8 +31,10 @@ async function Content() {
           {doctor.displayName ?? ctx.me.user.name}
         </h1>
         <p className="text-muted-foreground">
-          Verification: {doctor.verificationStatus}. Onboarding step:{" "}
-          {doctor.onboardingStep}.
+          {t("portal.verificationStatus", {
+            status: doctor.verificationStatus,
+            step: doctor.onboardingStep,
+          })}
         </p>
       </div>
       <div className="uv-fade-up-delay flex flex-wrap gap-3">
@@ -40,49 +42,49 @@ async function Content() {
           {t("portal.editOnboarding")}
         </Link>
         <Link href="/doctor/associations" className="uv-btn-ghost h-10">
-          Clinic associations
+          {t("portal.clinicAssociations")}
         </Link>
         <Link href="/doctor/subscription" className="uv-btn-ghost h-10">
-          Subscription
+          {t("portal.subscription")}
         </Link>
         <Link href="/doctor/api-keys" className="uv-btn-ghost h-10">
-          API keys
+          {t("portal.apiKeys")}
         </Link>
         <Link href="/doctor/oauth-clients" className="uv-btn-ghost h-10">
-          OAuth clients
+          {t("portal.oauthClients")}
         </Link>
         <Link href="/doctor/webhooks" className="uv-btn-ghost h-10">
-          Webhooks
+          {t("portal.webhooks")}
         </Link>
         <Link href="/doctor/appointments" className="uv-btn-primary h-10">
           {t("portal.dayQueue")}
         </Link>
         <Link href="/doctor/analytics" className="uv-btn-ghost h-10">
-          Analytics
+          {t("portal.analytics")}
         </Link>
         <Link href="/doctor/prescriptions" className="uv-btn-ghost h-10">
-          Prescriptions
+          {t("portal.prescriptions")}
         </Link>
         {doctor.verificationStatus === "APPROVED" ? (
           <>
             <Link href={`/doctor/${doctor.slug}`} className="uv-btn-primary h-10">
-              Public profile
+              {t("portal.publicProfile")}
             </Link>
             <Link
               href={`/doctor/${doctor.slug}#promote`}
               className="uv-btn-ghost h-10"
             >
-              Promo kit
+              {t("portal.promoKit")}
             </Link>
           </>
         ) : null}
       </div>
       <section className="uv-fade-up-delay-2 uv-panel flex flex-col gap-3 p-6 text-sm">
-        <h2 className="font-heading text-lg font-medium">Specialities</h2>
+        <h2 className="font-heading text-lg font-medium">{t("portal.specialities")}</h2>
         <p className="text-muted-foreground">
           {doctor.specialities.map((s) => s.speciality.name).join(", ") || "—"}
         </p>
-        <h2 className="font-heading text-lg font-medium">Locations</h2>
+        <h2 className="font-heading text-lg font-medium">{t("portal.locations")}</h2>
         <ul className="text-muted-foreground">
           {doctor.locations.map((l) => (
             <li key={l.id}>

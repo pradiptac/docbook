@@ -10,9 +10,11 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { getTranslator } from "@/lib/i18n/server-t";
 import { SubscriptionCheckoutButton } from "./checkout-button";
 
 async function Content() {
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor/subscription");
 
@@ -43,15 +45,15 @@ async function Content() {
     <>
       <div className="uv-fade-up flex flex-col gap-2">
         <p className="uv-label">
-          Doctor subscription
+          {t("portal.doctorSubscription")}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          {plan?.name ?? "No plan"}
+          {plan?.name ?? t("portal.noPlan")}
         </h1>
         <p className="text-muted-foreground">
           {subscription
-            ? `Status: ${subscription.status}`
-            : "Free plan entitlements apply until approval assigns a subscription."}
+            ? t("portal.statusLabel", { status: subscription.status })
+            : t("portal.subscriptionFreeHint")}
           {plan?.isPlaceholder ? ", Placeholder limits (D-003 open)." : ""}
         </p>
       </div>
@@ -59,10 +61,10 @@ async function Content() {
         href="/doctor"
         className="text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        Back to doctor dashboard
+        {t("portal.backToDoctorDashboard")}
       </Link>
       <section className="uv-fade-up-delay uv-panel flex flex-col gap-2 p-6 text-sm">
-        <h2 className="font-heading text-lg font-medium">Entitlements</h2>
+        <h2 className="font-heading text-lg font-medium">{t("portal.entitlements")}</h2>
         <ul className="text-muted-foreground">
           {entitlements.map((e) => (
             <li key={e.featureKey}>
@@ -80,10 +82,9 @@ async function Content() {
       </section>
       {paidPlans.length > 0 ? (
         <section className="uv-fade-up-delay-2 uv-panel flex flex-col gap-4 p-6">
-          <h2 className="font-heading text-lg font-medium">Upgrade</h2>
+          <h2 className="font-heading text-lg font-medium">{t("portal.upgrade")}</h2>
           <p className="text-sm text-muted-foreground">
-            Paid activation happens only after a verified payment webhook — never
-            from a browser redirect alone.
+            {t("portal.upgradeHint")}
           </p>
           {paidPlans.map((p) => (
             <div key={p.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

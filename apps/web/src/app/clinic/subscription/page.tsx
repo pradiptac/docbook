@@ -10,8 +10,10 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { getTranslator } from "@/lib/i18n/server-t";
 
 async function Content() {
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/clinic/subscription");
 
@@ -33,15 +35,15 @@ async function Content() {
     <>
       <div className="uv-fade-up flex flex-col gap-2">
         <p className="uv-label">
-          Clinic subscription
+          {t("portal.clinicSubscription")}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          {plan?.name ?? "No plan"}
+          {plan?.name ?? t("portal.noPlan")}
         </h1>
         <p className="text-muted-foreground">
           {subscription
-            ? `Status: ${subscription.status}`
-            : "Free plan entitlements apply until approval assigns a subscription."}
+            ? t("portal.statusLabel", { status: subscription.status })
+            : t("portal.subscriptionFreeHint")}
           {plan?.isPlaceholder ? ", Placeholder limits (D-003 open)." : ""}
         </p>
       </div>
@@ -49,10 +51,10 @@ async function Content() {
         href="/clinic"
         className="text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        Back to clinic dashboard
+        {t("portal.backToClinicDashboard")}
       </Link>
       <section className="uv-fade-up-delay uv-panel flex flex-col gap-2 p-6 text-sm">
-        <h2 className="font-heading text-lg font-medium">Entitlements</h2>
+        <h2 className="font-heading text-lg font-medium">{t("portal.entitlements")}</h2>
         <ul className="text-muted-foreground">
           {entitlements.map((e) => (
             <li key={e.featureKey}>

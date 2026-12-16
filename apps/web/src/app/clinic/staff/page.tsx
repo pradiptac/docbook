@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
+import { useT } from "@/components/i18n/locale-provider";
 
 type StaffRow = {
   membershipId: string;
@@ -18,6 +19,7 @@ type InviteRow = {
 };
 
 export default function ClinicStaffPage() {
+  const t = useT();
   const [staff, setStaff] = useState<StaffRow[]>([]);
   const [invitations, setInvitations] = useState<InviteRow[]>([]);
   const [email, setEmail] = useState("");
@@ -69,22 +71,22 @@ export default function ClinicStaffPage() {
     <PageShell width="lg">
       <div className="flex flex-col gap-2">
         <p className="uv-label">
-          Clinic
+          {t("portal.clinicLabel")}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Staff
+          {t("portal.staff")}
         </h1>
         <p className="text-muted-foreground">
-          Invite desk staff. They accept while signed in with the invited email.
+          {t("portal.staffSupport")}
         </p>
         <Link href="/clinic" className="text-sm text-primary underline">
-          Back
+          {t("common.back")}
         </Link>
       </div>
 
       {tokenOnce ? (
         <section className="uv-panel mt-6 border border-primary/30 p-5 text-sm">
-          <p className="font-medium">Share this invite token once:</p>
+          <p className="font-medium">{t("portal.shareInviteToken")}</p>
           <p className="mt-2 break-all font-mono text-xs">{tokenOnce}</p>
           <p className="mt-2 text-muted-foreground">
             Accept at{" "}
@@ -107,13 +109,13 @@ export default function ClinicStaffPage() {
           onClick={invite}
           disabled={pending || !email.includes("@")}
         >
-          Invite staff
+          {t("portal.inviteStaff")}
         </button>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </section>
 
       <section className="uv-panel mt-6 p-5 text-sm">
-        <h2 className="font-heading text-lg font-medium">Members</h2>
+        <h2 className="font-heading text-lg font-medium">{t("portal.members")}</h2>
         <ul className="mt-3 flex flex-col gap-2">
           {staff.map((s) => (
             <li key={s.membershipId}>
@@ -124,7 +126,7 @@ export default function ClinicStaffPage() {
       </section>
 
       <section className="uv-panel mt-6 p-5 text-sm">
-        <h2 className="font-heading text-lg font-medium">Invitations</h2>
+        <h2 className="font-heading text-lg font-medium">{t("portal.invitations")}</h2>
         <ul className="mt-3 flex flex-col gap-2">
           {invitations.map((i) => (
             <li key={i.id}>

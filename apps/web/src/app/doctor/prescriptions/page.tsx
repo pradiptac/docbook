@@ -9,9 +9,11 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { getTranslator } from "@/lib/i18n/server-t";
 import { RxForm } from "./rx-form";
 
 async function Content() {
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor/prescriptions");
   try {
@@ -46,18 +48,18 @@ async function Content() {
     <div className="flex flex-col gap-8">
       <div className="uv-fade-up flex flex-col gap-2">
         <p className="uv-label">
-          Practice
+          {t("portal.practice")}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Prescriptions
+          {t("portal.prescriptions")}
         </h1>
         <p className="text-muted-foreground">
-          Lightweight Rx after a consult — not a full EMR.
+          {t("portal.prescriptionsSupport")}
         </p>
       </div>
 
       <section className="uv-fade-up-delay flex flex-col gap-3">
-        <h2 className="font-heading text-xl font-medium">Write</h2>
+        <h2 className="font-heading text-xl font-medium">{t("portal.write")}</h2>
         <RxForm
           completedAppointments={eligible.map((a) => ({
             id: a.id,
@@ -69,7 +71,7 @@ async function Content() {
       </section>
 
       <section className="uv-fade-up-delay-2 flex flex-col gap-3">
-        <h2 className="font-heading text-xl font-medium">Recent</h2>
+        <h2 className="font-heading text-xl font-medium">{t("portal.recent")}</h2>
         {prescriptions.length === 0 ? (
           <p className="text-muted-foreground">No prescriptions yet.</p>
         ) : (
@@ -93,7 +95,7 @@ async function Content() {
       </section>
 
       <Link href="/doctor" className="uv-btn-ghost h-10 w-fit">
-        Back to dashboard
+        {t("portal.backToDoctorDashboard")}
       </Link>
     </div>
   );
