@@ -267,6 +267,12 @@ export function getPaymentProvider(): PaymentProvider {
   if (keyId && keySecret && webhookSecret) {
     return createRazorpayProvider({ keyId, keySecret, webhookSecret });
   }
+  if (process.env.NODE_ENV === "production") {
+    // Do not silently accept money with the in-memory sandbox in production.
+    throw new Error(
+      "RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and RAZORPAY_WEBHOOK_SECRET are required in production.",
+    );
+  }
   return createSandboxProvider(
     webhookSecret || process.env.PAYMENT_WEBHOOK_SECRET || "sandbox_whsec",
   );

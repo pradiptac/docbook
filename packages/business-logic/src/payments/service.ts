@@ -929,6 +929,13 @@ export async function simulateSandboxCapture(
   paymentId: string,
   provider: PaymentProvider = getPaymentProvider(),
 ) {
+  if (process.env.NODE_ENV === "production") {
+    throw new AuthorizationError(
+      "SANDBOX_DISABLED",
+      "Capture simulation is not available in production.",
+      403,
+    );
+  }
   if (provider.name !== "sandbox") {
     throw new AuthorizationError(
       "SANDBOX_ONLY",

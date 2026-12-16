@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import type {
   AvailabilityResponse,
   BookingContexts,
@@ -18,7 +17,10 @@ import {
   Title,
 } from "@/components/ui";
 import { api } from "@/lib/api";
-import { API_BASE_URL } from "@/lib/config";
+import {
+  appointmentNeedsPayment,
+  payForAppointment,
+} from "@/lib/payments";
 import { colors } from "@/lib/theme";
 
 function tomorrowIsoDate() {
@@ -134,29 +136,21 @@ export default function BookScreen() {
         ...(familyMemberId ? { familyMemberId } : {}),
       });
       const confirmed = await api.confirmHold(hold.id);
-
       const fee = confirmed.feePaise ?? availability.feePaise;
-      const needsPay =
-        Boolean(fee && fee > 0) &&
-        confirmed.paymentStatus &&
-        confirmed.paymentStatus !== "NOT_REQUIRED" &&
-        confirmed.paymentStatus !== "PAID";
+      const needsPay = appointmentNeedsPayment(
+        confirmed.paymentStatus,
+        fee,
+      );
 
       if (needsPay) {
-        const checkout = await api.checkoutAppointment({
-          appointmentId: confirmed.id,
-          idempotencyKey: `pay_${confirmed.id}_${Date.now()}`,
-        });
-        if (checkout.order.provider === "sandbox") {
-          await api.simulatePaymentCapture(checkout.payment.id);
+        const result = await payForAppointment(confirmed.id);
+        if (result.mode === "sandbox" || result.mode === "already_paid") {
           setMessage(
-            `Booked & paid (sandbox) for ${formatIst(confirmed.startsAt)}`,
+            `Booked & paid for ${formatIst(confirmed.startsAt)}`,
           );
         } else {
-          const payUrl = `${API_BASE_URL}/pay/${encodeURIComponent(checkout.payment.id)}`;
-          await WebBrowser.openBrowserAsync(payUrl);
           setMessage(
-            `Booked for ${formatIst(confirmed.startsAt)}. Complete Razorpay checkout in the browser.`,
+            `Visit held for ${formatIst(confirmed.startsAt)}. If payment did not finish, use Pay now on My visits.`,
           );
         }
       } else {
@@ -176,7 +170,8 @@ export default function BookScreen() {
     <Screen style={{ paddingBottom: 0 }}>
       <Title>Book visit</Title>
       <Muted>
-        Hold + confirm; paid slots open Razorpay (sandbox simulates capture).
+        Confirm a slot. Fees open Razorpay; unfinished payments stay on My
+        visits as Pay now.
       </Muted>
       <ErrorText>{error}</ErrorText>
       {message ? <Text style={{ color: colors.primary }}>{message}</Text> : null}
