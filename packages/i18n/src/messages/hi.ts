@@ -60,6 +60,15 @@ export const hi: MessageTree = {
     continueGoogle: "Google से जारी रखें",
     alreadyHaveAccount: "पहले से अकाउंट है?",
   },
+  portal: {
+    doctorDashboard: "डॉक्टर डैशबोर्ड",
+    clinicDashboard: "क्लिनिक डैशबोर्ड",
+    dayQueue: "दिन की कतार",
+    opdQueue: "ओपीडी कतार",
+    practice: "प्रैक्टिस",
+    schedule: "शेड्यूल",
+    editOnboarding: "ऑनबोर्डिंग संपादित / जारी रखें",
+  },
   patient: {
     goodToSeeYou: "आपको देखकर अच्छा लगा",
     homeSupport: "कुछ टैप में केयर बुक करें — वही भरोसेमंद Docbook अकाउंट।",

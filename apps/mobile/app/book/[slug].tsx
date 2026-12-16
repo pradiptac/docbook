@@ -42,13 +42,26 @@ function formatIst(iso: string) {
 }
 
 export default function BookScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const params = useLocalSearchParams<{
+    slug: string;
+    rescheduleId?: string;
+    locationId?: string;
+    associationId?: string;
+    modality?: string;
+  }>();
+  const slug = params.slug;
+  const rescheduleId =
+    typeof params.rescheduleId === "string" ? params.rescheduleId : undefined;
+
   const [contexts, setContexts] = useState<BookingContexts | null>(null);
   const [family, setFamily] = useState<FamilyMemberDto[]>([]);
   const [date, setDate] = useState(tomorrowIsoDate());
   const [locationId, setLocationId] = useState<string | null>(null);
   const [associationId, setAssociationId] = useState<string | null>(null);
   const [familyMemberId, setFamilyMemberId] = useState<string | undefined>();
+  const [modality, setModality] = useState<"IN_PERSON" | "TELEMEDICINE">(
+    "IN_PERSON",
+  );
   const [availability, setAvailability] = useState<AvailabilityResponse | null>(
     null,
   );
@@ -69,14 +82,36 @@ export default function BookScreen() {
         if (cancelled) return;
         setContexts(ctx);
         setFamily(members);
-        const primary =
-          ctx.locations.find((l) => l.isPrimary) ?? ctx.locations[0];
-        if (primary) {
-          setLocationId(primary.id);
+
+        if (params.modality === "TELEMEDICINE" && ctx.doctor?.offersTelemedicine) {
+          setModality("TELEMEDICINE");
+        }
+
+        const prefLoc =
+          typeof params.locationId === "string" ? params.locationId : null;
+        const prefAssoc =
+          typeof params.associationId === "string"
+            ? params.associationId
+            : null;
+        if (prefLoc && ctx.locations.some((l) => l.id === prefLoc)) {
+          setLocationId(prefLoc);
           setAssociationId(null);
-        } else if (ctx.associations[0]) {
-          setAssociationId(ctx.associations[0].id);
+        } else if (
+          prefAssoc &&
+          ctx.associations.some((a) => a.id === prefAssoc)
+        ) {
+          setAssociationId(prefAssoc);
           setLocationId(null);
+        } else {
+          const primary =
+            ctx.locations.find((l) => l.isPrimary) ?? ctx.locations[0];
+          if (primary) {
+            setLocationId(primary.id);
+            setAssociationId(null);
+          } else if (ctx.associations[0]) {
+            setAssociationId(ctx.associations[0].id);
+            setLocationId(null);
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -91,12 +126,14 @@ export default function BookScreen() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, params.locationId, params.associationId, params.modality]);
 
   const canLoadSlots = useMemo(
     () => Boolean(slug && date && (locationId || associationId)),
     [slug, date, locationId, associationId],
   );
+
+  const offersTelemedicine = Boolean(contexts?.doctor?.offersTelemedicine);
 
   async function loadSlots() {
     if (!slug || !canLoadSlots) return;
@@ -121,16 +158,53 @@ export default function BookScreen() {
     }
   }
 
+  async function joinWaitlist() {
+    if (!slug || !date || (!locationId && !associationId)) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.joinWaitlist({
+        doctorSlug: slug,
+        preferredDate: date,
+        ...(locationId ? { practiceLocationId: locationId } : {}),
+        ...(associationId ? { associationId } : {}),
+      });
+      setMessage("Added to waitlist. We will notify you if a slot opens.");
+      router.push("/(app)/waitlist");
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError ? err.message : "Waitlist join failed.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function book() {
     if (!slug || !selectedSlot || !availability) return;
     setBusy(true);
     setError(null);
     setMessage(null);
     try {
+      if (rescheduleId) {
+        await api.rescheduleAppointment(rescheduleId, {
+          startsAt: selectedSlot,
+          idempotencyKey: `mobile_resched_${rescheduleId}_${selectedSlot}`,
+          ...(locationId ? { practiceLocationId: locationId } : {}),
+          ...(associationId ? { associationId } : {}),
+          reason: "Rescheduled from mobile",
+        });
+        setMessage(`Rescheduled to ${formatIst(selectedSlot)}`);
+        router.replace("/(app)/appointments");
+        return;
+      }
+
       const hold = await api.createHold({
         doctorSlug: slug,
         startsAt: selectedSlot,
         idempotencyKey: `mobile_${slug}_${selectedSlot}_${Date.now()}`,
+        modality,
         ...(locationId ? { practiceLocationId: locationId } : {}),
         ...(associationId ? { associationId } : {}),
         ...(familyMemberId ? { familyMemberId } : {}),
@@ -168,14 +242,47 @@ export default function BookScreen() {
 
   return (
     <Screen style={{ paddingBottom: 0 }}>
-      <Title>Book visit</Title>
+      <Title>{rescheduleId ? "Reschedule visit" : "Book visit"}</Title>
       <Muted>
-        Confirm a slot. Fees open Razorpay; unfinished payments stay on My
-        visits as Pay now.
+        {rescheduleId
+          ? "Pick a new slot. Your previous visit will move to the new time."
+          : "Confirm a slot. Fees open Razorpay; unfinished payments stay on My visits as Pay now."}
       </Muted>
       <ErrorText>{error}</ErrorText>
       {message ? <Text style={{ color: colors.primary }}>{message}</Text> : null}
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }}>
+        {offersTelemedicine && !rescheduleId ? (
+          <Panel>
+            <Text style={{ fontWeight: "600", color: colors.ink }}>
+              Visit type
+            </Text>
+            <Pressable onPress={() => setModality("IN_PERSON")}>
+              <Text
+                style={{
+                  color:
+                    modality === "IN_PERSON" ? colors.primary : colors.muted,
+                  fontWeight: modality === "IN_PERSON" ? "700" : "400",
+                }}
+              >
+                In person
+              </Text>
+            </Pressable>
+            <Pressable onPress={() => setModality("TELEMEDICINE")}>
+              <Text
+                style={{
+                  color:
+                    modality === "TELEMEDICINE"
+                      ? colors.primary
+                      : colors.muted,
+                  fontWeight: modality === "TELEMEDICINE" ? "700" : "400",
+                }}
+              >
+                Video consult
+              </Text>
+            </Pressable>
+          </Panel>
+        ) : null}
+
         <Panel>
           <Text style={{ fontWeight: "600", color: colors.ink }}>Location</Text>
           {contexts?.locations.map((loc) => (
@@ -218,7 +325,7 @@ export default function BookScreen() {
           ))}
         </Panel>
 
-        {family.length > 0 ? (
+        {family.length > 0 && !rescheduleId ? (
           <Panel>
             <Text style={{ fontWeight: "600", color: colors.ink }}>
               Patient
@@ -269,7 +376,17 @@ export default function BookScreen() {
               Slots ({availability.slots.length})
             </Text>
             {availability.slots.length === 0 ? (
-              <Muted>No open slots for this date.</Muted>
+              <>
+                <Muted>No open slots for this date.</Muted>
+                {!rescheduleId ? (
+                  <Button
+                    label="Join waitlist"
+                    variant="ghost"
+                    onPress={() => void joinWaitlist()}
+                    loading={busy}
+                  />
+                ) : null}
+              </>
             ) : (
               availability.slots.map((slot) => (
                 <Pressable
@@ -293,7 +410,7 @@ export default function BookScreen() {
               ))
             )}
             <Button
-              label="Confirm booking"
+              label={rescheduleId ? "Confirm reschedule" : "Confirm booking"}
               onPress={() => void book()}
               loading={busy}
               disabled={!selectedSlot}

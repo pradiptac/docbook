@@ -5,8 +5,10 @@ import { prisma } from "@docbook/database";
 import { getDoctorByUserId, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { getTranslator } from "@/lib/i18n/server-t";
 
 async function Content() {
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor");
 
@@ -23,7 +25,7 @@ async function Content() {
     <>
       <div className="uv-fade-up flex flex-col gap-2">
         <p className="uv-label">
-          Doctor dashboard
+          {t("portal.doctorDashboard")}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
           {doctor.displayName ?? ctx.me.user.name}
@@ -35,7 +37,7 @@ async function Content() {
       </div>
       <div className="uv-fade-up-delay flex flex-wrap gap-3">
         <Link href="/register/doctor" className="uv-btn-ghost h-10">
-          Edit / resume onboarding
+          {t("portal.editOnboarding")}
         </Link>
         <Link href="/doctor/associations" className="uv-btn-ghost h-10">
           Clinic associations
@@ -53,7 +55,7 @@ async function Content() {
           Webhooks
         </Link>
         <Link href="/doctor/appointments" className="uv-btn-primary h-10">
-          Day queue
+          {t("portal.dayQueue")}
         </Link>
         <Link href="/doctor/analytics" className="uv-btn-ghost h-10">
           Analytics

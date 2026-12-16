@@ -57,9 +57,13 @@ function skipIpLimit(pathname: string): boolean {
     pathname === "/api/v1/openapi" ||
     pathname.startsWith("/api/v1/payments/razorpay/webhook") ||
     pathname.startsWith("/api/v1/abdm/callbacks") ||
-    pathname.startsWith("/api/v1/sandbox/webhook-catcher") ||
+    pathname.startsWith("/api/v1/notifications/whatsapp/inbound") ||
     pathname.includes("/promo/")
   );
+}
+
+function catcherLimit(pathname: string): boolean {
+  return pathname.startsWith("/api/v1/sandbox/webhook-catcher");
 }
 
 function applyCors(request: NextRequest, response: NextResponse): NextResponse {
@@ -102,13 +106,17 @@ export function middleware(request: NextRequest) {
   let response = NextResponse.next();
 
   if (!skipIpLimit(pathname)) {
-    const limit = envInt("API_RATE_LIMIT", 120);
-    const windowMs = envInt("API_RATE_WINDOW_MS", 60_000);
-    const outcome = takeMemoryLimit(
-      `ip:${clientIp(request)}`,
-      limit,
-      windowMs,
-    );
+    const isCatcher = catcherLimit(pathname);
+    const limit = isCatcher
+      ? envInt("SANDBOX_CATCHER_RATE_LIMIT", 30)
+      : envInt("API_RATE_LIMIT", 120);
+    const windowMs = isCatcher
+      ? envInt("SANDBOX_CATCHER_RATE_WINDOW_MS", 60_000)
+      : envInt("API_RATE_WINDOW_MS", 60_000);
+    const bucketKey = isCatcher
+      ? `catcher:${clientIp(request)}`
+      : `ip:${clientIp(request)}`;
+    const outcome = takeMemoryLimit(bucketKey, limit, windowMs);
     response.headers.set("X-RateLimit-Limit", String(limit));
     response.headers.set(
       "X-RateLimit-Remaining",

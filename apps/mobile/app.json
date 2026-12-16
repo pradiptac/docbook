@@ -13,9 +13,11 @@
       "backgroundColor": "#e8f5f1"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "in.docbook.app"
     },
     "android": {
+      "package": "in.docbook.app",
       "adaptiveIcon": {
         "backgroundColor": "#0f766e",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -26,6 +28,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "00000000-0000-4000-8000-000000000001"
+      }
     },
     "plugins": [
       "expo-router",

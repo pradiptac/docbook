@@ -55,6 +55,15 @@ export type MessageTree = {
     continueGoogle: string;
     alreadyHaveAccount: string;
   };
+  portal: {
+    doctorDashboard: string;
+    clinicDashboard: string;
+    dayQueue: string;
+    opdQueue: string;
+    practice: string;
+    schedule: string;
+    editOnboarding: string;
+  };
   patient: {
     goodToSeeYou: string;
     homeSupport: string;
@@ -146,6 +155,15 @@ export const en: MessageTree = {
     phoneOptional: "Phone (optional)",
     continueGoogle: "Continue with Google",
     alreadyHaveAccount: "Already have an account?",
+  },
+  portal: {
+    doctorDashboard: "Doctor dashboard",
+    clinicDashboard: "Clinic dashboard",
+    dayQueue: "Day queue",
+    opdQueue: "OPD queue",
+    practice: "Practice",
+    schedule: "Schedule",
+    editOnboarding: "Edit / resume onboarding",
   },
   patient: {
     goodToSeeYou: "Good to see you",

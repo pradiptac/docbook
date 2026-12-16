@@ -40,15 +40,21 @@ export type DoctorSearchResult = {
 export type AppointmentDto = {
   id: string;
   status: string;
+  modality?: string;
   paymentStatus?: string;
   startsAt: string;
   endsAt: string;
   expiresAt: string | null;
   feePaise: number | null;
+  practiceLocationId?: string | null;
+  associationId?: string | null;
+  videoJoinUrl?: string | null;
+  videoRoomId?: string | null;
+  videoProvider?: string | null;
   doctor?: {
     id: string;
     slug: string;
-    displayName: string;
+    displayName: string | null;
   } | null;
 };
 
@@ -63,6 +69,13 @@ export type AvailabilityResponse = {
 };
 
 export type BookingContexts = {
+  doctor?: {
+    id: string;
+    slug: string;
+    displayName: string | null;
+    consultationFeePaise: number | null;
+    offersTelemedicine: boolean;
+  };
   locations: Array<{
     id: string;
     name: string;
@@ -79,6 +92,18 @@ export type BookingContexts = {
     branch: { id: string; name: string; city: string; state: string };
     hasSchedule: boolean;
   }>;
+};
+
+export type WaitlistDto = {
+  id: string;
+  preferredDate: string;
+  practiceLocationId: string | null;
+  associationId: string | null;
+  startsAtPref: string | null;
+  endsAtPref: string | null;
+  notifiedAt: string | null;
+  createdAt: string;
+  doctor: { id: string; slug: string; displayName: string | null };
 };
 
 export type FamilyMemberDto = {
@@ -300,6 +325,7 @@ export function createApiClient(options: ApiClientOptions) {
       practiceLocationId?: string;
       associationId?: string;
       familyMemberId?: string;
+      modality?: "IN_PERSON" | "TELEMEDICINE";
       idempotencyKey: string;
     }) {
       return request<AppointmentDto>("/api/v1/appointments/holds", {
@@ -461,6 +487,26 @@ export function createApiClient(options: ApiClientOptions) {
       return request<void>(`/api/v1/waitlist/${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
+    },
+
+    async listMyWaitlist() {
+      return request<{ results: WaitlistDto[] }>("/api/v1/waitlist");
+    },
+
+    async rescheduleAppointment(
+      id: string,
+      input: {
+        startsAt: string;
+        idempotencyKey: string;
+        practiceLocationId?: string;
+        associationId?: string;
+        reason?: string;
+      },
+    ) {
+      return request<AppointmentDto>(
+        `/api/v1/appointments/${encodeURIComponent(id)}/reschedule`,
+        { method: "POST", body: JSON.stringify(input) },
+      );
     },
 
     async joinVideo(appointmentId: string) {
