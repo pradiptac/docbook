@@ -10,6 +10,7 @@ import {
   WizardActions,
   WizardShell,
 } from "@/components/onboarding/wizard-shell";
+import { useT } from "@/components/i18n/locale-provider";
 
 type CatalogItem = { id: string; name: string; slug: string };
 
@@ -75,6 +76,7 @@ const emptyBranch = (): BranchForm => ({
 });
 
 export function ClinicOnboardingWizard() {
+  const t = useT();
   const [clinic, setClinic] = useState<ClinicDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -101,6 +103,14 @@ export function ClinicOnboardingWizard() {
     if (clinic.onboardingStep === "SUBMITTED") return "REVIEW";
     return clinic.onboardingStep;
   }, [clinic]);
+
+  const stepLabels = [
+    t("portal.wizard.clinic.stepOrganization"),
+    t("portal.wizard.clinic.stepBranches"),
+    t("portal.wizard.clinic.stepDocuments"),
+    t("portal.wizard.clinic.stepReview"),
+  ];
+  const stepIndex = STEPS.indexOf(step as (typeof STEPS)[number]);
 
   function hydrate(json: ClinicDto) {
     setClinic(json);
@@ -152,15 +162,20 @@ export function ClinicOnboardingWizard() {
         if (cancelled) return;
         if (res.status === 404) {
           const created = await fetch("/api/v1/clinics/me", { method: "POST" });
-          if (!created.ok) throw new Error("Could not start clinic profile");
+          if (!created.ok)
+            throw new Error(t("portal.wizard.clinic.couldNotStart"));
           if (!cancelled) hydrate(await created.json());
           return;
         }
-        if (!res.ok) throw new Error("Could not load clinic profile");
+        if (!res.ok) throw new Error(t("portal.wizard.clinic.couldNotLoad"));
         if (!cancelled) hydrate(await res.json());
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load");
+          setError(
+            e instanceof Error
+              ? e.message
+              : t("portal.wizard.shared.failedToLoad"),
+          );
         }
       }
     })();
@@ -185,10 +200,13 @@ export function ClinicOnboardingWizard() {
         body: JSON.stringify(body),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message ?? "Save failed");
+      if (!res.ok)
+        throw new Error(json.message ?? t("portal.wizard.shared.saveFailed"));
       hydrate(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Save failed");
+      setError(
+        e instanceof Error ? e.message : t("portal.wizard.shared.saveFailed"),
+      );
     } finally {
       setPending(false);
     }
@@ -200,10 +218,13 @@ export function ClinicOnboardingWizard() {
     try {
       const res = await fetch("/api/v1/clinics/me/submit", { method: "POST" });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message ?? "Submit failed");
+      if (!res.ok)
+        throw new Error(json.message ?? t("portal.wizard.shared.submitFailed"));
       hydrate(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Submit failed");
+      setError(
+        e instanceof Error ? e.message : t("portal.wizard.shared.submitFailed"),
+      );
     } finally {
       setPending(false);
     }
@@ -221,36 +242,44 @@ export function ClinicOnboardingWizard() {
         body: form,
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message ?? "Upload failed");
+      if (!res.ok)
+        throw new Error(json.message ?? t("portal.wizard.shared.uploadFailed"));
       hydrate(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed");
+      setError(
+        e instanceof Error ? e.message : t("portal.wizard.shared.uploadFailed"),
+      );
     } finally {
       setPending(false);
     }
   }
 
   if (!clinic) {
-    return <p className="text-muted-foreground">{error ?? "Loading…"}</p>;
+    return (
+      <p className="text-muted-foreground">
+        {error ?? t("common.loading")}
+      </p>
+    );
   }
+
+  const statusText = `${clinic.verificationStatus}${
+    clinic.rejectionReason ? ` — ${clinic.rejectionReason}` : ""
+  }`;
 
   return (
     <WizardShell
-      steps={STEPS}
-      current={String(step)}
-      statusLabel={`Status: ${clinic.verificationStatus}${
-        clinic.rejectionReason ? ` — ${clinic.rejectionReason}` : ""
-      }`}
+      stepLabels={stepLabels}
+      stepIndex={stepIndex < 0 ? 0 : stepIndex}
+      statusLabel={t("portal.statusLabel", { status: statusText })}
       error={error}
     >
-
       {step === "ORGANIZATION" ? (
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (selectedDepartmentIds.length < 1) {
-              setError("Select at least one department.");
+              setError(t("portal.wizard.clinic.selectDepartment"));
               return;
             }
             void put("/api/v1/clinics/me/organization", {
@@ -267,7 +296,7 @@ export function ClinicOnboardingWizard() {
           }}
         >
           <label className="flex flex-col gap-1 text-sm">
-            Clinic name
+            {t("portal.wizard.clinic.clinicName")}
             <input
               required
               className="uv-field"
@@ -276,7 +305,9 @@ export function ClinicOnboardingWizard() {
             />
           </label>
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm">Departments offered</legend>
+            <legend className="text-sm">
+              {t("portal.wizard.clinic.departmentsOffered")}
+            </legend>
             <div className="flex flex-wrap gap-2">
               {departments.map((dep) => {
                 const on = selectedDepartmentIds.includes(dep.id);
@@ -298,7 +329,7 @@ export function ClinicOnboardingWizard() {
             </div>
           </fieldset>
           <label className="flex flex-col gap-1 text-sm">
-            Legal name
+            {t("portal.wizard.clinic.legalName")}
             <input
               className="uv-field"
               value={org.legalName}
@@ -306,7 +337,7 @@ export function ClinicOnboardingWizard() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Description
+            {t("portal.wizard.clinic.description")}
             <textarea
               className="uv-field min-h-24 py-2"
               value={org.description}
@@ -315,7 +346,7 @@ export function ClinicOnboardingWizard() {
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm">
-              GSTIN
+              {t("portal.wizard.clinic.gstin")}
               <input
                 className="uv-field"
                 value={org.gstin}
@@ -323,7 +354,7 @@ export function ClinicOnboardingWizard() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              Registration number
+              {t("portal.wizard.shared.registrationNumber")}
               <input
                 className="uv-field"
                 value={org.registrationNumber}
@@ -333,7 +364,7 @@ export function ClinicOnboardingWizard() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              Contact email
+              {t("portal.wizard.shared.contactEmail")}
               <input
                 type="email"
                 className="uv-field"
@@ -344,7 +375,7 @@ export function ClinicOnboardingWizard() {
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              Contact phone
+              {t("portal.wizard.shared.contactPhone")}
               <input
                 className="uv-field"
                 value={org.contactPhone}
@@ -355,7 +386,7 @@ export function ClinicOnboardingWizard() {
             </label>
           </div>
           <label className="flex flex-col gap-1 text-sm">
-            Website
+            {t("portal.wizard.clinic.website")}
             <input
               className="uv-field"
               value={org.websiteUrl}
@@ -368,7 +399,9 @@ export function ClinicOnboardingWizard() {
               disabled={pending}
               className="uv-btn-primary min-h-12 w-full touch-manipulation disabled:opacity-50"
             >
-              Save & continue
+              {pending
+                ? t("portal.wizard.shared.saving")
+                : t("portal.wizard.shared.saveContinue")}
             </button>
           </WizardActions>
         </form>
@@ -386,9 +419,7 @@ export function ClinicOnboardingWizard() {
                 !b.googleMapsUrl.trim(),
             );
             if (invalid) {
-              setError(
-                "Every branch needs a Google Maps location for patient directions.",
-              );
+              setError(t("portal.wizard.clinic.mapsRequired"));
               return;
             }
             void put("/api/v1/clinics/me/branches", {
@@ -414,10 +445,10 @@ export function ClinicOnboardingWizard() {
               className="flex flex-col gap-3 border-t border-border pt-4"
             >
               <legend className="text-sm font-medium">
-                Branch {index + 1}
+                {t("portal.wizard.clinic.branchN", { n: index + 1 })}
               </legend>
               <label className="flex flex-col gap-1 text-sm">
-                Name
+                {t("portal.wizard.shared.name")}
                 <input
                   required
                   className="uv-field"
@@ -430,7 +461,7 @@ export function ClinicOnboardingWizard() {
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                Address line 1
+                {t("portal.wizard.shared.addressLine1")}
                 <input
                   required
                   className="uv-field"
@@ -443,7 +474,7 @@ export function ClinicOnboardingWizard() {
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                Address line 2
+                {t("portal.wizard.shared.addressLine2")}
                 <input
                   className="uv-field"
                   value={branch.addressLine2}
@@ -456,7 +487,7 @@ export function ClinicOnboardingWizard() {
               </label>
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-sm">
-                  City
+                  {t("portal.wizard.shared.city")}
                   <input
                     required
                     className="uv-field"
@@ -469,7 +500,7 @@ export function ClinicOnboardingWizard() {
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
-                  State / UT
+                  {t("portal.wizard.shared.stateUt")}
                   <select
                     required
                     className="uv-field min-h-12 text-base"
@@ -480,7 +511,9 @@ export function ClinicOnboardingWizard() {
                       setBranches(next);
                     }}
                   >
-                    <option value="">Select…</option>
+                    <option value="">
+                      {t("portal.wizard.shared.selectPlaceholder")}
+                    </option>
                     {states.map((s) => (
                       <option key={s.id} value={s.name}>
                         {s.name}
@@ -489,7 +522,9 @@ export function ClinicOnboardingWizard() {
                   </select>
                 </label>
                 <MapsLocationFields
-                  label={`Branch ${index + 1} Google Maps location`}
+                  label={t("portal.wizard.clinic.branchMapsLabel", {
+                    n: index + 1,
+                  })}
                   value={{
                     googleMapsUrl: branch.googleMapsUrl,
                     latitude: branch.latitude,
@@ -507,7 +542,7 @@ export function ClinicOnboardingWizard() {
                   }}
                 />
                 <label className="flex flex-col gap-1 text-sm">
-                  PIN
+                  {t("portal.wizard.shared.pinCode")}
                   <input
                     required
                     pattern="\d{6}"
@@ -522,7 +557,7 @@ export function ClinicOnboardingWizard() {
                 </label>
               </div>
               <label className="flex flex-col gap-1 text-sm">
-                Phone
+                {t("portal.wizard.clinic.phone")}
                 <input
                   className="uv-field"
                   value={branch.contactPhone}
@@ -547,7 +582,7 @@ export function ClinicOnboardingWizard() {
                     );
                   }}
                 />
-                Primary branch
+                {t("portal.wizard.clinic.primaryBranch")}
               </label>
               {branches.length > 1 ? (
                 <button
@@ -557,7 +592,7 @@ export function ClinicOnboardingWizard() {
                     setBranches(branches.filter((_, i) => i !== index))
                   }
                 >
-                  Remove branch
+                  {t("portal.wizard.clinic.removeBranch")}
                 </button>
               ) : null}
             </fieldset>
@@ -572,7 +607,7 @@ export function ClinicOnboardingWizard() {
               ])
             }
           >
-            Add another branch
+            {t("portal.wizard.clinic.addBranch")}
           </button>
           <WizardActions>
             <button
@@ -580,7 +615,9 @@ export function ClinicOnboardingWizard() {
               disabled={pending}
               className="uv-btn-primary min-h-12 w-full touch-manipulation disabled:opacity-50"
             >
-              Save & continue
+              {pending
+                ? t("portal.wizard.shared.saving")
+                : t("portal.wizard.shared.saveContinue")}
             </button>
           </WizardActions>
         </form>
@@ -589,21 +626,27 @@ export function ClinicOnboardingWizard() {
       {step === "DOCUMENTS" ? (
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 text-sm">
-            Document type
+            {t("portal.wizard.clinic.documentType")}
             <select
               className="uv-field"
               value={docType}
               onChange={(e) => setDocType(e.target.value)}
             >
-              <option value="GST_CERTIFICATE">GST certificate</option>
-              <option value="TRADE_LICENSE">Trade license</option>
-              <option value="CLINIC_PHOTO">Clinic photo</option>
-              <option value="LOGO">Logo</option>
-              <option value="OTHER">Other</option>
+              <option value="GST_CERTIFICATE">
+                {t("portal.wizard.clinic.docGst")}
+              </option>
+              <option value="TRADE_LICENSE">
+                {t("portal.wizard.clinic.docTradeLicense")}
+              </option>
+              <option value="CLINIC_PHOTO">
+                {t("portal.wizard.clinic.docClinicPhoto")}
+              </option>
+              <option value="LOGO">{t("portal.wizard.clinic.docLogo")}</option>
+              <option value="OTHER">{t("portal.wizard.clinic.docOther")}</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Upload file (JPEG/PNG/WebP/PDF, max 5MB)
+            {t("portal.wizard.clinic.uploadFileHint")}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -621,8 +664,7 @@ export function ClinicOnboardingWizard() {
             ))}
           </ul>
           <p className="text-sm text-muted-foreground">
-            Upload at least a GST certificate or trade license. After upload you
-            can review and submit.
+            {t("portal.wizard.clinic.documentsSupport")}
           </p>
         </div>
       ) : null}
@@ -631,21 +673,28 @@ export function ClinicOnboardingWizard() {
         <div className="flex flex-col gap-4">
           <dl className="grid gap-2 text-sm">
             <div>
-              <dt className="text-muted-foreground">Name</dt>
+              <dt className="text-muted-foreground">
+                {t("portal.wizard.clinic.reviewName")}
+              </dt>
               <dd>{clinic.name}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Branches</dt>
+              <dt className="text-muted-foreground">
+                {t("portal.wizard.clinic.reviewBranches")}
+              </dt>
               <dd>
                 {clinic.branches
                   .map((b) => `${b.name} (${b.city})`)
-                  .join(", ") || "—"}
+                  .join(", ") || t("portal.wizard.shared.empty")}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Documents</dt>
+              <dt className="text-muted-foreground">
+                {t("portal.wizard.clinic.reviewDocuments")}
+              </dt>
               <dd>
-                {clinic.documents.map((d) => d.type).join(", ") || "—"}
+                {clinic.documents.map((d) => d.type).join(", ") ||
+                  t("portal.wizard.shared.empty")}
               </dd>
             </div>
           </dl>
@@ -657,15 +706,17 @@ export function ClinicOnboardingWizard() {
               onClick={() => void submit()}
               className="uv-btn-primary w-fit disabled:opacity-50"
             >
-              Submit for verification
+              {pending
+                ? t("portal.wizard.shared.submitting")
+                : t("portal.wizard.shared.submitForVerification")}
             </button>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Submitted. Public profile appears after approval.
+              {t("portal.wizard.clinic.submittedPendingApproval")}
             </p>
           )}
           <Link href="/clinic" className="text-sm underline">
-            Open clinic dashboard
+            {t("portal.wizard.clinic.openDashboard")}
           </Link>
         </div>
       ) : null}

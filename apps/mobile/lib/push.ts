@@ -35,12 +35,24 @@ export async function registerForPushNotifications(): Promise<string | null> {
   }
   if (finalStatus !== "granted") return null;
 
-  const projectId =
+  const rawProjectId =
     Constants.expoConfig?.extra?.eas?.projectId ??
     Constants.easConfig?.projectId;
-  const tokenResponse = await Notifications.getExpoPushTokenAsync(
-    projectId ? { projectId } : undefined,
-  );
+  // Placeholder UUID from scaffold — replace via `npx eas-cli init` before store/OTA builds.
+  const projectId =
+    rawProjectId &&
+    rawProjectId !== "00000000-0000-4000-8000-000000000001"
+      ? rawProjectId
+      : undefined;
+  if (!projectId) {
+    console.warn(
+      "[push] Missing real EAS projectId in app.json (extra.eas.projectId). Skipping Expo push registration.",
+    );
+    return null;
+  }
+  const tokenResponse = await Notifications.getExpoPushTokenAsync({
+    projectId,
+  });
   const token = tokenResponse.data;
   if (!token) return null;
 

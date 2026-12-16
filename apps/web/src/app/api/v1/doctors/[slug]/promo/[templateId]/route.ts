@@ -11,8 +11,6 @@ import {
 } from "@docbook/business-logic";
 import { renderDoctorPromoJsx } from "@/lib/doctor-promo-image";
 
-export const runtime = "nodejs";
-
 type Params = { params: Promise<{ slug: string; templateId: string }> };
 
 function appOrigin(request: Request): string {

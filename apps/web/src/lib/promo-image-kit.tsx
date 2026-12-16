@@ -103,6 +103,7 @@ export function BrandRow({
       {right ? (
         <div
           style={{
+            display: "flex",
             fontFamily: SANS,
             fontSize: 18,
             fontWeight: 500,
@@ -126,6 +127,7 @@ export function SoftLabel({
   return (
     <div
       style={{
+        display: "flex",
         fontFamily: SANS,
         fontSize: 18,
         fontWeight: 500,
@@ -149,6 +151,7 @@ export function DisplayName({
   return (
     <div
       style={{
+        display: "flex",
         fontFamily: SERIF,
         fontSize: size,
         fontWeight: 650,
@@ -175,6 +178,7 @@ export function MetaLine({
   return (
     <div
       style={{
+        display: "flex",
         fontFamily: SANS,
         fontSize: 24,
         fontWeight: 500,
