@@ -8,7 +8,6 @@ import {
 } from "@docbook/business-logic";
 import { renderClinicPromoJsx } from "@/lib/clinic-promo-image";
 
-export const runtime = "nodejs";
 export const alt = "Clinic on Docbook";
 export const size = { width: 1200, height: 627 };
 export const contentType = "image/png";

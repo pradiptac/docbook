@@ -7,7 +7,6 @@ import {
 } from "@docbook/business-logic";
 import { renderDoctorPromoJsx } from "@/lib/doctor-promo-image";
 
-export const runtime = "nodejs";
 export const alt = "Doctor on Docbook";
 export const size = { width: 1200, height: 627 };
 export const contentType = "image/png";

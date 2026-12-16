@@ -10,6 +10,7 @@ import {
   WizardActions,
   WizardShell,
 } from "@/components/onboarding/wizard-shell";
+import { useT } from "@/components/i18n/locale-provider";
 
 type CatalogItem = { id: string; name: string; slug: string };
 
@@ -60,9 +61,18 @@ const STEPS = [
   "REVIEW",
 ] as const;
 
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_KEYS = [
+  "portal.wizard.shared.daySun",
+  "portal.wizard.shared.dayMon",
+  "portal.wizard.shared.dayTue",
+  "portal.wizard.shared.dayWed",
+  "portal.wizard.shared.dayThu",
+  "portal.wizard.shared.dayFri",
+  "portal.wizard.shared.daySat",
+] as const;
 
 export function DoctorOnboardingWizard() {
+  const t = useT();
   const [doctor, setDoctor] = useState<DoctorDto | null>(null);
   const [specialities, setSpecialities] = useState<CatalogItem[]>([]);
   const [qualifications, setQualifications] = useState<CatalogItem[]>([]);
@@ -88,18 +98,28 @@ export function DoctorOnboardingWizard() {
     return doctor.onboardingStep;
   }, [doctor]);
 
+  const stepLabels = [
+    t("portal.wizard.doctor.stepProfessional"),
+    t("portal.wizard.doctor.stepPractice"),
+    t("portal.wizard.doctor.stepConsultation"),
+    t("portal.wizard.doctor.stepAvailability"),
+    t("portal.wizard.doctor.stepDocuments"),
+    t("portal.wizard.doctor.stepReview"),
+  ];
+  const stepIndex = STEPS.indexOf(step as (typeof STEPS)[number]);
+
   async function refresh() {
     const res = await fetch("/api/v1/doctors/me");
     if (res.status === 404) {
       const created = await fetch("/api/v1/doctors/me", { method: "POST" });
-      if (!created.ok) throw new Error("Could not start doctor profile");
+      if (!created.ok) throw new Error(t("portal.wizard.doctor.couldNotStart"));
       const json = (await created.json()) as DoctorDto;
       setDoctor(json);
       if (json.languages?.length) setSelectedLanguages(json.languages);
       syncMapsFromDoctor(json);
       return;
     }
-    if (!res.ok) throw new Error("Could not load doctor profile");
+    if (!res.ok) throw new Error(t("portal.wizard.doctor.couldNotLoad"));
     const json = (await res.json()) as DoctorDto;
     setDoctor(json);
     if (json.languages?.length) setSelectedLanguages(json.languages);
@@ -136,7 +156,9 @@ export function DoctorOnboardingWizard() {
         setStates(statesRes);
         await refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load");
+        setError(
+          e instanceof Error ? e.message : t("portal.wizard.shared.failedToLoad"),
+        );
       }
     })();
   }, []);
@@ -151,10 +173,13 @@ export function DoctorOnboardingWizard() {
         body: JSON.stringify(body),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message ?? "Save failed");
+      if (!res.ok)
+        throw new Error(json.message ?? t("portal.wizard.shared.saveFailed"));
       setDoctor(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Save failed");
+      setError(
+        e instanceof Error ? e.message : t("portal.wizard.shared.saveFailed"),
+      );
     } finally {
       setPending(false);
     }
@@ -172,10 +197,13 @@ export function DoctorOnboardingWizard() {
         body: form,
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message ?? "Upload failed");
+      if (!res.ok)
+        throw new Error(json.message ?? t("portal.wizard.shared.uploadFailed"));
       setDoctor(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed");
+      setError(
+        e instanceof Error ? e.message : t("portal.wizard.shared.uploadFailed"),
+      );
     } finally {
       setPending(false);
     }
@@ -187,10 +215,13 @@ export function DoctorOnboardingWizard() {
     try {
       const res = await fetch("/api/v1/doctors/me/submit", { method: "POST" });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message ?? "Submit failed");
+      if (!res.ok)
+        throw new Error(json.message ?? t("portal.wizard.shared.submitFailed"));
       setDoctor(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Submit failed");
+      setError(
+        e instanceof Error ? e.message : t("portal.wizard.shared.submitFailed"),
+      );
     } finally {
       setPending(false);
     }
@@ -203,7 +234,11 @@ export function DoctorOnboardingWizard() {
   }
 
   if (!doctor) {
-    return <p className="text-muted-foreground">Preparing your profile…</p>;
+    return (
+      <p className="text-muted-foreground">
+        {t("portal.wizard.doctor.preparingProfile")}
+      </p>
+    );
   }
 
   const defaultQual =
@@ -212,23 +247,24 @@ export function DoctorOnboardingWizard() {
     qualifications.find((q) => q.slug === "mbbs")?.id ||
     "";
 
+  const statusText = `${doctor.verificationStatus}${
+    doctor.rejectionReason ? ` — ${doctor.rejectionReason}` : ""
+  }`;
+
   return (
     <WizardShell
-      steps={STEPS}
-      current={String(step)}
-      statusLabel={`Status: ${doctor.verificationStatus}${
-        doctor.rejectionReason ? ` — ${doctor.rejectionReason}` : ""
-      }`}
+      stepLabels={stepLabels}
+      stepIndex={stepIndex < 0 ? 0 : stepIndex}
+      statusLabel={t("portal.statusLabel", { status: statusText })}
       error={error}
     >
-
       {step === "PROFESSIONAL" ? (
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (selectedLanguages.length < 1) {
-              setError("Select at least one language.");
+              setError(t("portal.wizard.doctor.selectLanguage"));
               return;
             }
             const fd = new FormData(e.currentTarget);
@@ -257,33 +293,41 @@ export function DoctorOnboardingWizard() {
           }}
         >
           <Field
-            label="Display name"
+            label={t("portal.wizard.doctor.displayName")}
             name="displayName"
             defaultValue={doctor.displayName ?? ""}
             required
           />
           <label className="flex flex-col gap-1 text-sm">
-            Gender
+            {t("portal.wizard.doctor.gender")}
             <select
               name="gender"
               className="h-10 rounded-lg border border-border px-3"
               defaultValue="UNSPECIFIED"
             >
-              <option value="UNSPECIFIED">Prefer not to say</option>
-              <option value="FEMALE">Female</option>
-              <option value="MALE">Male</option>
-              <option value="OTHER">Other</option>
+              <option value="UNSPECIFIED">
+                {t("portal.wizard.doctor.genderUnspecified")}
+              </option>
+              <option value="FEMALE">
+                {t("portal.wizard.doctor.genderFemale")}
+              </option>
+              <option value="MALE">{t("portal.wizard.doctor.genderMale")}</option>
+              <option value="OTHER">
+                {t("portal.wizard.doctor.genderOther")}
+              </option>
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Specialization
+            {t("portal.wizard.doctor.specialization")}
             <select
               name="specialityId"
               required
               className="h-10 rounded-lg border border-border px-3"
               defaultValue={doctor.specialities[0]?.id}
             >
-              <option value="">Select…</option>
+              <option value="">
+                {t("portal.wizard.shared.selectPlaceholder")}
+              </option>
               {specialities.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -292,13 +336,15 @@ export function DoctorOnboardingWizard() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Department
+            {t("portal.wizard.doctor.department")}
             <select
               name="departmentId"
               className="h-10 rounded-lg border border-border px-3"
               defaultValue={doctor.department?.id ?? ""}
             >
-              <option value="">Optional…</option>
+              <option value="">
+                {t("portal.wizard.shared.optionalPlaceholder")}
+              </option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -307,14 +353,16 @@ export function DoctorOnboardingWizard() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Qualification
+            {t("portal.wizard.doctor.qualification")}
             <select
               name="qualificationId"
               required
               className="h-10 rounded-lg border border-border px-3"
               defaultValue={defaultQual}
             >
-              <option value="">Select…</option>
+              <option value="">
+                {t("portal.wizard.shared.selectPlaceholder")}
+              </option>
               {qualifications.map((q) => (
                 <option key={q.id} value={q.id}>
                   {q.name}
@@ -323,20 +371,20 @@ export function DoctorOnboardingWizard() {
             </select>
           </label>
           <Field
-            label="Institution"
+            label={t("portal.wizard.doctor.institution")}
             name="institution"
             defaultValue={doctor.qualifications[0]?.institution ?? ""}
             required
           />
           <Field
-            label="Graduation year"
+            label={t("portal.wizard.doctor.graduationYear")}
             name="year"
             type="number"
             defaultValue={String(doctor.qualifications[0]?.year ?? 2015)}
             required
           />
           <label className="flex flex-col gap-1 text-sm">
-            Registration council
+            {t("portal.wizard.doctor.registrationCouncil")}
             <select
               name="registrationCouncil"
               required
@@ -347,7 +395,9 @@ export function DoctorOnboardingWizard() {
                 ""
               }
             >
-              <option value="">Select…</option>
+              <option value="">
+                {t("portal.wizard.shared.selectPlaceholder")}
+              </option>
               {councils.map((c) => (
                 <option key={c.id} value={c.name}>
                   {c.name}
@@ -355,23 +405,29 @@ export function DoctorOnboardingWizard() {
               ))}
             </select>
           </label>
-          <Field label="Registration number" name="registrationNumber" required />
           <Field
-            label="Registration year"
+            label={t("portal.wizard.shared.registrationNumber")}
+            name="registrationNumber"
+            required
+          />
+          <Field
+            label={t("portal.wizard.doctor.registrationYear")}
             name="registrationYear"
             type="number"
             defaultValue="2016"
             required
           />
           <Field
-            label="Years of experience"
+            label={t("portal.wizard.doctor.yearsExperience")}
             name="yearsExperience"
             type="number"
             defaultValue="5"
             required
           />
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm">Languages spoken</legend>
+            <legend className="text-sm">
+              {t("portal.wizard.doctor.languagesSpoken")}
+            </legend>
             <div className="flex flex-wrap gap-2">
               {languages.map((lang) => {
                 const on = selectedLanguages.includes(lang.name);
@@ -393,14 +449,18 @@ export function DoctorOnboardingWizard() {
             </div>
           </fieldset>
           <label className="flex flex-col gap-1 text-sm">
-            Bio
+            {t("portal.wizard.doctor.bio")}
             <textarea
               name="bio"
               rows={3}
               className="rounded-lg border border-border px-3 py-2"
             />
           </label>
-          <Submit pending={pending} label="Save & continue" />
+          <Submit
+            pending={pending}
+            label={t("portal.wizard.shared.saveContinue")}
+            pendingLabel={t("portal.wizard.shared.saving")}
+          />
         </form>
       ) : null}
 
@@ -414,9 +474,7 @@ export function DoctorOnboardingWizard() {
               maps.longitude == null ||
               !maps.googleMapsUrl.trim()
             ) {
-              setError(
-                "Add a Google Maps location so patients can get directions.",
-              );
+              setError(t("portal.wizard.doctor.mapsRequired"));
               return;
             }
             const fd = new FormData(e.currentTarget);
@@ -435,37 +493,39 @@ export function DoctorOnboardingWizard() {
           }}
         >
           <Field
-            label="Practice / chamber name"
+            label={t("portal.wizard.doctor.practiceName")}
             name="name"
             defaultValue={doctor.locations[0]?.name ?? ""}
             required
           />
           <Field
-            label="Address line 1"
+            label={t("portal.wizard.shared.addressLine1")}
             name="addressLine1"
             defaultValue={doctor.locations[0]?.addressLine1 ?? ""}
             required
           />
           <Field
-            label="Address line 2"
+            label={t("portal.wizard.shared.addressLine2")}
             name="addressLine2"
             defaultValue={doctor.locations[0]?.addressLine2 ?? ""}
           />
           <Field
-            label="City"
+            label={t("portal.wizard.shared.city")}
             name="city"
             defaultValue={doctor.locations[0]?.city ?? ""}
             required
           />
           <label className="flex flex-col gap-1 text-sm">
-            State / UT
+            {t("portal.wizard.shared.stateUt")}
             <select
               name="state"
               required
               className="uv-field min-h-12 text-base"
               defaultValue={doctor.locations[0]?.state ?? ""}
             >
-              <option value="">Select…</option>
+              <option value="">
+                {t("portal.wizard.shared.selectPlaceholder")}
+              </option>
               {states.map((s) => (
                 <option key={s.id} value={s.name}>
                   {s.name}
@@ -474,23 +534,27 @@ export function DoctorOnboardingWizard() {
             </select>
           </label>
           <Field
-            label="PIN code"
+            label={t("portal.wizard.shared.pinCode")}
             name="pinCode"
             defaultValue={doctor.locations[0]?.pinCode ?? ""}
             required
           />
           <Field
-            label="Contact phone"
+            label={t("portal.wizard.shared.contactPhone")}
             name="contactPhone"
             defaultValue={doctor.locations[0]?.contactPhone ?? ""}
           />
           <MapsLocationFields
-            label="Chamber Google Maps location"
+            label={t("portal.wizard.doctor.chamberMapsLabel")}
             value={maps}
             onChange={setMaps}
           />
           <WizardActions>
-            <Submit pending={pending} label="Save & continue" />
+            <Submit
+              pending={pending}
+              label={t("portal.wizard.shared.saveContinue")}
+              pendingLabel={t("portal.wizard.shared.saving")}
+            />
           </WizardActions>
         </form>
       ) : null}
@@ -513,41 +577,45 @@ export function DoctorOnboardingWizard() {
           }}
         >
           <Field
-            label="Consultation fee (₹)"
+            label={t("portal.wizard.doctor.consultationFee")}
             name="consultationFee"
             type="number"
             defaultValue={String((doctor.consultationFeePaise ?? 50000) / 100)}
             required
           />
           <Field
-            label="Follow-up fee (₹)"
+            label={t("portal.wizard.doctor.followUpFee")}
             name="followUpFee"
             type="number"
             defaultValue={String((doctor.followUpFeePaise ?? 30000) / 100)}
             required
           />
           <Field
-            label="Appointment duration (min)"
+            label={t("portal.wizard.doctor.appointmentDuration")}
             name="appointmentDurationMin"
             type="number"
             defaultValue={String(doctor.appointmentDurationMin ?? 15)}
             required
           />
           <Field
-            label="Booking notice (hours)"
+            label={t("portal.wizard.doctor.bookingNotice")}
             name="bookingNoticeHours"
             type="number"
             defaultValue={String(doctor.bookingNoticeHours ?? 2)}
             required
           />
           <Field
-            label="Advance booking (days)"
+            label={t("portal.wizard.doctor.advanceBooking")}
             name="advanceBookingDays"
             type="number"
             defaultValue={String(doctor.advanceBookingDays ?? 30)}
             required
           />
-          <Submit pending={pending} label="Save & continue" />
+          <Submit
+            pending={pending}
+            label={t("portal.wizard.shared.saveContinue")}
+            pendingLabel={t("portal.wizard.shared.saving")}
+          />
         </form>
       ) : null}
 
@@ -569,26 +637,39 @@ export function DoctorOnboardingWizard() {
           }}
         >
           <p className="text-sm text-muted-foreground">
-            Add at least one weekly slot for now. Full calendar rules expand in a
-            later phase.
+            {t("portal.wizard.doctor.availabilityHint")}
           </p>
           <label className="flex flex-col gap-1 text-sm">
-            Day
+            {t("portal.wizard.doctor.day")}
             <select
               name="day"
               className="h-10 rounded-lg border border-border px-3"
               defaultValue="1"
             >
-              {DAY_LABELS.map((label, idx) => (
-                <option key={label} value={idx}>
-                  {label}
+              {DAY_KEYS.map((key, idx) => (
+                <option key={key} value={idx}>
+                  {t(key)}
                 </option>
               ))}
             </select>
           </label>
-          <Field label="Start (HH:MM)" name="start" defaultValue="09:00" required />
-          <Field label="End (HH:MM)" name="end" defaultValue="13:00" required />
-          <Submit pending={pending} label="Save & continue" />
+          <Field
+            label={t("portal.wizard.doctor.startTime")}
+            name="start"
+            defaultValue="09:00"
+            required
+          />
+          <Field
+            label={t("portal.wizard.doctor.endTime")}
+            name="end"
+            defaultValue="13:00"
+            required
+          />
+          <Submit
+            pending={pending}
+            label={t("portal.wizard.shared.saveContinue")}
+            pendingLabel={t("portal.wizard.shared.saving")}
+          />
         </form>
       ) : null}
 
@@ -596,22 +677,34 @@ export function DoctorOnboardingWizard() {
         <div className="flex flex-col gap-4">
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-muted-foreground">Specialization</dt>
+              <dt className="text-muted-foreground">
+                {t("portal.wizard.doctor.specialization")}
+              </dt>
               <dd>
-                {doctor.specialities.map((s) => s.name).join(", ") || "—"}
+                {doctor.specialities.map((s) => s.name).join(", ") ||
+                  t("portal.wizard.shared.empty")}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Department</dt>
-              <dd>{doctor.department?.name || "—"}</dd>
+              <dt className="text-muted-foreground">
+                {t("portal.wizard.doctor.department")}
+              </dt>
+              <dd>
+                {doctor.department?.name || t("portal.wizard.shared.empty")}
+              </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Qualification</dt>
-              <dd>{doctor.qualifications[0]?.degree || "—"}</dd>
+              <dt className="text-muted-foreground">
+                {t("portal.wizard.doctor.qualification")}
+              </dt>
+              <dd>
+                {doctor.qualifications[0]?.degree ||
+                  t("portal.wizard.shared.empty")}
+              </dd>
             </div>
           </dl>
           <label className="flex flex-col gap-1 text-sm">
-            Medical registration proof (PDF/image)
+            {t("portal.wizard.doctor.medicalRegProof")}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -623,7 +716,7 @@ export function DoctorOnboardingWizard() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Profile photo (optional)
+            {t("portal.wizard.doctor.profilePhotoOptional")}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -643,12 +736,14 @@ export function DoctorOnboardingWizard() {
           </ul>
           {doctor.verificationStatus === "PENDING" ||
           doctor.verificationStatus === "UNDER_REVIEW" ? (
-            <p className="text-sm">Submitted — awaiting review.</p>
+            <p className="text-sm">
+              {t("portal.wizard.doctor.submittedAwaiting")}
+            </p>
           ) : doctor.verificationStatus === "APPROVED" ? (
             <p className="text-sm">
-              Approved.{" "}
+              {t("portal.wizard.doctor.approved")}{" "}
               <Link className="underline" href={`/doctor/${doctor.slug}`}>
-                View public profile
+                {t("portal.wizard.doctor.viewPublicProfile")}
               </Link>
             </p>
           ) : (
@@ -658,11 +753,13 @@ export function DoctorOnboardingWizard() {
               onClick={() => void submit()}
               className="uv-btn-primary disabled:opacity-50"
             >
-              {pending ? "Submitting…" : "Submit for verification"}
+              {pending
+                ? t("portal.wizard.shared.submitting")
+                : t("portal.wizard.shared.submitForVerification")}
             </button>
           )}
           <Link href="/doctor" className="text-sm underline underline-offset-4">
-            Go to doctor dashboard
+            {t("portal.wizard.doctor.goToDashboard")}
           </Link>
         </div>
       ) : null}
@@ -697,14 +794,22 @@ function Field({
   );
 }
 
-function Submit({ pending, label }: { pending: boolean; label: string }) {
+function Submit({
+  pending,
+  label,
+  pendingLabel,
+}: {
+  pending: boolean;
+  label: string;
+  pendingLabel: string;
+}) {
   return (
     <button
       type="submit"
       disabled={pending}
       className="uv-btn-primary min-h-12 w-full touch-manipulation disabled:opacity-50"
     >
-      {pending ? "Saving…" : label}
+      {pending ? pendingLabel : label}
     </button>
   );
 }

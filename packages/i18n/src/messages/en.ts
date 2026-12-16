@@ -119,6 +119,118 @@ export type MessageTree = {
     exportCsv: string;
     noPlan: string;
     statusLabel: string;
+    wizard: {
+      shared: {
+        saveContinue: string;
+        selectPlaceholder: string;
+        optionalPlaceholder: string;
+        saving: string;
+        submitting: string;
+        saveFailed: string;
+        uploadFailed: string;
+        submitFailed: string;
+        failedToLoad: string;
+        empty: string;
+        addressLine1: string;
+        addressLine2: string;
+        city: string;
+        stateUt: string;
+        contactPhone: string;
+        contactEmail: string;
+        registrationNumber: string;
+        submitForVerification: string;
+        daySun: string;
+        dayMon: string;
+        dayTue: string;
+        dayWed: string;
+        dayThu: string;
+        dayFri: string;
+        daySat: string;
+        pinCode: string;
+        name: string;
+      };
+      doctor: {
+        stepProfessional: string;
+        stepPractice: string;
+        stepConsultation: string;
+        stepAvailability: string;
+        stepDocuments: string;
+        stepReview: string;
+        preparingProfile: string;
+        couldNotStart: string;
+        couldNotLoad: string;
+        selectLanguage: string;
+        mapsRequired: string;
+        displayName: string;
+        gender: string;
+        genderUnspecified: string;
+        genderFemale: string;
+        genderMale: string;
+        genderOther: string;
+        specialization: string;
+        department: string;
+        qualification: string;
+        institution: string;
+        graduationYear: string;
+        registrationCouncil: string;
+        registrationYear: string;
+        yearsExperience: string;
+        languagesSpoken: string;
+        bio: string;
+        practiceName: string;
+        chamberMapsLabel: string;
+        consultationFee: string;
+        followUpFee: string;
+        appointmentDuration: string;
+        bookingNotice: string;
+        advanceBooking: string;
+        availabilityHint: string;
+        day: string;
+        startTime: string;
+        endTime: string;
+        medicalRegProof: string;
+        profilePhotoOptional: string;
+        submittedAwaiting: string;
+        approved: string;
+        viewPublicProfile: string;
+        goToDashboard: string;
+      };
+      clinic: {
+        stepOrganization: string;
+        stepBranches: string;
+        stepDocuments: string;
+        stepReview: string;
+        couldNotStart: string;
+        couldNotLoad: string;
+        selectDepartment: string;
+        mapsRequired: string;
+        clinicName: string;
+        departmentsOffered: string;
+        legalName: string;
+        description: string;
+        gstin: string;
+        website: string;
+        branchN: string;
+        branchMapsLabel: string;
+        phone: string;
+        primaryBranch: string;
+        removeBranch: string;
+        addBranch: string;
+        documentType: string;
+        docGst: string;
+        docTradeLicense: string;
+        docClinicPhoto: string;
+        docLogo: string;
+        docOther: string;
+        uploadFileHint: string;
+        documentsSupport: string;
+        reviewName: string;
+        reviewBranches: string;
+        reviewDocuments: string;
+        submittedPendingApproval: string;
+        openDashboard: string;
+      };
+    };
   };
   patient: {
     goodToSeeYou: string;
@@ -287,6 +399,123 @@ export const en: MessageTree = {
     exportCsv: "Export CSV",
     noPlan: "No plan",
     statusLabel: "Status: {status}",
+    wizard: {
+      shared: {
+        saveContinue: "Save & continue",
+        selectPlaceholder: "Select…",
+        optionalPlaceholder: "Optional…",
+        saving: "Saving…",
+        submitting: "Submitting…",
+        saveFailed: "Save failed",
+        uploadFailed: "Upload failed",
+        submitFailed: "Submit failed",
+        failedToLoad: "Failed to load",
+        empty: "—",
+        addressLine1: "Address line 1",
+        addressLine2: "Address line 2",
+        city: "City",
+        stateUt: "State / UT",
+        contactPhone: "Contact phone",
+        contactEmail: "Contact email",
+        registrationNumber: "Registration number",
+        submitForVerification: "Submit for verification",
+        daySun: "Sun",
+        dayMon: "Mon",
+        dayTue: "Tue",
+        dayWed: "Wed",
+        dayThu: "Thu",
+        dayFri: "Fri",
+        daySat: "Sat",
+        pinCode: "PIN code",
+        name: "Name",
+      },
+      doctor: {
+        stepProfessional: "Professional",
+        stepPractice: "Practice",
+        stepConsultation: "Consultation",
+        stepAvailability: "Availability",
+        stepDocuments: "Documents",
+        stepReview: "Review",
+        preparingProfile: "Preparing your profile…",
+        couldNotStart: "Could not start doctor profile",
+        couldNotLoad: "Could not load doctor profile",
+        selectLanguage: "Select at least one language.",
+        mapsRequired:
+          "Add a Google Maps location so patients can get directions.",
+        displayName: "Display name",
+        gender: "Gender",
+        genderUnspecified: "Prefer not to say",
+        genderFemale: "Female",
+        genderMale: "Male",
+        genderOther: "Other",
+        specialization: "Specialization",
+        department: "Department",
+        qualification: "Qualification",
+        institution: "Institution",
+        graduationYear: "Graduation year",
+        registrationCouncil: "Registration council",
+        registrationYear: "Registration year",
+        yearsExperience: "Years of experience",
+        languagesSpoken: "Languages spoken",
+        bio: "Bio",
+        practiceName: "Practice / chamber name",
+        chamberMapsLabel: "Chamber Google Maps location",
+        consultationFee: "Consultation fee (₹)",
+        followUpFee: "Follow-up fee (₹)",
+        appointmentDuration: "Appointment duration (min)",
+        bookingNotice: "Booking notice (hours)",
+        advanceBooking: "Advance booking (days)",
+        availabilityHint:
+          "Add at least one weekly slot for now. Full calendar rules expand in a later phase.",
+        day: "Day",
+        startTime: "Start (HH:MM)",
+        endTime: "End (HH:MM)",
+        medicalRegProof: "Medical registration proof (PDF/image)",
+        profilePhotoOptional: "Profile photo (optional)",
+        submittedAwaiting: "Submitted — awaiting review.",
+        approved: "Approved.",
+        viewPublicProfile: "View public profile",
+        goToDashboard: "Go to doctor dashboard",
+      },
+      clinic: {
+        stepOrganization: "Organization",
+        stepBranches: "Branches",
+        stepDocuments: "Documents",
+        stepReview: "Review",
+        couldNotStart: "Could not start clinic profile",
+        couldNotLoad: "Could not load clinic profile",
+        selectDepartment: "Select at least one department.",
+        mapsRequired:
+          "Every branch needs a Google Maps location for patient directions.",
+        clinicName: "Clinic name",
+        departmentsOffered: "Departments offered",
+        legalName: "Legal name",
+        description: "Description",
+        gstin: "GSTIN",
+        website: "Website",
+        branchN: "Branch {n}",
+        branchMapsLabel: "Branch {n} Google Maps location",
+        phone: "Phone",
+        primaryBranch: "Primary branch",
+        removeBranch: "Remove branch",
+        addBranch: "Add another branch",
+        documentType: "Document type",
+        docGst: "GST certificate",
+        docTradeLicense: "Trade license",
+        docClinicPhoto: "Clinic photo",
+        docLogo: "Logo",
+        docOther: "Other",
+        uploadFileHint: "Upload file (JPEG/PNG/WebP/PDF, max 5MB)",
+        documentsSupport:
+          "Upload at least a GST certificate or trade license. After upload you can review and submit.",
+        reviewName: "Name",
+        reviewBranches: "Branches",
+        reviewDocuments: "Documents",
+        submittedPendingApproval:
+          "Submitted. Public profile appears after approval.",
+        openDashboard: "Open clinic dashboard",
+      },
+    },
   },
   patient: {
     goodToSeeYou: "Good to see you",
