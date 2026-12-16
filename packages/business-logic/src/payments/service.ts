@@ -1,0 +1,982 @@
+import type { Prisma, PrismaClient } from "@docbook/database";
+import type {
+  AppointmentCheckoutInput,
+  SubscriptionCheckoutInput,
+} from "@docbook/validation";
+import { AuthorizationError } from "../authz/permissions";
+import { confirmHold, expireStaleHolds } from "../appointments/service";
+import { grantPlanByCode } from "../subscriptions/service";
+import {
+  type PaymentProvider,
+  getPaymentProvider,
+  razorpayWebhookSignature,
+} from "./provider";
+import { createInvoiceForPayment } from "../invoices/service";
+
+const paymentInclude = {
+  invoice: { include: { lines: { orderBy: { sortOrder: "asc" as const } } } },
+  refunds: true,
+  appointment: {
+    select: {
+      id: true,
+      status: true,
+      paymentStatus: true,
+      feePaise: true,
+      expiresAt: true,
+      doctor: { select: { slug: true, displayName: true } },
+    },
+  },
+  plan: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      pricePaise: true,
+      currency: true,
+      audience: true,
+      billingInterval: true,
+    },
+  },
+} satisfies Prisma.PaymentInclude;
+
+export type PaymentWithRelations = Prisma.PaymentGetPayload<{
+  include: typeof paymentInclude;
+}>;
+
+function nextInvoiceNumber(): string {
+  const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+  const rand = Math.floor(Math.random() * 9000 + 1000);
+  return `INV-${stamp}-${rand}`;
+}
+
+export async function createAppointmentCheckout(
+  db: PrismaClient,
+  payerUserId: string,
+  input: AppointmentCheckoutInput,
+  provider: PaymentProvider = getPaymentProvider(),
+): Promise<{
+  payment: PaymentWithRelations;
+  order: { orderId: string; publicKey: string; amountPaise: number; currency: string; provider: string };
+}> {
+  const existing = await db.payment.findUnique({
+    where: { idempotencyKey: input.idempotencyKey },
+    include: paymentInclude,
+  });
+  if (existing) {
+    if (existing.payerUserId !== payerUserId) {
+      throw new AuthorizationError(
+        "IDEMPOTENCY_CONFLICT",
+        "Idempotency key belongs to another user.",
+        409,
+      );
+    }
+    return {
+      payment: existing,
+      order: {
+        orderId: existing.providerOrderId ?? existing.id,
+        publicKey:
+          provider.name === "razorpay"
+            ? process.env.RAZORPAY_KEY_ID || "razorpay"
+            : "sandbox_key",
+        amountPaise: existing.amountPaise,
+        currency: existing.currency,
+        provider: existing.provider,
+      },
+    };
+  }
+
+  await expireStaleHolds(db);
+  const appointment = await db.appointment.findUnique({
+    where: { id: input.appointmentId },
+  });
+  if (!appointment || appointment.patientUserId !== payerUserId) {
+    throw new AuthorizationError(
+      "APPOINTMENT_NOT_FOUND",
+      "Appointment not found.",
+      404,
+    );
+  }
+  if (appointment.status !== "HELD" && appointment.status !== "CONFIRMED") {
+    throw new AuthorizationError(
+      "INVALID_STATE",
+      `Cannot pay for appointment in status ${appointment.status}.`,
+      409,
+    );
+  }
+  const feePaise = appointment.feePaise ?? 0;
+  if (feePaise <= 0) {
+    throw new AuthorizationError(
+      "PAYMENT_NOT_REQUIRED",
+      "This appointment has no fee to collect online.",
+      400,
+    );
+  }
+
+  const { splitAppointmentAmount } = await import("./platform-fee");
+  const split = splitAppointmentAmount(feePaise);
+  const amountPaise = split.totalPaise;
+
+  const order = await provider.createOrder({
+    amountPaise,
+    currency: "INR",
+    receipt: `appt_${appointment.id}`.slice(0, 40),
+    notes: {
+      appointmentId: appointment.id,
+      purpose: "APPOINTMENT",
+      platformFeePaise: String(split.platformFeePaise),
+    },
+  });
+
+  const payment = await db.$transaction(async (tx) => {
+    const created = await tx.payment.create({
+      data: {
+        provider: order.provider,
+        providerOrderId: order.orderId,
+        amountPaise,
+        platformFeePaise: split.platformFeePaise,
+        currency: order.currency,
+        status: "PENDING",
+        purpose: "APPOINTMENT",
+        idempotencyKey: input.idempotencyKey,
+        payerUserId,
+        appointmentId: appointment.id,
+        metadata: {
+          receipt: order.orderId,
+          doctorFeePaise: split.doctorPaise,
+          platformFeePaise: split.platformFeePaise,
+        },
+      },
+      include: paymentInclude,
+    });
+    await tx.appointment.update({
+      where: { id: appointment.id },
+      data: {
+        paymentStatus: "PENDING",
+        platformFeePaise: split.platformFeePaise,
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: payerUserId,
+        action: "payment.appointment_checkout",
+        entityType: "payment",
+        entityId: created.id,
+        metadata: {
+          orderId: order.orderId,
+          amountPaise,
+          platformFeePaise: split.platformFeePaise,
+        },
+      },
+    });
+    return created;
+  });
+
+  return {
+    payment,
+    order: {
+      orderId: order.orderId,
+      publicKey: order.publicKey,
+      amountPaise: order.amountPaise,
+      currency: order.currency,
+      provider: order.provider,
+    },
+  };
+}
+
+export async function createSubscriptionCheckout(
+  db: PrismaClient,
+  payerUserId: string,
+  input: SubscriptionCheckoutInput,
+  owner: { kind: "doctor"; doctorProfileId: string } | { kind: "clinic"; clinicId: string },
+  provider: PaymentProvider = getPaymentProvider(),
+): Promise<{
+  payment: PaymentWithRelations;
+  order: {
+    orderId: string;
+    publicKey: string;
+    amountPaise: number;
+    currency: string;
+    provider: string;
+    providerSubscriptionId?: string;
+    seatQuantity?: number;
+    nextBillingAt?: string;
+  };
+}> {
+  const existing = await db.payment.findUnique({
+    where: { idempotencyKey: input.idempotencyKey },
+    include: paymentInclude,
+  });
+  if (existing) {
+    if (existing.payerUserId !== payerUserId) {
+      throw new AuthorizationError(
+        "IDEMPOTENCY_CONFLICT",
+        "Idempotency key belongs to another user.",
+        409,
+      );
+    }
+    const meta = (existing.metadata ?? {}) as Record<string, unknown>;
+    return {
+      payment: existing,
+      order: {
+        orderId: existing.providerOrderId ?? existing.id,
+        publicKey:
+          provider.name === "razorpay"
+            ? process.env.RAZORPAY_KEY_ID || "razorpay"
+            : "sandbox_key",
+        amountPaise: existing.amountPaise,
+        currency: existing.currency,
+        provider: existing.provider,
+        providerSubscriptionId: existing.providerSubscriptionId ?? undefined,
+        seatQuantity:
+          typeof meta.seatQuantity === "number" ? meta.seatQuantity : undefined,
+        nextBillingAt:
+          typeof meta.nextBillingAt === "string" ? meta.nextBillingAt : undefined,
+      },
+    };
+  }
+
+  const plan = await db.subscriptionPlan.findUnique({ where: { code: input.planCode } });
+  if (!plan || !plan.isActive) {
+    throw new AuthorizationError("PLAN_NOT_FOUND", "Plan not found.", 404);
+  }
+  const audience = owner.kind === "doctor" ? "DOCTOR" : "CLINIC";
+  if (plan.audience !== audience) {
+    throw new AuthorizationError(
+      "PLAN_AUDIENCE_MISMATCH",
+      "Plan is not available for this account type.",
+      400,
+    );
+  }
+  const unitPaise = plan.pricePaise ?? 0;
+  if (unitPaise <= 0) {
+    throw new AuthorizationError(
+      "PLAN_FREE",
+      "This plan does not require payment. Use grant/free assignment instead.",
+      400,
+    );
+  }
+
+  const seatQuantity = Math.max(1, Math.min(500, input.seatQuantity ?? 1));
+  const useRecurring =
+    input.recurring !== false &&
+    typeof provider.createRecurringSubscription === "function";
+  const ownerId =
+    owner.kind === "doctor" ? owner.doctorProfileId : owner.clinicId;
+  const notes = {
+    planCode: plan.code,
+    purpose: "SUBSCRIPTION",
+    ownerKind: owner.kind,
+    ownerId,
+    seatQuantity: String(seatQuantity),
+  };
+
+  let orderId: string;
+  let publicKey: string;
+  let amountPaise: number;
+  let currency: string;
+  let providerName: string;
+  let providerSubscriptionId: string | undefined;
+  let nextBillingAt: string | undefined;
+
+  if (useRecurring) {
+    const interval =
+      plan.billingInterval === "YEARLY" ? "yearly" : "monthly";
+    const recurring = await provider.createRecurringSubscription!({
+      planName: plan.name,
+      amountPaise: unitPaise,
+      currency: plan.currency || "INR",
+      interval,
+      seatQuantity,
+      notes,
+    });
+    orderId = recurring.orderId ?? recurring.subscriptionId;
+    publicKey = recurring.publicKey;
+    amountPaise = recurring.amountPaise;
+    currency = recurring.currency;
+    providerName = recurring.provider;
+    providerSubscriptionId = recurring.subscriptionId;
+    nextBillingAt = recurring.nextBillingAt;
+  } else {
+    const order = await provider.createOrder({
+      amountPaise: unitPaise * seatQuantity,
+      currency: plan.currency || "INR",
+      receipt: `sub_${plan.code}`.slice(0, 40),
+      notes,
+    });
+    orderId = order.orderId;
+    publicKey = order.publicKey;
+    amountPaise = order.amountPaise;
+    currency = order.currency;
+    providerName = order.provider;
+  }
+
+  const payment = await db.payment.create({
+    data: {
+      provider: providerName,
+      providerOrderId: orderId,
+      providerSubscriptionId: providerSubscriptionId ?? null,
+      amountPaise,
+      currency,
+      status: "PENDING",
+      purpose: "SUBSCRIPTION",
+      idempotencyKey: input.idempotencyKey,
+      payerUserId,
+      planId: plan.id,
+      metadata: {
+        planCode: plan.code,
+        ownerKind: owner.kind,
+        ownerId,
+        seatQuantity,
+        recurring: useRecurring,
+        nextBillingAt: nextBillingAt ?? null,
+      },
+    },
+    include: paymentInclude,
+  });
+
+  await db.auditLog.create({
+    data: {
+      actorId: payerUserId,
+      action: "payment.subscription_checkout",
+      entityType: "payment",
+      entityId: payment.id,
+      metadata: {
+        planCode: plan.code,
+        orderId,
+        seatQuantity,
+        providerSubscriptionId: providerSubscriptionId ?? null,
+      },
+    },
+  });
+
+  return {
+    payment,
+    order: {
+      orderId,
+      publicKey,
+      amountPaise,
+      currency,
+      provider: providerName,
+      providerSubscriptionId,
+      seatQuantity,
+      nextBillingAt,
+    },
+  };
+}
+
+async function issueInvoice(
+  db: PrismaClient,
+  paymentId: string,
+  opts: {
+    amountPaise: number;
+    currency: string;
+    billingName?: string;
+    planSnapshot?: Prisma.InputJsonValue;
+    lineDescription: string;
+  },
+) {
+  return createInvoiceForPayment(db, paymentId, {
+    amountPaise: opts.amountPaise,
+    currency: opts.currency,
+    billingName: opts.billingName,
+    planSnapshot: opts.planSnapshot,
+    lineDescription: opts.lineDescription,
+    invoiceNumber: nextInvoiceNumber(),
+  });
+}
+
+async function markAppointmentPaidOrRefund(
+  db: PrismaClient,
+  payment: { id: string; appointmentId: string | null; amountPaise: number; payerUserId: string },
+  providerPaymentId: string,
+  provider: PaymentProvider,
+) {
+  if (!payment.appointmentId) return;
+
+  await expireStaleHolds(db);
+  const appointment = await db.appointment.findUnique({
+    where: { id: payment.appointmentId },
+  });
+  if (!appointment) return;
+
+  // Late payment after hold expired / cancelled — refund, do not double-book.
+  if (
+    appointment.status === "EXPIRED" ||
+    appointment.status === "CANCELLED" ||
+    (appointment.status === "HELD" &&
+      appointment.expiresAt &&
+      appointment.expiresAt.getTime() < Date.now())
+  ) {
+    if (appointment.status === "HELD") {
+      await db.appointment.update({
+        where: { id: appointment.id },
+        data: { status: "EXPIRED", paymentStatus: "REFUND_PENDING" },
+      });
+    } else {
+      await db.appointment.update({
+        where: { id: appointment.id },
+        data: { paymentStatus: "REFUND_PENDING" },
+      });
+    }
+
+    await db.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: "REFUND_PENDING",
+        providerPaymentId,
+        paidAt: new Date(),
+      },
+    });
+
+    const refund = await provider.createRefund({
+      providerPaymentId,
+      amountPaise: payment.amountPaise,
+      notes: { reason: "hold_expired_or_cancelled" },
+    });
+    await db.refund.create({
+      data: {
+        paymentId: payment.id,
+        amountPaise: payment.amountPaise,
+        status: refund.status === "processed" ? "PROCESSED" : "PENDING",
+        providerRefundId: refund.providerRefundId,
+        reason: "Payment captured after hold expired or appointment cancelled.",
+        processedAt: refund.status === "processed" ? new Date() : null,
+      },
+    });
+    await db.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: refund.status === "processed" ? "REFUNDED" : "REFUND_PENDING",
+      },
+    });
+    if (refund.status === "processed") {
+      await db.appointment.update({
+        where: { id: appointment.id },
+        data: { paymentStatus: "REFUNDED" },
+      });
+    }
+    await db.auditLog.create({
+      data: {
+        actorId: payment.payerUserId,
+        action: "payment.late_capture_refunded",
+        entityType: "payment",
+        entityId: payment.id,
+        metadata: { appointmentId: appointment.id },
+      },
+    });
+    return;
+  }
+
+  await db.payment.update({
+    where: { id: payment.id },
+    data: {
+      status: "PAID",
+      providerPaymentId,
+      paidAt: new Date(),
+    },
+  });
+  await db.appointment.update({
+    where: { id: appointment.id },
+    data: { paymentStatus: "PAID" },
+  });
+  await issueInvoice(db, payment.id, {
+    amountPaise: payment.amountPaise,
+    currency: "INR",
+    lineDescription: "Consultation fee",
+  });
+
+  if (appointment.status === "HELD") {
+    await confirmHold(db, payment.payerUserId, appointment.id);
+  }
+}
+
+async function activateSubscriptionFromPayment(
+  db: PrismaClient,
+  payment: {
+    id: string;
+    amountPaise: number;
+    currency: string;
+    payerUserId: string;
+    planId: string | null;
+    providerSubscriptionId?: string | null;
+    metadata: Prisma.JsonValue | null;
+  },
+  providerPaymentId: string,
+) {
+  const meta = (payment.metadata ?? {}) as {
+    planCode?: string;
+    ownerKind?: string;
+    ownerId?: string;
+    seatQuantity?: number;
+    nextBillingAt?: string | null;
+  };
+  if (!payment.planId || !meta.planCode || !meta.ownerKind || !meta.ownerId) {
+    throw new Error("Subscription payment missing plan/owner metadata");
+  }
+
+  const owner =
+    meta.ownerKind === "doctor"
+      ? ({ kind: "doctor" as const, doctorProfileId: meta.ownerId })
+      : ({ kind: "clinic" as const, clinicId: meta.ownerId });
+
+  const subscription = await grantPlanByCode(db, owner, meta.planCode, {
+    actorId: payment.payerUserId,
+    seatQuantity: meta.seatQuantity,
+    providerSubscriptionId: payment.providerSubscriptionId,
+    nextBillingAt: meta.nextBillingAt,
+  });
+
+  await db.payment.update({
+    where: { id: payment.id },
+    data: {
+      status: "PAID",
+      providerPaymentId,
+      paidAt: new Date(),
+      subscriptionId: subscription.id,
+    },
+  });
+
+  const plan = await db.subscriptionPlan.findUnique({
+    where: { id: payment.planId },
+  });
+  await issueInvoice(db, payment.id, {
+    amountPaise: payment.amountPaise,
+    currency: payment.currency,
+    lineDescription: plan ? `${plan.name} subscription` : "Subscription",
+    planSnapshot: plan
+      ? {
+          code: plan.code,
+          name: plan.name,
+          pricePaise: plan.pricePaise,
+          currency: plan.currency,
+          billingInterval: plan.billingInterval,
+        }
+      : undefined,
+  });
+}
+
+export type WebhookProcessResult = {
+  /** Set when a `webhook_event` row was written (never for unsigned / id-less rejects). */
+  webhookEventId: string | null;
+  status: "PROCESSED" | "IGNORED" | "FAILED" | "DUPLICATE";
+  paymentId?: string;
+  reason?: string;
+};
+
+function isStableWebhookEventId(eventId: string): boolean {
+  const id = eventId.trim();
+  if (!id || id === "unknown") return false;
+  if (id.startsWith("anon_")) return false;
+  return id.length >= 8 && id.length <= 200;
+}
+
+/**
+ * Process a provider webhook. Idempotent on (provider, eventId).
+ * Never trusts client-side payment success — this is the activation path.
+ *
+ * D-046: Verify signature **before** inserting `webhook_event` so a forged
+ * request cannot poison the unique (provider, eventId) ledger. Reject
+ * missing/unstable event ids (no `anon_*` fallbacks).
+ */
+export async function processPaymentWebhook(
+  db: PrismaClient,
+  opts: {
+    provider: string;
+    eventId: string;
+    eventType: string;
+    rawBody: string;
+    signature: string | null;
+    payload: unknown;
+  },
+  paymentProvider: PaymentProvider = getPaymentProvider(),
+): Promise<WebhookProcessResult> {
+  if (!opts.signature?.trim()) {
+    return {
+      webhookEventId: null,
+      status: "FAILED",
+      reason: "Missing webhook signature",
+    };
+  }
+
+  if (!isStableWebhookEventId(opts.eventId)) {
+    return {
+      webhookEventId: null,
+      status: "FAILED",
+      reason: "Missing or unstable webhook event id",
+    };
+  }
+
+  const signatureValid = paymentProvider.verifyWebhookSignature(
+    opts.rawBody,
+    opts.signature,
+  );
+  if (!signatureValid) {
+    return {
+      webhookEventId: null,
+      status: "FAILED",
+      reason: "Invalid webhook signature",
+    };
+  }
+
+  try {
+    const stored = await db.webhookEvent.create({
+      data: {
+        provider: opts.provider,
+        eventId: opts.eventId,
+        eventType: opts.eventType,
+        signatureValid: true,
+        payload: opts.payload as Prisma.InputJsonValue,
+        status: "RECEIVED",
+        error: null,
+      },
+    });
+
+    const payload = opts.payload as {
+      payload?: {
+        payment?: {
+          entity?: {
+            id?: string;
+            order_id?: string;
+            amount?: number;
+            status?: string;
+          };
+        };
+        order?: { entity?: { id?: string } };
+      };
+    };
+
+    const entity = payload.payload?.payment?.entity;
+    const orderId = entity?.order_id ?? payload.payload?.order?.entity?.id;
+    const providerPaymentId = entity?.id;
+
+    const isCapture =
+      opts.eventType === "payment.captured" ||
+      opts.eventType === "payment.authorized" ||
+      (opts.provider === "sandbox" && opts.eventType === "payment.captured");
+
+    if (!isCapture || !orderId || !providerPaymentId) {
+      await db.webhookEvent.update({
+        where: { id: stored.id },
+        data: { status: "IGNORED", processedAt: new Date() },
+      });
+      return { webhookEventId: stored.id, status: "IGNORED" };
+    }
+
+    const payment = await db.payment.findFirst({
+      where: { provider: opts.provider, providerOrderId: orderId },
+    });
+    if (!payment) {
+      await db.webhookEvent.update({
+        where: { id: stored.id },
+        data: {
+          status: "FAILED",
+          error: "Payment not found for order",
+          processedAt: new Date(),
+        },
+      });
+      return { webhookEventId: stored.id, status: "FAILED" };
+    }
+
+    if (payment.status === "PAID" || payment.status === "REFUNDED") {
+      await db.webhookEvent.update({
+        where: { id: stored.id },
+        data: { status: "PROCESSED", processedAt: new Date() },
+      });
+      return {
+        webhookEventId: stored.id,
+        status: "DUPLICATE",
+        paymentId: payment.id,
+      };
+    }
+
+    if (payment.purpose === "APPOINTMENT") {
+      await markAppointmentPaidOrRefund(
+        db,
+        payment,
+        providerPaymentId,
+        paymentProvider,
+      );
+    } else {
+      await activateSubscriptionFromPayment(db, payment, providerPaymentId);
+    }
+
+    await db.webhookEvent.update({
+      where: { id: stored.id },
+      data: { status: "PROCESSED", processedAt: new Date() },
+    });
+
+    const { emitPartnerEvent } = await import("../webhooks/service");
+    if (payment.appointmentId) {
+      const appt = await db.appointment.findUnique({
+        where: { id: payment.appointmentId },
+        select: {
+          id: true,
+          doctorProfileId: true,
+          associationId: true,
+          clinicBranchId: true,
+          startsAt: true,
+          status: true,
+        },
+      });
+      if (appt) {
+        const { emitAppointmentEvent } = await import("../webhooks/service");
+        await emitAppointmentEvent(db, "payment.captured", {
+          ...appt,
+          paymentStatus: "PAID",
+        }, {
+          paymentId: payment.id,
+          amountPaise: payment.amountPaise,
+          providerPaymentId,
+        }).catch(() => undefined);
+      }
+    } else if (payment.subscriptionId) {
+      const sub = await db.subscription.findUnique({
+        where: { id: payment.subscriptionId },
+        select: { doctorProfileId: true, clinicId: true },
+      });
+      if (sub) {
+        await emitPartnerEvent(db, {
+          event: "payment.captured",
+          doctorProfileId: sub.doctorProfileId,
+          clinicId: sub.clinicId,
+          data: {
+            paymentId: payment.id,
+            purpose: payment.purpose,
+            amountPaise: payment.amountPaise,
+            subscriptionId: payment.subscriptionId,
+            providerPaymentId,
+          },
+        }).catch(() => undefined);
+      }
+    }
+
+    return {
+      webhookEventId: stored.id,
+      status: "PROCESSED",
+      paymentId: payment.id,
+    };
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code: string }).code === "P2002"
+    ) {
+      const again = await db.webhookEvent.findUnique({
+        where: {
+          provider_eventId: {
+            provider: opts.provider,
+            eventId: opts.eventId,
+          },
+        },
+      });
+      return {
+        webhookEventId: again?.id ?? null,
+        status: "DUPLICATE",
+      };
+    }
+    throw error;
+  }
+}
+
+export async function getPaymentForUser(
+  db: PrismaClient,
+  userId: string,
+  paymentId: string,
+) {
+  const payment = await db.payment.findUnique({
+    where: { id: paymentId },
+    include: paymentInclude,
+  });
+  if (!payment || payment.payerUserId !== userId) {
+    throw new AuthorizationError("PAYMENT_NOT_FOUND", "Payment not found.", 404);
+  }
+  return payment;
+}
+
+export async function initiateRefund(
+  db: PrismaClient,
+  actorUserId: string,
+  paymentId: string,
+  opts: { amountPaise?: number; reason?: string } = {},
+  provider: PaymentProvider = getPaymentProvider(),
+) {
+  const payment = await db.payment.findUnique({ where: { id: paymentId } });
+  if (!payment) {
+    throw new AuthorizationError("PAYMENT_NOT_FOUND", "Payment not found.", 404);
+  }
+  if (payment.payerUserId !== actorUserId) {
+    throw new AuthorizationError("FORBIDDEN", "Not your payment.", 403);
+  }
+  if (payment.status !== "PAID" && payment.status !== "PARTIALLY_REFUNDED") {
+    throw new AuthorizationError(
+      "INVALID_STATE",
+      `Cannot refund payment in status ${payment.status}.`,
+      409,
+    );
+  }
+  if (!payment.providerPaymentId) {
+    throw new AuthorizationError(
+      "MISSING_PROVIDER_PAYMENT",
+      "Payment has no provider payment id.",
+      409,
+    );
+  }
+
+  const amountPaise = opts.amountPaise ?? payment.amountPaise;
+  const result = await provider.createRefund({
+    providerPaymentId: payment.providerPaymentId,
+    amountPaise,
+    notes: opts.reason ? { reason: opts.reason } : undefined,
+  });
+
+  const refund = await db.refund.create({
+    data: {
+      paymentId: payment.id,
+      amountPaise,
+      status: result.status === "processed" ? "PROCESSED" : "PENDING",
+      providerRefundId: result.providerRefundId,
+      reason: opts.reason,
+      processedAt: result.status === "processed" ? new Date() : null,
+    },
+  });
+
+  const fully = amountPaise >= payment.amountPaise;
+  await db.payment.update({
+    where: { id: payment.id },
+    data: {
+      status: fully
+        ? result.status === "processed"
+          ? "REFUNDED"
+          : "REFUND_PENDING"
+        : "PARTIALLY_REFUNDED",
+    },
+  });
+
+  if (payment.appointmentId && fully && result.status === "processed") {
+    await db.appointment.update({
+      where: { id: payment.appointmentId },
+      data: { paymentStatus: "REFUNDED" },
+    });
+  }
+
+  await db.auditLog.create({
+    data: {
+      actorId: actorUserId,
+      action: "payment.refund_initiated",
+      entityType: "payment",
+      entityId: payment.id,
+      metadata: { refundId: refund.id, amountPaise },
+    },
+  });
+
+  return refund;
+}
+
+export function toPaymentDto(row: PaymentWithRelations) {
+  return {
+    id: row.id,
+    provider: row.provider,
+    providerOrderId: row.providerOrderId,
+    providerPaymentId: row.providerPaymentId,
+    amountPaise: row.amountPaise,
+    currency: row.currency,
+    status: row.status,
+    purpose: row.purpose,
+    idempotencyKey: row.idempotencyKey,
+    appointmentId: row.appointmentId,
+    subscriptionId: row.subscriptionId,
+    planId: row.planId,
+    paidAt: row.paidAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    appointment: row.appointment,
+    plan: row.plan,
+    invoice: row.invoice
+      ? {
+          id: row.invoice.id,
+          invoiceNumber: row.invoice.invoiceNumber,
+          amountPaise: row.invoice.amountPaise,
+          taxPaise: row.invoice.taxPaise,
+          currency: row.invoice.currency,
+          status: row.invoice.status,
+          pdfAvailable: Boolean(row.invoice.pdfObjectKey),
+          issuedAt: row.invoice.issuedAt.toISOString(),
+          lines: row.invoice.lines.map((l) => ({
+            id: l.id,
+            kind: l.kind,
+            description: l.description,
+            quantity: l.quantity,
+            unitAmountPaise: l.unitAmountPaise,
+            taxRateBps: l.taxRateBps,
+            amountPaise: l.amountPaise,
+            sortOrder: l.sortOrder,
+          })),
+        }
+      : null,
+    refunds: row.refunds.map((r) => ({
+      id: r.id,
+      amountPaise: r.amountPaise,
+      status: r.status,
+      reason: r.reason,
+      createdAt: r.createdAt.toISOString(),
+    })),
+  };
+}
+
+/** Simulate a sandbox capture (tests / local only). */
+export async function simulateSandboxCapture(
+  db: PrismaClient,
+  paymentId: string,
+  provider: PaymentProvider = getPaymentProvider(),
+) {
+  if (process.env.NODE_ENV === "production") {
+    throw new AuthorizationError(
+      "SANDBOX_DISABLED",
+      "Capture simulation is not available in production.",
+      403,
+    );
+  }
+  if (provider.name !== "sandbox") {
+    throw new AuthorizationError(
+      "SANDBOX_ONLY",
+      "Capture simulation is only available with the sandbox provider.",
+      400,
+    );
+  }
+  const payment = await db.payment.findUnique({ where: { id: paymentId } });
+  if (!payment?.providerOrderId) {
+    throw new AuthorizationError("PAYMENT_NOT_FOUND", "Payment not found.", 404);
+  }
+  const eventId = `evt_sandbox_${payment.id}_${Date.now()}`;
+  const payload = {
+    event: "payment.captured",
+    payload: {
+      payment: {
+        entity: {
+          id: `pay_sandbox_${payment.id}`,
+          order_id: payment.providerOrderId,
+          amount: payment.amountPaise,
+          status: "captured",
+        },
+      },
+    },
+  };
+  const rawBody = JSON.stringify(payload);
+  const secret =
+    process.env.RAZORPAY_WEBHOOK_SECRET ||
+    process.env.PAYMENT_WEBHOOK_SECRET ||
+    "sandbox_whsec";
+  const signature = razorpayWebhookSignature(rawBody, secret);
+  return processPaymentWebhook(
+    db,
+    {
+      provider: "sandbox",
+      eventId,
+      eventType: "payment.captured",
+      rawBody,
+      signature,
+      payload,
+    },
+    provider,
+  );
+}

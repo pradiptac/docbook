@@ -1,0 +1,164 @@
+import type { PrismaClient } from "@docbook/database";
+import { getSmsProvider } from "./sms-provider";
+import { getNotificationTemplate } from "../cms/service";
+import { hasFeature } from "../subscriptions/service";
+
+function formatIst(d: Date) {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(d);
+}
+
+function preferWhatsApp() {
+  return process.env.SMS_CHANNEL?.trim().toLowerCase() === "whatsapp";
+}
+
+async function resolveReminderBody(
+  db: PrismaClient,
+  key: string,
+  vars: Record<string, string>,
+) {
+  const tpl = await getNotificationTemplate(db, key, "SMS");
+  let body =
+    tpl?.bodyText ||
+    `Docbook reminder: appointment with {{doctorName}} on {{when}} IST.`;
+  for (const [k, v] of Object.entries(vars)) {
+    body = body.replaceAll(`{{${k}}}`, v);
+  }
+  return { body, dltTemplateId: tpl?.dltTemplateId ?? null, dltHeader: tpl?.dltHeader ?? null };
+}
+
+/**
+ * Send due 24h / 2h reminders for confirmed appointments.
+ * Call from a cron/worker sweep.
+ */
+export async function sendDueAppointmentReminders(
+  db: PrismaClient,
+  now = new Date(),
+): Promise<{ sent24h: number; sent2h: number }> {
+  const in26h = new Date(now.getTime() + 26 * 60 * 60 * 1000);
+  const in22h = new Date(now.getTime() + 22 * 60 * 60 * 1000);
+  const in3h = new Date(now.getTime() + 3 * 60 * 60 * 1000);
+  const in1h = new Date(now.getTime() + 1 * 60 * 60 * 1000);
+
+  const provider = getSmsProvider();
+  const channel = preferWhatsApp() ? "whatsapp" : "sms";
+  let sent24h = 0;
+  let sent2h = 0;
+
+  const due24 = await db.appointment.findMany({
+    where: {
+      status: "CONFIRMED",
+      reminder24hSentAt: null,
+      startsAt: { gte: in22h, lte: in26h },
+    },
+    include: {
+      doctor: { select: { id: true, displayName: true, slug: true, userId: true } },
+      patient: { select: { id: true, phone: true } },
+      clinicBranch: { select: { clinicId: true } },
+    },
+    take: 100,
+  });
+
+  for (const appt of due24) {
+    const phone = appt.patient.phone?.trim();
+    if (!phone) continue;
+
+    const doctorOk = await hasFeature(
+      db,
+      { kind: "doctor", doctorProfileId: appt.doctor.id },
+      "sms_reminders",
+    );
+    const clinicId = appt.clinicBranch?.clinicId;
+    const clinicOk = clinicId
+      ? await hasFeature(db, { kind: "clinic", clinicId }, "sms_reminders")
+      : false;
+    if (!doctorOk && !clinicOk) continue;
+
+    const { body } = await resolveReminderBody(db, "appointment_reminder_24h", {
+      doctorName: appt.doctor.displayName ?? appt.doctor.slug,
+      when: formatIst(appt.startsAt),
+    });
+
+    try {
+      const result = await provider.send({ to: phone, channel, body });
+      await db.appointment.update({
+        where: { id: appt.id },
+        data: { reminder24hSentAt: now },
+      });
+      await db.auditLog.create({
+        data: {
+          actorId: appt.patient.id,
+          action: "notification.sms_reminder_24h",
+          entityType: "appointment",
+          entityId: appt.id,
+          metadata: { provider: result.provider, messageId: result.messageId },
+        },
+      });
+      sent24h += 1;
+    } catch {
+      /* continue */
+    }
+  }
+
+  const due2 = await db.appointment.findMany({
+    where: {
+      status: "CONFIRMED",
+      reminder2hSentAt: null,
+      startsAt: { gte: in1h, lte: in3h },
+    },
+    include: {
+      doctor: { select: { id: true, displayName: true, slug: true } },
+      patient: { select: { id: true, phone: true } },
+      clinicBranch: { select: { clinicId: true } },
+    },
+    take: 100,
+  });
+
+  for (const appt of due2) {
+    const phone = appt.patient.phone?.trim();
+    if (!phone) continue;
+    const doctorOk = await hasFeature(
+      db,
+      { kind: "doctor", doctorProfileId: appt.doctor.id },
+      "sms_reminders",
+    );
+    const clinicId = appt.clinicBranch?.clinicId;
+    const clinicOk = clinicId
+      ? await hasFeature(db, { kind: "clinic", clinicId }, "sms_reminders")
+      : false;
+    if (!doctorOk && !clinicOk) continue;
+
+    const { body } = await resolveReminderBody(db, "appointment_reminder_2h", {
+      doctorName: appt.doctor.displayName ?? appt.doctor.slug,
+      when: formatIst(appt.startsAt),
+    });
+
+    try {
+      const result = await provider.send({ to: phone, channel, body });
+      await db.appointment.update({
+        where: { id: appt.id },
+        data: { reminder2hSentAt: now },
+      });
+      await db.auditLog.create({
+        data: {
+          actorId: appt.patient.id,
+          action: "notification.sms_reminder_2h",
+          entityType: "appointment",
+          entityId: appt.id,
+          metadata: { provider: result.provider, messageId: result.messageId },
+        },
+      });
+      sent2h += 1;
+    } catch {
+      /* continue */
+    }
+  }
+
+  return { sent24h, sent2h };
+}

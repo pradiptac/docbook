@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { canSubmitClinic } from "./service";
+import { slugifyClinicName } from "./slug";
+
+describe("slugifyClinicName", () => {
+  it("normalizes clinic names", () => {
+    expect(slugifyClinicName("Care & Cure Clinic")).toBe("care-cure-clinic");
+  });
+});
+
+describe("canSubmitClinic", () => {
+  it("reports missing fields", () => {
+    const result = canSubmitClinic({
+      id: "c1",
+      name: "",
+      slug: "c",
+      legalName: null,
+      description: null,
+      gstin: null,
+      registrationNumber: null,
+      contactEmail: null,
+      contactPhone: null,
+      websiteUrl: null,
+      logoObjectKey: null,
+      abdmFacilityId: null,
+      brandPrimaryColor: null,
+      brandAccentColor: null,
+      ssoIssuerUrl: null,
+      ssoClientId: null,
+      ssoClientSecretEnc: null,
+      isSandbox: false,
+      sandboxExpiresAt: null,
+      onboardingStep: "ORGANIZATION",
+      verificationStatus: "DRAFT",
+      rejectionReason: null,
+      submittedAt: null,
+      reviewedAt: null,
+      customDomain: null,
+      customDomainVerifiedAt: null,
+      additionalGstins: null,
+      currency: "INR",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      branches: [],
+      documents: [],
+      departments: [],
+      memberships: [],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.missing).toContain("name");
+    expect(result.missing).toContain("branches");
+    expect(result.missing).toContain("gstOrTradeLicenseDocument");
+  });
+});

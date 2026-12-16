@@ -1,0 +1,100 @@
+/**
+ * Domain services. Phase 2–10: authz through admin panel.
+ */
+
+export const DOMAIN_MODULES = [
+  "authentication",
+  "patients",
+  "doctors",
+  "clinics",
+  "associations",
+  "availability",
+  "appointments",
+  "payments",
+  "invoices",
+  "subscriptions",
+  "notifications",
+  "reviews",
+  "administration",
+  "audit",
+] as const;
+
+export type DomainModule = (typeof DOMAIN_MODULES)[number];
+
+export * from "./authz/permissions";
+export * from "./users/provision";
+export * from "./users/me";
+export * from "./users/locale";
+export * from "./security/rate-limit";
+export * from "./storage/object-store";
+export * from "./doctors/service";
+export { slugifyDoctorName } from "./doctors/slug";
+export * from "./doctors/promo-templates";
+export * from "./doctors/promote";
+export * from "./clinics/permissions";
+export * from "./clinics/inventory";
+export * from "./clinics/lab";
+export * from "./clinics/opd-counters";
+export * from "./clinics/domains";
+export * from "./clinics/promo-templates";
+export * from "./privacy/service";
+export * from "./notifications/whatsapp-inbound";
+export * from "./webhooks/sla";
+export * from "./otel/hooks";
+export * from "./clinics/service";
+export { slugifyClinicName } from "./clinics/slug";
+export * from "./associations/service";
+export * from "./subscriptions/errors";
+export * from "./subscriptions/feature-keys";
+export * from "./subscriptions/service";
+export * from "./appointments/service";
+export * from "./appointments/queue";
+export * from "./appointments/time";
+export * from "./discovery/service";
+export * from "./discovery/booking-contexts";
+export * from "./patients/family";
+export * from "./payments/provider";
+export * from "./payments/service";
+export * from "./administration/service";
+export * from "./administration/jobs";
+export * from "./analytics/csv";
+export * from "./notifications/provider";
+export * from "./notifications/push-provider";
+export * from "./notifications/push";
+export * from "./notifications/sms-provider";
+export * from "./notifications/sms";
+export * from "./notifications/service";
+export * from "./notifications/templates";
+export * from "./devices/service";
+export * from "./cms/service";
+export * from "./abdm/provider";
+export * from "./abdm/service";
+export * from "./abdm/care-context";
+export * from "./assistant/parse";
+export * from "./assistant/llm";
+export * from "./assistant/service";
+export * from "./analytics/service";
+export * from "./dlt/provider";
+export * from "./dlt/service";
+export * from "./telemedicine/provider";
+export * from "./telemedicine/service";
+export * from "./prescriptions/service";
+export * from "./reviews/service";
+export * from "./waitlist/service";
+export * from "./lobby/service";
+export * from "./api-keys/service";
+export * from "./oauth/service";
+export * from "./webhooks/crypto";
+export * from "./webhooks/service";
+export * from "./abdm/callbacks";
+export * from "./sandbox/service";
+export * from "./clinics/staff";
+export * from "./auth/phone-otp";
+export * from "./clinical/visit-notes";
+export * from "./payments/platform-fee";
+export * from "./notifications/reminders";
+export * from "./invoices/tax";
+export * from "./invoices/pdf";
+export * from "./invoices/seller";
+export * from "./invoices/service";
+export * from "./invoices/einvoice";

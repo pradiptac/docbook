@@ -1,0 +1,73 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+
+export function FamilyForm() {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError(null);
+    const form = new FormData(event.currentTarget);
+    try {
+      const res = await fetch("/api/v1/patients/me/family", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          fullName: String(form.get("fullName") ?? ""),
+          relationship: String(form.get("relationship") ?? ""),
+          dateOfBirth: String(form.get("dateOfBirth") ?? "") || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        setError(body?.message ?? "Could not add family member.");
+        return;
+      }
+      event.currentTarget.reset();
+      router.refresh();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="uv-fade-up-delay-2 uv-panel flex flex-col gap-4 p-5"
+    >
+      <h2 className="font-heading text-lg font-medium">Add family member</h2>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        Full name
+        <input name="fullName" required className="uv-field" />
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        Relationship
+        <select name="relationship" required className="uv-field" defaultValue="CHILD">
+          <option value="PARENT">Parent</option>
+          <option value="SPOUSE">Spouse</option>
+          <option value="CHILD">Child</option>
+          <option value="OTHER">Other</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        Date of birth (optional)
+        <input name="dateOfBirth" type="date" className="uv-field" />
+      </label>
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <button type="submit" className="uv-btn-primary h-10 w-fit" disabled={pending}>
+        {pending ? "Saving…" : "Add member"}
+      </button>
+    </form>
+  );
+}

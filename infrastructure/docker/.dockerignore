@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/.git
+**/.uploads
+**/coverage
+**/*.md
+!docs/DEPLOYMENT.md
+apps/mobile/.expo
+**/.env
+**/.env.local
+**/playwright-report
+**/test-results

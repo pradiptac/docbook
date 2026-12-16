@@ -1,0 +1,119 @@
+import { z } from "zod";
+
+export const availabilityQuerySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD"),
+  locationId: z.string().min(1).optional(),
+  associationId: z.string().min(1).optional(),
+});
+
+export const createHoldSchema = z
+  .object({
+    doctorSlug: z.string().trim().min(1).max(80),
+    startsAt: z.string().datetime({ offset: true }),
+    idempotencyKey: z.string().trim().min(8).max(120),
+    practiceLocationId: z.string().min(1).optional(),
+    associationId: z.string().min(1).optional(),
+    familyMemberId: z.string().min(1).optional(),
+    modality: z.enum(["IN_PERSON", "TELEMEDICINE"]).optional(),
+  })
+  .superRefine((v, ctx) => {
+    const hasLoc = Boolean(v.practiceLocationId);
+    const hasAssoc = Boolean(v.associationId);
+    if (hasLoc === hasAssoc) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Provide exactly one of practiceLocationId or associationId.",
+      });
+    }
+  });
+
+export const cancelAppointmentSchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const rescheduleAppointmentSchema = z
+  .object({
+    startsAt: z.string().datetime({ offset: true }),
+    idempotencyKey: z.string().trim().min(8).max(120),
+    practiceLocationId: z.string().min(1).optional(),
+    associationId: z.string().min(1).optional(),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .superRefine((v, ctx) => {
+    const hasLoc = Boolean(v.practiceLocationId);
+    const hasAssoc = Boolean(v.associationId);
+    if (hasLoc === hasAssoc) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Provide exactly one of practiceLocationId or associationId.",
+      });
+    }
+  });
+
+export const dayQueueQuerySchema = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD")
+    .optional(),
+  branchId: z.string().min(1).optional(),
+  practiceLocationId: z.string().min(1).optional(),
+});
+
+export const createWalkInSchema = z
+  .object({
+    doctorProfileId: z.string().min(1),
+    associationId: z.string().min(1).optional(),
+    practiceLocationId: z.string().min(1).optional(),
+    patientUserId: z.string().min(1).optional(),
+    patientName: z.string().trim().min(1).max(120).optional(),
+    patientEmail: z.string().trim().email().optional(),
+    patientPhone: z
+      .string()
+      .trim()
+      .min(8)
+      .max(20)
+      .regex(/^[+0-9\s-]+$/, "Invalid phone")
+      .optional(),
+    idempotencyKey: z.string().trim().min(8).max(120),
+  })
+  .superRefine((v, ctx) => {
+    const hasAssoc = Boolean(v.associationId);
+    const hasLoc = Boolean(v.practiceLocationId);
+    if (hasAssoc === hasLoc) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Provide exactly one of associationId or practiceLocationId.",
+      });
+    }
+    if (!v.patientUserId && !v.patientEmail && !v.patientPhone) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Provide patientUserId, patientEmail, or patientPhone.",
+      });
+    }
+    if (!v.patientUserId && !v.patientName) {
+      ctx.addIssue({
+        code: "custom",
+        message: "patientName is required when creating a desk patient.",
+      });
+    }
+  });
+
+export const queueTransitionSchema = z.object({
+  action: z.enum([
+    "check_in",
+    "start_consult",
+    "complete",
+    "no_show",
+  ]),
+});
+
+export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
+export type CreateHoldInput = z.infer<typeof createHoldSchema>;
+export type CancelAppointmentInput = z.infer<typeof cancelAppointmentSchema>;
+export type RescheduleAppointmentInput = z.infer<
+  typeof rescheduleAppointmentSchema
+>;
+export type DayQueueQuery = z.infer<typeof dayQueueQuerySchema>;
+export type CreateWalkInInput = z.infer<typeof createWalkInSchema>;
+export type QueueTransitionInput = z.infer<typeof queueTransitionSchema>;

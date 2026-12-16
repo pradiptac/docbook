@@ -1,0 +1,269 @@
+import { useMemo, useState } from "react";
+import { Link, Redirect, router } from "expo-router";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { ApiClientError } from "@docbook/api-client";
+import { DocbookLogo } from "@/components/docbook-logo";
+import { Button, ErrorText, Field, Muted, Screen, Title } from "@/components/ui";
+import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/lib/session";
+import { colors } from "@/lib/theme";
+import { useT } from "@/lib/i18n/locale";
+
+const STEPS = ["name", "contact", "password"] as const;
+type Step = (typeof STEPS)[number];
+
+export default function RegisterScreen() {
+  const { me, refresh, loading } = useSession();
+  const t = useT();
+  const [step, setStep] = useState<Step>("name");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const stepIndex = STEPS.indexOf(step);
+  const progress = useMemo(
+    () => ((stepIndex + 1) / STEPS.length) * 100,
+    [stepIndex],
+  );
+
+  if (!loading && me) return <Redirect href="/(app)" />;
+
+  async function onSubmit() {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await authClient.signUp.email({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        ...(phone.trim() ? { phone: phone.trim() } : {}),
+      } as {
+        name: string;
+        email: string;
+        password: string;
+        phone?: string;
+      });
+      if (result.error) {
+        setError(result.error.message ?? "Registration failed.");
+        return;
+      }
+      await refresh();
+      router.replace("/(app)");
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Registration failed.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onGoogle() {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "docbook://",
+      });
+      if (result.error) {
+        setError(
+          result.error.message ??
+            "Google sign-in is unavailable. Check GOOGLE_CLIENT_* on the API.",
+        );
+        return;
+      }
+      await refresh();
+      router.replace("/(app)");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Google sign-in failed. Use email or phone OTP instead.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function nextFromName() {
+    if (name.trim().length < 2) {
+      setError(t("auth.enterFullName"));
+      return;
+    }
+    setError(null);
+    setStep("contact");
+  }
+
+  function nextFromContact() {
+    if (!email.trim().includes("@")) {
+      setError(t("auth.enterValidEmail"));
+      return;
+    }
+    setError(null);
+    setStep("password");
+  }
+
+  return (
+    <Screen style={{ padding: 0 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            flexGrow: 1,
+            padding: 20,
+            paddingBottom: 40,
+            gap: 12,
+          }}
+        >
+          <View style={{ alignItems: "flex-start", marginBottom: 4 }}>
+            <DocbookLogo size={56} />
+          </View>
+          <Title>{t("auth.createFreeAccount")}</Title>
+          <Muted>{t("common.patientsAlwaysFree")}</Muted>
+
+          <View
+            style={{
+              height: 6,
+              borderRadius: 999,
+              backgroundColor: colors.border,
+              overflow: "hidden",
+              marginTop: 8,
+            }}
+          >
+            <View
+              style={{
+                width: `${progress}%`,
+                height: "100%",
+                backgroundColor: colors.primary,
+              }}
+            />
+          </View>
+          <Muted>
+            {t("auth.stepOf", {
+              current: stepIndex + 1,
+              total: STEPS.length,
+            })}
+          </Muted>
+
+          {step === "name" ? (
+            <>
+              <Field
+                placeholder={t("auth.fullName")}
+                value={name}
+                onChangeText={setName}
+                autoComplete="name"
+                returnKeyType="next"
+                onSubmitEditing={nextFromName}
+                style={{ minHeight: 52, fontSize: 17 }}
+              />
+              <ErrorText>{error}</ErrorText>
+              <Button label={t("common.continue")} onPress={nextFromName} />
+              <Button
+                label={t("auth.continueGoogle")}
+                variant="ghost"
+                onPress={() => void onGoogle()}
+                loading={busy}
+              />
+            </>
+          ) : null}
+
+          {step === "contact" ? (
+            <>
+              <Field
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="email"
+                placeholder={t("auth.email")}
+                value={email}
+                onChangeText={setEmail}
+                returnKeyType="next"
+                style={{ minHeight: 52, fontSize: 17 }}
+              />
+              <Field
+                autoCapitalize="none"
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                placeholder={t("auth.phoneOptional")}
+                value={phone}
+                onChangeText={setPhone}
+                returnKeyType="done"
+                onSubmitEditing={nextFromContact}
+                style={{ minHeight: 52, fontSize: 17 }}
+              />
+              <ErrorText>{error}</ErrorText>
+              <Button label={t("common.continue")} onPress={nextFromContact} />
+              <Pressable
+                onPress={() => setStep("name")}
+                hitSlop={12}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Text style={{ color: colors.primary, fontSize: 16 }}>
+                  {t("common.back")}
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
+
+          {step === "password" ? (
+            <>
+              <Field
+                secureTextEntry
+                autoComplete="new-password"
+                placeholder={t("auth.password")}
+                value={password}
+                onChangeText={setPassword}
+                returnKeyType="done"
+                onSubmitEditing={() => {
+                  if (password.length >= 8) void onSubmit();
+                }}
+                style={{ minHeight: 52, fontSize: 17 }}
+              />
+              <Muted>{t("auth.passwordHint")}</Muted>
+              <ErrorText>{error}</ErrorText>
+              <Button
+                label={t("auth.createFreeAccount")}
+                onPress={() => void onSubmit()}
+                loading={busy}
+                disabled={password.length < 8}
+              />
+              <Pressable
+                onPress={() => setStep("contact")}
+                hitSlop={12}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Text style={{ color: colors.primary, fontSize: 16 }}>
+                  {t("common.back")}
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
+
+          <Link
+            href="/(auth)/login"
+            style={{ color: colors.primary, marginTop: 8, fontSize: 16 }}
+          >
+            {t("auth.alreadyHaveAccount")}
+          </Link>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}

@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { canSubmitDoctor } from "./service";
+import { slugifyDoctorName } from "./slug";
+
+describe("slugifyDoctorName", () => {
+  it("normalizes names", () => {
+    expect(slugifyDoctorName("Dr. Amira Hassan")).toBe("dr-amira-hassan");
+  });
+});
+
+describe("canSubmitDoctor", () => {
+  it("reports missing fields", () => {
+    const result = canSubmitDoctor({
+      id: "d1",
+      userId: "u1",
+      slug: "doc",
+      displayName: null,
+      gender: "UNSPECIFIED",
+      bio: null,
+      registrationCouncil: null,
+      registrationNumber: null,
+      registrationYear: null,
+      yearsExperience: null,
+      languages: [],
+      consultationFeePaise: null,
+      followUpFeePaise: null,
+      appointmentDurationMin: 30,
+      bookingNoticeHours: 2,
+      advanceBookingDays: 30,
+      weeklyAvailability: null,
+      photoObjectKey: null,
+      departmentId: null,
+      department: null,
+      brandPrimaryColor: null,
+      brandAccentColor: null,
+      abdmFacilityId: null,
+      offersTelemedicine: false,
+      isFeatured: false,
+      promotedUntil: null,
+      promoteRank: 0,
+      noShowDepositPaise: null,
+      cancellationFeePaise: null,
+      onboardingStep: "PROFESSIONAL",
+      verificationStatus: "DRAFT",
+      rejectionReason: null,
+      submittedAt: null,
+      reviewedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      specialities: [],
+      qualifications: [],
+      locations: [],
+      documents: [],
+      user: { id: "u1", email: "a@b.com", name: "A", phone: null },
+    });
+    expect(result.ok).toBe(false);
+    expect(result.missing).toContain("displayName");
+    expect(result.missing).toContain("medicalRegistrationDocument");
+  });
+});

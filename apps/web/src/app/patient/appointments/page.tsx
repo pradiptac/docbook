@@ -1,0 +1,132 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { prisma } from "@docbook/database";
+import {
+  listPatientAppointments,
+  requireRoles,
+  toAppointmentDto,
+} from "@docbook/business-logic";
+import { getCurrentUserContext } from "@/lib/session";
+import { PageShell } from "@/components/layout/page-shell";
+import { AppointmentActions } from "./appointment-actions";
+
+function formatIst(iso: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(new Date(iso));
+}
+
+async function Content() {
+  const ctx = await getCurrentUserContext();
+  if (!ctx) redirect("/login?next=/patient/appointments");
+
+  try {
+    requireRoles(ctx.roles, [
+      "PATIENT",
+      "DOCTOR",
+      "CLINIC_OWNER",
+      "CLINIC_STAFF",
+      "SUPER_ADMIN",
+    ]);
+  } catch {
+    redirect("/login");
+  }
+
+  const rows = await listPatientAppointments(prisma, ctx.me.user.id);
+  const appointments = rows.map(toAppointmentDto);
+
+  return (
+    <div className="flex flex-col gap-5 sm:gap-8">
+      <div className="uv-fade-up flex flex-col gap-1 sm:gap-2">
+        <h1 className="hidden font-heading text-4xl font-semibold tracking-tight md:block">
+          Visits
+        </h1>
+        <p className="text-sm text-muted-foreground sm:text-base">
+          Cancel or reschedule upcoming visits. Holds expire in five minutes if
+          not confirmed.
+        </p>
+      </div>
+
+      {appointments.length === 0 ? (
+        <p className="uv-fade-up-delay text-muted-foreground">
+          No appointments yet.{" "}
+          <Link
+            href="/search"
+            className="text-primary underline-offset-4 hover:underline"
+          >
+            Find a doctor
+          </Link>
+          .
+        </p>
+      ) : (
+        <ul className="uv-fade-up-delay flex flex-col gap-4">
+          {appointments.map((a) => (
+            <li key={a.id} className="uv-panel flex flex-col gap-3 p-5">
+              <div className="flex flex-col gap-1">
+                <p className="font-heading text-lg font-medium">
+                  {a.doctor.displayName}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {formatIst(a.startsAt)}, {a.status}
+                  {a.modality === "TELEMEDICINE" ? ", Video" : ""}
+                  {a.feePaise != null
+                    ? `, ₹${(a.feePaise / 100).toFixed(0)}`
+                    : ""}
+                </p>
+                {a.familyMember ? (
+                  <p className="text-sm text-muted-foreground">
+                    For {a.familyMember.fullName}
+                  </p>
+                ) : null}
+                {a.practiceLocation ? (
+                  <p className="text-sm text-muted-foreground">
+                    {a.practiceLocation.name}, {a.practiceLocation.city}
+                  </p>
+                ) : null}
+                {a.clinicBranch ? (
+                  <p className="text-sm text-muted-foreground">
+                    {a.clinicBranch.name}, {a.clinicBranch.city}
+                  </p>
+                ) : null}
+              </div>
+              <AppointmentActions
+                appointmentId={a.id}
+                doctorSlug={a.doctor.slug}
+                status={a.status}
+                modality={a.modality}
+                practiceLocationId={a.practiceLocationId}
+                associationId={a.associationId}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        <Link href="/search" className="uv-btn-primary h-10 w-fit">
+          Book again
+        </Link>
+        <Link href="/patient" className="uv-btn-ghost h-10 w-fit">
+          Back to patient home
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export default function PatientAppointmentsPage() {
+  return (
+    <PageShell width="lg" chrome="app" title="Visits">
+      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+        <Content />
+      </Suspense>
+    </PageShell>
+  );
+}

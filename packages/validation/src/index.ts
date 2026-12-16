@@ -1,0 +1,34 @@
+import { z } from "zod";
+
+export * from "./auth";
+export * from "./doctor";
+export * from "./clinic";
+export * from "./maps";
+export * from "./association";
+export * from "./appointment";
+export * from "./discovery";
+export * from "./patient";
+export * from "./payment";
+export * from "./admin";
+export * from "./device";
+export * from "./cms";
+export * from "./abdm";
+export * from "./assistant";
+export * from "./prescription";
+export * from "./review";
+export * from "./waitlist";
+export * from "./api-key";
+export * from "./oauth";
+export * from "./webhook";
+export * from "./openapi";
+
+/** Shared Zod schemas. */
+
+export const healthQuerySchema = z.object({
+  deep: z
+    .enum(["0", "1", "true", "false"])
+    .optional()
+    .transform((v) => v === "1" || v === "true"),
+});
+
+export type HealthQuery = z.infer<typeof healthQuerySchema>;

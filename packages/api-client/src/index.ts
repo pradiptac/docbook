@@ -1,0 +1,545 @@
+import type { ApiErrorBody, HealthStatus, MeResponse } from "@docbook/shared-types";
+
+export type ApiClientOptions = {
+  baseUrl: string;
+  fetch?: typeof fetch;
+  /** Async cookie header for Expo SecureStore sessions. */
+  getCookie?: () => Promise<string | null | undefined> | string | null | undefined;
+};
+
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details?: Record<string, unknown>;
+
+  constructor(status: number, body: ApiErrorBody | null) {
+    super(body?.message ?? `Request failed (${status})`);
+    this.name = "ApiClientError";
+    this.status = status;
+    this.code = body?.code ?? "REQUEST_FAILED";
+    this.details = body?.details;
+  }
+}
+
+export type DoctorSearchResult = {
+  id: string;
+  slug: string;
+  displayName: string | null;
+  specialities: Array<{ id: string; name: string; slug: string }>;
+  consultationFeePaise?: number | null;
+  nextAvailableAt?: string | null;
+  primaryLocation?: {
+    id: string;
+    name: string;
+    city: string;
+    state: string;
+  } | null;
+  bio?: string | null;
+};
+
+export type AppointmentDto = {
+  id: string;
+  status: string;
+  modality?: string;
+  paymentStatus?: string;
+  startsAt: string;
+  endsAt: string;
+  expiresAt: string | null;
+  feePaise: number | null;
+  practiceLocationId?: string | null;
+  associationId?: string | null;
+  videoJoinUrl?: string | null;
+  videoRoomId?: string | null;
+  videoProvider?: string | null;
+  doctor?: {
+    id: string;
+    slug: string;
+    displayName: string | null;
+  } | null;
+};
+
+export type AvailabilityResponse = {
+  timezone: string;
+  durationMin: number;
+  feePaise: number | null;
+  practiceLocationId: string | null;
+  associationId: string | null;
+  clinicBranchId: string | null;
+  slots: Array<{ startsAt: string; endsAt: string; feePaise: number | null }>;
+};
+
+export type BookingContexts = {
+  doctor?: {
+    id: string;
+    slug: string;
+    displayName: string | null;
+    consultationFeePaise: number | null;
+    offersTelemedicine: boolean;
+  };
+  locations: Array<{
+    id: string;
+    name: string;
+    city: string;
+    state: string;
+    isPrimary: boolean;
+    kind: "practice";
+  }>;
+  associations: Array<{
+    id: string;
+    kind: "clinic";
+    clinicName: string;
+    clinicSlug: string;
+    branch: { id: string; name: string; city: string; state: string };
+    hasSchedule: boolean;
+  }>;
+};
+
+export type WaitlistDto = {
+  id: string;
+  preferredDate: string;
+  practiceLocationId: string | null;
+  associationId: string | null;
+  startsAtPref: string | null;
+  endsAtPref: string | null;
+  notifiedAt: string | null;
+  createdAt: string;
+  doctor: { id: string; slug: string; displayName: string | null };
+};
+
+export type FamilyMemberDto = {
+  id: string;
+  fullName: string;
+  relationship: string;
+};
+
+export type DoctorMeDto = {
+  id: string;
+  slug: string;
+  displayName: string;
+  verificationStatus: string;
+};
+
+export type QueueAppointmentDto = AppointmentDto & {
+  source?: string;
+  tokenNumber?: number | null;
+  patient?: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+  } | null;
+  clinicBranch?: { id: string; name: string } | null;
+  practiceLocation?: { id: string; name: string } | null;
+};
+
+export type ClinicOpdContext = {
+  clinic: { id: string; name: string; slug: string };
+  membershipRole: string;
+  branches: Array<{
+    id: string;
+    name: string;
+    city: string;
+    state: string;
+    isPrimary: boolean;
+  }>;
+  walkInTargets: Array<{
+    kind: "association";
+    id: string;
+    doctorProfileId: string;
+    label: string;
+  }>;
+};
+
+export type PaymentCheckoutResult = {
+  payment: {
+    id: string;
+    status: string;
+    amountPaise: number;
+    currency: string;
+    purpose: string;
+  };
+  order: {
+    orderId: string;
+    publicKey: string;
+    amountPaise: number;
+    currency: string;
+    provider: string;
+  };
+};
+
+async function parseError(res: Response): Promise<ApiErrorBody | null> {
+  try {
+    return (await res.json()) as ApiErrorBody;
+  } catch {
+    return null;
+  }
+}
+
+export function createApiClient(options: ApiClientOptions) {
+  const fetchImpl = options.fetch ?? fetch;
+  const baseUrl = options.baseUrl.replace(/\/$/, "");
+
+  async function request<T>(
+    path: string,
+    init: RequestInit = {},
+  ): Promise<T> {
+    const headers = new Headers(init.headers);
+    if (init.body && !headers.has("content-type")) {
+      headers.set("content-type", "application/json");
+    }
+    const cookie = await options.getCookie?.();
+    if (cookie) headers.set("cookie", cookie);
+
+    const res = await fetchImpl(`${baseUrl}${path}`, {
+      ...init,
+      headers,
+      credentials: init.credentials ?? "include",
+    });
+
+    if (!res.ok) {
+      throw new ApiClientError(res.status, await parseError(res));
+    }
+    if (res.status === 204) return undefined as T;
+    return (await res.json()) as T;
+  }
+
+  return {
+    async getHealth(deep = false): Promise<HealthStatus> {
+      const qs = deep ? "?deep=1" : "";
+      return request<HealthStatus>(`/api/v1/health${qs}`);
+    },
+
+    async getMe(): Promise<MeResponse> {
+      return request<MeResponse>("/api/v1/me");
+    },
+
+    async updatePreferredLocale(locale: string): Promise<MeResponse> {
+      return request<MeResponse>("/api/v1/me/locale", {
+        method: "PATCH",
+        body: JSON.stringify({ locale }),
+      });
+    },
+
+    async login(input: { email: string; password: string }) {
+      return request<{ user: { id: string; name: string; email: string } }>(
+        "/api/v1/auth/login",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async register(input: {
+      name: string;
+      email: string;
+      password: string;
+      phone?: string;
+    }) {
+      return request<{ user: { id: string; name: string; email: string } }>(
+        "/api/v1/auth/register",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async requestOtp(input: {
+      phone: string;
+      purpose?: "login" | "register";
+    }) {
+      return request<{ sent: boolean; debugCode?: string }>(
+        "/api/v1/auth/otp/request",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async verifyOtp(input: {
+      phone: string;
+      code: string;
+      purpose?: "login" | "register";
+      name?: string;
+    }) {
+      return request<{
+        user: {
+          id: string;
+          email: string;
+          name: string;
+          phone: string | null;
+        };
+        verified: boolean;
+        sessionToken?: string;
+      }>("/api/v1/auth/verify-otp", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    async logout() {
+      return request<void>("/api/v1/auth/logout", { method: "POST" });
+    },
+
+    async searchDoctors(params: {
+      q?: string;
+      city?: string;
+      speciality?: string;
+      limit?: number;
+    }) {
+      const qs = new URLSearchParams();
+      if (params.q) qs.set("q", params.q);
+      if (params.city) qs.set("city", params.city);
+      if (params.speciality) qs.set("speciality", params.speciality);
+      if (params.limit) qs.set("limit", String(params.limit));
+      const suffix = qs.toString() ? `?${qs}` : "";
+      return request<{ results: DoctorSearchResult[] }>(
+        `/api/v1/doctors${suffix}`,
+      );
+    },
+
+    async getDoctor(slug: string) {
+      return request<DoctorSearchResult & { bio?: string | null }>(
+        `/api/v1/doctors/${encodeURIComponent(slug)}`,
+      );
+    },
+
+    async getBookingContexts(slug: string) {
+      return request<BookingContexts>(
+        `/api/v1/doctors/${encodeURIComponent(slug)}/booking-contexts`,
+      );
+    },
+
+    async getAvailability(
+      slug: string,
+      params: {
+        date: string;
+        locationId?: string | null;
+        associationId?: string | null;
+      },
+    ) {
+      const qs = new URLSearchParams({ date: params.date });
+      if (params.locationId) qs.set("locationId", params.locationId);
+      if (params.associationId) qs.set("associationId", params.associationId);
+      return request<AvailabilityResponse>(
+        `/api/v1/doctors/${encodeURIComponent(slug)}/availability?${qs}`,
+      );
+    },
+
+    async createHold(input: {
+      doctorSlug: string;
+      startsAt: string;
+      practiceLocationId?: string;
+      associationId?: string;
+      familyMemberId?: string;
+      modality?: "IN_PERSON" | "TELEMEDICINE";
+      idempotencyKey: string;
+    }) {
+      return request<AppointmentDto>("/api/v1/appointments/holds", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    async confirmHold(id: string) {
+      return request<AppointmentDto>(
+        `/api/v1/appointments/holds/${encodeURIComponent(id)}/confirm`,
+        { method: "POST" },
+      );
+    },
+
+    async listMyAppointments() {
+      return request<AppointmentDto[]>("/api/v1/appointments/me");
+    },
+
+    async cancelAppointment(id: string, reason?: string) {
+      return request<AppointmentDto>(
+        `/api/v1/appointments/${encodeURIComponent(id)}/cancel`,
+        {
+          method: "POST",
+          body: JSON.stringify({ reason }),
+        },
+      );
+    },
+
+    async listFamilyMembers() {
+      return request<FamilyMemberDto[]>("/api/v1/patients/me/family");
+    },
+
+    async createFamilyMember(input: {
+      fullName: string;
+      relationship: string;
+    }) {
+      return request<FamilyMemberDto>("/api/v1/patients/me/family", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    async getDoctorMe() {
+      return request<DoctorMeDto>("/api/v1/doctors/me");
+    },
+
+    async listDoctorAppointments() {
+      return request<AppointmentDto[]>("/api/v1/doctors/me/appointments");
+    },
+
+    async getClinicOpdContext(params?: { branchId?: string }) {
+      const qs = new URLSearchParams();
+      if (params?.branchId) qs.set("branchId", params.branchId);
+      const suffix = qs.toString() ? `?${qs}` : "";
+      return request<ClinicOpdContext>(`/api/v1/clinics/me/opd-context${suffix}`);
+    },
+
+    async listClinicDayQueue(params?: { date?: string; branchId?: string }) {
+      const qs = new URLSearchParams();
+      if (params?.date) qs.set("date", params.date);
+      if (params?.branchId) qs.set("branchId", params.branchId);
+      const suffix = qs.toString() ? `?${qs}` : "";
+      return request<{ date?: string; results: QueueAppointmentDto[] }>(
+        `/api/v1/clinics/me/appointments${suffix}`,
+      );
+    },
+
+    async createWalkIn(input: {
+      doctorProfileId: string;
+      associationId?: string;
+      practiceLocationId?: string;
+      patientName?: string;
+      patientEmail?: string;
+      patientPhone?: string;
+      idempotencyKey: string;
+    }) {
+      return request<QueueAppointmentDto>("/api/v1/appointments/walk-ins", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    async queueTransition(
+      id: string,
+      action: "check_in" | "start_consult" | "complete" | "no_show",
+    ) {
+      return request<QueueAppointmentDto>(
+        `/api/v1/appointments/${encodeURIComponent(id)}/queue`,
+        { method: "POST", body: JSON.stringify({ action }) },
+      );
+    },
+
+    async checkoutAppointment(input: {
+      appointmentId: string;
+      idempotencyKey: string;
+    }) {
+      return request<PaymentCheckoutResult>(
+        "/api/v1/payments/appointments/checkout",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async simulatePaymentCapture(paymentId: string) {
+      return request<{ payment: { id: string; status: string } }>(
+        `/api/v1/payments/${encodeURIComponent(paymentId)}/simulate-capture`,
+        { method: "POST" },
+      );
+    },
+
+    async getAdminOverview() {
+      return request<{
+        pendingDoctors: number;
+        pendingClinics: number;
+        approvedDoctors: number;
+        approvedClinics: number;
+        activeSubscriptions: number;
+        users: number;
+        paymentsToday: number;
+        appointmentsToday: number;
+      }>("/api/v1/admin/overview");
+    },
+
+    async getAdminJobs() {
+      return request<{
+        enabled: boolean;
+        queues: Array<{
+          name: string;
+          available: boolean;
+          counts: Record<string, number> | null;
+        }>;
+      }>("/api/v1/admin/jobs");
+    },
+
+    async listAdminTickets() {
+      return request<{
+        results: Array<{
+          id: string;
+          subject: string;
+          status: string;
+          createdAt?: string;
+        }>;
+      }>("/api/v1/admin/support-tickets");
+    },
+
+    async joinWaitlist(input: {
+      doctorSlug: string;
+      preferredDate: string;
+      practiceLocationId?: string;
+      associationId?: string;
+    }) {
+      return request<{ id: string; preferredDate: string }>(
+        "/api/v1/waitlist",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async leaveWaitlist(id: string) {
+      return request<void>(`/api/v1/waitlist/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+    },
+
+    async listMyWaitlist() {
+      return request<{ results: WaitlistDto[] }>("/api/v1/waitlist");
+    },
+
+    async rescheduleAppointment(
+      id: string,
+      input: {
+        startsAt: string;
+        idempotencyKey: string;
+        practiceLocationId?: string;
+        associationId?: string;
+        reason?: string;
+      },
+    ) {
+      return request<AppointmentDto>(
+        `/api/v1/appointments/${encodeURIComponent(id)}/reschedule`,
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async joinVideo(appointmentId: string) {
+      return request<{
+        id: string;
+        videoRoomId: string | null;
+        videoJoinUrl: string | null;
+        videoProvider: string | null;
+        accessToken: string | null;
+      }>(
+        `/api/v1/appointments/${encodeURIComponent(appointmentId)}/video/join`,
+        { method: "POST" },
+      );
+    },
+
+    async registerDevice(input: {
+      token: string;
+      platform: "ios" | "android" | "web" | "unknown";
+      appVersion?: string;
+    }) {
+      return request<{ id: string; platform: string; token: string }>(
+        "/api/v1/devices",
+        { method: "POST", body: JSON.stringify(input) },
+      );
+    },
+
+    async unregisterDevice(token: string) {
+      return request<void>("/api/v1/devices", {
+        method: "DELETE",
+        body: JSON.stringify({ token }),
+      });
+    },
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;

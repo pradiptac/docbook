@@ -1,0 +1,105 @@
+import { Worker } from "bullmq";
+import {
+  QUEUE_EMAIL_RETRY,
+  QUEUE_HOLD_EXPIRY,
+  QUEUE_WEBHOOK_DELIVERY,
+  ensureHoldExpirySweep,
+  getRedisConnection,
+  isQueueEnabled,
+  type EmailRetryJob,
+  type HoldExpiryJob,
+  type WebhookDeliveryJob,
+} from "@docbook/queue";
+import { processEmailRetryJob } from "./processors/email-retry";
+import { processHoldExpiryJob } from "./processors/hold-expiry";
+import { processWebhookDeliveryJob } from "./processors/webhook-delivery";
+
+async function main() {
+  if (!isQueueEnabled()) {
+    console.error(
+      "[docbook:workers] REDIS_URL is not set — refusing to start. Set REDIS_URL and retry.",
+    );
+    process.exit(1);
+  }
+
+  const connection = getRedisConnection();
+  if (!connection) {
+    console.error("[docbook:workers] Could not create Redis connection.");
+    process.exit(1);
+  }
+
+  await ensureHoldExpirySweep(60_000);
+
+  const holdWorker = new Worker<HoldExpiryJob>(
+    QUEUE_HOLD_EXPIRY,
+    processHoldExpiryJob,
+    { connection, concurrency: 1 },
+  );
+  const emailWorker = new Worker<EmailRetryJob>(
+    QUEUE_EMAIL_RETRY,
+    processEmailRetryJob,
+    { connection, concurrency: 2 },
+  );
+  const webhookWorker = new Worker<WebhookDeliveryJob>(
+    QUEUE_WEBHOOK_DELIVERY,
+    processWebhookDeliveryJob,
+    { connection, concurrency: 4 },
+  );
+
+  holdWorker.on("completed", (job, result) => {
+    console.info(
+      `[docbook:workers] hold-expiry ${job.id} completed`,
+      result,
+    );
+  });
+  holdWorker.on("failed", (job, err) => {
+    console.error(
+      `[docbook:workers] hold-expiry ${job?.id} failed`,
+      err.message,
+    );
+  });
+  emailWorker.on("completed", (job, result) => {
+    console.info(
+      `[docbook:workers] email-retry ${job.id} completed`,
+      result,
+    );
+  });
+  emailWorker.on("failed", (job, err) => {
+    console.error(
+      `[docbook:workers] email-retry ${job?.id} failed`,
+      err.message,
+    );
+  });
+  webhookWorker.on("completed", (job, result) => {
+    console.info(
+      `[docbook:workers] webhook-delivery ${job.id} completed`,
+      result,
+    );
+  });
+  webhookWorker.on("failed", (job, err) => {
+    console.error(
+      `[docbook:workers] webhook-delivery ${job?.id} failed`,
+      err.message,
+    );
+  });
+
+  console.info(
+    "[docbook:workers] listening on hold-expiry + email-retry + webhook-delivery",
+  );
+
+  const shutdown = async () => {
+    await Promise.all([
+      holdWorker.close(),
+      emailWorker.close(),
+      webhookWorker.close(),
+    ]);
+    process.exit(0);
+  };
+  process.on("SIGINT", () => void shutdown());
+  process.on("SIGTERM", () => void shutdown());
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

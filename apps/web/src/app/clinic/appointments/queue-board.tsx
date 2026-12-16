@@ -1,0 +1,337 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
+
+export type QueueRow = {
+  id: string;
+  status: string;
+  source: string;
+  modality?: string;
+  tokenNumber: number | null;
+  startsAt: string;
+  feePaise: number | null;
+  patient: { id: string; name: string; email: string; phone: string | null };
+  doctor: { id: string; displayName: string | null; slug: string };
+  clinicBranch: { id: string; name: string } | null;
+  practiceLocation: { id: string; name: string } | null;
+};
+
+export type WalkInTarget =
+  | {
+      kind: "association";
+      id: string;
+      doctorProfileId: string;
+      label: string;
+    }
+  | {
+      kind: "location";
+      id: string;
+      doctorProfileId: string;
+      label: string;
+    };
+
+const ACTIONS: Record<string, { action: string; label: string }[]> = {
+  CONFIRMED: [
+    { action: "check_in", label: "Check in" },
+    { action: "complete", label: "Complete" },
+    { action: "no_show", label: "No-show" },
+  ],
+  CHECKED_IN: [
+    { action: "start_consult", label: "Start consult" },
+    { action: "complete", label: "Complete" },
+    { action: "no_show", label: "No-show" },
+  ],
+  IN_CONSULTATION: [{ action: "complete", label: "Complete" }],
+};
+
+function formatIst(iso: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(new Date(iso));
+}
+
+export function QueueBoard({
+  initial,
+  date,
+  walkInTargets,
+  mode,
+}: {
+  initial: QueueRow[];
+  date: string;
+  walkInTargets: WalkInTarget[];
+  mode: "clinic" | "doctor";
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [walkInOpen, setWalkInOpen] = useState(false);
+  const [patientName, setPatientName] = useState("");
+  const [patientPhone, setPatientPhone] = useState("");
+  const [patientEmail, setPatientEmail] = useState("");
+  const [targetId, setTargetId] = useState(walkInTargets[0]?.id ?? "");
+
+  const active = useMemo(
+    () =>
+      initial.filter((r) =>
+        ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"].includes(r.status),
+      ),
+    [initial],
+  );
+  const done = useMemo(
+    () =>
+      initial.filter((r) => ["COMPLETED", "NO_SHOW"].includes(r.status)),
+    [initial],
+  );
+
+  async function runAction(id: string, action: string) {
+    setError(null);
+    const res = await fetch(
+      `/api/v1/appointments/${encodeURIComponent(id)}/queue`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action }),
+      },
+    );
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as {
+        message?: string;
+      } | null;
+      setError(body?.message ?? "Queue action failed.");
+      return;
+    }
+    startTransition(() => router.refresh());
+  }
+
+  async function joinVideo(id: string) {
+    setError(null);
+    const res = await fetch(
+      `/api/v1/appointments/${encodeURIComponent(id)}/video/join`,
+      { method: "POST" },
+    );
+    const body = (await res.json().catch(() => null)) as {
+      videoJoinUrl?: string;
+      message?: string;
+    } | null;
+    if (!res.ok) {
+      setError(body?.message ?? "Could not join video.");
+      return;
+    }
+    if (body?.videoJoinUrl) {
+      window.location.href = body.videoJoinUrl;
+      return;
+    }
+    startTransition(() => router.refresh());
+  }
+
+  async function submitWalkIn(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const target = walkInTargets.find((t) => t.id === targetId);
+    if (!target) {
+      setError("Select a doctor or location.");
+      return;
+    }
+    if (!patientPhone.trim() && !patientEmail.trim()) {
+      setError("Provide a phone or email for the patient.");
+      return;
+    }
+
+    const payload: Record<string, string> = {
+      idempotencyKey: crypto.randomUUID(),
+      patientName: patientName.trim(),
+      doctorProfileId: target.doctorProfileId,
+    };
+    if (patientPhone.trim()) payload.patientPhone = patientPhone.trim();
+    if (patientEmail.trim()) payload.patientEmail = patientEmail.trim();
+    if (target.kind === "association") {
+      payload.associationId = target.id;
+    } else {
+      payload.practiceLocationId = target.id;
+    }
+
+    const res = await fetch("/api/v1/appointments/walk-ins", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as {
+        message?: string;
+      } | null;
+      setError(body?.message ?? "Walk-in create failed.");
+      return;
+    }
+    setWalkInOpen(false);
+    setPatientName("");
+    setPatientPhone("");
+    setPatientEmail("");
+    startTransition(() => router.refresh());
+  }
+
+  function renderRow(row: QueueRow) {
+    const actions = ACTIONS[row.status] ?? [];
+    return (
+      <li key={row.id} className="uv-panel flex flex-col gap-2 p-4 text-sm">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="font-heading text-lg font-medium">
+              {row.tokenNumber != null ? `#${row.tokenNumber}, ` : ""}
+              {row.patient.name}
+            </p>
+            <p className="text-muted-foreground">
+              {formatIst(row.startsAt)}
+              {mode === "clinic" && row.doctor.displayName
+                ? `, ${row.doctor.displayName}`
+                : ""}
+              {row.clinicBranch
+                ? `, ${row.clinicBranch.name}`
+                : row.practiceLocation
+                  ? `, ${row.practiceLocation.name}`
+                  : ""}
+              {row.source === "WALK_IN" ? ", Walk-in" : ""}
+              {row.modality === "TELEMEDICINE" ? ", Video" : ""}
+            </p>
+          </div>
+          <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
+            {row.status}
+          </span>
+        </div>
+        {actions.length > 0 ||
+        (row.modality === "TELEMEDICINE" &&
+          ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"].includes(
+            row.status,
+          )) ? (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {row.modality === "TELEMEDICINE" &&
+            ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"].includes(
+              row.status,
+            ) ? (
+              <button
+                type="button"
+                className="uv-btn-primary h-8 px-3 text-xs"
+                disabled={pending}
+                onClick={() => void joinVideo(row.id)}
+              >
+                Join video
+              </button>
+            ) : null}
+            {actions.map((a) => (
+              <button
+                key={a.action}
+                type="button"
+                className="uv-btn-secondary h-8 px-3 text-xs"
+                disabled={pending}
+                onClick={() => void runAction(row.id, a.action)}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </li>
+    );
+  }
+
+  return (
+    <section className="uv-fade-up-delay flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">Day queue, {date} (IST)</p>
+        {walkInTargets.length > 0 ? (
+          <button
+            type="button"
+            className="uv-btn-primary h-10"
+            onClick={() => setWalkInOpen((v) => !v)}
+          >
+            {walkInOpen ? "Close walk-in" : "Add walk-in"}
+          </button>
+        ) : null}
+      </div>
+
+      {walkInOpen ? (
+        <form
+          onSubmit={(e) => void submitWalkIn(e)}
+          className="uv-panel flex flex-col gap-3 p-4"
+        >
+          <label className="flex flex-col gap-1 text-sm">
+            {mode === "clinic" ? "Doctor / branch" : "Practice location"}
+            <select
+              className="uv-input h-10"
+              value={targetId}
+              onChange={(e) => setTargetId(e.target.value)}
+              required
+            >
+              {walkInTargets.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Patient name
+            <input
+              className="uv-input h-10"
+              value={patientName}
+              onChange={(e) => setPatientName(e.target.value)}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Phone
+            <input
+              className="uv-input h-10"
+              value={patientPhone}
+              onChange={(e) => setPatientPhone(e.target.value)}
+              placeholder="+91…"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Email
+            <input
+              className="uv-input h-10"
+              type="email"
+              value={patientEmail}
+              onChange={(e) => setPatientEmail(e.target.value)}
+            />
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Provide phone or email. New desk patients are created when neither
+            matches an existing account.
+          </p>
+          <button
+            type="submit"
+            className="uv-btn-primary h-10 w-fit"
+            disabled={pending}
+          >
+            Check in walk-in
+          </button>
+        </form>
+      ) : null}
+
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+      <div className="flex flex-col gap-3">
+        <h2 className="font-heading text-xl font-medium">
+          Waiting / in progress
+        </h2>
+        {active.length === 0 ? (
+          <p className="text-muted-foreground">No active visits for this day.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">{active.map(renderRow)}</ul>
+        )}
+      </div>
+
+      {done.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          <h2 className="font-heading text-xl font-medium">Finished</h2>
+          <ul className="flex flex-col gap-3">{done.map(renderRow)}</ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}

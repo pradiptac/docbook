@@ -1,0 +1,26 @@
+{
+  "name": "@docbook/workers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo \"no lint configured\"",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@docbook/business-logic": "workspace:*",
+    "@docbook/database": "workspace:*",
+    "@docbook/queue": "workspace:*",
+    "bullmq": "^5.61.0",
+    "ioredis": "^5.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2",
+    "vitest": "^5.1.2"
+  }
+}
