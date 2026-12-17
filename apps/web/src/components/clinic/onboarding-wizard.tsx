@@ -11,6 +11,7 @@ import {
   WizardShell,
 } from "@/components/onboarding/wizard-shell";
 import { useT } from "@/components/i18n/locale-provider";
+import { lookupIndianPincode } from "@/lib/indian-pincode";
 
 type CatalogItem = { id: string; name: string; slug: string };
 
@@ -490,6 +491,33 @@ export function ClinicOnboardingWizard() {
               </label>
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-sm">
+                  {t("portal.wizard.shared.pinCode")}
+                  <input
+                    required
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    autoComplete="postal-code"
+                    className="uv-field"
+                    value={branch.pinCode}
+                    onChange={(e) => {
+                      const digits = e.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 6);
+                      const hit = lookupIndianPincode(digits, states);
+                      const next = [...branches];
+                      next[index] = {
+                        ...branch,
+                        pinCode: digits,
+                        ...(hit
+                          ? { city: hit.city, state: hit.state }
+                          : {}),
+                      };
+                      setBranches(next);
+                    }}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
                   {t("portal.wizard.shared.city")}
                   <input
                     required
@@ -544,20 +572,6 @@ export function ClinicOnboardingWizard() {
                     setBranches(next);
                   }}
                 />
-                <label className="flex flex-col gap-1 text-sm">
-                  {t("portal.wizard.shared.pinCode")}
-                  <input
-                    required
-                    pattern="\d{6}"
-                    className="uv-field"
-                    value={branch.pinCode}
-                    onChange={(e) => {
-                      const next = [...branches];
-                      next[index] = { ...branch, pinCode: e.target.value };
-                      setBranches(next);
-                    }}
-                  />
-                </label>
               </div>
               <label className="flex flex-col gap-1 text-sm">
                 {t("portal.wizard.clinic.phone")}

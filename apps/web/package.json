@@ -15,9 +15,11 @@
     "@base-ui/react": "^1.9.0",
     "@better-auth/expo": "1.7.30",
     "@better-auth/prisma-adapter": "^1.7.30",
+    "@devzoy/indian-pincode": "2.1.0",
     "@docbook/api-client": "workspace:*",
     "@docbook/business-logic": "workspace:*",
     "@docbook/database": "workspace:*",
+    "@docbook/i18n": "workspace:*",
     "@docbook/shared-types": "workspace:*",
     "@docbook/validation": "workspace:*",
     "@prisma/client": "7.1.0",
@@ -33,8 +35,7 @@
     "shadcn": "^4.24.1",
     "tailwind-merge": "^3.3.1",
     "tw-animate-css": "^1.5.0",
-    "twilio-video": "2.29.0",
-    "@docbook/i18n": "workspace:*"
+    "twilio-video": "2.29.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
