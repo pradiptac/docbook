@@ -261,22 +261,63 @@ export function createRazorpayProvider(opts: {
   };
 }
 
-export function getPaymentProvider(): PaymentProvider {
-  const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+export type PaymentsAvailability = {
+  available: boolean;
+  provider: "razorpay" | "sandbox" | null;
+  publicKey: string | null;
+  message: string | null;
+};
+
+/** Non-throwing probe for UI gates (Pay buttons, subscription checkout). */
+export function getPaymentsAvailability(): PaymentsAvailability {
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim() || null;
   const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
   if (keyId && keySecret && webhookSecret) {
-    return createRazorpayProvider({ keyId, keySecret, webhookSecret });
+    return {
+      available: true,
+      provider: "razorpay",
+      publicKey: keyId,
+      message: null,
+    };
   }
   if (process.env.NODE_ENV === "production") {
-    // Do not silently accept money with the in-memory sandbox in production.
+    return {
+      available: false,
+      provider: null,
+      publicKey: null,
+      message:
+        "Online payments are temporarily unavailable. Pay at the clinic or try again later.",
+    };
+  }
+  return {
+    available: true,
+    provider: "sandbox",
+    publicKey: null,
+    message: null,
+  };
+}
+
+export function getPaymentProvider(): PaymentProvider {
+  const status = getPaymentsAvailability();
+  if (status.provider === "razorpay") {
+    return createRazorpayProvider({
+      keyId: process.env.RAZORPAY_KEY_ID!.trim(),
+      keySecret: process.env.RAZORPAY_KEY_SECRET!.trim(),
+      webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET!.trim(),
+    });
+  }
+  if (!status.available) {
     throw new AuthorizationError(
       "PAYMENTS_UNAVAILABLE",
-      "Online payments are temporarily unavailable. Pay at the clinic or try again later.",
+      status.message ??
+        "Online payments are temporarily unavailable. Pay at the clinic or try again later.",
       503,
     );
   }
   return createSandboxProvider(
-    webhookSecret || process.env.PAYMENT_WEBHOOK_SECRET || "sandbox_whsec",
+    process.env.RAZORPAY_WEBHOOK_SECRET?.trim() ||
+      process.env.PAYMENT_WEBHOOK_SECRET ||
+      "sandbox_whsec",
   );
 }

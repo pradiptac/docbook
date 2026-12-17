@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { usePaymentsAvailable } from "@/components/payments/use-payments-available";
 
 export function SubscriptionCheckoutButton({
   planCode,
@@ -11,11 +12,16 @@ export function SubscriptionCheckoutButton({
   label: string;
 }) {
   const router = useRouter();
+  const payments = usePaymentsAvailable();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   async function checkout() {
+    if (payments && !payments.available) {
+      setError(payments.message ?? "Online payments are unavailable.");
+      return;
+    }
     setPending(true);
     setError(null);
     setMessage(null);
@@ -64,16 +70,23 @@ export function SubscriptionCheckoutButton({
     }
   }
 
+  const unavailable = payments != null && !payments.available;
+
   return (
     <div className="flex flex-col gap-2">
       <button
         type="button"
-        className="uv-btn-primary h-10 w-fit"
-        disabled={pending}
+        className="uv-btn-primary h-10 w-fit disabled:opacity-50"
+        disabled={pending || unavailable || payments == null}
         onClick={() => void checkout()}
       >
         {pending ? "Processing…" : label}
       </button>
+      {unavailable ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          {payments.message ?? "Online payments are unavailable."}
+        </p>
+      ) : null}
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}

@@ -59,6 +59,15 @@ async function Content() {
             <Link href="/clinic/associations" className="uv-btn-ghost h-10">
               {t("portal.doctorAssociations")}
             </Link>
+            <Link href="/clinic/inventory" className="uv-btn-ghost h-10">
+              Inventory
+            </Link>
+            <Link href="/clinic/lab-orders" className="uv-btn-ghost h-10">
+              Lab orders
+            </Link>
+            <Link href="/clinic/opd-counters" className="uv-btn-ghost h-10">
+              OPD counters
+            </Link>
             <Link href="/clinic/subscription" className="uv-btn-ghost h-10">
               {t("portal.subscription")}
             </Link>
@@ -75,11 +84,7 @@ async function Content() {
               {t("portal.webhooks")}
             </Link>
           </>
-        ) : (
-          <Link href="/clinic/staff" className="uv-btn-ghost h-10">
-            {t("portal.staff")}
-          </Link>
-        )}
+        ) : null}
         {clinic.verificationStatus === "APPROVED" ? (
           <>
             <Link href={`/clinic/${clinic.slug}`} className="uv-btn-primary h-10">

@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Script from "next/script";
 import { ClientDeskShell } from "@/components/layout/client-desk-shell";
+import { usePaymentsAvailable } from "@/components/payments/use-payments-available";
 
 declare global {
   interface Window {
@@ -38,6 +39,7 @@ function PayPageInner() {
   const params = useParams<{ paymentId: string }>();
   const router = useRouter();
   const paymentId = params.paymentId;
+  const payments = usePaymentsAvailable();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [payment, setPayment] = useState<PaymentPayload | null>(null);
@@ -57,16 +59,22 @@ function PayPageInner() {
         return;
       }
       setPayment(body);
-      setPublicKey(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? null);
+      setPublicKey(
+        payments?.publicKey ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? null,
+      );
     })();
     return () => {
       cancelled = true;
     };
-  }, [paymentId]);
+  }, [paymentId, payments?.publicKey]);
 
   async function openCheckout() {
     setError(null);
     setMessage(null);
+    if (payments && !payments.available) {
+      setError(payments.message ?? "Online payments are unavailable.");
+      return;
+    }
     if (!payment?.providerOrderId) {
       setError("Missing provider order id.");
       return;
@@ -130,12 +138,20 @@ function PayPageInner() {
             </p>
             <button
               type="button"
-              className="uv-btn-primary h-10 w-fit"
+              className="uv-btn-primary h-10 w-fit disabled:opacity-50"
               onClick={() => void openCheckout()}
-              disabled={payment.status === "PAID"}
+              disabled={
+                payment.status === "PAID" ||
+                (payments != null && !payments.available)
+              }
             >
               {payment.status === "PAID" ? "Paid" : "Pay now"}
             </button>
+            {payments && !payments.available ? (
+              <p className="text-sm text-muted-foreground">
+                {payments.message}
+              </p>
+            ) : null}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">Loading…</p>

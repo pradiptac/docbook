@@ -66,6 +66,14 @@ async function Content() {
       </section>
 
       <section className="uv-fade-up-delay flex flex-col gap-2">
+        <Link href="/patient/privacy" className="uv-tile">
+          <span className="font-heading text-lg font-semibold">
+            Privacy
+          </span>
+          <span className="text-sm text-muted-foreground">
+            Data export and erasure requests
+          </span>
+        </Link>
         <Link href="/patient/family" className="uv-tile">
           <span className="font-heading text-lg font-semibold">
             {t("patient.familyMembers")}
