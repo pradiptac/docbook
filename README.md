@@ -12,7 +12,13 @@ Multi-tenant doctor discovery, appointment booking, and clinic SaaS (India-first
 
 ## Status
 
-Phases 0–12 MVP complete (auth → booking → payments → admin → Expo → notifications/SEO/Docker). See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Phases 0–12 MVP complete (auth → booking → payments → admin → Expo → notifications/SEO/Docker). See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+
+## Installation
+
+Full guide (local, Docker prod, mobile/EAS, admin bootstrap, troubleshooting): **[docs/INSTALLATION.md](docs/INSTALLATION.md)**.
+
+Deployment deep-dive: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · Workers: [docs/WORKERS.md](docs/WORKERS.md) · Mobile: [docs/MOBILE.md](docs/MOBILE.md).
 
 ## Quick start
 
@@ -39,8 +45,6 @@ pnpm --filter @docbook/mobile start
 # Optional workers (requires REDIS_URL — compose starts redis on :6379)
 # REDIS_URL=redis://localhost:6379 pnpm workers:dev
 ```
-
-Production Compose (web + Nginx + Postgres + Redis + workers): see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/WORKERS.md](docs/WORKERS.md).
 
 ## Workspace layout
 
