@@ -1,15 +1,17 @@
+"use client";
+
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { getTranslator } from "@/lib/i18n/server-t";
+import { useT } from "@/components/i18n/locale-provider";
 
-export async function SiteHeader({
+export function SiteHeader({
   compact = false,
   variant = "marketing",
 }: {
   compact?: boolean;
   variant?: "marketing" | "app";
 }) {
-  const { t } = await getTranslator();
+  const t = useT();
 
   return (
     <header
@@ -18,7 +20,10 @@ export async function SiteHeader({
       }`}
     >
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href={variant === "app" ? "/patient" : "/"} className="uv-brand-mark">
+        <Link
+          href={variant === "app" ? "/patient" : "/"}
+          className="uv-brand-mark"
+        >
           <span className="uv-brand-dot" aria-hidden />
           {t("common.brand")}
         </Link>
@@ -50,7 +55,10 @@ export async function SiteHeader({
               <Link href="/login" className="uv-nav-link">
                 {t("nav.signIn")}
               </Link>
-              <Link href="/register" className="uv-btn-primary h-9 px-4 text-xs">
+              <Link
+                href="/register"
+                className="uv-btn-primary h-9 px-4 text-xs"
+              >
                 {t("nav.startFree")}
               </Link>
             </>

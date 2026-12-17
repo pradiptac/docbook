@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { prisma } from "@docbook/database";
@@ -10,7 +11,21 @@ import { PageShell } from "@/components/layout/page-shell";
 import { requireAuthedUser } from "@/lib/api-auth";
 import { WaitlistForm } from "./waitlist-form";
 
-export default async function PatientWaitlistPage() {
+export default function PatientWaitlistPage() {
+  return (
+    <Suspense
+      fallback={
+        <PageShell>
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        </PageShell>
+      }
+    >
+      <WaitlistContent />
+    </Suspense>
+  );
+}
+
+async function WaitlistContent() {
   await connection();
   const authed = await requireAuthedUser();
   if (authed instanceof Response) {
@@ -44,7 +59,9 @@ export default async function PatientWaitlistPage() {
         <WaitlistForm />
         <ul className="flex flex-col gap-3">
           {rows.length === 0 ? (
-            <li className="text-sm text-muted-foreground">No waitlist entries.</li>
+            <li className="text-sm text-muted-foreground">
+              No waitlist entries.
+            </li>
           ) : (
             rows.map((r, i) => {
               const source = raw[i]!;

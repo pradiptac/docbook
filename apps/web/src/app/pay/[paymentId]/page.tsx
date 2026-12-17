@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Script from "next/script";
 import { ClientDeskShell } from "@/components/layout/client-desk-shell";
@@ -21,6 +21,20 @@ type PaymentPayload = {
 };
 
 export default function PayPage() {
+  return (
+    <Suspense
+      fallback={
+        <ClientDeskShell width="sm">
+          <p className="text-sm text-muted-foreground">Loading payment…</p>
+        </ClientDeskShell>
+      }
+    >
+      <PayPageInner />
+    </Suspense>
+  );
+}
+
+function PayPageInner() {
   const params = useParams<{ paymentId: string }>();
   const router = useRouter();
   const paymentId = params.paymentId;
@@ -32,10 +46,11 @@ export default function PayPage() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/v1/payments/${encodeURIComponent(paymentId)}`);
+      const res = await fetch(
+        `/api/v1/payments/${encodeURIComponent(paymentId)}`,
+      );
       const body = (await res.json().catch(() => null)) as
-        | (PaymentPayload & { message?: string })
-        | null;
+        (PaymentPayload & { message?: string }) | null;
       if (cancelled) return;
       if (!res.ok) {
         setError(body?.message ?? "Payment not found.");
@@ -89,7 +104,10 @@ export default function PayPage() {
 
   return (
     <ClientDeskShell>
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+      <Script
+        src="https://checkout.razorpay.com/v1/checkout.js"
+        strategy="lazyOnload"
+      />
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 py-10">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
           Pay for appointment

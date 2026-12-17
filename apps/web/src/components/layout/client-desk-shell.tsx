@@ -7,7 +7,7 @@ import { useT } from "@/components/i18n/locale-provider";
 
 /**
  * Client-safe desk chrome for `"use client"` pages.
- * Do not import server PageShell / SiteHeader here (next/headers).
+ * Do not import server PageShell here.
  */
 export function ClientDeskShell({
   children,

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { prisma } from "@docbook/database";
@@ -9,7 +10,21 @@ function formatInr(paise: number) {
   return `₹${(paise / 100).toFixed(2)}`;
 }
 
-export default async function PatientInvoicesPage() {
+export default function PatientInvoicesPage() {
+  return (
+    <Suspense
+      fallback={
+        <PageShell>
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        </PageShell>
+      }
+    >
+      <InvoicesContent />
+    </Suspense>
+  );
+}
+
+async function InvoicesContent() {
   await connection();
   const authed = await requireAuthedUser();
   if (authed instanceof Response) {
