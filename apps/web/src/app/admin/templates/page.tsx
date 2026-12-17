@@ -16,7 +16,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["SUPER_ADMIN"]);
   } catch {
-    redirect("/login?next=/admin/templates");
+    redirect("/forbidden?reason=admin");
   }
 
   const rows = await listNotificationTemplates(prisma);

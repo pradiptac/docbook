@@ -51,23 +51,37 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string }) {
 
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className="font-medium">Or continue with phone OTP</p>
-      <input
-        className="uv-input"
-        placeholder="+91…"
-        value={phone}
-        onChange={(e) => setPhone(e.target.value)}
-        disabled={pending}
-      />
+      <p className="font-medium" id="otp-login-heading">
+        Or continue with phone OTP
+      </p>
+      <label className="flex flex-col gap-1.5">
+        <span className="sr-only">Phone number</span>
+        <input
+          className="uv-input min-h-11"
+          placeholder="+91…"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          disabled={pending}
+          inputMode="tel"
+          autoComplete="tel"
+          aria-labelledby="otp-login-heading"
+        />
+      </label>
       {sent ? (
         <>
-          <input
-            className="uv-input"
-            placeholder="6-digit OTP"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            disabled={pending}
-          />
+          <label className="flex flex-col gap-1.5">
+            <span className="sr-only">One-time password</span>
+            <input
+              className="uv-input min-h-11"
+              placeholder="6-digit OTP"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              disabled={pending}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              aria-label="One-time password"
+            />
+          </label>
           {debugCode ? (
             <p className="text-xs text-muted-foreground">Dev OTP: {debugCode}</p>
           ) : null}

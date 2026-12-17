@@ -101,6 +101,10 @@ async function Content() {
               />
             </div>
           ))}
+          <p className="text-xs text-muted-foreground">
+            Sandbox checkouts auto-capture and activate the plan. Live Razorpay
+            requires a real payment.
+          </p>
         </section>
       ) : null}
       {plan ? (

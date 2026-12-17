@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { PageShell } from "@/components/layout/page-shell";
+import { ClientDeskShell } from "@/components/layout/client-desk-shell";
 import { AdminNav } from "../admin-nav";
 
 type Overview = {
@@ -91,7 +91,7 @@ export default function AdminJobsPage() {
   }
 
   return (
-    <PageShell>
+    <ClientDeskShell width="xl">
       <div className="flex flex-col gap-6">
         <AdminNav current="/admin/jobs" />
         <div>
@@ -181,6 +181,6 @@ export default function AdminJobsPage() {
           )}
         </ul>
       </div>
-    </PageShell>
+    </ClientDeskShell>
   );
 }

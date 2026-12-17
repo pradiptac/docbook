@@ -13,7 +13,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["SUPER_ADMIN"]);
   } catch {
-    redirect("/login?next=/admin/languages");
+    redirect("/forbidden?reason=admin");
   }
 
   const items = await listCatalog(prisma, "spoken_language");

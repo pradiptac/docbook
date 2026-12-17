@@ -8,7 +8,7 @@ export const createOauthClientSchema = z.object({
     .min(1)
     .max(16)
     .optional()
-    .default(["*"]),
+    .default(["appointments:read"]),
   expiresInDays: z.number().int().min(1).max(3650).optional(),
 });
 

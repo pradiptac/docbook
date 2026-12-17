@@ -251,7 +251,7 @@
   }
 
   .uv-nav-link {
-    @apply relative inline-flex rounded-xl px-3 py-2 text-muted-foreground;
+    @apply relative inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-muted-foreground;
     transition: color var(--dur-micro) var(--ease-out),
       background-color var(--dur-short) var(--ease-out);
   }

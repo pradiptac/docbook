@@ -50,10 +50,25 @@ export function LoginForm() {
     setError(null);
     setPending(true);
     try {
-      await authClient.signIn.social({
+      const result = await authClient.signIn.social({
         provider: "google",
         callbackURL: safeNextPath(searchParams.get("next")),
       });
+      const err =
+        result && typeof result === "object" && "error" in result
+          ? (result as { error?: { message?: string; code?: string } | null })
+              .error
+          : null;
+      if (err) {
+        const code = err.code ?? "";
+        setError(
+          code === "PROVIDER_NOT_FOUND" || /provider/i.test(err.message ?? "")
+            ? "Google sign-in is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET."
+            : (err.message ?? "Google sign-in failed."),
+        );
+        setPending(false);
+      }
+      // On success Better Auth redirects away; keep pending until then.
     } catch {
       setError(
         "Google sign-in failed. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",

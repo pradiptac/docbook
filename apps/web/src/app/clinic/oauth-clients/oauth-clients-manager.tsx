@@ -15,7 +15,7 @@ type ClientRow = {
 
 export function OauthClientsManager({ listPath }: { listPath: string }) {
   const [clients, setClients] = useState<ClientRow[]>([]);
-  const [name, setName] = useState("HIS OAuth client");
+  const [name, setName] = useState("");
   const [secretOnce, setSecretOnce] = useState<{
     clientId: string;
     clientSecret: string;
@@ -48,7 +48,7 @@ export function OauthClientsManager({ listPath }: { listPath: string }) {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, scopes: ["*"] }),
+        body: JSON.stringify({ name, scopes: ["appointments:read"] }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -59,7 +59,7 @@ export function OauthClientsManager({ listPath }: { listPath: string }) {
         clientId: data.client?.clientId ?? "",
         clientSecret: data.clientSecret ?? "",
       });
-      setName("HIS OAuth client");
+      setName("");
       load();
     });
   }
@@ -105,17 +105,26 @@ export function OauthClientsManager({ listPath }: { listPath: string }) {
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Client name</span>
           <input
-            className="uv-input"
+            className="uv-input min-h-11"
             value={name}
             onChange={(e) => setName(e.target.value)}
             disabled={pending}
+            placeholder="e.g. Partner HIS"
           />
         </label>
+        <p className="text-xs text-muted-foreground">
+          Default scope is appointments:read.
+        </p>
         <button
           type="button"
           className="uv-btn-primary h-10 w-fit"
           onClick={createClient}
           disabled={pending || name.trim().length < 2}
+          title={
+            name.trim().length < 2
+              ? "Enter a name with at least 2 characters"
+              : undefined
+          }
         >
           Create OAuth client
         </button>

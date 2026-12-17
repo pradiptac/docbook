@@ -44,7 +44,7 @@ export const ml: MessageTree = {
     email: "ഇമെയിൽ",
     mobileOptional: "മൊബൈൽ (ഓപ്ഷണൽ)",
     password: "പാസ്‌വേഡ്",
-    passwordHint: "കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ ഉപയോഗിക്കുക.",
+    passwordHint: "കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ; ഒരു അക്ഷരവും ഒരു അക്കവും വേണം.",
     createFreeAccount: "സൗജന്യ അക്കൗണ്ട്",
     creating: "സൃഷ്ടിക്കുന്നു…",
     stepOf: "ഘട്ടം {current} / {total}",

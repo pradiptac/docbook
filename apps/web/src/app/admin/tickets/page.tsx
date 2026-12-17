@@ -13,7 +13,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["SUPER_ADMIN"]);
   } catch {
-    redirect("/login?next=/admin/tickets");
+    redirect("/forbidden?reason=admin");
   }
 
   const rows = await listSupportTickets(prisma);

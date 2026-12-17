@@ -13,7 +13,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["SUPER_ADMIN"]);
   } catch {
-    redirect("/login?next=/admin/councils");
+    redirect("/forbidden?reason=admin");
   }
 
   const items = await listCatalog(prisma, "registration_council");

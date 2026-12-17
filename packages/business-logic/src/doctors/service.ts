@@ -59,35 +59,52 @@ export async function ensureDoctorProfile(
 
   const slug = await uniqueSlug(db, user.name, user.id);
 
-  return db.$transaction(async (tx) => {
-    await tx.userRole.upsert({
-      where: { userId_role: { userId: user.id, role: "DOCTOR" } },
-      create: { userId: user.id, role: "DOCTOR" },
-      update: {},
-    });
+  try {
+    return await db.$transaction(async (tx) => {
+      await tx.userRole.upsert({
+        where: { userId_role: { userId: user.id, role: "DOCTOR" } },
+        create: { userId: user.id, role: "DOCTOR" },
+        update: {},
+      });
 
-    const created = await tx.doctorProfile.create({
-      data: {
-        userId: user.id,
-        slug,
-        displayName: user.name,
-        onboardingStep: "PROFESSIONAL",
-        verificationStatus: "DRAFT",
-      },
-      include: doctorInclude,
-    });
+      const created = await tx.doctorProfile.create({
+        data: {
+          userId: user.id,
+          slug,
+          displayName: user.name,
+          onboardingStep: "PROFESSIONAL",
+          verificationStatus: "DRAFT",
+        },
+        include: doctorInclude,
+      });
 
-    await tx.auditLog.create({
-      data: {
-        actorId: user.id,
-        action: "doctor.profile_created",
-        entityType: "doctor_profile",
-        entityId: created.id,
-      },
-    });
+      await tx.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: "doctor.profile_created",
+          entityType: "doctor_profile",
+          entityId: created.id,
+        },
+      });
 
-    return created;
-  });
+      return created;
+    });
+  } catch (error) {
+    // Concurrent create (e.g. React StrictMode double POST) — return winner.
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code?: string }).code === "P2002"
+    ) {
+      const raced = await db.doctorProfile.findUnique({
+        where: { userId: user.id },
+        include: doctorInclude,
+      });
+      if (raced) return raced;
+    }
+    throw error;
+  }
 }
 
 export async function getDoctorByUserId(

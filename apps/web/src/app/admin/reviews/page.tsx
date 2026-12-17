@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { PageShell } from "@/components/layout/page-shell";
+import { ClientDeskShell } from "@/components/layout/client-desk-shell";
 import { AdminNav } from "../admin-nav";
 
 type ReviewRow = {
@@ -60,7 +60,7 @@ export default function AdminReviewsPage() {
   }
 
   return (
-    <PageShell>
+    <ClientDeskShell width="xl">
       <div className="flex flex-col gap-6">
         <AdminNav current="/admin/reviews" />
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -129,6 +129,6 @@ export default function AdminReviewsPage() {
           )}
         </ul>
       </div>
-    </PageShell>
+    </ClientDeskShell>
   );
 }

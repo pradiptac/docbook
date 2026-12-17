@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Script from "next/script";
-import { PageShell } from "@/components/layout/page-shell";
+import { ClientDeskShell } from "@/components/layout/client-desk-shell";
 
 declare global {
   interface Window {
@@ -88,7 +88,7 @@ export default function PayPage() {
   }
 
   return (
-    <PageShell>
+    <ClientDeskShell>
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 py-10">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
@@ -123,6 +123,6 @@ export default function PayPage() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         )}
       </div>
-    </PageShell>
+    </ClientDeskShell>
   );
 }

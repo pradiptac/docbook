@@ -45,6 +45,32 @@ async function Content({
   const date = sp.date ?? todayIstDateString();
   const branchId = sp.branchId;
 
+  if (membership.clinic.branches.length === 0) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">
+          {t("portal.opdQueue")}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Add at least one branch with a Google Maps location before running the
+          OPD queue.
+        </p>
+        <Link
+          href="/register/clinic"
+          className="uv-btn-primary h-11 w-fit touch-manipulation"
+        >
+          Continue clinic onboarding
+        </Link>
+        <Link
+          href="/clinic"
+          className="text-sm underline underline-offset-4"
+        >
+          {t("portal.backToClinicDashboard")}
+        </Link>
+      </div>
+    );
+  }
+
   const rows = await listClinicDayQueue(prisma, ctx.me.user.id, {
     date,
     branchId,

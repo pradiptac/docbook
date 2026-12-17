@@ -44,7 +44,7 @@ export const mr: MessageTree = {
     email: "ईमेल",
     mobileOptional: "मोबाइल (ऐच्छिक)",
     password: "पासवर्ड",
-    passwordHint: "किमान ८ अक्षरे वापरा.",
+    passwordHint: "किमान ८ अक्षरे; एक अक्षर आणि एक अंक असावा.",
     createFreeAccount: "मोफत खाते",
     creating: "तयार होत आहे…",
     stepOf: "पायरी {current} / {total}",

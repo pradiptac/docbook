@@ -25,8 +25,8 @@ type Delivery = {
 
 export function WebhooksManager({ basePath }: { basePath: string }) {
   const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
-  const [name, setName] = useState("HIS webhook");
-  const [url, setUrl] = useState("https://");
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
   const [secretOnce, setSecretOnce] = useState<string | null>(null);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -50,24 +50,59 @@ export function WebhooksManager({ basePath }: { basePath: string }) {
     load();
   }, [load]);
 
+  function urlReady(value: string) {
+    try {
+      const parsed = new URL(value.trim());
+      const host = parsed.hostname.toLowerCase();
+      if (parsed.protocol !== "https:") return false;
+      if (
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        host === "::1" ||
+        host.endsWith(".local") ||
+        host.endsWith(".internal")
+      ) {
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const canCreate =
+    name.trim().length >= 2 && urlReady(url) && !pending;
+
   function createEndpoint() {
     startTransition(async () => {
       setError(null);
       setSecretOnce(null);
+      if (!urlReady(url)) {
+        setError("Enter a public https:// URL (localhost is not allowed).");
+        return;
+      }
       const res = await fetch(basePath, {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, url, events: ["*"] }),
+        body: JSON.stringify({
+          name,
+          url: url.trim(),
+          events: ["appointment.confirmed"],
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.message ?? "Failed to create webhook.");
+        setError(
+          data.message ??
+            data.issues?.[0]?.message ??
+            "Failed to create webhook.",
+        );
         return;
       }
       setSecretOnce(data.secret ?? null);
-      setName("HIS webhook");
-      setUrl("https://");
+      setName("");
+      setUrl("");
       load();
     });
   }
@@ -170,27 +205,43 @@ export function WebhooksManager({ basePath }: { basePath: string }) {
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Name</span>
           <input
-            className="h-10 rounded-md border border-border bg-background px-3"
+            className="h-10 min-h-11 rounded-md border border-border bg-background px-3"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. HIS appointments"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">HTTPS URL</span>
           <input
-            className="h-10 rounded-md border border-border bg-background px-3"
+            className="h-10 min-h-11 rounded-md border border-border bg-background px-3"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://partner.example/webhooks/docbook"
+            inputMode="url"
           />
+          <span className="text-xs text-muted-foreground">
+            Public https only — localhost and http are rejected.
+          </span>
         </label>
         <button
           type="button"
           className="uv-btn-primary h-10 w-fit"
-          disabled={pending || name.trim().length < 2 || url.length < 12}
+          disabled={!canCreate}
           onClick={createEndpoint}
+          title={
+            canCreate
+              ? undefined
+              : "Enter a name (2+ chars) and a public https URL"
+          }
         >
           {pending ? "Working…" : "Create webhook"}
         </button>
+        {!canCreate && url.trim().length > 0 && !urlReady(url) ? (
+          <p className="text-sm text-muted-foreground">
+            URL must be https:// on a public host.
+          </p>
+        ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </section>
 

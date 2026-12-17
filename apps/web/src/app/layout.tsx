@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense, type ReactNode } from "react";
 import { Fraunces, Geist_Mono, Manrope, Noto_Sans } from "next/font/google";
 import { JsMotion } from "@/components/motion/js-motion";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
+import { DocumentLang } from "@/components/i18n/document-lang";
 import { getRequestLocale } from "@/lib/i18n/get-locale";
-import { LOCALE_LABELS } from "@docbook/i18n";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -71,20 +72,35 @@ export const viewport: Viewport = {
   themeColor: "#e8f3f0",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+async function LocaleTree({ children }: { children: ReactNode }) {
   const locale = await getRequestLocale();
-  const lang = LOCALE_LABELS[locale].bcp47;
+  return (
+    <LocaleProvider initialLocale={locale}>
+      <DocumentLang />
+      <JsMotion />
+      {children}
+    </LocaleProvider>
+  );
+}
 
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang={lang}
+      lang="en-IN"
+      suppressHydrationWarning
       className={`${fraunces.variable} ${manrope.variable} ${geistMono.variable} ${notoSans.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans overscroll-none">
-        <LocaleProvider initialLocale={locale}>
-          <JsMotion />
-          {children}
-        </LocaleProvider>
+        <Suspense
+          fallback={
+            <LocaleProvider initialLocale="en">
+              <JsMotion />
+              {children}
+            </LocaleProvider>
+          }
+        >
+          <LocaleTree>{children}</LocaleTree>
+        </Suspense>
       </body>
     </html>
   );
