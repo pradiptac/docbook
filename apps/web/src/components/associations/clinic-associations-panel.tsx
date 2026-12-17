@@ -82,6 +82,38 @@ export function ClinicAssociationsPanel({
     }
   }
 
+  async function saveClinicSchedule(associationId: string) {
+    setPending(true);
+    setError(null);
+    try {
+      const weeklyAvailability = [1, 2, 3, 4, 5].map((day) => ({
+        day,
+        start: "09:00",
+        end: "17:00",
+      }));
+      const res = await fetch(
+        `/api/v1/clinics/me/associations/${encodeURIComponent(associationId)}/schedule`,
+        {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            weeklyAvailability,
+            slotDurationMin: 30,
+            timezone: "Asia/Kolkata",
+            isActive: true,
+          }),
+        },
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.message ?? "Schedule save failed");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Schedule save failed");
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <form className="flex flex-col gap-3" onSubmit={(e) => void invite(e)}>
@@ -178,14 +210,24 @@ export function ClinicAssociationsPanel({
                     </button>
                   ) : null}
                   {row.status === "ACTIVE" ? (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      className="rounded-lg border border-border px-2 py-1"
-                      onClick={() => void act(row.id, "end")}
-                    >
-                      End
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        className="rounded-lg border border-border px-2 py-1"
+                        onClick={() => void act(row.id, "end")}
+                      >
+                        End
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        className="rounded-lg border border-border px-2 py-1"
+                        onClick={() => void saveClinicSchedule(row.id)}
+                      >
+                        Set Mon–Fri 09:00–17:00 schedule
+                      </button>
+                    </>
                   ) : null}
                 </div>
               </li>

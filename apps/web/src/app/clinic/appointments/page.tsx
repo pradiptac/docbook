@@ -25,7 +25,7 @@ async function Content({
   try {
     requireRoles(ctx.roles, ["CLINIC_OWNER", "CLINIC_STAFF", "SUPER_ADMIN"]);
   } catch {
-    redirect("/register/clinic");
+    redirect("/forbidden");
   }
 
   const membership = await prisma.clinicMembership.findFirst({
@@ -39,7 +39,13 @@ async function Content({
     },
     orderBy: { createdAt: "asc" },
   });
-  if (!membership) redirect("/register/clinic");
+  if (!membership) {
+    redirect(
+      ctx.roles.includes("CLINIC_OWNER") || ctx.roles.includes("SUPER_ADMIN")
+        ? "/register/clinic"
+        : "/forbidden",
+    );
+  }
 
   const sp = await searchParams;
   const date = sp.date ?? todayIstDateString();

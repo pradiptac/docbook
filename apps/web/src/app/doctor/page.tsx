@@ -59,6 +59,9 @@ async function Content() {
         <Link href="/doctor/appointments" className="uv-btn-primary h-10">
           {t("portal.dayQueue")}
         </Link>
+        <Link href="/doctor/schedule-exceptions" className="uv-btn-ghost h-10">
+          Schedule exceptions
+        </Link>
         <Link href="/doctor/analytics" className="uv-btn-ghost h-10">
           {t("portal.analytics")}
         </Link>

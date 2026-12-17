@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { usePaymentsAvailable } from "@/components/payments/use-payments-available";
 
 type Slot = { startsAt: string; endsAt: string; feePaise: number | null };
 
@@ -127,6 +128,7 @@ export function BookClient({
   waitlistId?: string | null;
 }) {
   const router = useRouter();
+  const payments = usePaymentsAvailable();
   const defaultContextKey = initialAssociationId
     ? `assoc:${initialAssociationId}`
     : initialLocationId
@@ -340,6 +342,16 @@ export function BookClient({
         confirmed.paymentStatus !== "PAID";
 
       if (needsPay) {
+        if (payments && !payments.available) {
+          setError(
+            payments.message ??
+              "Booking confirmed, but online payment is unavailable. Pay at the clinic.",
+          );
+          router.push(
+            `/book/confirmed?id=${encodeURIComponent(confirmed.id)}`,
+          );
+          return;
+        }
         const checkoutRes = await fetch(
           "/api/v1/payments/appointments/checkout",
           {
