@@ -91,6 +91,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${fraunces.variable} ${manrope.variable} ${geistMono.variable} ${notoSans.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans overscroll-none">
+        {/* Page content stays visible in English while the locale cookie
+            resolves. This fallback is the static shell, so children must not
+            read cookies, headers, or uncached IO except inside their own
+            Suspense boundary. */}
         <Suspense
           fallback={
             <LocaleProvider initialLocale="en">

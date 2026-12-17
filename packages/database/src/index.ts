@@ -5,13 +5,20 @@ const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
-function createPrismaClient(): PrismaClient {
-  const databaseUrl = process.env.DATABASE_URL?.trim();
-  if (!databaseUrl) {
-    throw new Error("DATABASE_URL is not set");
+function databaseUrl(): string {
+  const configured = process.env.DATABASE_URL?.trim();
+  if (configured) return configured;
+  // `next build` imports Better Auth, which constructs this client while
+  // collecting page data. Construction does not open a connection, and the
+  // image build has no database. Runtime still requires DATABASE_URL.
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return "postgresql://build:build@127.0.0.1:5432/build";
   }
+  throw new Error("DATABASE_URL is not set");
+}
 
-  const adapter = new PrismaPg({ connectionString: databaseUrl });
+function createPrismaClient(): PrismaClient {
+  const adapter = new PrismaPg({ connectionString: databaseUrl() });
   return new PrismaClient({ adapter });
 }
 

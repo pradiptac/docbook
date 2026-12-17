@@ -1,7 +1,26 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
 
-export default async function ForbiddenPage({
+export default function ForbiddenPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reason?: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <PageShell width="sm" chrome="marketing">
+          <p className="text-muted-foreground">Loading…</p>
+        </PageShell>
+      }
+    >
+      <ForbiddenContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ForbiddenContent({
   searchParams,
 }: {
   searchParams: Promise<{ reason?: string }>;

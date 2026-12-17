@@ -1,10 +1,7 @@
-import { connection } from "next/server";
 import { PageShell } from "@/components/layout/page-shell";
 import { ScalarReference } from "./scalar-reference";
 
-export default async function ApiDocsPage() {
-  await connection();
-
+export default function ApiDocsPage() {
   return (
     <PageShell>
       <div className="flex flex-col gap-4">
