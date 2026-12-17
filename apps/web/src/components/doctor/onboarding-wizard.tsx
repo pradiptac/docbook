@@ -11,6 +11,7 @@ import {
   WizardShell,
 } from "@/components/onboarding/wizard-shell";
 import { useT } from "@/components/i18n/locale-provider";
+import { lookupIndianPincode } from "@/lib/indian-pincode";
 
 type CatalogItem = { id: string; name: string; slug: string };
 
@@ -89,6 +90,9 @@ export function DoctorOnboardingWizard() {
     latitude: null,
     longitude: null,
   });
+  const [practiceCity, setPracticeCity] = useState("");
+  const [practiceState, setPracticeState] = useState("");
+  const [practicePin, setPracticePin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -134,6 +138,18 @@ export function DoctorOnboardingWizard() {
       latitude: loc.latitude ?? null,
       longitude: loc.longitude ?? null,
     });
+    setPracticeCity(loc.city ?? "");
+    setPracticeState(loc.state ?? "");
+    setPracticePin(loc.pinCode ?? "");
+  }
+
+  function applyPincodeAutofill(pin: string) {
+    const digits = pin.replace(/\D/g, "").slice(0, 6);
+    setPracticePin(digits);
+    const hit = lookupIndianPincode(digits, states);
+    if (!hit) return;
+    setPracticeCity(hit.city);
+    setPracticeState(hit.state);
   }
 
   useEffect(() => {
@@ -485,9 +501,9 @@ export function DoctorOnboardingWizard() {
               name: String(fd.get("name")),
               addressLine1: String(fd.get("addressLine1")),
               addressLine2: String(fd.get("addressLine2") || "") || undefined,
-              city: String(fd.get("city")),
-              state: String(fd.get("state")),
-              pinCode: String(fd.get("pinCode")),
+              city: practiceCity.trim(),
+              state: practiceState,
+              pinCode: practicePin,
               contactPhone: String(fd.get("contactPhone") || "") || undefined,
               latitude: maps.latitude,
               longitude: maps.longitude,
@@ -512,19 +528,38 @@ export function DoctorOnboardingWizard() {
             name="addressLine2"
             defaultValue={doctor.locations[0]?.addressLine2 ?? ""}
           />
-          <Field
-            label={t("portal.wizard.shared.city")}
-            name="city"
-            defaultValue={doctor.locations[0]?.city ?? ""}
-            required
-          />
+          <label className="flex flex-col gap-1 text-sm">
+            {t("portal.wizard.shared.pinCode")}
+            <input
+              name="pinCode"
+              required
+              inputMode="numeric"
+              pattern="\d{6}"
+              maxLength={6}
+              autoComplete="postal-code"
+              className="uv-field min-h-12 text-base"
+              value={practicePin}
+              onChange={(e) => applyPincodeAutofill(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {t("portal.wizard.shared.city")}
+            <input
+              name="city"
+              required
+              className="uv-field min-h-12 text-base"
+              value={practiceCity}
+              onChange={(e) => setPracticeCity(e.target.value)}
+            />
+          </label>
           <label className="flex flex-col gap-1 text-sm">
             {t("portal.wizard.shared.stateUt")}
             <select
               name="state"
               required
               className="uv-field min-h-12 text-base"
-              defaultValue={doctor.locations[0]?.state ?? ""}
+              value={practiceState}
+              onChange={(e) => setPracticeState(e.target.value)}
             >
               <option value="">
                 {t("portal.wizard.shared.selectPlaceholder")}
@@ -536,12 +571,6 @@ export function DoctorOnboardingWizard() {
               ))}
             </select>
           </label>
-          <Field
-            label={t("portal.wizard.shared.pinCode")}
-            name="pinCode"
-            defaultValue={doctor.locations[0]?.pinCode ?? ""}
-            required
-          />
           <Field
             label={t("portal.wizard.shared.contactPhone")}
             name="contactPhone"
