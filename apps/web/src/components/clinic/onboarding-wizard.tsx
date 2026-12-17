@@ -147,6 +147,8 @@ export function ClinicOnboardingWizard() {
     }
   }
 
+  const [needsStart, setNeedsStart] = useState(false);
+
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -162,14 +164,14 @@ export function ClinicOnboardingWizard() {
         const res = await fetch("/api/v1/clinics/me");
         if (cancelled) return;
         if (res.status === 404) {
-          const created = await fetch("/api/v1/clinics/me", { method: "POST" });
-          if (!created.ok)
-            throw new Error(t("portal.wizard.clinic.couldNotStart"));
-          if (!cancelled) hydrate(await created.json());
+          setNeedsStart(true);
           return;
         }
         if (!res.ok) throw new Error(t("portal.wizard.clinic.couldNotLoad"));
-        if (!cancelled) hydrate(await res.json());
+        if (!cancelled) {
+          setNeedsStart(false);
+          hydrate(await res.json());
+        }
       } catch (e) {
         if (!cancelled) {
           setError(
@@ -184,6 +186,23 @@ export function ClinicOnboardingWizard() {
       cancelled = true;
     };
   }, []);
+
+  async function startOnboarding() {
+    setPending(true);
+    setError(null);
+    try {
+      const created = await fetch("/api/v1/clinics/me", { method: "POST" });
+      if (!created.ok) throw new Error(t("portal.wizard.clinic.couldNotStart"));
+      setNeedsStart(false);
+      hydrate(await created.json());
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : t("portal.wizard.clinic.couldNotStart"),
+      );
+    } finally {
+      setPending(false);
+    }
+  }
 
   function toggleDepartment(id: string) {
     setSelectedDepartmentIds((prev) =>
@@ -256,6 +275,26 @@ export function ClinicOnboardingWizard() {
   }
 
   if (!clinic) {
+    if (needsStart) {
+      return (
+        <div className="flex flex-col gap-4">
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          <p className="text-muted-foreground">
+            {t("portal.wizard.shared.startOnboardingHint")}
+          </p>
+          <button
+            type="button"
+            disabled={pending}
+            className="uv-btn-primary h-11 w-fit disabled:opacity-50"
+            onClick={() => void startOnboarding()}
+          >
+            {pending
+              ? t("portal.wizard.shared.saving")
+              : t("portal.wizard.shared.startOnboarding")}
+          </button>
+        </div>
+      );
+    }
     return (
       <p className="text-muted-foreground">
         {error ?? t("common.loading")}

@@ -419,6 +419,7 @@ export async function listClinicVerificationQueue(
     include: {
       branches: { orderBy: [{ isPrimary: "desc" }, { name: "asc" }] },
       documents: true,
+      departments: { include: { department: true } },
       memberships: {
         include: {
           user: { select: { id: true, email: true, name: true, phone: true } },

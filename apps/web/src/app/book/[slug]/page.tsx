@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { listDoctorBookingContexts } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
@@ -20,6 +21,7 @@ type Props = {
 };
 
 async function Content({ params, searchParams }: Props) {
+  await connection();
   const { slug } = await params;
   const query = await searchParams;
   let contexts;

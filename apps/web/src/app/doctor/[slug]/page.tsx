@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
   PROMO_TEMPLATES,
@@ -21,7 +22,9 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const doctor = await getPublicDoctorBySlug(prisma, slug);
-  if (!doctor) return { title: "Doctor" };
+  if (!doctor) {
+    return { title: "Doctor not found", robots: { index: false, follow: false } };
+  }
   const specialities = doctor.specialities
     .map((s) => s.speciality.name)
     .filter(Boolean)
@@ -55,6 +58,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function Content({ params }: Props) {
+  await connection();
   const { slug } = await params;
   const doctor = await getPublicDoctorBySlug(prisma, slug);
   if (!doctor) notFound();

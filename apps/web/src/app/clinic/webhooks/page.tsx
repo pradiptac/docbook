@@ -15,7 +15,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["CLINIC_OWNER", "SUPER_ADMIN"]);
   } catch {
-    redirect("/register/clinic");
+    redirect("/forbidden");
   }
   const clinic = await getOwnedClinic(prisma, ctx.me.user.id);
   if (!clinic) redirect("/register/clinic");

@@ -130,7 +130,7 @@ test.describe("patient booking flow", () => {
       q: "E2E Doc",
       limit: 20,
     });
-    expect(discovered.some((d) => d.slug === doctorSlug)).toBe(true);
+    expect(discovered.results.some((d) => d.slug === doctorSlug)).toBe(true);
   });
 
   test.afterAll(async () => {

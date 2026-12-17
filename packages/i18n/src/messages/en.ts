@@ -148,6 +148,8 @@ export type MessageTree = {
         daySat: string;
         pinCode: string;
         name: string;
+        startOnboarding: string;
+        startOnboardingHint: string;
       };
       doctor: {
         stepProfessional: string;
@@ -428,6 +430,8 @@ export const en: MessageTree = {
         daySat: "Sat",
         pinCode: "PIN code",
         name: "Name",
+        startOnboarding: "Start onboarding",
+        startOnboardingHint: "Create your profile only when you are ready to continue. This assigns the role and opens the wizard.",
       },
       doctor: {
         stepProfessional: "Professional",

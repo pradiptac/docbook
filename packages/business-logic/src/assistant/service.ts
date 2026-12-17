@@ -37,7 +37,7 @@ export async function runBookingAssistant(
   const speciality = intent.specialityHint || undefined;
   const q = intent.queryHint || undefined;
 
-  const doctors = await searchDoctors(db, {
+  const { results: doctors } = await searchDoctors(db, {
     q,
     city,
     speciality,

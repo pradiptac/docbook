@@ -151,6 +151,8 @@ export const te: MessageTree = {
         daySat: "శని",
         pinCode: "పిన్ కోడ్",
         name: "పేరు",
+        startOnboarding: "Start onboarding",
+        startOnboardingHint: "Create your profile only when you are ready to continue. This assigns the role and opens the wizard.",
       },
       doctor: {
         stepProfessional: "వృత్తిపరమైన",

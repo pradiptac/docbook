@@ -279,16 +279,21 @@ export function createApiClient(options: ApiClientOptions) {
       city?: string;
       speciality?: string;
       limit?: number;
+      offset?: number;
     }) {
       const qs = new URLSearchParams();
       if (params.q) qs.set("q", params.q);
       if (params.city) qs.set("city", params.city);
       if (params.speciality) qs.set("speciality", params.speciality);
       if (params.limit) qs.set("limit", String(params.limit));
+      if (params.offset != null) qs.set("offset", String(params.offset));
       const suffix = qs.toString() ? `?${qs}` : "";
-      return request<{ results: DoctorSearchResult[] }>(
-        `/api/v1/doctors${suffix}`,
-      );
+      return request<{
+        results: DoctorSearchResult[];
+        total: number;
+        limit: number;
+        offset: number;
+      }>(`/api/v1/doctors${suffix}`);
     },
 
     async getDoctor(slug: string) {

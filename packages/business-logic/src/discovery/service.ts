@@ -12,9 +12,8 @@ export type DoctorCard = Prisma.DoctorProfileGetPayload<{
   include: typeof doctorCardInclude;
 }>;
 
-function nextIsoDates(count: number): string[] {
+function nextIsoDates(count: number, now = new Date()): string[] {
   const out: string[] = [];
-  const now = new Date();
   for (let i = 1; i <= 21 && out.length < count; i++) {
     const probe = new Date(now.getTime() + i * 86400_000);
     const parts = utcToIstParts(probe);
@@ -27,6 +26,7 @@ function nextIsoDates(count: number): string[] {
 export async function findNextAvailableSlot(
   db: PrismaClient,
   doctor: DoctorCard,
+  now = new Date(),
 ): Promise<string | null> {
   const locationId = doctor.locations[0]?.id;
   if (!locationId && (!doctor.weeklyAvailability || doctor.locations.length === 0)) {
@@ -34,7 +34,7 @@ export async function findNextAvailableSlot(
   }
   if (!doctor.locations[0]) return null;
 
-  for (const date of nextIsoDates(5)) {
+  for (const date of nextIsoDates(5, now)) {
     try {
       const avail = await listAvailableSlots(db, {
         doctorSlug: doctor.slug,
@@ -49,27 +49,32 @@ export async function findNextAvailableSlot(
   return null;
 }
 
+export type DoctorSearchResult = {
+  id: string;
+  slug: string;
+  displayName: string | null;
+  yearsExperience: number | null;
+  consultationFeePaise: number | null;
+  verificationStatus: string;
+  specialities: Array<{ id: string; name: string; slug: string }>;
+  primaryLocation: {
+    id: string;
+    name: string;
+    city: string;
+    state: string;
+  } | null;
+  nextAvailableAt: string | null;
+};
+
 export async function searchDoctors(
   db: PrismaClient,
   query: DoctorSearchQuery,
-): Promise<
-  Array<{
-    id: string;
-    slug: string;
-    displayName: string | null;
-    yearsExperience: number | null;
-    consultationFeePaise: number | null;
-    verificationStatus: string;
-    specialities: Array<{ id: string; name: string; slug: string }>;
-    primaryLocation: {
-      id: string;
-      name: string;
-      city: string;
-      state: string;
-    } | null;
-    nextAvailableAt: string | null;
-  }>
-> {
+): Promise<{
+  results: DoctorSearchResult[];
+  total: number;
+  limit: number;
+  offset: number;
+}> {
   const where: Prisma.DoctorProfileWhereInput = {
     verificationStatus: "APPROVED",
   };
@@ -103,16 +108,20 @@ export async function searchDoctors(
   }
 
   const now = new Date();
-  const rows = await db.doctorProfile.findMany({
-    where,
-    include: doctorCardInclude,
-    orderBy: [
-      { isFeatured: "desc" },
-      { promoteRank: "asc" },
-      { displayName: "asc" },
-    ],
-    take: query.limit,
-  });
+  const [total, rows] = await Promise.all([
+    db.doctorProfile.count({ where }),
+    db.doctorProfile.findMany({
+      where,
+      include: doctorCardInclude,
+      orderBy: [
+        { isFeatured: "desc" },
+        { promoteRank: "asc" },
+        { displayName: "asc" },
+      ],
+      take: query.limit,
+      skip: query.offset ?? 0,
+    }),
+  ]);
 
   // Next-available is expensive (slot engine per doctor). Compute only for a
   // small page so discovery stays fast under many APPROVED profiles.
@@ -124,7 +133,7 @@ export async function searchDoctors(
     }),
   );
 
-  return rows.map((doctor) => {
+  const results = rows.map((doctor) => {
     const primary = doctor.locations[0] ?? null;
     const promotedActive =
       doctor.isFeatured &&
@@ -154,27 +163,39 @@ export async function searchDoctors(
       nextAvailableAt: nextMap.get(doctor.id) ?? null,
     };
   });
+
+  return {
+    results,
+    total,
+    limit: query.limit,
+    offset: query.offset ?? 0,
+  };
 }
+
+export type ClinicSearchResult = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  verificationStatus: string;
+  primaryBranch: {
+    id: string;
+    name: string;
+    city: string;
+    state: string;
+  } | null;
+  branchCount: number;
+};
 
 export async function searchClinics(
   db: PrismaClient,
   query: ClinicSearchQuery,
-): Promise<
-  Array<{
-    id: string;
-    slug: string;
-    name: string;
-    description: string | null;
-    verificationStatus: string;
-    primaryBranch: {
-      id: string;
-      name: string;
-      city: string;
-      state: string;
-    } | null;
-    branchCount: number;
-  }>
-> {
+): Promise<{
+  results: ClinicSearchResult[];
+  total: number;
+  limit: number;
+  offset: number;
+}> {
   const where: Prisma.ClinicWhereInput = {
     verificationStatus: "APPROVED",
   };
@@ -195,19 +216,23 @@ export async function searchClinics(
     };
   }
 
-  const rows = await db.clinic.findMany({
-    where,
-    include: {
-      branches: {
-        where: { isActive: true },
-        orderBy: [{ isPrimary: "desc" }, { name: "asc" }],
+  const [total, rows] = await Promise.all([
+    db.clinic.count({ where }),
+    db.clinic.findMany({
+      where,
+      include: {
+        branches: {
+          where: { isActive: true },
+          orderBy: [{ isPrimary: "desc" }, { name: "asc" }],
+        },
       },
-    },
-    orderBy: [{ name: "asc" }],
-    take: query.limit,
-  });
+      orderBy: [{ name: "asc" }],
+      take: query.limit,
+      skip: query.offset ?? 0,
+    }),
+  ]);
 
-  return rows.map((clinic) => {
+  const results = rows.map((clinic) => {
     const primary = clinic.branches[0] ?? null;
     return {
       id: clinic.id,
@@ -226,6 +251,13 @@ export async function searchClinics(
       branchCount: clinic.branches.length,
     };
   });
+
+  return {
+    results,
+    total,
+    limit: query.limit,
+    offset: query.offset ?? 0,
+  };
 }
 
 export async function listClinicBookableDoctors(

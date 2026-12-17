@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { listSpecialities } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
@@ -9,6 +10,7 @@ async function Content({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
+  await connection();
   const params = await searchParams;
   const specialities = await listSpecialities(prisma);
   const tab = params.tab === "clinics" ? "clinics" : "doctors";

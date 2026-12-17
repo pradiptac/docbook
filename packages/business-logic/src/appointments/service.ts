@@ -392,6 +392,13 @@ export async function createHold(
   }
 
   const doctor = await loadDoctorForBooking(db, input.doctorSlug);
+  if (doctor.userId === patientUserId) {
+    throw new AuthorizationError(
+      "SELF_BOOKING_FORBIDDEN",
+      "Doctors cannot book appointments with themselves.",
+      400,
+    );
+  }
   await expireStaleHolds(db, doctor.id);
 
   let familyMemberId: string | null = null;

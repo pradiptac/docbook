@@ -80,6 +80,21 @@ export async function getOwnedClinic(
   return membership?.clinic ?? null;
 }
 
+/** Returns any clinic the user belongs to (OWNER or STAFF), preferring OWNER. */
+export async function getMemberClinic(
+  db: PrismaClient,
+  userId: string,
+): Promise<ClinicWithRelations | null> {
+  const owned = await getOwnedClinic(db, userId);
+  if (owned) return owned;
+  const membership = await db.clinicMembership.findFirst({
+    where: { userId },
+    include: { clinic: { include: clinicInclude } },
+    orderBy: { createdAt: "asc" },
+  });
+  return membership?.clinic ?? null;
+}
+
 export async function requireOwnedClinic(
   db: PrismaClient,
   userId: string,
@@ -540,7 +555,7 @@ export function toClinicDto(
     hasLogo: Boolean(clinic.logoObjectKey),
     brandPrimaryColor: clinic.brandPrimaryColor,
     brandAccentColor: clinic.brandAccentColor,
-    departments: clinic.departments.map((d) => ({
+    departments: (clinic.departments ?? []).map((d) => ({
       id: d.department.id,
       name: d.department.name,
       slug: d.department.slug,

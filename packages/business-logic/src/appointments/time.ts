@@ -67,7 +67,27 @@ export function parseIsoDate(date: string): {
 } {
   const [y, m, d] = date.split("-").map((x) => Number(x));
   if (!y || !m || !d) throw new Error(`Invalid date: ${date}`);
+  // Reject impossible calendar dates (e.g. 2026-13-45).
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  if (
+    probe.getUTCFullYear() !== y ||
+    probe.getUTCMonth() + 1 !== m ||
+    probe.getUTCDate() !== d
+  ) {
+    throw new Error(`Invalid date: ${date}`);
+  }
   return { year: y, month: m, day: d };
+}
+
+/** True when YYYY-MM-DD is a real Gregorian calendar day. */
+export function isValidIsoDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  try {
+    parseIsoDate(date);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function istDateDayOfWeek(year: number, month: number, day: number) {

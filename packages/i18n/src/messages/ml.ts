@@ -151,6 +151,8 @@ export const ml: MessageTree = {
         daySat: "ശനി",
         pinCode: "പിൻ കോഡ്",
         name: "പേര്",
+        startOnboarding: "Start onboarding",
+        startOnboardingHint: "Create your profile only when you are ready to continue. This assigns the role and opens the wizard.",
       },
       doctor: {
         stepProfessional: "പ്രൊഫഷണൽ",
