@@ -44,7 +44,7 @@ export const pa: MessageTree = {
     email: "ਈਮੇਲ",
     mobileOptional: "ਮੋਬਾਈਲ (ਵਿਕਲਪਿਕ)",
     password: "ਪਾਸਵਰਡ",
-    passwordHint: "ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰ ਵਰਤੋ.",
+    passwordHint: "ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰ; ਇੱਕ ਅੱਖਰ ਅਤੇ ਇੱਕ ਅੰਕ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
     createFreeAccount: "ਮੁਫ਼ਤ ਖਾਤਾ",
     creating: "ਬਣ ਰਿਹਾ ਹੈ…",
     stepOf: "ਕਦਮ {current} / {total}",

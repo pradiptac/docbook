@@ -1,5 +1,38 @@
 import { z } from "zod";
 
+function isPublicHttpsUrl(raw: string): boolean {
+  if (!raw.startsWith("https://")) return false;
+  try {
+    // Avoid DOM lib dependency in this package — parse host manually.
+    const withoutProtocol = raw.slice("https://".length);
+    const authority = withoutProtocol.split(/[/?#]/, 1)[0] ?? "";
+    const hostPort = authority.includes("@")
+      ? (authority.split("@").pop() ?? "")
+      : authority;
+    let host = hostPort;
+    if (hostPort.startsWith("[")) {
+      const end = hostPort.indexOf("]");
+      host = end > 0 ? hostPort.slice(1, end) : "";
+    } else {
+      host = hostPort.split(":")[0] ?? "";
+    }
+    host = host.toLowerCase();
+    if (!host) return false;
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1" ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal")
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const WEBHOOK_EVENTS = [
   "*",
   "appointment.confirmed",
@@ -21,15 +54,15 @@ export const createWebhookEndpointSchema = z.object({
     .trim()
     .url()
     .max(500)
-    .refine((u) => u.startsWith("https://") || u.startsWith("http://localhost"), {
-      message: "URL must be https:// (or http://localhost for local testing).",
+    .refine((u) => isPublicHttpsUrl(u), {
+      message: "Webhook URL must be a public https host (no localhost).",
     }),
   events: z
     .array(z.enum(WEBHOOK_EVENTS))
     .min(1)
     .max(32)
     .optional()
-    .default(["*"]),
+    .default(["appointment.confirmed"]),
 });
 
 export type CreateWebhookEndpointInput = z.infer<
@@ -43,8 +76,8 @@ export const updateWebhookEndpointSchema = z.object({
     .trim()
     .url()
     .max(500)
-    .refine((u) => u.startsWith("https://") || u.startsWith("http://localhost"), {
-      message: "URL must be https:// (or http://localhost for local testing).",
+    .refine((u) => isPublicHttpsUrl(u), {
+      message: "Webhook URL must be a public https host (no localhost).",
     })
     .optional(),
   events: z.array(z.enum(WEBHOOK_EVENTS)).min(1).max(32).optional(),

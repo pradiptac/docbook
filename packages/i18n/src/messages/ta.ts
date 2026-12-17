@@ -44,7 +44,7 @@ export const ta: MessageTree = {
     email: "மின்னஞ்சல்",
     mobileOptional: "மொபைல் (விருப்பம்)",
     password: "கடவுச்சொல்",
-    passwordHint: "குறைந்தது 8 எழுத்துகள் பயன்படுத்துங்கள்.",
+    passwordHint: "குறைந்தது 8 எழுத்துகள்; ஒரு எழுத்தும் ஒரு எண்ணும் இருக்க வேண்டும்.",
     createFreeAccount: "இலவச கணக்கு உருவாக்கு",
     creating: "உருவாக்குகிறது…",
     stepOf: "படி {current} / {total}",

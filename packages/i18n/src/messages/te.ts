@@ -44,7 +44,7 @@ export const te: MessageTree = {
     email: "ఇమెయిల్",
     mobileOptional: "మొబైల్ (ఐచ్ఛికం)",
     password: "పాస్‌వర్డ్",
-    passwordHint: "కనీసం 8 అక్షరాలు ఉపయోగించండి.",
+    passwordHint: "కనీసం 8 అక్షరాలు; ఒక అక్షరం మరియు ఒక సంఖ్య ఉండాలి.",
     createFreeAccount: "ఉచిత ఖాతా",
     creating: "సృష్టిస్తోంది…",
     stepOf: "దశ {current} / {total}",

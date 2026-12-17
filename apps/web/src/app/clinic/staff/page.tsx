@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { PageShell } from "@/components/layout/page-shell";
+import { ClientDeskShell } from "@/components/layout/client-desk-shell";
 import { useT } from "@/components/i18n/locale-provider";
 
 type StaffRow = {
@@ -68,7 +68,7 @@ export default function ClinicStaffPage() {
   }
 
   return (
-    <PageShell width="lg">
+    <ClientDeskShell width="lg">
       <div className="flex flex-col gap-2">
         <p className="uv-label">
           {t("portal.clinicLabel")}
@@ -135,6 +135,6 @@ export default function ClinicStaffPage() {
           ))}
         </ul>
       </section>
-    </PageShell>
+    </ClientDeskShell>
   );
 }

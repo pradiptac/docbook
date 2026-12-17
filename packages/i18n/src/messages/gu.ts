@@ -44,7 +44,7 @@ export const gu: MessageTree = {
     email: "ઈમેઇલ",
     mobileOptional: "મોબાઇલ (વૈકલ્પિક)",
     password: "પાસવર્ડ",
-    passwordHint: "ઓછામાં ઓછા 8 અક્ષરો વાપરો.",
+    passwordHint: "ઓછામાં ઓછા 8 અક્ષરો; એક અક્ષર અને એક અંક હોવા જોઈએ.",
     createFreeAccount: "મફત એકાઉન્ટ",
     creating: "બની રહ્યું છે…",
     stepOf: "પગલું {current} / {total}",

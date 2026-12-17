@@ -310,7 +310,7 @@ export const en: MessageTree = {
     email: "Email",
     mobileOptional: "Mobile (optional)",
     password: "Password",
-    passwordHint: "Use at least 8 characters.",
+    passwordHint: "Use at least 8 characters with a letter and a number.",
     createFreeAccount: "Create free account",
     creating: "Creating…",
     stepOf: "Step {current} of {total}",

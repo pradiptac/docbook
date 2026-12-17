@@ -13,7 +13,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["SUPER_ADMIN"]);
   } catch {
-    redirect("/login?next=/admin/analytics");
+    redirect("/forbidden?reason=admin");
   }
 
   const data = await getPlatformAnalytics(prisma);

@@ -126,38 +126,51 @@ export async function ensureOwnedClinic(
   const name = `${user.name}'s Clinic`;
   const slug = await uniqueClinicSlug(db, name);
 
-  return db.$transaction(async (tx) => {
-    await tx.userRole.upsert({
-      where: { userId_role: { userId: user.id, role: "CLINIC_OWNER" } },
-      create: { userId: user.id, role: "CLINIC_OWNER" },
-      update: {},
-    });
+  try {
+    return await db.$transaction(async (tx) => {
+      await tx.userRole.upsert({
+        where: { userId_role: { userId: user.id, role: "CLINIC_OWNER" } },
+        create: { userId: user.id, role: "CLINIC_OWNER" },
+        update: {},
+      });
 
-    const created = await tx.clinic.create({
-      data: {
-        name,
-        slug,
-        contactEmail: user.email,
-        onboardingStep: "ORGANIZATION",
-        verificationStatus: "DRAFT",
-        memberships: {
-          create: { userId: user.id, role: "OWNER" },
+      const created = await tx.clinic.create({
+        data: {
+          name,
+          slug,
+          contactEmail: user.email,
+          onboardingStep: "ORGANIZATION",
+          verificationStatus: "DRAFT",
+          memberships: {
+            create: { userId: user.id, role: "OWNER" },
+          },
         },
-      },
-      include: clinicInclude,
-    });
+        include: clinicInclude,
+      });
 
-    await tx.auditLog.create({
-      data: {
-        actorId: user.id,
-        action: "clinic.created",
-        entityType: "clinic",
-        entityId: created.id,
-      },
-    });
+      await tx.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: "clinic.created",
+          entityType: "clinic",
+          entityId: created.id,
+        },
+      });
 
-    return created;
-  });
+      return created;
+    });
+  } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code?: string }).code === "P2002"
+    ) {
+      const raced = await getOwnedClinic(db, user.id);
+      if (raced) return raced;
+    }
+    throw error;
+  }
 }
 
 export async function getPublicClinicBySlug(

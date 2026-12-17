@@ -44,7 +44,7 @@ export const kn: MessageTree = {
     email: "ಇಮೇಲ್",
     mobileOptional: "ಮೊಬೈಲ್ (ಐಚ್ಛಿಕ)",
     password: "ಪಾಸ್‌ವರ್ಡ್",
-    passwordHint: "ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ.",
+    passwordHint: "ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು; ಒಂದು ಅಕ್ಷರ ಮತ್ತು ಒಂದು ಅಂಕೆ ಇರಲಿ.",
     createFreeAccount: "ಉಚಿತ ಖಾತೆ",
     creating: "ರಚಿಸಲಾಗುತ್ತಿದೆ…",
     stepOf: "ಹಂತ {current} / {total}",

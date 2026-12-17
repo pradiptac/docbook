@@ -1,54 +1,112 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useState } from "react";
 
 declare global {
   interface Window {
     Scalar?: {
       createApiReference: (
-        selector: string,
+        elementOrSelector: string | HTMLElement,
         config: Record<string, unknown>,
-      ) => void;
+      ) => { destroy?: () => void } | void;
     };
   }
 }
 
+const SCALAR_SRC =
+  "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.25.116/dist/browser/standalone.js";
+
+function loadScalarScript(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  if (window.Scalar?.createApiReference) return Promise.resolve();
+
+  const existing = document.querySelector<HTMLScriptElement>(
+    'script[data-docbook-scalar="1"]',
+  );
+  if (existing) {
+    return new Promise((resolve, reject) => {
+      if (window.Scalar?.createApiReference) {
+        resolve();
+        return;
+      }
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener(
+        "error",
+        () => reject(new Error("Failed to load API docs script.")),
+        { once: true },
+      );
+    });
+  }
+
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = SCALAR_SRC;
+    script.async = true;
+    script.dataset.docbookScalar = "1";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Failed to load API docs script."));
+    document.body.appendChild(script);
+  });
+}
+
 export function ScalarReference({ url }: { url: string }) {
-  const mounted = useRef(false);
+  const reactId = useId();
+  const elementId = `api-reference-${reactId.replace(/:/g, "")}`;
+  const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (mounted.current) return;
-    mounted.current = true;
+    let cancelled = false;
+    let destroy: (() => void) | undefined;
 
-    const existing = document.querySelector(
-      'script[data-docbook-scalar="1"]',
-    );
-    const start = () => {
-      if (!window.Scalar) return;
-      window.Scalar.createApiReference("#api-reference", {
-        url,
-        theme: "default",
-        layout: "modern",
-      });
+    void (async () => {
+      try {
+        await loadScalarScript();
+        if (cancelled || !window.Scalar?.createApiReference) {
+          if (!cancelled) {
+            setError("API reference library did not initialize.");
+          }
+          return;
+        }
+        const el = document.getElementById(elementId);
+        if (!el) return;
+        el.replaceChildren();
+        const api = window.Scalar.createApiReference(el, {
+          url,
+          theme: "default",
+          layout: "modern",
+        });
+        destroy = api && typeof api === "object" ? api.destroy : undefined;
+        if (!cancelled) setReady(true);
+      } catch (e) {
+        if (!cancelled) {
+          setError(
+            e instanceof Error ? e.message : "Could not load API reference.",
+          );
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      destroy?.();
     };
+  }, [url, elementId]);
 
-    if (window.Scalar) {
-      start();
-      return;
-    }
-
-    if (!existing) {
-      const script = document.createElement("script");
-      script.src =
-        "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.25.116";
-      script.async = true;
-      script.dataset.docbookScalar = "1";
-      script.onload = start;
-      document.body.appendChild(script);
-    } else {
-      existing.addEventListener("load", start);
-    }
-  }, [url]);
-
-  return <div id="api-reference" className="min-h-[70vh]" />;
+  return (
+    <div className="flex flex-col gap-3">
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}{" "}
+          <a className="underline underline-offset-2" href={url}>
+            Open raw OpenAPI
+          </a>
+        </p>
+      ) : null}
+      {!ready && !error ? (
+        <p className="text-sm text-muted-foreground">Loading API reference…</p>
+      ) : null}
+      <div id={elementId} className="min-h-[70vh]" />
+    </div>
+  );
 }

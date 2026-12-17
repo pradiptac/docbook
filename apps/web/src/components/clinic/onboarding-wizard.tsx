@@ -262,7 +262,10 @@ export function ClinicOnboardingWizard() {
     );
   }
 
-  const statusText = `${clinic.verificationStatus}${
+  const statusPretty = clinic.verificationStatus
+    .toLowerCase()
+    .replaceAll("_", " ");
+  const statusText = `${statusPretty}${
     clinic.rejectionReason ? ` — ${clinic.rejectionReason}` : ""
   }`;
 

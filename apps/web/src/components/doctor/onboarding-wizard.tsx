@@ -247,7 +247,10 @@ export function DoctorOnboardingWizard() {
     qualifications.find((q) => q.slug === "mbbs")?.id ||
     "";
 
-  const statusText = `${doctor.verificationStatus}${
+  const statusPretty = doctor.verificationStatus
+    .toLowerCase()
+    .replaceAll("_", " ");
+  const statusText = `${statusPretty}${
     doctor.rejectionReason ? ` — ${doctor.rejectionReason}` : ""
   }`;
 

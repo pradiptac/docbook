@@ -155,13 +155,17 @@ export function AssistantChat() {
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
       <form onSubmit={(e) => void send(e)} className="flex flex-col gap-2 sm:flex-row">
-        <input
-          className="uv-input h-11 flex-1"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="e.g. pediatrician in Bengaluru tomorrow"
-          disabled={pending}
-        />
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="sr-only">Ask the booking assistant</span>
+          <input
+            className="uv-input h-11 w-full"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="e.g. pediatrician in Bengaluru tomorrow"
+            disabled={pending}
+            aria-label="Ask the booking assistant"
+          />
+        </label>
         <button
           type="submit"
           className="uv-btn-primary h-11 px-5"

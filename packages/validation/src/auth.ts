@@ -3,7 +3,12 @@ import { z } from "zod";
 export const registerBodySchema = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.string().trim().email().max(255),
-  password: z.string().min(8).max(128),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters.")
+    .max(128)
+    .regex(/[A-Za-z]/, "Password must include a letter.")
+    .regex(/[0-9]/, "Password must include a number."),
   phone: z
     .string()
     .trim()

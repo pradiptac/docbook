@@ -321,13 +321,15 @@ export default function PublicDoctorPage({ params }: Props) {
       <div className="hidden md:block">
         <SiteHeader compact variant="app" />
       </div>
-      <Suspense
-        fallback={
-          <p className="px-4 py-12 text-muted-foreground">Loading doctor…</p>
-        }
-      >
-        <Content params={params} />
-      </Suspense>
+      <main className="flex flex-1 flex-col">
+        <Suspense
+          fallback={
+            <p className="px-4 py-12 text-muted-foreground">Loading doctor…</p>
+          }
+        >
+          <Content params={params} />
+        </Suspense>
+      </main>
     </div>
   );
 }

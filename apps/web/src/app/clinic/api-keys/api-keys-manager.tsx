@@ -15,7 +15,7 @@ type ApiKeyRow = {
 
 export function ApiKeysManager({ listPath }: { listPath: string }) {
   const [keys, setKeys] = useState<ApiKeyRow[]>([]);
-  const [name, setName] = useState("HIS integration");
+  const [name, setName] = useState("");
   const [secretOnce, setSecretOnce] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -45,7 +45,7 @@ export function ApiKeysManager({ listPath }: { listPath: string }) {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, scopes: ["*"] }),
+        body: JSON.stringify({ name, scopes: ["appointments:read"] }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -53,7 +53,7 @@ export function ApiKeysManager({ listPath }: { listPath: string }) {
         return;
       }
       setSecretOnce(data.secret ?? null);
-      setName("HIS integration");
+      setName("");
       load();
     });
   }
@@ -101,17 +101,26 @@ export function ApiKeysManager({ listPath }: { listPath: string }) {
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Name</span>
           <input
-            className="h-10 rounded-md border border-border bg-background px-3"
+            className="h-10 min-h-11 rounded-md border border-border bg-background px-3"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
+            placeholder="e.g. HIS integration"
           />
         </label>
+        <p className="text-xs text-muted-foreground">
+          Default scope is appointments:read. Broaden via API if needed.
+        </p>
         <button
           type="button"
           className="uv-btn-primary h-10 w-fit"
           disabled={pending || name.trim().length < 2}
           onClick={createKey}
+          title={
+            name.trim().length < 2
+              ? "Enter a name with at least 2 characters"
+              : undefined
+          }
         >
           {pending ? "Working…" : "Create API key"}
         </button>

@@ -13,7 +13,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["SUPER_ADMIN"]);
   } catch {
-    redirect("/login?next=/admin/plans");
+    redirect("/forbidden?reason=admin");
   }
 
   const plans = await listAdminPlans(prisma);
