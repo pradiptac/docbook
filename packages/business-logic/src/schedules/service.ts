@@ -17,7 +17,19 @@ function parseIsoDateOnly(date: string): Date {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  return new Date(Date.UTC(year, month - 1, day));
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() + 1 !== month ||
+    probe.getUTCDate() !== day
+  ) {
+    throw new AuthorizationError(
+      "INVALID_DATE",
+      "Date must be a valid calendar day.",
+      400,
+    );
+  }
+  return probe;
 }
 
 function toExceptionDto(row: {
