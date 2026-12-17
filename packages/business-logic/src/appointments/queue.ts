@@ -627,7 +627,7 @@ export async function transitionQueueAppointment(
       to: "IN_CONSULTATION",
     },
     complete: {
-      from: ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"],
+      from: ["IN_CONSULTATION"],
       to: "COMPLETED",
     },
     no_show: { from: ["CONFIRMED", "CHECKED_IN"], to: "NO_SHOW" },
@@ -639,6 +639,26 @@ export async function transitionQueueAppointment(
       "INVALID_STATE",
       `Cannot ${action} appointment in status ${appointment.status}.`,
       409,
+    );
+  }
+
+  const now = new Date();
+  const apptDay = todayIstDateString(appointment.startsAt);
+  const today = todayIstDateString(now);
+  if (action === "check_in" || action === "no_show") {
+    if (apptDay !== today) {
+      throw new AuthorizationError(
+        "QUEUE_WRONG_DAY",
+        "Check-in and no-show are only allowed on the appointment's IST date.",
+        400,
+      );
+    }
+  }
+  if (action === "no_show" && appointment.startsAt.getTime() > now.getTime()) {
+    throw new AuthorizationError(
+      "NO_SHOW_TOO_EARLY",
+      "Cannot mark no-show before the appointment start time.",
+      400,
     );
   }
 

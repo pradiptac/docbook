@@ -7,10 +7,20 @@ export async function GET(request: Request) {
   await connection();
 
   const url = new URL(request.url);
+  const shallow =
+    url.searchParams.get("shallow") === "1" ||
+    url.searchParams.get("shallow") === "true";
   const parsed = healthQuerySchema.safeParse({
     deep: url.searchParams.get("deep") ?? undefined,
   });
-  const deep = parsed.success ? Boolean(parsed.data.deep) : false;
+  // Default: probe Postgres. Opt out with ?shallow=1 for cheap liveness.
+  const deep = shallow
+    ? false
+    : parsed.success
+      ? parsed.data.deep === undefined
+        ? true
+        : Boolean(parsed.data.deep)
+      : true;
 
   let database: HealthStatus["database"] = "unknown";
   if (deep) {

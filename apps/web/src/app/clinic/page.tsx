@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getOwnedClinic, requireRoles } from "@docbook/business-logic";
+import { getMemberClinic, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
 import { getTranslator } from "@/lib/i18n/server-t";
@@ -12,14 +12,19 @@ async function Content() {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/clinic");
 
+  const isOwner = ctx.roles.includes("CLINIC_OWNER") || ctx.roles.includes("SUPER_ADMIN");
+  const isStaff = ctx.roles.includes("CLINIC_STAFF");
+
   try {
     requireRoles(ctx.roles, ["CLINIC_OWNER", "CLINIC_STAFF", "SUPER_ADMIN"]);
   } catch {
-    redirect("/register/clinic");
+    redirect(isStaff ? "/forbidden" : "/register/clinic");
   }
 
-  const clinic = await getOwnedClinic(prisma, ctx.me.user.id);
-  if (!clinic) redirect("/register/clinic");
+  const clinic = await getMemberClinic(prisma, ctx.me.user.id);
+  if (!clinic) {
+    redirect(isOwner ? "/register/clinic" : "/forbidden");
+  }
 
   return (
     <>
@@ -38,44 +43,56 @@ async function Content() {
         </p>
       </div>
       <div className="uv-fade-up-delay flex flex-wrap gap-3">
-        <Link href="/register/clinic" className="uv-btn-ghost h-10">
-          {t("portal.editOnboarding")}
-        </Link>
+        {isOwner ? (
+          <Link href="/register/clinic" className="uv-btn-ghost h-10">
+            {t("portal.editOnboarding")}
+          </Link>
+        ) : null}
         <Link href="/clinic/appointments" className="uv-btn-primary h-10">
           {t("portal.opdQueue")}
         </Link>
         <Link href="/clinic/analytics" className="uv-btn-ghost h-10">
           {t("portal.analytics")}
         </Link>
-        <Link href="/clinic/associations" className="uv-btn-ghost h-10">
-          {t("portal.doctorAssociations")}
-        </Link>
-        <Link href="/clinic/subscription" className="uv-btn-ghost h-10">
-          {t("portal.subscription")}
-        </Link>
-        <Link href="/clinic/api-keys" className="uv-btn-ghost h-10">
-          {t("portal.apiKeys")}
-        </Link>
-        <Link href="/clinic/oauth-clients" className="uv-btn-ghost h-10">
-          {t("portal.oauthClients")}
-        </Link>
-        <Link href="/clinic/staff" className="uv-btn-ghost h-10">
-          {t("portal.staff")}
-        </Link>
-        <Link href="/clinic/webhooks" className="uv-btn-ghost h-10">
-          {t("portal.webhooks")}
-        </Link>
+        {isOwner ? (
+          <>
+            <Link href="/clinic/associations" className="uv-btn-ghost h-10">
+              {t("portal.doctorAssociations")}
+            </Link>
+            <Link href="/clinic/subscription" className="uv-btn-ghost h-10">
+              {t("portal.subscription")}
+            </Link>
+            <Link href="/clinic/api-keys" className="uv-btn-ghost h-10">
+              {t("portal.apiKeys")}
+            </Link>
+            <Link href="/clinic/oauth-clients" className="uv-btn-ghost h-10">
+              {t("portal.oauthClients")}
+            </Link>
+            <Link href="/clinic/staff" className="uv-btn-ghost h-10">
+              {t("portal.staff")}
+            </Link>
+            <Link href="/clinic/webhooks" className="uv-btn-ghost h-10">
+              {t("portal.webhooks")}
+            </Link>
+          </>
+        ) : (
+          <Link href="/clinic/staff" className="uv-btn-ghost h-10">
+            {t("portal.staff")}
+          </Link>
+        )}
         {clinic.verificationStatus === "APPROVED" ? (
           <>
             <Link href={`/clinic/${clinic.slug}`} className="uv-btn-primary h-10">
               {t("portal.publicProfile")}
             </Link>
-            <Link
-              href={`/clinic/${clinic.slug}#promote`}
-              className="uv-btn-ghost h-10"
-            >
-              {t("portal.promoKit")}
-            </Link>
+            {isOwner ? (
+              <Link
+                href={`/clinic/${clinic.slug}#promote`}
+                className="uv-btn-ghost h-10"
+              >
+                {t("portal.promoKit")}
+              </Link>
+            ) : null}
           </>
         ) : null}
       </div>

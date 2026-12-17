@@ -92,7 +92,7 @@ describe("discovery & family integration", () => {
   });
 
   it("finds approved doctors by city and speciality", async () => {
-    const results = await searchDoctors(prisma, {
+    const { results } = await searchDoctors(prisma, {
       city: "Bengaluru",
       speciality: specialitySlug,
       limit: 20,

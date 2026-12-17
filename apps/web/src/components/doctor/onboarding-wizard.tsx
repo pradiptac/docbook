@@ -112,22 +112,41 @@ export function DoctorOnboardingWizard() {
   ];
   const stepIndex = STEPS.indexOf(step as (typeof STEPS)[number]);
 
+  const [needsStart, setNeedsStart] = useState(false);
+
   async function refresh() {
     const res = await fetch("/api/v1/doctors/me");
     if (res.status === 404) {
-      const created = await fetch("/api/v1/doctors/me", { method: "POST" });
-      if (!created.ok) throw new Error(t("portal.wizard.doctor.couldNotStart"));
-      const json = (await created.json()) as DoctorDto;
-      setDoctor(json);
-      if (json.languages?.length) setSelectedLanguages(json.languages);
-      syncMapsFromDoctor(json);
+      setNeedsStart(true);
+      setDoctor(null);
       return;
     }
     if (!res.ok) throw new Error(t("portal.wizard.doctor.couldNotLoad"));
     const json = (await res.json()) as DoctorDto;
+    setNeedsStart(false);
     setDoctor(json);
     if (json.languages?.length) setSelectedLanguages(json.languages);
     syncMapsFromDoctor(json);
+  }
+
+  async function startOnboarding() {
+    setPending(true);
+    setError(null);
+    try {
+      const created = await fetch("/api/v1/doctors/me", { method: "POST" });
+      if (!created.ok) throw new Error(t("portal.wizard.doctor.couldNotStart"));
+      const json = (await created.json()) as DoctorDto;
+      setNeedsStart(false);
+      setDoctor(json);
+      if (json.languages?.length) setSelectedLanguages(json.languages);
+      syncMapsFromDoctor(json);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : t("portal.wizard.doctor.couldNotStart"),
+      );
+    } finally {
+      setPending(false);
+    }
   }
 
   function syncMapsFromDoctor(json: DoctorDto) {
@@ -250,9 +269,29 @@ export function DoctorOnboardingWizard() {
   }
 
   if (!doctor) {
+    if (needsStart) {
+      return (
+        <div className="flex flex-col gap-4">
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          <p className="text-muted-foreground">
+            {t("portal.wizard.shared.startOnboardingHint")}
+          </p>
+          <button
+            type="button"
+            disabled={pending}
+            className="uv-btn-primary h-11 w-fit disabled:opacity-50"
+            onClick={() => void startOnboarding()}
+          >
+            {pending
+              ? t("portal.wizard.shared.saving")
+              : t("portal.wizard.shared.startOnboarding")}
+          </button>
+        </div>
+      );
+    }
     return (
       <p className="text-muted-foreground">
-        {t("portal.wizard.doctor.preparingProfile")}
+        {error ?? t("portal.wizard.doctor.preparingProfile")}
       </p>
     );
   }

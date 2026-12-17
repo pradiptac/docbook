@@ -12,6 +12,7 @@ export async function GET(request: Request) {
     city: url.searchParams.get("city") ?? undefined,
     state: url.searchParams.get("state") ?? undefined,
     limit: url.searchParams.get("limit") ?? undefined,
+    offset: url.searchParams.get("offset") ?? undefined,
   });
   if (!parsed.success) {
     return Response.json(
@@ -25,11 +26,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    const results = await searchClinics(prisma, parsed.data);
-    return Response.json(
-      { results },
-      { headers: { "cache-control": "public, max-age=30" } },
-    );
+    const page = await searchClinics(prisma, parsed.data);
+    return Response.json(page, {
+      headers: { "cache-control": "public, max-age=30" },
+    });
   } catch (error) {
     return jsonError(error);
   }

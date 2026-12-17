@@ -1,7 +1,23 @@
 import { z } from "zod";
 
+function isRealCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const probe = new Date(Date.UTC(y!, m! - 1, d!));
+  return (
+    probe.getUTCFullYear() === y &&
+    probe.getUTCMonth() + 1 === m &&
+    probe.getUTCDate() === d
+  );
+}
+
+const isoDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD")
+  .refine(isRealCalendarDate, "date must be a valid calendar day");
+
 export const availabilityQuerySchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD"),
+  date: isoDateSchema,
   locationId: z.string().min(1).optional(),
   associationId: z.string().min(1).optional(),
 });
@@ -51,10 +67,7 @@ export const rescheduleAppointmentSchema = z
   });
 
 export const dayQueueQuerySchema = z.object({
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD")
-    .optional(),
+  date: isoDateSchema.optional(),
   branchId: z.string().min(1).optional(),
   practiceLocationId: z.string().min(1).optional(),
 });

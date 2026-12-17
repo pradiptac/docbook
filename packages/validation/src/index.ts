@@ -3,6 +3,8 @@ import { z } from "zod";
 export * from "./auth";
 export * from "./doctor";
 export * from "./clinic";
+export * from "./clinic-ops";
+export * from "./schedule";
 export * from "./maps";
 export * from "./association";
 export * from "./appointment";

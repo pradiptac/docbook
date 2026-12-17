@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { AuthorizationError } from "../authz/permissions";
 
 export type CreateOrderInput = {
   amountPaise: number;
@@ -269,8 +270,10 @@ export function getPaymentProvider(): PaymentProvider {
   }
   if (process.env.NODE_ENV === "production") {
     // Do not silently accept money with the in-memory sandbox in production.
-    throw new Error(
-      "RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and RAZORPAY_WEBHOOK_SECRET are required in production.",
+    throw new AuthorizationError(
+      "PAYMENTS_UNAVAILABLE",
+      "Online payments are temporarily unavailable. Pay at the clinic or try again later.",
+      503,
     );
   }
   return createSandboxProvider(

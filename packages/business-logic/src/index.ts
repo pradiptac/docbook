@@ -38,6 +38,7 @@ export * from "./clinics/opd-counters";
 export * from "./clinics/domains";
 export * from "./clinics/promo-templates";
 export * from "./privacy/service";
+export * from "./schedules/service";
 export * from "./notifications/whatsapp-inbound";
 export * from "./webhooks/sla";
 export * from "./otel/hooks";

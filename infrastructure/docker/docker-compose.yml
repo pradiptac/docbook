@@ -42,6 +42,7 @@ services:
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+      DOCBOOK_DATA_KEY: ${DOCBOOK_DATA_KEY:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-Docbook <noreply@docbook.local>}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
@@ -67,6 +68,8 @@ services:
       DATABASE_URL: postgresql://docbook:docbook@postgres:5432/docbook?schema=public
       REDIS_URL: redis://redis:6379
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+      DOCBOOK_DATA_KEY: ${DOCBOOK_DATA_KEY:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-Docbook <noreply@docbook.local>}
     depends_on:

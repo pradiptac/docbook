@@ -132,14 +132,30 @@ export async function createSupportTicket(
   });
 }
 
+const SUPPORT_TICKET_STATUSES = new Set([
+  "OPEN",
+  "IN_PROGRESS",
+  "RESOLVED",
+  "CLOSED",
+] as const);
+
 export async function listSupportTickets(
   db: PrismaClient,
   opts?: { status?: string; take?: number },
 ) {
+  const status =
+    opts?.status && SUPPORT_TICKET_STATUSES.has(opts.status as never)
+      ? (opts.status as "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED")
+      : undefined;
+  if (opts?.status && !status) {
+    throw new AuthorizationError(
+      "VALIDATION_ERROR",
+      "Invalid support ticket status filter.",
+      400,
+    );
+  }
   return db.supportTicket.findMany({
-    where: opts?.status
-      ? { status: opts.status as never }
-      : undefined,
+    where: status ? { status } : undefined,
     orderBy: { createdAt: "desc" },
     take: opts?.take ?? 100,
   });

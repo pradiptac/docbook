@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { getSeoPageByPath, searchDoctors } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
@@ -45,14 +47,18 @@ export default function CitySpecialityPage({ params }: Params) {
 }
 
 async function CitySpecialityContent({ params }: Params) {
+  await connection();
   const { city, speciality } = await params;
   const cityLabel = titleCase(city);
   const specialityLabel = titleCase(speciality);
-  const doctors = await searchDoctors(prisma, {
+  const { results: doctors } = await searchDoctors(prisma, {
     city: cityLabel,
     speciality: specialityLabel,
     limit: 24,
-  }).catch(() => []);
+  }).catch(() => ({ results: [] as Awaited<ReturnType<typeof searchDoctors>>["results"] }));
+
+  // Soft SEO landing pages with zero matches must not be indexable 200s.
+  if (doctors.length === 0) notFound();
 
   return (
     <PageShell>
@@ -66,35 +72,26 @@ async function CitySpecialityContent({ params }: Params) {
         </p>
       </div>
       <ul className="uv-fade-up-delay mt-8 flex flex-col gap-4">
-        {doctors.length === 0 ? (
-          <li className="text-muted-foreground">
-            No matches yet.{" "}
-            <Link href="/search" className="text-primary underline">
-              Search all doctors
+        {doctors.map((d) => (
+          <li key={d.id} className="uv-panel flex flex-col gap-1 p-5">
+            <Link
+              href={`/doctor/${d.slug}`}
+              className="font-heading text-xl font-medium hover:text-primary"
+            >
+              {d.displayName ?? d.slug}
+            </Link>
+            <p className="text-sm text-muted-foreground">
+              {d.specialities.map((s) => s.name).join(", ")}
+              {d.primaryLocation?.city ? `, ${d.primaryLocation.city}` : ""}
+            </p>
+            <Link
+              href={`/book/${d.slug}`}
+              className="mt-2 w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Book
             </Link>
           </li>
-        ) : (
-          doctors.map((d) => (
-            <li key={d.id} className="uv-panel flex flex-col gap-1 p-5">
-              <Link
-                href={`/doctor/${d.slug}`}
-                className="font-heading text-xl font-medium hover:text-primary"
-              >
-                {d.displayName ?? d.slug}
-              </Link>
-              <p className="text-sm text-muted-foreground">
-                {d.specialities.map((s) => s.name).join(", ")}
-                {d.primaryLocation?.city ? `, ${d.primaryLocation.city}` : ""}
-              </p>
-              <Link
-                href={`/book/${d.slug}`}
-                className="mt-2 w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Book
-              </Link>
-            </li>
-          ))
-        )}
+        ))}
       </ul>
     </PageShell>
   );

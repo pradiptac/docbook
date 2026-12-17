@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@docbook/database";
 import type { JoinWaitlistInput } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
 import { parseIsoDate } from "../appointments/time";
+import { todayIstDateString } from "../appointments/queue";
 import { notifyWaitlistSlotAvailable } from "../notifications/service";
 
 function preferredDateUtc(date: string): Date {
@@ -16,10 +17,31 @@ export async function joinWaitlist(
 ) {
   const doctor = await db.doctorProfile.findUnique({
     where: { slug: input.doctorSlug },
-    select: { id: true, slug: true, displayName: true },
+    select: {
+      id: true,
+      slug: true,
+      displayName: true,
+      verificationStatus: true,
+    },
   });
   if (!doctor) {
     throw new AuthorizationError("DOCTOR_NOT_FOUND", "Doctor not found.", 404);
+  }
+  if (doctor.verificationStatus !== "APPROVED") {
+    throw new AuthorizationError(
+      "DOCTOR_NOT_BOOKABLE",
+      "This doctor is not available for waitlist.",
+      404,
+    );
+  }
+
+  const today = todayIstDateString();
+  if (input.preferredDate < today) {
+    throw new AuthorizationError(
+      "PAST_DATE",
+      "preferredDate cannot be in the past.",
+      400,
+    );
   }
 
   let clinicBranchId: string | null = null;
@@ -38,11 +60,29 @@ export async function joinWaitlist(
     clinicBranchId = assoc.clinicBranchId;
   }
 
+  const preferredDate = preferredDateUtc(input.preferredDate);
+  const duplicate = await db.appointmentWaitlist.findFirst({
+    where: {
+      patientUserId,
+      doctorProfileId: doctor.id,
+      preferredDate,
+      practiceLocationId: input.practiceLocationId ?? null,
+      associationId: input.associationId ?? null,
+    },
+  });
+  if (duplicate) {
+    throw new AuthorizationError(
+      "WAITLIST_DUPLICATE",
+      "You are already on the waitlist for this doctor and date.",
+      409,
+    );
+  }
+
   const row = await db.appointmentWaitlist.create({
     data: {
       patientUserId,
       doctorProfileId: doctor.id,
-      preferredDate: preferredDateUtc(input.preferredDate),
+      preferredDate,
       practiceLocationId: input.practiceLocationId,
       associationId: input.associationId,
       clinicBranchId,
