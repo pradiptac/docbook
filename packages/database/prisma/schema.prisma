@@ -260,6 +260,10 @@ model DoctorProfile {
   cancellationFeePaise Int?
   /// Minutes of buffer between own-practice slots.
   bufferMin            Int                  @default(0)
+  /// Cached average of non-hidden patient reviews (1–5). Null when reviewCount is 0.
+  averageRating        Float?
+  /// Cached count of non-hidden patient reviews.
+  reviewCount          Int                  @default(0)
   /// Public landing page template (falls back to default when null/disabled).
   landingTemplateId    String?
   landingTemplateOverrides Json?
@@ -520,6 +524,10 @@ model Clinic {
   additionalGstins   Json?
   /// Invoice/settlement currency (default INR).
   currency           String               @default("INR")
+  /// Cached average of non-hidden patient reviews (1–5). Null when reviewCount is 0.
+  averageRating      Float?
+  /// Cached count of non-hidden patient reviews.
+  reviewCount        Int                  @default(0)
   /// Public landing page template (falls back to default when null/disabled).
   landingTemplateId  String?
   landingTemplateOverrides Json?

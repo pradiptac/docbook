@@ -248,6 +248,11 @@ async function Content({ params }: Props) {
                       <p className="text-sm text-neutral-600">
                         {row.doctor.specialities.map((s) => s.name).join(", ") || "Doctor"}
                       </p>
+                      <RatingInline
+                        average={row.doctor.averageRating}
+                        count={row.doctor.reviewCount}
+                        compact
+                      />
                       <p className="text-sm text-neutral-600">
                         {row.branch.name}, {row.branch.city}
                       </p>

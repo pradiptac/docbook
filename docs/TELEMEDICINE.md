@@ -14,4 +14,8 @@
 
 - Book page visit-type toggle when doctor offers telemedicine
 - Patient visits: **Join video**
+- Dedicated **Telemedicine** booking-detail sections:
+  - Doctor: `/doctor/telemedicine`
+  - Clinic: `/clinic/telemedicine`
+  - Patient: `/patient/telemedicine`
 - Mock room page explains placeholder media

@@ -29,7 +29,7 @@ export default function RegisterPage({
           <Translated id="auth.alreadyRegistered" />{" "}
           <Link
             href="/login"
-            className="font-semibold text-neutral-950 underline-offset-4 hover:underline"
+            className="font-semibold text-foreground underline-offset-4 hover:underline"
           >
             <Translated id="auth.signInTitle" />
           </Link>
@@ -38,7 +38,7 @@ export default function RegisterPage({
     >
       <Suspense
         fallback={
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-muted-foreground">
             <Translated id="common.loading" />
           </p>
         }

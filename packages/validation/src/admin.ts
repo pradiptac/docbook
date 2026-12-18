@@ -96,6 +96,7 @@ export const adminSettingsCategorySchema = z.enum([
   "whatsapp",
   "payments",
   "security",
+  "ai",
 ]);
 
 export const adminSettingsFieldPatchSchema = z.object({

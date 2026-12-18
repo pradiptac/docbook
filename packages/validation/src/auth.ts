@@ -1,5 +1,26 @@
 import { z } from "zod";
 
+/** Required phone for OTP and similar flows. */
+export const phoneNumberSchema = z
+  .string()
+  .trim()
+  .min(8, "Phone must be at least 8 digits.")
+  .max(20)
+  .regex(/^[+0-9()\-\s]+$/, "Invalid phone number");
+
+/**
+ * Optional phone: empty string / null are treated as omitted so optional
+ * register fields do not fail min-length when left blank.
+ */
+export const optionalPhoneSchema = z.preprocess(
+  (value) => {
+    if (value == null) return undefined;
+    if (typeof value === "string" && value.trim() === "") return undefined;
+    return value;
+  },
+  phoneNumberSchema.optional(),
+);
+
 export const registerBodySchema = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.string().trim().email().max(255),
@@ -9,13 +30,7 @@ export const registerBodySchema = z.object({
     .max(128)
     .regex(/[A-Za-z]/, "Password must include a letter.")
     .regex(/[0-9]/, "Password must include a number."),
-  phone: z
-    .string()
-    .trim()
-    .min(8)
-    .max(20)
-    .regex(/^[+0-9()\-\s]+$/, "Invalid phone number")
-    .optional(),
+  phone: optionalPhoneSchema,
 });
 
 export type RegisterBody = z.infer<typeof registerBodySchema>;
@@ -28,24 +43,14 @@ export const loginBodySchema = z.object({
 export type LoginBody = z.infer<typeof loginBodySchema>;
 
 export const requestOtpSchema = z.object({
-  phone: z
-    .string()
-    .trim()
-    .min(8)
-    .max(20)
-    .regex(/^[+0-9()\-\s]+$/, "Invalid phone number"),
+  phone: phoneNumberSchema,
   purpose: z.enum(["login", "register"]).optional().default("login"),
 });
 
 export type RequestOtpInput = z.infer<typeof requestOtpSchema>;
 
 export const verifyOtpSchema = z.object({
-  phone: z
-    .string()
-    .trim()
-    .min(8)
-    .max(20)
-    .regex(/^[+0-9()\-\s]+$/, "Invalid phone number"),
+  phone: phoneNumberSchema,
   code: z.string().trim().min(4).max(8),
   purpose: z.enum(["login", "register"]).optional().default("login"),
   name: z.string().trim().min(1).max(120).optional(),

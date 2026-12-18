@@ -33,32 +33,45 @@ export function bustSettingCache(key?: string) {
   cache.delete(key);
 }
 
+function nonemptySetting(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Effective setting: non-empty database value, then process.env, then unset.
+ * Database lookups (including misses and cleared values) are cached so callers
+ * are not hitting the database on every request. Env is read when the cached
+ * database value is empty, so a cleared row still falls through.
+ */
 export async function getSystemSetting(
   db: PrismaClient,
   key: string,
   fallbackEnvVar?: string,
 ): Promise<{ value: string | null; source: SettingSource }> {
   const cached = cache.get(key);
+  let dbValue: string | null;
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
-    return {
-      value: cached.value,
-      source: cached.value != null ? "database" : "unset",
-    };
+    dbValue = nonemptySetting(cached.value);
+  } else {
+    const row = await db.systemSetting.findUnique({ where: { key } });
+    if (!row) {
+      dbValue = null;
+    } else {
+      const raw = row.isSecret
+        ? row.secretValue
+          ? decryptWebhookSecret(row.secretValue)
+          : null
+        : row.value;
+      dbValue = nonemptySetting(raw);
+    }
+    cache.set(key, { at: Date.now(), value: dbValue });
   }
 
-  const row = await db.systemSetting.findUnique({ where: { key } });
-  if (row) {
-    const value = row.isSecret
-      ? row.secretValue
-        ? decryptWebhookSecret(row.secretValue)
-        : null
-      : row.value;
-    cache.set(key, { at: Date.now(), value });
-    return { value, source: value != null ? "database" : "unset" };
-  }
+  if (dbValue) return { value: dbValue, source: "database" };
 
   if (fallbackEnvVar) {
-    const env = process.env[fallbackEnvVar]?.trim() || null;
+    const env = nonemptySetting(process.env[fallbackEnvVar]);
     if (env) return { value: env, source: "environment" };
   }
   return { value: null, source: "unset" };
@@ -266,6 +279,15 @@ export const SETTINGS_DEFS = {
       envFallback: "OAUTH_ACCESS_TOKEN_TTL_SEC",
     },
   ],
+  ai: [
+    {
+      key: "ai.openai_api_key",
+      envFallback: "OPENAI_API_KEY",
+      isSecret: true,
+    },
+    { key: "ai.openai_base_url", envFallback: "OPENAI_BASE_URL" },
+    { key: "ai.openai_model", envFallback: "OPENAI_MODEL" },
+  ],
 } as const;
 
 export type SettingsCategory = keyof typeof SETTINGS_DEFS;
@@ -384,6 +406,11 @@ export async function testSettingsCategory(
       latencyMs: Date.now() - started,
       providerMessage: "Razorpay credentials present (dry check).",
     };
+  }
+
+  if (category === "ai") {
+    const { testOpenAiConnection } = await import("./openai");
+    return testOpenAiConnection(db);
   }
 
   return {

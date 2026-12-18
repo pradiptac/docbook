@@ -21,21 +21,22 @@
   animation: db-fade-in var(--duration-fast) var(--ease-entrance) both;
 }
 
+/* `backwards`, not `both`: a retained transform (even identity) traps position:fixed. */
 .db-fade-in-rise {
-  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) both;
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) backwards;
 }
 
 .db-hero-in {
-  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) both;
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) backwards;
 }
 .db-hero-in-d1 {
-  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) 60ms both;
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) 60ms backwards;
 }
 .db-hero-in-d2 {
-  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) 120ms both;
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) 120ms backwards;
 }
 .db-hero-in-d3 {
-  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) 160ms both;
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) 160ms backwards;
 }
 
 /* ── Popovers / menus ───────────────────────────────────────────────── */
@@ -198,13 +199,13 @@ dialog.db-sheet-bottom[open]::backdrop {
 
 /* ── Auth step slide ────────────────────────────────────────────────── */
 .db-step-forward {
-  animation: db-step-forward 230ms var(--ease-move) both;
+  animation: db-step-forward 230ms var(--ease-move) backwards;
 }
 .db-step-back {
-  animation: db-step-back 230ms var(--ease-move) both;
+  animation: db-step-back 230ms var(--ease-move) backwards;
 }
 .db-shake {
-  animation: db-shake 240ms var(--ease-standard) both;
+  animation: db-shake 240ms var(--ease-standard) backwards;
 }
 
 /* ── Theme color crossfade (temporary class on :root) ─────────────── */
@@ -264,6 +265,7 @@ html.db-theme-tween * {
   }
 }
 
+/* Fill mode must be `backwards` — see uv-fade-up in globals.css. */
 @keyframes db-fade-in-rise {
   from {
     opacity: 0;
@@ -313,6 +315,7 @@ html.db-theme-tween * {
   }
 }
 
+/* End at transform:none and use fill-mode `backwards` (see uv-fade-up). */
 @keyframes db-step-forward {
   from {
     opacity: 0;
@@ -320,10 +323,11 @@ html.db-theme-tween * {
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: none;
   }
 }
 
+/* End at transform:none and use fill-mode `backwards` (see uv-fade-up). */
 @keyframes db-step-back {
   from {
     opacity: 0;
@@ -331,14 +335,14 @@ html.db-theme-tween * {
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: none;
   }
 }
 
 @keyframes db-shake {
   0%,
   100% {
-    transform: translateX(0);
+    transform: none;
   }
   25% {
     transform: translateX(-4px);

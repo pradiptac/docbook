@@ -8,6 +8,11 @@ import {
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { clinicPortalGate } from "@/lib/clinic-portal";
+import {
+  redirectIfClinicPortalBlocked,
+  redirectOnMissingClinicBranch,
+} from "@/lib/clinic-portal-redirect";
 import { featureLabel } from "@/lib/feature-labels";
 import { getTranslator } from "@/lib/i18n/server-t";
 
@@ -27,12 +32,24 @@ async function Content() {
   }
 
   const clinic = await getOwnedClinic(prisma, ctx.me.user.id);
-  if (!clinic) redirect("/register/clinic");
-
-  const { plan, subscription, entitlements } = await getEntitlements(prisma, {
-    kind: "clinic",
-    clinicId: clinic.id,
+  const gate = clinicPortalGate({
+    roles: ctx.roles,
+    hasClinic: clinic != null,
+    branchCount: clinic?.branches.length ?? 0,
   });
+  redirectIfClinicPortalBlocked(gate);
+  if (!clinic) redirect("/forbidden");
+
+  let billing: Awaited<ReturnType<typeof getEntitlements>>;
+  try {
+    billing = await getEntitlements(prisma, {
+      kind: "clinic",
+      clinicId: clinic.id,
+    });
+  } catch (error) {
+    redirectOnMissingClinicBranch(ctx.roles, error);
+  }
+  const { plan, subscription, entitlements } = billing;
 
   return (
     <>

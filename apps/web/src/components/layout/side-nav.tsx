@@ -66,8 +66,8 @@ export function NavGroups({
                       "db-press flex h-8 items-center gap-2.5 rounded-[10px] px-2.5 text-sm",
                       "focus-visible:outline-2 focus-visible:outline-offset-1",
                       active
-                        ? "bg-black/[.06] font-medium text-foreground dark:bg-white/10"
-                        : "text-muted-foreground hover:bg-black/[.04] hover:text-foreground dark:hover:bg-white/5",
+                        ? "bg-foreground/[.06] font-medium text-foreground"
+                        : "text-muted-foreground hover:bg-foreground/[.04] hover:text-foreground",
                     )}
                   >
                     <Icon

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { MessageKey } from "@docbook/i18n";
 import { useT } from "@/components/i18n/locale-provider";
+import { SoftwareNotice } from "@/components/layout/software-notice";
 
 const COLUMNS: Array<{
   title: MessageKey;
@@ -46,8 +47,14 @@ export function SiteFooter() {
           </p>
         </div>
         {COLUMNS.map((col) => (
-          <nav key={col.title} aria-label={t(col.title)} className="flex flex-col gap-3">
-            <p className="text-sm font-semibold text-neutral-950">{t(col.title)}</p>
+          <nav
+            key={col.title}
+            aria-label={t(col.title)}
+            className="flex flex-col gap-3"
+          >
+            <p className="text-sm font-semibold text-neutral-950">
+              {t(col.title)}
+            </p>
             <ul className="flex flex-col gap-2">
               {col.links.map((link) => (
                 <li key={link.href}>
@@ -64,9 +71,11 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-black/10">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 px-4 py-6 text-xs text-neutral-500 sm:flex-row sm:justify-between sm:px-6">
-          <p>{t("home.rights")}</p>
-          <p>{t("common.patientsAlwaysFree")}</p>
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+          <SoftwareNotice />
+          <p className="text-xs text-neutral-500">
+            {t("common.patientsAlwaysFree")}
+          </p>
         </div>
       </div>
     </footer>

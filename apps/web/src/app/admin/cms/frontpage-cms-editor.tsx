@@ -196,7 +196,7 @@ export function FrontpageCmsEditor({
           {blocks.map((b) => (
             <label
               key={b.id}
-              className="flex items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 text-sm hover:bg-black/[.04]"
+              className="flex items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 text-sm hover:bg-foreground/[.04]"
             >
               <span className="capitalize">{b.id}</span>
               <input
