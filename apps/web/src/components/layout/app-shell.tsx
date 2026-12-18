@@ -27,7 +27,7 @@ export function AppShell({
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader variant="app" area={area} />
       <div className="mx-auto flex w-full max-w-[1440px] flex-1">
-        <aside className="sticky top-12 hidden h-[calc(100dvh-3rem)] w-[260px] shrink-0 overflow-y-auto border-r border-border/70 px-3 py-5 md:block">
+        <aside className="sticky top-[var(--header-h)] hidden h-[calc(100dvh-var(--header-h))] w-[var(--sidebar-w)] shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-5 md:block">
           {/* Clinic fallback is the staff-safe subset so owner-only links never flash for staff. */}
           <Suspense
             fallback={<SideNav area={area} clinicStaff={area === "clinic"} />}

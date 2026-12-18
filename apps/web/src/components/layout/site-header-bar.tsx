@@ -9,12 +9,12 @@ import {
   LayoutDashboard,
   LogOut,
   Menu as MenuIcon,
-  SunMoon,
   UserRound,
   X,
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { useT } from "@/components/i18n/locale-provider";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { signOutAction } from "@/app/patient/actions";
 import { cn } from "@/lib/utils";
 import { NavGroups } from "./side-nav";
@@ -47,7 +47,7 @@ export function SiteHeaderBar({
   const brandHref = user && variant === "app" ? homeHref : "/";
 
   return (
-    <header className="uv-chrome-in sticky top-0 z-40 h-12 border-b border-border/70 bg-white/80 backdrop-blur-md dark:bg-background/80">
+    <header className="uv-chrome-in sticky top-0 z-40 h-[var(--header-h,3rem)] border-b border-border bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link href={brandHref} className="uv-brand-mark text-base">
           <span className="uv-brand-dot" aria-hidden />
@@ -65,7 +65,7 @@ export function SiteHeaderBar({
             {t("nav.findCare")}
           </Link>
           <LanguageSwitcher compact />
-          <ThemeSwitcherSlot />
+          <ThemeSwitcher />
           {user === undefined ? (
             <span aria-hidden className="size-8 rounded-full bg-muted" />
           ) : user ? (
@@ -99,25 +99,6 @@ export function SiteHeaderBar({
   );
 }
 
-/*
- * TODO(astryx-tokens): replace this placeholder with
- * `import { ThemeSwitcher } from "@/components/theme/theme-switcher"` once the
- * design-tokens PR lands that module.
- */
-function ThemeSwitcherSlot() {
-  return (
-    <button
-      type="button"
-      disabled
-      aria-label="Theme (coming soon)"
-      title="Theme (coming soon)"
-      className="inline-flex size-8 items-center justify-center rounded-[10px] text-muted-foreground disabled:opacity-60"
-    >
-      <SunMoon aria-hidden className="size-4" strokeWidth={1.75} />
-    </button>
-  );
-}
-
 function initials(name: string, email: string): string {
   const source = name.trim() || email;
   const parts = source.split(/\s+/).filter(Boolean);
@@ -133,7 +114,7 @@ function Avatar({ user, className }: { user: HeaderUser; className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-8 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground",
+        "inline-flex size-8 items-center justify-center overflow-hidden rounded-full bg-brand text-xs font-semibold text-white",
         className,
       )}
     >
@@ -306,6 +287,10 @@ function MobileMenu({
                 {t("common.language")}
               </span>
               <LanguageSwitcher compact />
+            </div>
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-muted-foreground">Theme</span>
+              <ThemeSwitcher />
             </div>
             {user === undefined ? null : user ? (
               <button

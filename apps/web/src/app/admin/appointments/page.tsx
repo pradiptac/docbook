@@ -5,7 +5,7 @@ import { listAdminAppointments, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { AppShell } from "@/components/layout/app-shell";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { fmtDateTime, statusMeta } from "@/lib/status";
+import { fmtDateTime, getStatusMeta } from "@/lib/status";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -48,7 +48,7 @@ async function Content() {
                   <StatusBadge status={a.status} />
                   <StatusBadge
                     status={a.paymentStatus}
-                    label={`Payment: ${statusMeta(a.paymentStatus).label}`}
+                    label={`Payment: ${getStatusMeta(a.paymentStatus).label}`}
                   />
                 </div>
               </div>

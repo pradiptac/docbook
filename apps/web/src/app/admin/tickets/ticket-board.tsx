@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { fmtDateTime, statusMeta } from "@/lib/status";
+import { fmtDateTime, getStatusMeta } from "@/lib/status";
 
 type Row = {
   id: string;
@@ -67,7 +67,7 @@ export function TicketBoard({ initial }: { initial: Row[] }) {
                     disabled={pending || t.status === s}
                     onClick={() => void setStatus(t.id, s)}
                   >
-                    {statusMeta(s).label}
+                    {getStatusMeta(s).label}
                   </button>
                 ),
               )}
