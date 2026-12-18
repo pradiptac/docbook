@@ -58,6 +58,8 @@ export * from "./payments/provider";
 export * from "./payments/service";
 export * from "./administration/service";
 export * from "./administration/jobs";
+export * from "./administration/doctors";
+export * from "./administration/clinics";
 export * from "./analytics/csv";
 export * from "./notifications/provider";
 export * from "./notifications/push-provider";

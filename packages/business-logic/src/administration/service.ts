@@ -542,6 +542,37 @@ export async function decideClinicVerification(
   );
 }
 
+function adminUserSearchWhere(q?: string) {
+  const term = q?.trim();
+  if (!term) return {};
+  return {
+    OR: [
+      { email: { contains: term, mode: "insensitive" as const } },
+      { name: { contains: term, mode: "insensitive" as const } },
+      { phone: { contains: term } },
+    ],
+  };
+}
+
+/** Tab counts for /admin/users; multi-role users appear in each matching tab. */
+export async function countAdminUsersByRole(db: PrismaClient, q?: string) {
+  const qWhere = adminUserSearchWhere(q);
+  const [all, grouped] = await Promise.all([
+    db.user.count({ where: qWhere }),
+    db.userRole.groupBy({
+      by: ["role"],
+      where: { user: qWhere },
+      _count: { _all: true },
+    }),
+  ]);
+  return {
+    all,
+    byRole: Object.fromEntries(
+      grouped.map((g) => [g.role, g._count._all]),
+    ) as Partial<Record<UserRoleName, number>>,
+  };
+}
+
 export async function listAdminUsers(
   db: PrismaClient,
   opts?: {
@@ -553,18 +584,9 @@ export async function listAdminUsers(
 ) {
   const take = opts?.take ?? 50;
   const skip = opts?.skip ?? 0;
-  const q = opts?.q?.trim();
   const where = {
     ...(opts?.role ? { roles: { some: { role: opts.role } } } : {}),
-    ...(q
-      ? {
-          OR: [
-            { email: { contains: q, mode: "insensitive" as const } },
-            { name: { contains: q, mode: "insensitive" as const } },
-            { phone: { contains: q } },
-          ],
-        }
-      : {}),
+    ...adminUserSearchWhere(opts?.q),
   };
   const [users, total] = await Promise.all([
     db.user.findMany({
