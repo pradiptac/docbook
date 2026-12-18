@@ -1,6 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import {
+  CalendarDays,
+  FileText,
+  Receipt,
+  Search,
+  Users,
+} from "lucide-react";
 import { prisma } from "@docbook/database";
 import {
   listPatientAppointments,
@@ -10,10 +17,14 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
 import { getTranslator } from "@/lib/i18n/server-t";
-import { formatDateTime } from "@docbook/i18n";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { fmtDateTime } from "@/lib/status";
+import { dayGreeting } from "@/lib/greeting";
 
 async function PatientHomeContent() {
-  const { t, locale } = await getTranslator();
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/patient");
 
@@ -33,144 +44,127 @@ async function PatientHomeContent() {
   const upcoming = (await listPatientAppointments(prisma, ctx.me.user.id))
     .map(toAppointmentDto)
     .filter((a) => a.status === "CONFIRMED" || a.status === "HELD")
-    .slice(0, 2);
+    .slice(0, 3);
+
+  const quick = [
+    {
+      href: "/search",
+      label: t("patient.findCare"),
+      hint: t("patient.findCareHint"),
+      icon: Search,
+    },
+    {
+      href: "/patient/prescriptions",
+      label: "Prescriptions",
+      hint: "Your prescriptions",
+      icon: FileText,
+    },
+    {
+      href: "/patient/family",
+      label: t("patient.members"),
+      hint: t("patient.membersHint"),
+      icon: Users,
+    },
+    {
+      href: "/patient/invoices",
+      label: "Invoices",
+      hint: "Tax invoices & PDFs",
+      icon: Receipt,
+    },
+  ] as const;
 
   return (
     <>
-      <div className="uv-fade-up flex flex-col gap-1">
-        <p className="text-sm font-medium text-primary">{t("patient.goodToSeeYou")}</p>
-        <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
-          {firstName}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {t("patient.homeSupport")}
-        </p>
-      </div>
+      <PageHeader
+        className="uv-fade-up"
+        title={`${dayGreeting()}, ${firstName}`}
+        description={t("patient.homeSupport")}
+        actions={
+          <Link href="/search" className="uv-btn-primary h-10 max-md:min-h-11">
+            {t("patient.findCare")}
+          </Link>
+        }
+      />
 
-      <section className="uv-fade-up-delay uv-stagger grid grid-cols-2 gap-3">
-        <Link href="/search" className="uv-tile">
-          <span className="uv-label">
-            {t("patient.discover")}
-          </span>
-          <span className="font-heading text-lg font-semibold">{t("patient.findCare")}</span>
-          <span className="text-xs text-muted-foreground">
-            {t("patient.findCareHint")}
-          </span>
-        </Link>
-        <Link href="/assistant" className="uv-tile">
-          <span className="uv-label">
-            {t("patient.assist")}
-          </span>
-          <span className="font-heading text-lg font-semibold">{t("patient.ask")}</span>
-          <span className="text-xs text-muted-foreground">
-            {t("patient.askHint")}
-          </span>
-        </Link>
-        <Link href="/patient/appointments" className="uv-tile">
-          <span className="uv-label">
-            {t("patient.schedule")}
-          </span>
-          <span className="font-heading text-lg font-semibold">{t("patient.visits")}</span>
-          <span className="text-xs text-muted-foreground">
-            {t("patient.visitsHint")}
-          </span>
-        </Link>
-        <Link href="/patient/family" className="uv-tile">
-          <span className="uv-label">
-            {t("patient.family")}
-          </span>
-          <span className="font-heading text-lg font-semibold">{t("patient.members")}</span>
-          <span className="text-xs text-muted-foreground">
-            {t("patient.membersHint")}
-          </span>
-        </Link>
-        <Link href="/patient/prescriptions" className="uv-tile">
-          <span className="uv-label">
-            Care
-          </span>
-          <span className="font-heading text-lg font-semibold">Rx</span>
-          <span className="text-xs text-muted-foreground">
-            Your prescriptions
-          </span>
-        </Link>
-        <Link href="/patient/reviews" className="uv-tile">
-          <span className="uv-label">
-            Feedback
-          </span>
-          <span className="font-heading text-lg font-semibold">Reviews</span>
-          <span className="text-xs text-muted-foreground">
-            Rate completed visits
-          </span>
-        </Link>
-        <Link href="/patient/invoices" className="uv-tile">
-          <span className="uv-label">
-            Billing
-          </span>
-          <span className="font-heading text-lg font-semibold">Invoices</span>
-          <span className="text-xs text-muted-foreground">
-            Tax invoices &amp; PDFs
-          </span>
-        </Link>
-        <Link href="/patient/waitlist" className="uv-tile">
-          <span className="uv-label">
-            Availability
-          </span>
-          <span className="font-heading text-lg font-semibold">Waitlist</span>
-          <span className="text-xs text-muted-foreground">
-            Alerts when a slot opens
-          </span>
-        </Link>
-        <Link href="/patient/abha" className="uv-tile">
-          <span className="uv-label">
-            ABDM
-          </span>
-          <span className="font-heading text-lg font-semibold">ABHA</span>
-          <span className="text-xs text-muted-foreground">
-            Link health ID
-          </span>
-        </Link>
-        <Link href="/patient/account" className="uv-tile">
-          <span className="uv-label">
-            You
-          </span>
-          <span className="font-heading text-lg font-semibold">{t("patient.accountTitle")}</span>
-          <span className="text-xs text-muted-foreground">
-            Profile & roles
-          </span>
-        </Link>
-      </section>
-
-      <section className="uv-fade-up-delay-2 flex flex-col gap-3">
+      <section className="uv-fade-up-delay flex flex-col gap-3">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="font-heading text-xl font-semibold">Next up</h2>
+          <h2 className="text-base font-semibold">Upcoming appointment</h2>
           <Link
             href="/patient/appointments"
-            className="text-sm font-medium text-primary"
+            className="text-sm font-medium text-brand"
           >
             See all
           </Link>
         </div>
         {upcoming.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-white/40 px-4 py-6 text-sm text-muted-foreground">
-            No upcoming visits.{" "}
-            <Link href="/search" className="font-medium text-primary">
-              Find a doctor
-            </Link>
-          </div>
+          <EmptyState
+            title="No upcoming visits"
+            description="Find an approved doctor and book a slot when you are ready."
+            action={
+              <Link href="/search" className="uv-btn-secondary h-10">
+                Find a doctor
+              </Link>
+            }
+          />
         ) : (
-          <ul className="uv-panel overflow-hidden p-1">
+          <ul className="flex flex-col gap-3">
             {upcoming.map((a) => (
-              <li key={a.id} className="uv-list-row px-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{a.doctor.displayName}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {formatDateTime(a.startsAt, locale)}, {a.status}
-                  </p>
+              <li key={a.id} className="uv-panel flex flex-col gap-3 p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold">
+                      {a.doctor.displayName}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {fmtDateTime(a.startsAt)}
+                    </p>
+                    {a.clinicBranch?.name || a.practiceLocation?.name ? (
+                      <p className="text-sm text-muted-foreground">
+                        {a.clinicBranch?.name ?? a.practiceLocation?.name}
+                      </p>
+                    ) : null}
+                  </div>
+                  <StatusBadge status={a.status} />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/patient/appointments"
+                    className="uv-btn-ghost h-10 max-md:min-h-11"
+                  >
+                    Manage
+                  </Link>
                 </div>
               </li>
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="uv-fade-up-delay-2 grid grid-cols-2 gap-3">
+        {quick.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link key={item.href} href={item.href} className="uv-tile">
+              <Icon className="mb-1 size-5 text-brand" aria-hidden />
+              <span className="text-base font-semibold">{item.label}</span>
+              <span className="text-xs text-muted-foreground">{item.hint}</span>
+            </Link>
+          );
+        })}
+        <Link href="/patient/appointments" className="uv-tile col-span-2 sm:col-span-1">
+          <CalendarDays className="mb-1 size-5 text-brand" aria-hidden />
+          <span className="text-base font-semibold">{t("patient.visits")}</span>
+          <span className="text-xs text-muted-foreground">
+            {t("patient.visitsHint")}
+          </span>
+        </Link>
+        <Link href="/patient/waitlist" className="uv-tile col-span-2 sm:col-span-1">
+          <span className="mb-1 text-sm font-medium text-brand">Waitlist</span>
+          <span className="text-base font-semibold">Open slots</span>
+          <span className="text-xs text-muted-foreground">
+            Alerts when a slot opens
+          </span>
+        </Link>
       </section>
     </>
   );

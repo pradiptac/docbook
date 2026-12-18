@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
 import type { NavArea } from "./nav-config";
+import { PortalTabBar } from "./portal-tab-bar";
 import { SideNav } from "./side-nav";
 import { SiteHeader } from "./site-header";
 
@@ -13,6 +14,7 @@ const WIDTH = {
 /**
  * Portal chrome for /doctor, /clinic and /admin: 48px session-aware header,
  * 260px sticky side nav on desktop, nav groups in the header sheet on mobile.
+ * Doctor/clinic also get a 64px bottom tab bar under md.
  */
 export function AppShell({
   area,
@@ -23,8 +25,16 @@ export function AppShell({
   children: ReactNode;
   width?: keyof typeof WIDTH;
 }) {
+  const portalTabs = area === "doctor" || area === "clinic";
+
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div
+      className={`flex min-h-full flex-1 flex-col ${
+        portalTabs
+          ? "pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] md:pb-0"
+          : ""
+      }`}
+    >
       <SiteHeader variant="app" area={area} />
       <div className="mx-auto flex w-full max-w-[1440px] flex-1">
         <aside className="sticky top-[var(--header-h)] hidden h-[calc(100dvh-var(--header-h))] w-[var(--sidebar-w)] shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-5 md:block">
@@ -43,6 +53,11 @@ export function AppShell({
           </div>
         </main>
       </div>
+      {portalTabs ? (
+        <Suspense fallback={null}>
+          <PortalTabBar area={area} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

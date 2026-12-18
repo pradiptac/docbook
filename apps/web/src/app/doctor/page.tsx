@@ -2,12 +2,40 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getDoctorByUserId, requireRoles } from "@docbook/business-logic";
+import {
+  getDoctorByUserId,
+  listDoctorDayQueue,
+  requireRoles,
+  todayIstDateString,
+  toQueueAppointmentDto,
+} from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { AppShell } from "@/components/layout/app-shell";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { humanizeEnum } from "@/lib/status";
+import { PageHeader } from "@/components/ui/page-header";
+import { KpiCard } from "@/components/ui/kpi-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { humanizeEnum, fmtTime } from "@/lib/status";
+import { dayGreeting, todayLongLabel } from "@/lib/greeting";
+
+function summarizeQueue(
+  rows: Array<{ status: string }>,
+): { total: number; waiting: number; completed: number; noShow: number } {
+  let waiting = 0;
+  let completed = 0;
+  let noShow = 0;
+  for (const row of rows) {
+    if (row.status === "CHECKED_IN" || row.status === "IN_CONSULTATION") {
+      waiting += 1;
+    } else if (row.status === "COMPLETED") {
+      completed += 1;
+    } else if (row.status === "NO_SHOW") {
+      noShow += 1;
+    }
+  }
+  return { total: rows.length, waiting, completed, noShow };
+}
 
 async function Content() {
   const { t } = await getTranslator();
@@ -23,59 +51,148 @@ async function Content() {
   const doctor = await getDoctorByUserId(prisma, ctx.me.user.id);
   if (!doctor) redirect("/register/doctor");
 
+  const date = todayIstDateString();
+  const queue = (await listDoctorDayQueue(prisma, ctx.me.user.id, { date })).map(
+    toQueueAppointmentDto,
+  );
+  const kpi = summarizeQueue(queue);
+  const nextUp = queue.find(
+    (a) =>
+      a.status === "CONFIRMED" ||
+      a.status === "CHECKED_IN" ||
+      a.status === "IN_CONSULTATION",
+  );
+  const displayName = doctor.displayName ?? ctx.me.user.name;
+  const greeting = `${dayGreeting()}, Dr ${displayName.split(/\s+/)[0] ?? displayName}`;
+
   return (
     <>
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          {t("portal.doctorDashboard")}
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          {doctor.displayName ?? ctx.me.user.name}
-        </h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <StatusBadge status={doctor.verificationStatus} />
-          {doctor.verificationStatus !== "APPROVED" ? (
-            <span>Onboarding step: {humanizeEnum(doctor.onboardingStep)}</span>
-          ) : null}
-        </div>
-      </div>
-      <div className="uv-fade-up-delay flex flex-wrap gap-3">
-        <Link href="/doctor/appointments" className="uv-btn-primary h-10">
-          {t("portal.dayQueue")}
-        </Link>
-        {doctor.verificationStatus !== "APPROVED" ? (
-          <Link href="/register/doctor" className="uv-btn-ghost h-10">
-            {t("portal.editOnboarding")}
-          </Link>
-        ) : null}
-        {doctor.verificationStatus === "APPROVED" ? (
-          <>
-            <Link href={`/doctor/${doctor.slug}`} className="uv-btn-ghost h-10">
-              {t("portal.publicProfile")}
+      <PageHeader
+        className="uv-fade-up"
+        title={greeting}
+        description={todayLongLabel()}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/doctor/appointments" className="uv-btn-primary h-10 max-md:min-h-11">
+              {t("portal.dayQueue")}
             </Link>
-            <Link
-              href={`/doctor/${doctor.slug}#promote`}
-              className="uv-btn-ghost h-10"
-            >
-              {t("portal.promoKit")}
-            </Link>
-          </>
+            {doctor.verificationStatus === "APPROVED" ? (
+              <Link
+                href={`/doctor/${doctor.slug}`}
+                className="uv-btn-ghost h-10 max-md:min-h-11"
+              >
+                {t("portal.publicProfile")}
+              </Link>
+            ) : (
+              <Link
+                href="/register/doctor"
+                className="uv-btn-ghost h-10 max-md:min-h-11"
+              >
+                {t("portal.editOnboarding")}
+              </Link>
+            )}
+          </div>
+        }
+      />
+
+      <div className="uv-fade-up-delay flex flex-wrap items-center gap-2">
+        <StatusBadge status={doctor.verificationStatus} />
+        {doctor.onboardingStep ? (
+          <StatusBadge
+            status={doctor.onboardingStep}
+            label={`Onboarding: ${humanizeEnum(doctor.onboardingStep)}`}
+          />
         ) : null}
       </div>
-      <section className="uv-fade-up-delay-2 uv-panel flex flex-col gap-3 p-6 text-sm">
-        <h2 className="font-heading text-lg font-medium">{t("portal.specialities")}</h2>
-        <p className="text-muted-foreground">
-          {doctor.specialities.map((s) => s.speciality.name).join(", ") || "—"}
-        </p>
-        <h2 className="font-heading text-lg font-medium">{t("portal.locations")}</h2>
-        <ul className="text-muted-foreground">
-          {doctor.locations.map((l) => (
-            <li key={l.id}>
-              {l.name}, {l.city}, {l.state} {l.pinCode}
-            </li>
-          ))}
-        </ul>
+
+      <section className="uv-fade-up-delay grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <KpiCard label="Today's appointments" value={kpi.total} />
+        <KpiCard label="Waiting / in consult" value={kpi.waiting} />
+        <KpiCard label="Completed" value={kpi.completed} />
+        <KpiCard label="No-shows" value={kpi.noShow} />
       </section>
+
+      <div className="uv-fade-up-delay-2 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section className="uv-panel flex flex-col gap-3 p-4 sm:p-5">
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="text-base font-semibold">Today&apos;s queue</h2>
+            <Link
+              href="/doctor/appointments"
+              className="text-sm font-medium text-brand"
+            >
+              Open board
+            </Link>
+          </div>
+          {queue.length === 0 ? (
+            <EmptyState
+              title="No appointments today"
+              description="When patients book, they will show up here."
+            />
+          ) : (
+            <ul className="divide-y divide-border">
+              {queue.slice(0, 8).map((a) => (
+                <li
+                  key={a.id}
+                  className="flex min-h-11 items-center gap-3 py-2.5"
+                >
+                  <div className="w-16 shrink-0 text-sm font-medium tabular-nums">
+                    {fmtTime(a.startsAt)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {a.patient?.name ?? "Patient"}
+                    </p>
+                    {a.tokenNumber != null ? (
+                      <p className="text-xs text-muted-foreground">
+                        Token {a.tokenNumber}
+                      </p>
+                    ) : null}
+                  </div>
+                  <StatusBadge status={a.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <aside className="flex flex-col gap-4">
+          <section className="uv-panel flex flex-col gap-2 p-4 sm:p-5">
+            <h2 className="text-base font-semibold">Next patient</h2>
+            {nextUp ? (
+              <>
+                <p className="text-lg font-semibold">
+                  {nextUp.patient?.name ?? "Patient"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {fmtTime(nextUp.startsAt)}
+                </p>
+                <StatusBadge status={nextUp.status} />
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Nobody waiting right now.
+              </p>
+            )}
+          </section>
+          <section className="uv-panel flex flex-col gap-2 p-4 text-sm sm:p-5">
+            <h2 className="text-base font-semibold">{t("portal.specialities")}</h2>
+            <p className="text-muted-foreground">
+              {doctor.specialities.map((s) => s.speciality.name).join(", ") ||
+                "—"}
+            </p>
+            <h2 className="mt-2 text-base font-semibold">
+              {t("portal.locations")}
+            </h2>
+            <ul className="text-muted-foreground">
+              {doctor.locations.map((l) => (
+                <li key={l.id}>
+                  {l.name}, {l.city}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      </div>
     </>
   );
 }

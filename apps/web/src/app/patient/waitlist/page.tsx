@@ -9,6 +9,8 @@ import {
 } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
 import { requireAuthedUser } from "@/lib/api-auth";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { todayIstDateString } from "@docbook/business-logic";
 import { WaitlistForm } from "./waitlist-form";
 
 export default function PatientWaitlistPage() {
@@ -42,7 +44,19 @@ async function WaitlistContent() {
   }
 
   const raw = await listMyWaitlist(prisma, authed.userId);
-  const rows = raw.map(toWaitlistDto);
+  const today = todayIstDateString();
+  const active = raw
+    .map((row, i) => ({ row, dto: toWaitlistDto(row), i }))
+    .filter(({ dto }) => dto.preferredDate >= today);
+
+  // Deduplicate by doctor + preferred date (keep earliest created).
+  const seen = new Set<string>();
+  const entries = active.filter(({ dto }) => {
+    const key = `${dto.doctor.slug}|${dto.preferredDate}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 
   return (
     <PageShell>
@@ -63,13 +77,12 @@ async function WaitlistContent() {
           <WaitlistForm />
         </section>
         <ul className="flex flex-col gap-3">
-          {rows.length === 0 ? (
+          {entries.length === 0 ? (
             <li className="text-sm text-muted-foreground">
-              No waitlist entries.
+              No active waitlist entries.
             </li>
           ) : (
-            rows.map((r, i) => {
-              const source = raw[i]!;
+            entries.map(({ row: source, dto: r }) => {
               const bookHref =
                 r.notifiedAt && source.startsAtPref
                   ? buildWaitlistBookPath({
@@ -91,21 +104,22 @@ async function WaitlistContent() {
                   key={r.id}
                   className="uv-panel flex flex-col gap-2 p-4 text-sm"
                 >
-                  <p className="font-medium">
-                    {r.doctor.displayName ?? r.doctor.slug}, {r.preferredDate}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {r.notifiedAt
-                      ? `Notified ${r.notifiedAt.slice(0, 10)}`
-                      : "Waiting"}
-                  </p>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="font-medium">
+                      {r.doctor.displayName ?? r.doctor.slug}, {r.preferredDate}
+                    </p>
+                    <StatusBadge
+                      status={r.notifiedAt ? "RESOLVED" : "PENDING"}
+                      label={r.notifiedAt ? "Notified" : "Waiting"}
+                    />
+                  </div>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Link
                       href={bookHref}
                       className={
                         r.notifiedAt
-                          ? "uv-btn-primary h-9 text-sm"
-                          : "uv-btn-ghost h-9 text-sm"
+                          ? "uv-btn-primary h-10 text-sm max-md:min-h-11"
+                          : "uv-btn-ghost h-10 text-sm max-md:min-h-11"
                       }
                     >
                       {r.notifiedAt ? "Book now" : "View availability"}
