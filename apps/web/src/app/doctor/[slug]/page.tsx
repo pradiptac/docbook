@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { BadgeCheck, CalendarClock, GraduationCap, Languages, MapPin, Video } from "lucide-react";
 import { prisma } from "@docbook/database";
 import {
   PROMO_TEMPLATES,
@@ -12,8 +13,18 @@ import {
   toReviewDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { formatFeePaise, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { AppHeader } from "@/components/layout/app-header";
 import { SiteHeader } from "@/components/layout/site-header";
+import {
+  ProfileAvatar,
+  ProfileBadge,
+  ProfileSection,
+  RatingInline,
+  ReviewList,
+  StickyBookBar,
+  bookButtonClass,
+} from "@/components/profile/profile-parts";
 import { ReportReviewButton } from "./report-review-button";
 import { PromoGallery } from "./promo-gallery";
 
@@ -75,245 +86,211 @@ async function Content({ params }: Props) {
     nextAvailableAt = null;
   }
 
-  const fee =
-    doctor.consultationFeePaise != null
-      ? `₹${(doctor.consultationFeePaise / 100).toFixed(0)}`
-      : null;
+  const name = doctor.displayName ?? doctor.slug;
+  const fee = formatFeePaise(doctor.consultationFeePaise);
   const specialityLabel =
     doctor.specialities.map((s) => s.speciality.name).join(", ") || "Doctor";
   const primary = doctor.locations[0] ?? null;
-  const ratingLabel =
-    reviews.count > 0 && reviews.averageRating != null
-      ? `${reviews.averageRating.toFixed(1)}★ (${reviews.count})`
-      : null;
-  const nextLabel = nextAvailableAt
-    ? new Date(nextAvailableAt).toLocaleString("en-IN", {
-        timeZone: "Asia/Kolkata",
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : null;
-  const supportLine = [
-    specialityLabel,
-    primary?.city,
-    doctor.yearsExperience != null
-      ? `${doctor.yearsExperience}+ yrs`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  const trustSentence = nextLabel
-    ? `Next open ${nextLabel}. Book in under a minute.`
-    : doctor.bio?.trim().slice(0, 110) ||
-      "Confirmed visits with clear availability.";
-
+  const nextLabel = nextAvailableAt ? formatIstDateTime(nextAvailableAt) : null;
   const bookHref = `/book/${doctor.slug}`;
-  const initials = (doctor.displayName ?? "Dr")
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
+  const photoUrl = doctor.photoObjectKey
+    ? `/api/v1/doctors/${encodeURIComponent(doctor.slug)}/photo`
+    : null;
+
+  const bookingCard = (
+    <div className="flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm text-neutral-600">Consultation fee</p>
+          <p className="text-2xl font-semibold tracking-[-0.02em] text-neutral-950">
+            {fee ?? "On request"}
+          </p>
+        </div>
+        {doctor.offersTelemedicine ? (
+          <ProfileBadge>
+            <Video className="size-3.5" aria-hidden />
+            Video consult
+          </ProfileBadge>
+        ) : null}
+      </div>
+      <div className="flex items-start gap-3 rounded-xl bg-[var(--db-brand-soft,#E7F1F0)] p-3.5">
+        <CalendarClock className="mt-0.5 size-5 shrink-0 text-[var(--db-brand,#0F6E6A)]" aria-hidden />
+        <div>
+          <p className="text-sm font-semibold text-[var(--db-brand-ink,#0A4F4C)]">
+            {nextLabel ? "Next available" : "Availability"}
+          </p>
+          <p className="text-sm text-neutral-800">
+            {nextLabel ?? "Pick a day to see open times"}
+          </p>
+        </div>
+      </div>
+      <Link href={bookHref} className={`${bookButtonClass} w-full`}>
+        Book appointment
+      </Link>
+      <p className="text-center text-xs text-neutral-500">
+        Free for patients. Times shown in IST.
+      </p>
+    </div>
+  );
+
+  const reviewItems = reviews.results.slice(0, 5).map((r) => {
+    const dto = toReviewDto(r);
+    return {
+      id: dto.id,
+      rating: dto.rating,
+      patientName: dto.patient.name,
+      comment: dto.comment,
+    };
+  });
 
   return (
-    <div className="doctor-landing">
-      <section className="doctor-landing-hero">
-        <div className="doctor-landing-hero-media" aria-hidden>
-          <div className="doctor-landing-hero-wash" />
-          <div className="doctor-landing-hero-portrait">
-            <span className="doctor-landing-initials">{initials || "Dr"}</span>
-          </div>
-        </div>
-        <div className="doctor-landing-hero-copy">
-          <p className="doctor-landing-brand uv-fade-up">Docbook</p>
-          <h1 className="doctor-landing-name uv-fade-up-delay">
-            {doctor.displayName}
-          </h1>
-          <p className="doctor-landing-support uv-fade-up-delay">{supportLine}</p>
-          <p className="doctor-landing-trust uv-fade-up-delay-2">
-            {trustSentence}
-          </p>
-          {/* Desktop / large phones in landscape: inline CTAs. Phone uses sticky bar. */}
-          <div className="doctor-landing-cta uv-fade-up-delay-2">
-            <Link
-              href={bookHref}
-              className="uv-btn-primary hidden h-12 min-h-12 w-full touch-manipulation px-7 text-base sm:inline-flex sm:w-auto"
-            >
-              Book appointment
-            </Link>
-            <a
-              href="#promote"
-              className="uv-btn-ghost hidden h-12 min-h-12 border-white/25 bg-white/10 px-6 text-base text-white hover:bg-white/20 sm:inline-flex"
-            >
-              Promo kit
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section className="doctor-landing-bookstrip" data-reveal>
-        <div className="doctor-landing-bookstrip-inner">
-          <div className="min-w-0">
-            <p className="uv-label">
-              Next step
-            </p>
-            <p className="mt-1 font-heading text-xl font-semibold tracking-tight sm:text-2xl">
-              {nextLabel ? `Next available ${nextLabel}` : "Choose a slot"}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {[
-                fee ? fee : null,
-                ratingLabel,
-                doctor.offersTelemedicine ? "Video OK" : null,
-              ]
-                .filter(Boolean)
-                .join(", ") || "Confirmed on Docbook"}
-            </p>
-          </div>
-          <Link
-            href={bookHref}
-            className="uv-btn-primary hidden h-12 min-h-12 shrink-0 touch-manipulation px-6 sm:inline-flex"
-          >
-            See slots
-          </Link>
-        </div>
-      </section>
-
-      <section className="doctor-landing-section" data-reveal>
-        <div className="doctor-landing-section-inner">
-          <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-            About
-          </h2>
-          <p className="mt-3 text-pretty text-base text-muted-foreground sm:text-lg">
-            {doctor.bio?.trim() ||
-              `${doctor.displayName} practices ${specialityLabel.toLowerCase()} and accepts bookings through Docbook.`}
-          </p>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Languages: {doctor.languages.join(", ") || "—"}
-          </p>
-          {doctor.qualifications.length > 0 ? (
-            <ul className="mt-5 flex flex-col gap-2 text-sm text-foreground/90 sm:text-base">
-              {doctor.qualifications.map((q) => (
-                <li key={q.id}>
-                  <span className="font-medium">{q.degree}</span>
-                  <span className="text-muted-foreground">
-                    {" "}
-                    — {q.institution}
-                    {q.year ? ` (${q.year})` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="doctor-landing-section doctor-landing-section-alt" data-reveal>
-        <div className="doctor-landing-section-inner">
-          <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-            Visit
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-            Chamber and clinic locations.
-          </p>
-          <ul className="mt-5 flex flex-col gap-5">
-            {doctor.locations.map((l) => (
-              <li key={l.id}>
-                <p className="font-heading text-lg font-medium sm:text-xl">
-                  {l.name}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-                  {l.addressLine1}
-                  {l.addressLine2 ? `, ${l.addressLine2}` : ""}
-                  <br />
-                  {l.city}, {l.state} {l.pinCode}
-                </p>
-                {l.latitude != null && l.longitude != null ? (
-                  <a
-                    href={
-                      l.googleMapsUrl ||
-                      `https://www.google.com/maps/dir/?api=1&destination=${l.latitude},${l.longitude}`
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
-                  >
-                    Get directions
-                  </a>
+    <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
+          <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-5 sm:flex-row sm:items-start sm:p-6">
+            <ProfileAvatar initials={initialsOf(name)} photoUrl={photoUrl} />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-[29px]">
+                {name}
+              </h1>
+              <p className="text-[15px] text-neutral-700">{specialityLabel}</p>
+              <div className="flex flex-wrap gap-2">
+                <ProfileBadge tone="brand">
+                  <BadgeCheck className="size-3.5" aria-hidden />
+                  Verified
+                </ProfileBadge>
+                {doctor.yearsExperience != null ? (
+                  <ProfileBadge>{doctor.yearsExperience}+ yrs experience</ProfileBadge>
                 ) : null}
-              </li>
-            ))}
-            {doctor.locations.length === 0 ? (
-              <li className="text-sm text-muted-foreground">
-                Location shared at booking.
-              </li>
-            ) : null}
-          </ul>
-        </div>
-      </section>
+                {doctor.offersTelemedicine ? (
+                  <ProfileBadge>
+                    <Video className="size-3.5" aria-hidden />
+                    Video consult
+                  </ProfileBadge>
+                ) : null}
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <RatingInline average={reviews.averageRating} count={reviews.count} />
+                {fee ? (
+                  <span className="text-sm text-neutral-700">
+                    <span className="font-semibold text-neutral-950">{fee}</span> fee
+                  </span>
+                ) : null}
+                {primary ? (
+                  <span className="inline-flex items-center gap-1 text-sm text-neutral-700">
+                    <MapPin className="size-3.5" aria-hidden />
+                    {primary.city}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </header>
 
-      {reviews.results.length > 0 ? (
-        <section className="doctor-landing-section" data-reveal>
-          <div className="doctor-landing-section-inner">
-            <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-              Reviews
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {ratingLabel ?? "Recent visits"}
+          <div className="lg:hidden">{bookingCard}</div>
+
+          <ProfileSection title="About">
+            <p className="text-pretty text-[15px] leading-relaxed text-neutral-700">
+              {doctor.bio?.trim() ||
+                `${name} practises ${specialityLabel.toLowerCase()} and accepts bookings through Docbook.`}
             </p>
-            <ul className="mt-5 flex flex-col gap-4">
-              {reviews.results.slice(0, 5).map((r) => {
-                const dto = toReviewDto(r);
-                return (
-                  <li
-                    key={dto.id}
-                    className="border-t border-border/70 pt-4"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-sm font-medium sm:text-base">
-                        {dto.rating}★ {dto.patient.name}
-                      </p>
-                      <ReportReviewButton reviewId={dto.id} kind="doctor" />
-                    </div>
-                    {dto.comment ? (
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        {dto.comment}
-                      </p>
+            {doctor.languages.length > 0 ? (
+              <p className="mt-4 flex items-center gap-2 text-sm text-neutral-700">
+                <Languages className="size-4 shrink-0 text-neutral-500" aria-hidden />
+                Speaks {doctor.languages.join(", ")}
+              </p>
+            ) : null}
+          </ProfileSection>
+
+          {doctor.qualifications.length > 0 ? (
+            <ProfileSection title="Qualifications">
+              <ul className="flex flex-col gap-3">
+                {doctor.qualifications.map((q) => (
+                  <li key={q.id} className="flex items-start gap-3">
+                    <GraduationCap className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
+                    <span className="text-[15px] text-neutral-800">
+                      <span className="font-semibold text-neutral-950">{q.degree}</span>
+                      <span className="block text-sm text-neutral-600">
+                        {q.institution}
+                        {q.year ? `, ${q.year}` : ""}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </ProfileSection>
+          ) : null}
+
+          <ProfileSection title="Where to visit">
+            {doctor.locations.length === 0 ? (
+              <p className="text-sm text-neutral-600">Location shared at booking.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-black/5">
+                {doctor.locations.map((l) => (
+                  <li key={l.id} className="py-4 first:pt-0 last:pb-0">
+                    <p className="text-[15px] font-semibold text-neutral-950">{l.name}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+                      {l.addressLine1}
+                      {l.addressLine2 ? `, ${l.addressLine2}` : ""}
+                      <br />
+                      {l.city}, {l.state} {l.pinCode}
+                    </p>
+                    {l.latitude != null && l.longitude != null ? (
+                      <a
+                        href={
+                          l.googleMapsUrl ||
+                          `https://www.google.com/maps/dir/?api=1&destination=${l.latitude},${l.longitude}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-[var(--db-brand,#0F6E6A)] underline-offset-4 hover:underline"
+                      >
+                        Get directions
+                      </a>
                     ) : null}
                   </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-      ) : null}
+                ))}
+              </ul>
+            )}
+          </ProfileSection>
 
-      <PromoGallery
-        slug={doctor.slug}
-        titleName={doctor.displayName ?? doctor.slug}
-        templates={PROMO_TEMPLATES}
-        isOwner={isOwner}
-        profilePath={`/doctor/${doctor.slug}`}
-        promoApiBase={`/api/v1/doctors/${encodeURIComponent(doctor.slug)}/promo`}
-        entityLabel="doctor"
-      />
+          {reviewItems.length > 0 ? (
+            <ProfileSection title="Patient reviews">
+              <div className="mb-4">
+                <RatingInline average={reviews.averageRating} count={reviews.count} />
+              </div>
+              <ReviewList
+                reviews={reviewItems}
+                renderReport={(id) => <ReportReviewButton reviewId={id} kind="doctor" />}
+              />
+            </ProfileSection>
+          ) : null}
 
-      <div className="doctor-landing-sticky-cta">
-        <a
-          href="#promote"
-          className="uv-btn-ghost h-12 min-h-12 flex-1 touch-manipulation"
-        >
-          Share
-        </a>
-        <Link
-          href={bookHref}
-          className="uv-btn-primary h-12 min-h-12 flex-[1.4] touch-manipulation"
-        >
-          Book
-        </Link>
+          {isOwner ? (
+            <div className="overflow-hidden rounded-2xl border border-black/10 bg-white">
+              <PromoGallery
+                slug={doctor.slug}
+                titleName={name}
+                templates={PROMO_TEMPLATES}
+                isOwner
+                profilePath={`/doctor/${doctor.slug}`}
+                promoApiBase={`/api/v1/doctors/${encodeURIComponent(doctor.slug)}/promo`}
+                entityLabel="doctor"
+              />
+            </div>
+          ) : null}
+        </div>
+
+        <aside className="sticky top-24 hidden lg:block" aria-label="Book an appointment">
+          {bookingCard}
+        </aside>
       </div>
+
+      <StickyBookBar
+        primary={fee ?? "Fee on request"}
+        secondary={nextLabel ? `Next ${nextLabel}` : null}
+        href={bookHref}
+        label="Book"
+      />
     </div>
   );
 }
@@ -327,7 +304,7 @@ export default async function PublicDoctorPage({ params }: Props) {
   if (!doctor) notFound();
 
   return (
-    <div className="doctor-landing-shell flex min-h-full flex-1 flex-col">
+    <div className="flex min-h-full flex-1 flex-col bg-[var(--db-canvas,#F6F7F8)]">
       <AppHeader title="Doctor" backHref="/search" />
       <div className="hidden md:block">
         <SiteHeader compact variant="app" />
@@ -335,7 +312,7 @@ export default async function PublicDoctorPage({ params }: Props) {
       <main className="flex flex-1 flex-col">
         <Suspense
           fallback={
-            <p className="px-4 py-12 text-muted-foreground">Loading doctor…</p>
+            <p className="px-4 py-12 text-neutral-600">Loading doctor…</p>
           }
         >
           <Content params={params} />

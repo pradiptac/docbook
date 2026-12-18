@@ -1,9 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CalendarX, Info, MapPin, Moon, Sun, Sunrise, Sunset, Video } from "lucide-react";
 import { usePaymentsAvailable } from "@/components/payments/use-payments-available";
+import {
+  formatFeePaise,
+  formatIstDateTime,
+  formatIstDay,
+  formatIstTime,
+  initialsOf,
+  istHour,
+  nextIstDateKeys,
+} from "@/lib/format-ist";
 
 type Slot = { startsAt: string; endsAt: string; feePaise: number | null };
 
@@ -52,28 +63,34 @@ type FamilyMember = {
   relationship: string;
 };
 
-function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
+type DoctorSummary = {
+  specialities: string | null;
+  yearsExperience: number | null;
+  feePaise: number | null;
+  photoUrl: string | null;
+};
+
+const STRIP_DAYS = 14;
+const PROBE_BATCH = 4;
+const LATE_NIGHT_END_HOUR = 5;
+
+const SLOT_GROUPS = [
+  { id: "morning", label: "Morning", icon: Sunrise, from: 5, to: 12 },
+  { id: "afternoon", label: "Afternoon", icon: Sun, from: 12, to: 17 },
+  { id: "evening", label: "Evening", icon: Sunset, from: 17, to: 24 },
+] as const;
+
+function isLateNight(slot: Slot) {
+  return istHour(slot.startsAt) < LATE_NIGHT_END_HOUR;
 }
 
-function formatFee(paise: number | null) {
-  if (paise == null) return "—";
-  return `₹${(paise / 100).toFixed(0)}`;
+function dayAnchor(dateKey: string) {
+  return new Date(`${dateKey}T12:00:00+05:30`);
 }
 
-function tomorrowIsoDate() {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
+const weekdayFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short" });
+const dayNumFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric" });
+const monthFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", month: "long", year: "numeric" });
 
 async function fetchAvailability(
   slug: string,
@@ -103,6 +120,7 @@ async function fetchAvailability(
 export function BookClient({
   slug,
   doctorName,
+  doctorSummary,
   offersTelemedicine = false,
   contexts,
   isAuthed,
@@ -116,6 +134,7 @@ export function BookClient({
 }: {
   slug: string;
   doctorName: string;
+  doctorSummary?: DoctorSummary;
   offersTelemedicine?: boolean;
   contexts: BookingContext;
   isAuthed: boolean;
@@ -139,6 +158,7 @@ export function BookClient({
           ? `assoc:${contexts.associations[0].id}`
           : "";
 
+  const [days] = useState(() => nextIstDateKeys(STRIP_DAYS));
   const [contextKey, setContextKey] = useState(defaultContextKey);
   const [date, setDate] = useState(initialDate ?? "");
   const [availability, setAvailability] = useState<Availability | null>(null);
@@ -148,8 +168,11 @@ export function BookClient({
   const [familyMemberId, setFamilyMemberId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [loadedOnce, setLoadedOnce] = useState(false);
+  const [loading, setLoading] = useState(defaultContextKey !== "");
+  const [probing, setProbing] = useState(false);
+  const [emptyDays, setEmptyDays] = useState<Set<string>>(() => new Set());
+  const [noneInWindow, setNoneInWindow] = useState(false);
+  const [showLateNight, setShowLateNight] = useState(false);
   const [familyLoaded, setFamilyLoaded] = useState(false);
   const [modality, setModality] = useState<"IN_PERSON" | "TELEMEDICINE">(
     offersTelemedicine && initialModality === "TELEMEDICINE"
@@ -157,7 +180,8 @@ export function BookClient({
       : "IN_PERSON",
   );
   const [slotGone, setSlotGone] = useState(false);
-  const prefillsApplied = useRef(false);
+  const requestId = useRef(0);
+  const userChangedContext = useRef(false);
 
   const loginNext = useMemo(() => {
     const params = new URLSearchParams();
@@ -186,14 +210,24 @@ export function BookClient({
       const id = contextKey.slice(4);
       const loc = contexts.locations.find((l) => l.id === id);
       return loc
-        ? { practiceLocationId: loc.id, associationId: null as string | null }
+        ? {
+            practiceLocationId: loc.id,
+            associationId: null as string | null,
+            label: loc.name,
+            sublabel: `${loc.city}, ${loc.state}`,
+          }
         : null;
     }
     if (contextKey.startsWith("assoc:")) {
       const id = contextKey.slice(6);
       const assoc = contexts.associations.find((a) => a.id === id);
       return assoc
-        ? { practiceLocationId: null as string | null, associationId: assoc.id }
+        ? {
+            practiceLocationId: null as string | null,
+            associationId: assoc.id,
+            label: `${assoc.clinicName}, ${assoc.branch.name}`,
+            sublabel: `${assoc.branch.city}, ${assoc.branch.state}`,
+          }
         : null;
     }
     return null;
@@ -209,17 +243,26 @@ export function BookClient({
     setFamilyLoaded(true);
   }
 
-  async function loadSlots(
-    nextDate: string,
-    preferStartsAt?: string | null,
-  ) {
+  function markEmpty(dateKey: string, empty: boolean) {
+    setEmptyDays((prev) => {
+      if (prev.has(dateKey) === empty) return prev;
+      const next = new Set(prev);
+      if (empty) next.add(dateKey);
+      else next.delete(dateKey);
+      return next;
+    });
+  }
+
+  async function loadSlots(nextDate: string, preferStartsAt?: string | null) {
     if (!selectedContext) {
       setError("Select a practice location or clinic branch.");
       return;
     }
+    const id = ++requestId.current;
     setError(null);
     setHold(null);
     setLoading(true);
+    setProbing(false);
     try {
       const result = await fetchAvailability(
         slug,
@@ -227,41 +270,131 @@ export function BookClient({
         selectedContext.practiceLocationId,
         selectedContext.associationId,
       );
+      if (id !== requestId.current) return;
       setAvailability(result);
-      setLoadedOnce(true);
+      markEmpty(nextDate, result.slots.length === 0);
       if (preferStartsAt) {
-        const stillOpen = result.slots.some((s) => s.startsAt === preferStartsAt);
-        if (stillOpen) {
-          setSelected(preferStartsAt);
-          setSlotGone(false);
-        } else {
-          setSelected(null);
-          setSlotGone(true);
-        }
+        const match = result.slots.find((s) => s.startsAt === preferStartsAt);
+        setSelected(match ? preferStartsAt : null);
+        setSlotGone(!match);
+        if (match && isLateNight(match)) setShowLateNight(true);
       } else {
         setSelected(null);
       }
-      await ensureFamily();
+      void ensureFamily();
     } catch (err) {
+      if (id !== requestId.current) return;
       setAvailability(null);
       setError(err instanceof Error ? err.message : "Could not load slots.");
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
+    }
+  }
+
+  async function findFirstAvailable() {
+    if (!selectedContext) return;
+    const id = ++requestId.current;
+    setError(null);
+    setHold(null);
+    setSelected(null);
+    setLoading(true);
+    setProbing(true);
+    setNoneInWindow(false);
+    const empties = new Set<string>();
+    let fallback: { date: string; result: Availability } | null = null;
+    try {
+      for (let i = 0; i < days.length; i += PROBE_BATCH) {
+        const batch = days.slice(i, i + PROBE_BATCH);
+        const results = await Promise.all(
+          batch.map((d) =>
+            fetchAvailability(
+              slug,
+              d,
+              selectedContext.practiceLocationId,
+              selectedContext.associationId,
+            ),
+          ),
+        );
+        if (id !== requestId.current) return;
+        for (let j = 0; j < batch.length; j++) {
+          const result = results[j];
+          const d = batch[j];
+          if (result.slots.length === 0) {
+            empties.add(d);
+            continue;
+          }
+          if (result.slots.some((s) => !isLateNight(s))) {
+            setEmptyDays(empties);
+            setDate(d);
+            setAvailability(result);
+            setShowLateNight(false);
+            void ensureFamily();
+            return;
+          }
+          fallback ??= { date: d, result };
+        }
+      }
+      setEmptyDays(empties);
+      if (fallback) {
+        setDate(fallback.date);
+        setAvailability(fallback.result);
+        setShowLateNight(true);
+      } else {
+        setNoneInWindow(true);
+        setDate(days[0]);
+        setAvailability(null);
+      }
+      void ensureFamily();
+    } catch (err) {
+      if (id !== requestId.current) return;
+      setDate((d) => d || days[0]);
+      setAvailability(null);
+      setError(err instanceof Error ? err.message : "Could not load slots.");
+    } finally {
+      if (id === requestId.current) {
+        setLoading(false);
+        setProbing(false);
+      }
     }
   }
 
   useEffect(() => {
-    if (prefillsApplied.current) return;
-    if (!initialDate || !selectedContext) return;
-    prefillsApplied.current = true;
-    void loadSlots(initialDate, initialStartsAt);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot waitlist/deep-link prefill
-  }, [initialDate, initialStartsAt, selectedContext]);
+    if (!selectedContext) return;
+    const useDeepLink =
+      Boolean(initialDate) &&
+      !userChangedContext.current &&
+      contextKey === defaultContextKey;
+    if (useDeepLink && initialDate) {
+      void loadSlots(initialDate, initialStartsAt);
+    } else {
+      void findFirstAvailable();
+    }
+    // Re-probe only when the practice location / branch changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contextKey]);
 
   const selectedSlot = useMemo(
     () => availability?.slots.find((s) => s.startsAt === selected) ?? null,
     [availability, selected],
   );
+
+  const grouped = useMemo(() => {
+    const slots = availability?.slots ?? [];
+    const lateNight = slots.filter(isLateNight);
+    const groups = SLOT_GROUPS.map((g) => ({
+      ...g,
+      slots: slots.filter((s) => {
+        const h = istHour(s.startsAt);
+        return h >= g.from && h < g.to;
+      }),
+    })).filter((g) => g.slots.length > 0);
+    return { groups, lateNight };
+  }, [availability]);
+
+  const feePaise = selectedSlot?.feePaise ?? availability?.feePaise ?? doctorSummary?.feePaise ?? null;
+  const feeLabel = formatFeePaise(feePaise);
+  const paymentsDown = Boolean(payments && !payments.available);
+  const needsPayment = Boolean(feePaise && feePaise > 0);
 
   async function createHold(opts?: { andConfirm?: boolean }) {
     if (!selectedSlot || !selectedContext) return;
@@ -343,10 +476,6 @@ export function BookClient({
 
       if (needsPay) {
         if (payments && !payments.available) {
-          setError(
-            payments.message ??
-              "Booking confirmed, but online payment is unavailable. Pay at the clinic.",
-          );
           router.push(
             `/book/confirmed?id=${encodeURIComponent(confirmed.id)}`,
           );
@@ -406,229 +535,415 @@ export function BookClient({
     }
   }
 
+  function pickDate(d: string) {
+    if (d === date && !error) return;
+    setDate(d);
+    setSlotGone(false);
+    setShowLateNight(false);
+    void loadSlots(d);
+  }
+
+  const contextCount = contexts.locations.length + contexts.associations.length;
+  const monthLabel = date ? monthFmt.format(dayAnchor(date)) : monthFmt.format(dayAnchor(days[0]));
+  const slotCount = availability?.slots.length ?? 0;
+
   return (
-    <div className="uv-page-stagger flex flex-col gap-8">
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Book appointment
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">
-          {doctorName}
-        </h1>
-        <p className="max-w-xl text-muted-foreground">
-          Choose a location, day, and patient. Hold a slot for five minutes,
-          then confirm. Times in IST.
-        </p>
-        {fromWaitlist ? (
-          <p className="max-w-xl text-sm text-primary">
-            Waitlist offer — this slot opened after a cancellation. Book soon.
-          </p>
-        ) : null}
-        {slotGone ? (
-          <p className="max-w-xl text-sm text-destructive" role="alert">
-            That exact time is no longer open. Pick another slot below.
-          </p>
-        ) : null}
+    <div className={`flex flex-col gap-6 ${selectedSlot ? "pb-28 md:pb-24" : ""}`}>
+      <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
+        <aside className="uv-fade-up flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-5 lg:sticky lg:top-24">
+          <div className="flex items-center gap-4 lg:flex-col lg:items-start">
+            {doctorSummary?.photoUrl ? (
+              <Image
+                src={doctorSummary.photoUrl}
+                alt=""
+                width={64}
+                height={64}
+                unoptimized
+                className="size-14 shrink-0 rounded-full object-cover lg:size-16"
+              />
+            ) : (
+              <span
+                aria-hidden
+                className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--info-soft,#E6F0FF)] text-lg font-semibold text-[var(--info,#1F4E8C)] lg:size-16"
+              >
+                {initialsOf(doctorName)}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="text-sm text-neutral-600">Booking with</p>
+              <h1 className="font-sans text-xl font-semibold leading-tight tracking-[-0.01em] text-neutral-950">
+                <Link href={`/doctor/${slug}`} className="underline-offset-4 hover:underline">
+                  {doctorName}
+                </Link>
+              </h1>
+              {doctorSummary?.specialities ? (
+                <p className="mt-0.5 text-sm text-neutral-600">
+                  {doctorSummary.specialities}
+                  {doctorSummary.yearsExperience != null
+                    ? `, ${doctorSummary.yearsExperience}+ yrs`
+                    : ""}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-3 border-t border-black/5 pt-4 text-sm lg:grid-cols-1">
+            <div>
+              <dt className="text-neutral-600">Consultation fee</dt>
+              <dd className="font-semibold text-neutral-950">{feeLabel ?? "On request"}</dd>
+            </div>
+            {selectedContext ? (
+              <div className="min-w-0">
+                <dt className="text-neutral-600">
+                  {modality === "TELEMEDICINE" ? "Billing location" : "Visit at"}
+                </dt>
+                <dd className="truncate font-semibold text-neutral-950">{selectedContext.label}</dd>
+                <dd className="truncate text-neutral-600">{selectedContext.sublabel}</dd>
+              </div>
+            ) : null}
+          </dl>
+          {fromWaitlist ? (
+            <p className="rounded-lg bg-[var(--db-brand-soft,#E7F1F0)] px-3 py-2 text-sm text-[var(--db-brand-ink,#0A4F4C)]">
+              Waitlist offer: this slot opened after a cancellation. Book soon.
+            </p>
+          ) : null}
+        </aside>
+
+        <section className="uv-fade-up-delay flex min-w-0 flex-col gap-6 rounded-2xl border border-black/10 bg-white p-5 sm:p-6">
+          {offersTelemedicine || contextCount > 1 || (isAuthed && familyMembers.length > 1) ? (
+            <div className="flex flex-col gap-4">
+              {offersTelemedicine ? (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-2 text-sm font-semibold text-neutral-950">Visit type</legend>
+                  <div className="grid max-w-sm grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+                    {(
+                      [
+                        ["IN_PERSON", "In person", MapPin],
+                        ["TELEMEDICINE", "Video consult", Video],
+                      ] as const
+                    ).map(([value, label, Icon]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={modality === value}
+                        onClick={() => setModality(value)}
+                        className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-neutral-950 ${
+                          modality === value
+                            ? "bg-white text-neutral-950 shadow-sm"
+                            : "text-neutral-600 hover:text-neutral-950"
+                        }`}
+                      >
+                        <Icon className="size-4" aria-hidden />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : null}
+              {contextCount > 1 ? (
+                <label className="flex max-w-xl flex-col gap-2 text-sm font-semibold text-neutral-950">
+                  Location
+                  <select
+                    className="h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-[15px] font-normal text-neutral-950 focus-visible:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950/10"
+                    value={contextKey}
+                    onChange={(e) => {
+                      userChangedContext.current = true;
+                      setSlotGone(false);
+                      setContextKey(e.target.value);
+                    }}
+                  >
+                    {contexts.locations.map((l) => (
+                      <option key={l.id} value={`loc:${l.id}`}>
+                        {l.name}, {l.city}
+                      </option>
+                    ))}
+                    {contexts.associations.map((a) => (
+                      <option key={a.id} value={`assoc:${a.id}`}>
+                        {a.clinicName}, {a.branch.name}, {a.branch.city}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              {isAuthed && familyMembers.length > 1 ? (
+                <label className="flex max-w-xl flex-col gap-2 text-sm font-semibold text-neutral-950">
+                  Patient
+                  <select
+                    className="h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-[15px] font-normal text-neutral-950 focus-visible:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950/10"
+                    value={familyMemberId}
+                    onChange={(e) => setFamilyMemberId(e.target.value)}
+                  >
+                    {familyMembers.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.fullName} ({m.relationship.toLowerCase()})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="font-sans text-base font-semibold text-neutral-950">Choose a day</h2>
+              <span className="text-sm text-neutral-600">{monthLabel}</span>
+            </div>
+            <div
+              role="listbox"
+              aria-label="Appointment date"
+              className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6"
+            >
+              {days.map((d, i) => {
+                const active = d === date;
+                const empty = emptyDays.has(d);
+                const anchor = dayAnchor(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    aria-label={`${formatIstDay(anchor)}${empty ? ", no open slots" : ""}`}
+                    onClick={() => pickDate(d)}
+                    disabled={probing}
+                    className={`flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-xl border text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:cursor-wait ${
+                      active
+                        ? "border-neutral-950 bg-neutral-950 text-white"
+                        : empty
+                          ? "border-black/5 bg-neutral-50 text-neutral-400"
+                          : "border-black/10 bg-white text-neutral-950 hover:border-black/30"
+                    }`}
+                  >
+                    <span className={`text-xs ${active ? "text-white/80" : empty ? "" : "text-neutral-600"}`}>
+                      {i === 0 ? "Today" : weekdayFmt.format(anchor)}
+                    </span>
+                    <span className={`text-lg font-semibold leading-none ${empty && !active ? "line-through decoration-1" : ""}`}>
+                      {dayNumFmt.format(anchor)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {slotGone ? (
+            <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+              That exact time is no longer open. Pick another slot below.
+            </p>
+          ) : null}
+
+          {error ? (
+            <p className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive" role="alert">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="flex flex-col gap-5" aria-live="polite" aria-busy={loading}>
+            {loading ? (
+              <SlotSkeleton label={probing ? "Finding the next open day…" : "Loading times…"} />
+            ) : noneInWindow ? (
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/15 px-6 py-10 text-center">
+                <CalendarX className="size-6 text-neutral-500" aria-hidden />
+                <p className="font-semibold text-neutral-950">No open slots in the next two weeks</p>
+                <p className="max-w-sm text-sm text-neutral-600">
+                  {contextCount > 1
+                    ? "Try another location, or check back later."
+                    : "Check back later or explore other doctors."}
+                </p>
+                <Link href="/search" className="mt-2 text-sm font-semibold text-neutral-950 underline underline-offset-4">
+                  Find another doctor
+                </Link>
+              </div>
+            ) : availability && slotCount === 0 ? (
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/15 px-6 py-10 text-center">
+                <CalendarX className="size-6 text-neutral-500" aria-hidden />
+                <p className="font-semibold text-neutral-950">No open times on {formatIstDay(dayAnchor(date))}</p>
+                <p className="text-sm text-neutral-600">Pick another day above.</p>
+              </div>
+            ) : availability ? (
+              <>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="font-sans text-base font-semibold text-neutral-950">
+                    {formatIstDay(dayAnchor(date))}
+                  </h2>
+                  <span className="text-sm text-neutral-600">
+                    {availability.durationMin} min visits, IST
+                  </span>
+                </div>
+                {grouped.groups.map((g) => (
+                  <SlotGroup
+                    key={g.id}
+                    label={g.label}
+                    icon={g.icon}
+                    slots={g.slots}
+                    selected={selected}
+                    onSelect={(s) => {
+                      setSelected(s);
+                      setHold(null);
+                      setSlotGone(false);
+                    }}
+                  />
+                ))}
+                {grouped.lateNight.length > 0 ? (
+                  showLateNight ? (
+                    <SlotGroup
+                      label="Late night (midnight to 5 am)"
+                      icon={Moon}
+                      slots={grouped.lateNight}
+                      selected={selected}
+                      onSelect={(s) => {
+                        setSelected(s);
+                        setHold(null);
+                      }}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowLateNight(true)}
+                      className="inline-flex w-fit items-center gap-2 text-sm font-medium text-neutral-700 underline-offset-4 hover:underline"
+                    >
+                      <Moon className="size-4" aria-hidden />
+                      Show {grouped.lateNight.length} late-night time{grouped.lateNight.length === 1 ? "" : "s"}
+                    </button>
+                  )
+                ) : null}
+              </>
+            ) : null}
+          </div>
+
+          {needsPayment && paymentsDown ? (
+            <div className="flex items-start gap-3 rounded-xl border border-[var(--info,#1F4E8C)]/15 bg-[var(--info-soft,#E6F0FF)] px-4 py-3 text-sm text-[var(--info,#1F4E8C)]">
+              <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <p>
+                Online payment is unavailable right now.{" "}
+                {modality === "TELEMEDICINE"
+                  ? "Your booking is still confirmed and you can pay the doctor directly."
+                  : "Your booking is still confirmed and you can pay at the clinic."}
+              </p>
+            </div>
+          ) : null}
+        </section>
       </div>
 
-      <section className="uv-fade-up-delay flex flex-col gap-4">
-        {offersTelemedicine ? (
-          <label className="flex max-w-xl flex-col gap-1.5 text-sm font-medium">
-            Visit type
-            <select
-              className="uv-field"
-              value={modality}
-              onChange={(e) =>
-                setModality(e.target.value as "IN_PERSON" | "TELEMEDICINE")
-              }
-            >
-              <option value="IN_PERSON">In person</option>
-              <option value="TELEMEDICINE">Video consult</option>
-            </select>
-          </label>
-        ) : null}
-        <label className="flex max-w-xl flex-col gap-1.5 text-sm font-medium">
-          Location / branch
-          <select
-            className="uv-field"
-            value={contextKey}
-            onChange={(e) => {
-              setContextKey(e.target.value);
-              setAvailability(null);
-              setLoadedOnce(false);
-              setSelected(null);
-              setHold(null);
-            }}
-          >
-            {contexts.locations.map((l) => (
-              <option key={l.id} value={`loc:${l.id}`}>
-                Chamber — {l.name}, {l.city}
-              </option>
-            ))}
-            {contexts.associations.map((a) => (
-              <option key={a.id} value={`assoc:${a.id}`}>
-                {a.clinicName} — {a.branch.name}, {a.branch.city}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {isAuthed && familyMembers.length > 0 ? (
-          <label className="flex max-w-xl flex-col gap-1.5 text-sm font-medium">
-            Patient
-            <select
-              className="uv-field"
-              value={familyMemberId}
-              onChange={(e) => setFamilyMemberId(e.target.value)}
-            >
-              {familyMembers.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.fullName} ({m.relationship.toLowerCase()})
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex max-w-xs flex-col gap-1.5 text-sm font-medium">
-            Date
-            <input
-              type="date"
-              value={date}
-              onFocus={() => {
-                if (!date) setDate(tomorrowIsoDate());
-              }}
-              onChange={(e) => {
-                const next = e.target.value;
-                setDate(next);
-                void loadSlots(next);
-              }}
-              className="uv-field"
-            />
-          </label>
-          <button
-            type="button"
-            className="uv-btn-ghost h-10"
-            disabled={loading}
-            onClick={() => {
-              const next = date || tomorrowIsoDate();
-              if (!date) setDate(next);
-              void loadSlots(next);
-            }}
-          >
-            {loadedOnce ? "Refresh slots" : "Show slots"}
-          </button>
-        </div>
-
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        {loading ? (
-          <p className="text-muted-foreground">Loading slots…</p>
-        ) : null}
-
-        {!loading && loadedOnce && availability && availability.slots.length === 0 ? (
-          <p className="text-muted-foreground">
-            No open slots on this day. Try another date.
-          </p>
-        ) : null}
-
-        {!loading && availability && availability.slots.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {availability.slots.map((slot) => {
-              const active = selected === slot.startsAt;
-              return (
-                <button
-                  key={slot.startsAt}
-                  type="button"
-                  onClick={() => {
-                    setSelected(slot.startsAt);
-                    setHold(null);
-                  }}
-                  className={
-                    active
-                      ? "uv-btn-primary h-10 px-4 text-sm"
-                      : "uv-btn-ghost h-10 px-4 text-sm"
-                  }
-                >
-                  {formatIst(slot.startsAt)}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-      </section>
-
       {selectedSlot ? (
-        <section className="uv-fade-up-delay-2 uv-panel flex flex-col gap-4 p-6">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-heading text-xl font-medium">Selected slot</h2>
-            <p className="text-muted-foreground">
-              {formatIst(selectedSlot.startsAt)} ·{" "}
-              {formatFee(selectedSlot.feePaise)} ·{" "}
-              {availability?.durationMin ?? "—"} min
-            </p>
-          </div>
-          {!hold ? (
-            <div className="flex flex-wrap gap-3">
-              {fromWaitlist && isAuthed ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => void createHold({ andConfirm: true })}
-                  className="uv-btn-primary h-10"
-                >
-                  {pending ? "Booking…" : "Book this slot"}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => void createHold()}
-                className={
-                  fromWaitlist && isAuthed
-                    ? "uv-btn-ghost h-10"
-                    : "uv-btn-primary h-10"
-                }
-              >
-                {isAuthed
-                  ? pending
-                    ? "Holding…"
-                    : "Hold slot"
-                  : "Sign in to book"}
-              </button>
-              {!isAuthed ? (
-                <Link
-                  href={`/login?next=${encodeURIComponent(loginNext)}`}
-                  className="uv-btn-ghost h-10"
-                >
-                  Sign in
-                </Link>
-              ) : null}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <p className="text-sm text-muted-foreground">
-                Held until{" "}
-                {hold.expiresAt ? formatIst(hold.expiresAt) : "expiry"}. Confirm
-                to lock the appointment.
+        <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 border-t border-black/10 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.15)] backdrop-blur-md md:bottom-0 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 sm:px-2">
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-semibold text-neutral-950">
+                {formatIstDateTime(selectedSlot.startsAt)}
               </p>
+              <p className="truncate text-sm text-neutral-600">
+                {[
+                  formatFeePaise(selectedSlot.feePaise ?? availability?.feePaise ?? null),
+                  modality === "TELEMEDICINE" ? "Video consult" : null,
+                  needsPayment
+                    ? paymentsDown
+                      ? "Pay at clinic"
+                      : payments
+                        ? "Pay online after confirming"
+                        : null
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ") || `Ends ${formatIstTime(selectedSlot.endsAt)}`}
+              </p>
+            </div>
+            {!isAuthed ? (
+              <Link
+                href={`/login?next=${encodeURIComponent(loginNext)}`}
+                className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+              >
+                Sign in to book
+              </Link>
+            ) : (
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => void confirmHold()}
-                className="uv-btn-primary h-10 w-fit"
+                onClick={() =>
+                  hold ? void confirmHold() : void createHold({ andConfirm: true })
+                }
+                className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:opacity-60"
               >
-                {pending ? "Confirming…" : "Confirm booking"}
+                {pending ? "Booking…" : "Confirm booking"}
               </button>
-            </div>
-          )}
-        </section>
+            )}
+          </div>
+        </div>
       ) : null}
+    </div>
+  );
+}
+
+function SlotGroup({
+  label,
+  icon: Icon,
+  slots,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  icon: typeof Sun;
+  slots: Slot[];
+  selected: string | null;
+  onSelect: (startsAt: string) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-2.5">
+      <legend className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-neutral-800">
+        <Icon className="size-4 text-neutral-500" aria-hidden />
+        {label}
+        <span className="font-normal text-neutral-500">({slots.length})</span>
+      </legend>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
+        {slots.map((slot) => {
+          const active = selected === slot.startsAt;
+          return (
+            <button
+              key={slot.startsAt}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelect(slot.startsAt)}
+              className={`h-11 rounded-lg border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${
+                active
+                  ? "border-neutral-950 bg-neutral-950 text-white"
+                  : "border-black/15 bg-white text-neutral-950 hover:border-neutral-950"
+              }`}
+            >
+              {formatIstTime(slot.startsAt)}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function SlotSkeleton({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-neutral-600">{label}</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6" aria-hidden>
+        {Array.from({ length: 12 }, (_, i) => (
+          <span key={i} className="h-11 animate-pulse rounded-lg bg-neutral-100" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function BookSkeleton() {
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8" aria-hidden>
+      <div className="h-40 animate-pulse rounded-2xl bg-white lg:h-64" />
+      <div className="flex flex-col gap-4 rounded-2xl bg-white p-6">
+        <span className="h-5 w-32 animate-pulse rounded bg-neutral-100" />
+        <div className="flex gap-2">
+          {Array.from({ length: 7 }, (_, i) => (
+            <span key={i} className="h-16 w-14 animate-pulse rounded-xl bg-neutral-100" />
+          ))}
+        </div>
+        <SlotSkeleton label="Loading times…" />
+      </div>
     </div>
   );
 }

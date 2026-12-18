@@ -1,92 +1,274 @@
-import { Suspense } from "react";
+import { Suspense, cache, type ComponentType } from "react";
 import { connection } from "next/server";
-import Image from "next/image";
 import Link from "next/link";
+import {
+  Baby,
+  BadgeCheck,
+  Bone,
+  Brain,
+  CalendarClock,
+  Ear,
+  Eye,
+  HeartPulse,
+  IndianRupee,
+  Lock,
+  MapPin,
+  Smile,
+  Sparkles,
+  Stethoscope,
+  Venus,
+} from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listSpecialities } from "@docbook/business-logic";
+import type { MessageKey } from "@docbook/i18n";
 import { Translated } from "@/components/i18n/translated";
+import { TranslatedEmphasis } from "@/components/i18n/translated-emphasis";
 import { SiteHeader } from "@/components/layout/site-header";
-import { SearchClient } from "./search/search-client";
+import { HomeSearchBar } from "@/components/marketing/home-search-bar";
+import { SiteFooter } from "@/components/marketing/site-footer";
 
-async function HomeSearch() {
+type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+
+const POPULAR_SPECIALITIES: Array<{ slug: string; icon: IconType }> = [
+  { slug: "general-physician", icon: Stethoscope },
+  { slug: "dermatology", icon: Sparkles },
+  { slug: "pediatrics", icon: Baby },
+  { slug: "gynecology", icon: Venus },
+  { slug: "orthopedics", icon: Bone },
+  { slug: "dentistry", icon: Smile },
+  { slug: "ent", icon: Ear },
+  { slug: "cardiology", icon: HeartPulse },
+  { slug: "psychiatry", icon: Brain },
+  { slug: "ophthalmology", icon: Eye },
+];
+
+const TOP_CITIES = [
+  "Bengaluru",
+  "Mumbai",
+  "Delhi",
+  "Chennai",
+  "Hyderabad",
+  "Kolkata",
+  "Pune",
+  "Ahmedabad",
+];
+
+const STEPS: Array<{ title: MessageKey; body: MessageKey }> = [
+  { title: "home.step1Title", body: "home.step1Body" },
+  { title: "home.step2Title", body: "home.step2Body" },
+  { title: "home.step3Title", body: "home.step3Body" },
+];
+
+const TRUST: Array<{ icon: IconType; label: MessageKey }> = [
+  { icon: BadgeCheck, label: "home.trustVerified" },
+  { icon: CalendarClock, label: "home.trustRealtime" },
+  { icon: IndianRupee, label: "common.patientsAlwaysFree" },
+  { icon: Lock, label: "home.trustPrivate" },
+];
+
+const loadSpecialities = cache(async () => {
   await connection();
-  const specialities = await listSpecialities(prisma);
+  const rows = await listSpecialities(prisma);
+  return rows.map((s) => ({ id: s.id, name: s.name, slug: s.slug }));
+});
+
+async function HeroSearch() {
+  const specialities = await loadSpecialities();
+  return <HomeSearchBar specialities={specialities} />;
+}
+
+async function PopularSpecialityTiles() {
+  const all = await loadSpecialities();
+  const bySlug = new Map(all.map((s) => [s.slug, s]));
+  const picked = POPULAR_SPECIALITIES.flatMap(({ slug, icon }) => {
+    const row = bySlug.get(slug);
+    return row ? [{ ...row, icon }] : [];
+  });
+  const tiles =
+    picked.length >= 4
+      ? picked
+      : all.slice(0, 10).map((s) => ({ ...s, icon: Stethoscope as IconType }));
+
   return (
-    <SearchClient
-      variant="home"
-      specialities={specialities.map((s) => ({
-        id: s.id,
-        name: s.name,
-        slug: s.slug,
-      }))}
-    />
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {tiles.map(({ id, name, slug, icon: Icon }) => (
+        <li key={id}>
+          <Link
+            href={`/search?speciality=${encodeURIComponent(slug)}`}
+            className="group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 rounded-2xl bg-[#E6F0FF] p-4 text-neutral-950 transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-[#D9E8FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          >
+            <span className="inline-flex size-10 items-center justify-center rounded-full bg-white text-[#1F4FB8]">
+              <Icon className="size-5" aria-hidden />
+            </span>
+            <span className="text-[15px] font-semibold leading-snug">{name}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SpecialityTilesSkeleton() {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-hidden>
+      {Array.from({ length: 10 }, (_, i) => (
+        <li key={i} className="min-h-[6.5rem] animate-pulse rounded-2xl bg-[#E6F0FF]/70" />
+      ))}
+    </ul>
+  );
+}
+
+function SectionHeading({
+  title,
+  action,
+}: {
+  title: MessageKey;
+  action?: { href: string; label: MessageKey };
+}) {
+  return (
+    <div className="mb-6 flex items-end justify-between gap-4">
+      <h2 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-neutral-950 sm:text-[28px]">
+        <Translated id={title} />
+      </h2>
+      {action ? (
+        <Link
+          href={action.href}
+          className="shrink-0 text-sm font-medium text-neutral-700 underline-offset-4 hover:text-neutral-950 hover:underline"
+        >
+          <Translated id={action.label} />
+        </Link>
+      ) : null}
+    </div>
   );
 }
 
 export default function HomePage() {
   return (
-    <div className="relative flex min-h-full flex-1 flex-col">
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(72vh,40rem)] overflow-hidden">
-        <Image
-          src="https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&fit=crop&w=2400&q=80"
-          alt=""
-          fill
-          priority
-          className="object-cover object-center"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/85 to-background/45" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
-      </div>
-
+    <div className="relative flex min-h-full flex-1 flex-col bg-[#F8F4ED] text-neutral-950">
       <SiteHeader />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pb-16 pt-8 sm:gap-10 sm:px-6 sm:pb-24 sm:pt-12">
-        <section className="flex max-w-2xl flex-col gap-4">
-          <p className="uv-fade-up font-heading text-5xl font-semibold tracking-tight text-foreground sm:text-6xl md:text-7xl">
-            <Translated id="common.brand" />
-          </p>
-          <h1 className="uv-fade-up-delay font-heading text-3xl font-medium tracking-tight text-balance text-foreground/90 sm:text-4xl">
-            <Translated id="home.headline" />
-          </h1>
-          <p className="uv-fade-up-delay max-w-lg text-lg text-pretty text-ink-soft">
-            <Translated id="home.support" />
-          </p>
+      <main className="flex flex-1 flex-col">
+        <section id="search" className="relative isolate overflow-hidden scroll-mt-20">
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+            <div className="absolute left-[8%] top-[-6rem] size-[26rem] rounded-full bg-[radial-gradient(closest-side,#FFF0B3,transparent)] opacity-80 blur-2xl" />
+            <div className="absolute right-[6%] top-[2rem] size-[24rem] rounded-full bg-[radial-gradient(closest-side,#FFD9E4,transparent)] opacity-80 blur-2xl" />
+            <div className="absolute bottom-[-8rem] left-1/2 size-[30rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,#D8E7FF,transparent)] opacity-90 blur-2xl" />
+          </div>
+
+          <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-5 px-4 pb-20 pt-14 text-center sm:gap-6 sm:px-6 sm:pb-24 sm:pt-20">
+            <p className="uv-fade-up font-sans text-[3.25rem] font-semibold leading-none tracking-[-0.045em] text-neutral-950 sm:text-7xl">
+              <Translated id="common.brand" />
+            </p>
+            <h1 className="uv-fade-up-delay max-w-2xl font-sans text-[32px] font-normal leading-[1.15] tracking-[-0.025em] text-balance text-neutral-900 sm:text-[42px]">
+              <TranslatedEmphasis id="home.heroTitle" strongClassName="font-semibold text-neutral-950" />
+            </h1>
+            <p className="uv-fade-up-delay max-w-xl text-base text-pretty text-neutral-600 sm:text-lg">
+              <Translated id="home.support" />
+            </p>
+            <div className="uv-fade-up-delay-2 mt-2 w-full">
+              <Suspense fallback={<HomeSearchBar specialities={[]} />}>
+                <HeroSearch />
+              </Suspense>
+            </div>
+          </div>
         </section>
 
-        <section className="uv-fade-up-delay-2 relative z-10 w-full max-w-3xl">
-          <Suspense
-            fallback={
-              <p className="text-sm text-muted-foreground">
-                <Translated id="home.loadingSearch" />
-              </p>
-            }
-          >
-            <HomeSearch />
-          </Suspense>
+        <section className="py-16 sm:py-20" data-reveal>
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+            <SectionHeading
+              title="home.popularSpecialities"
+              action={{ href: "/search", label: "home.viewAll" }}
+            />
+            <Suspense fallback={<SpecialityTilesSkeleton />}>
+              <PopularSpecialityTiles />
+            </Suspense>
+          </div>
         </section>
 
-        <p className="uv-fade-up-delay-2 text-sm text-muted-foreground">
-          <Translated id="home.practitionersJoin" />{" "}
-          <Link
-            href="/register/doctor"
-            className="underline underline-offset-4"
-          >
-            <Translated id="home.doctor" />
-          </Link>
-          {" · "}
-          <Link
-            href="/register/clinic"
-            className="underline underline-offset-4"
-          >
-            <Translated id="home.clinic" />
-          </Link>
-          {" · "}
-          <Link href="/assistant" className="underline underline-offset-4">
-            <Translated id="home.askAssistant" />
-          </Link>
-        </p>
+        <section className="pb-16 sm:pb-20" data-reveal>
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+            <SectionHeading title="home.topCities" />
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {TOP_CITIES.map((city) => (
+                <li key={city}>
+                  <Link
+                    href={`/search?city=${encodeURIComponent(city)}`}
+                    className="flex min-h-14 items-center gap-3 rounded-2xl border border-black/10 bg-white px-4 py-3 text-[15px] font-medium text-neutral-900 transition-colors hover:border-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+                  >
+                    <MapPin className="size-4 shrink-0 text-neutral-500" aria-hidden />
+                    {city}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="border-y border-black/5 bg-white/50 py-16 sm:py-24" data-reveal>
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+            <SectionHeading title="home.howItWorks" />
+            <ol className="grid gap-8 sm:grid-cols-3 sm:gap-6">
+              {STEPS.map((step, i) => (
+                <li key={step.title} className="flex flex-col gap-3">
+                  <span className="inline-flex size-10 items-center justify-center rounded-full bg-neutral-950 text-sm font-semibold text-white">
+                    {i + 1}
+                  </span>
+                  <h3 className="font-sans text-lg font-semibold tracking-[-0.01em] text-neutral-950">
+                    <Translated id={step.title} />
+                  </h3>
+                  <p className="max-w-xs text-[15px] leading-relaxed text-neutral-600">
+                    <Translated id={step.body} />
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="py-12 sm:py-16" data-reveal>
+          <ul className="mx-auto grid w-full max-w-6xl gap-x-6 gap-y-5 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+            {TRUST.map(({ icon: Icon, label }) => (
+              <li key={label} className="flex items-start gap-3">
+                <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                <span className="text-[15px] leading-snug text-neutral-800">
+                  <Translated id={label} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="px-4 pb-20 sm:px-6 sm:pb-24" data-reveal>
+          <div className="relative isolate mx-auto w-full max-w-6xl overflow-hidden rounded-3xl bg-[#F1E8DA] px-6 py-14 text-center sm:px-12 sm:py-16">
+            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+              <div className="absolute -left-16 -top-24 size-80 rounded-full bg-[radial-gradient(closest-side,#FFE9A8,transparent)] opacity-70 blur-2xl" />
+              <div className="absolute -bottom-28 -right-10 size-96 rounded-full bg-[radial-gradient(closest-side,#D8E7FF,transparent)] opacity-80 blur-2xl" />
+            </div>
+            <h2 className="mx-auto max-w-xl font-sans text-[28px] font-semibold leading-tight tracking-[-0.025em] text-balance text-neutral-950 sm:text-4xl">
+              <Translated id="home.ctaTitle" />
+            </h2>
+            <p className="mx-auto mt-3 max-w-lg text-base text-pretty text-neutral-700">
+              <Translated id="home.ctaBody" />
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                href="/search"
+                className="inline-flex h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-7 text-[15px] font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:w-auto"
+              >
+                <Translated id="home.ctaFindDoctor" />
+              </Link>
+              <Link
+                href="/register/clinic"
+                className="inline-flex h-12 w-full items-center justify-center rounded-full border border-black/15 bg-white px-7 text-[15px] font-semibold text-neutral-950 transition-colors hover:border-black/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:w-auto"
+              >
+                <Translated id="home.ctaRegisterClinic" />
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

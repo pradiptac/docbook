@@ -26,6 +26,36 @@ export type MessageTree = {
     doctor: string;
     clinic: string;
     askAssistant: string;
+    heroTitle: string;
+    searchWhat: string;
+    searchWhatPlaceholder: string;
+    searchWhere: string;
+    searchWherePlaceholder: string;
+    searchCta: string;
+    popularSpecialities: string;
+    topCities: string;
+    viewAll: string;
+    howItWorks: string;
+    step1Title: string;
+    step1Body: string;
+    step2Title: string;
+    step2Body: string;
+    step3Title: string;
+    step3Body: string;
+    trustVerified: string;
+    trustRealtime: string;
+    trustPrivate: string;
+    ctaTitle: string;
+    ctaBody: string;
+    ctaFindDoctor: string;
+    ctaRegisterClinic: string;
+    footerTagline: string;
+    footerPatients: string;
+    footerProviders: string;
+    footerHelp: string;
+    supportLink: string;
+    apiDocs: string;
+    rights: string;
   };
   auth: {
     welcomeBack: string;
@@ -295,6 +325,36 @@ export const en: MessageTree = {
     doctor: "Doctor",
     clinic: "Clinic",
     askAssistant: "Ask assistant",
+    heroTitle: "Find a **trusted doctor** near you and **book in minutes**.",
+    searchWhat: "Speciality or doctor",
+    searchWhatPlaceholder: "Dermatologist, Dr. Rao…",
+    searchWhere: "City or PIN",
+    searchWherePlaceholder: "Bengaluru or 560001",
+    searchCta: "Search",
+    popularSpecialities: "Popular specialities",
+    topCities: "Top cities",
+    viewAll: "View all",
+    howItWorks: "How it works",
+    step1Title: "Search",
+    step1Body: "Find approved doctors and clinics by speciality, name or city.",
+    step2Title: "Pick a time",
+    step2Body: "See open slots for the next two weeks and choose one that suits you.",
+    step3Title: "Visit",
+    step3Body: "Confirm in a minute, then pay online or at the clinic.",
+    trustVerified: "Doctors and clinics are verified before they are listed",
+    trustRealtime: "Live slots from the doctor's own schedule",
+    trustPrivate: "Your health details stay private",
+    ctaTitle: "Your next visit starts here",
+    ctaBody: "Book a doctor today, or bring your practice to Docbook on the free plan.",
+    ctaFindDoctor: "Find a doctor",
+    ctaRegisterClinic: "Register your clinic",
+    footerTagline: "Doctor and clinic booking across India.",
+    footerPatients: "Patients",
+    footerProviders: "Doctors and clinics",
+    footerHelp: "Help",
+    supportLink: "Support",
+    apiDocs: "API docs",
+    rights: "© Docbook",
   },
   auth: {
     welcomeBack: "Welcome back",
