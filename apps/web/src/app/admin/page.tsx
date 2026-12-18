@@ -1,9 +1,13 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getAdminOverview, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { AppShell } from "@/components/layout/app-shell";
+import { PageHeader } from "@/components/ui/page-header";
+import { KpiCard } from "@/components/ui/kpi-card";
+import { dayGreeting, todayLongLabel } from "@/lib/greeting";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -16,39 +20,68 @@ async function Content() {
   }
 
   const overview = await getAdminOverview(prisma);
+  const firstName = ctx.me.user.name.split(/\s+/)[0] ?? ctx.me.user.name;
 
   const cards = [
-    { label: "Pending doctors", value: overview.pendingDoctors },
-    { label: "Pending clinics", value: overview.pendingClinics },
-    { label: "Approved doctors", value: overview.approvedDoctors },
-    { label: "Approved clinics", value: overview.approvedClinics },
-    { label: "Active subscriptions", value: overview.activeSubscriptions },
-    { label: "Users", value: overview.users },
-    { label: "Payments today", value: overview.paymentsToday },
-    { label: "Appointments today", value: overview.appointmentsToday },
+    {
+      label: "Pending doctors",
+      value: overview.pendingDoctors,
+      href: "/admin/verifications",
+    },
+    {
+      label: "Pending clinics",
+      value: overview.pendingClinics,
+      href: "/admin/verifications",
+    },
+    {
+      label: "Approved doctors",
+      value: overview.approvedDoctors,
+      href: "/admin/users",
+    },
+    {
+      label: "Approved clinics",
+      value: overview.approvedClinics,
+      href: "/admin/users",
+    },
+    {
+      label: "Active subscriptions",
+      value: overview.activeSubscriptions,
+      href: "/admin/subscriptions",
+    },
+    { label: "Users", value: overview.users, href: "/admin/users" },
+    {
+      label: "Payments today",
+      value: overview.paymentsToday,
+      href: "/admin/payments",
+    },
+    {
+      label: "Appointments today",
+      value: overview.appointmentsToday,
+      href: "/admin/appointments",
+    },
   ];
 
   return (
     <>
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Super Admin
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Platform overview
-        </h1>
-        <p className="text-muted-foreground">
-          Verification queues, plans, and audit coverage for Docbook ops.
-        </p>
-      </div>
-      <section className="uv-fade-up-delay grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <PageHeader
+        className="uv-fade-up"
+        title={`${dayGreeting()}, ${firstName}`}
+        description={`Platform overview · ${todayLongLabel()}`}
+        actions={
+          <Link href="/admin/verifications" className="uv-btn-primary h-10">
+            Verifications
+          </Link>
+        }
+      />
+      <section className="uv-fade-up-delay grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {cards.map((card) => (
-          <div key={card.label} className="uv-panel p-5">
-            <p className="text-sm text-muted-foreground">{card.label}</p>
-            <p className="mt-2 font-heading text-3xl font-semibold">
-              {card.value}
-            </p>
-          </div>
+          <Link key={card.label} href={card.href} className="block">
+            <KpiCard
+              label={card.label}
+              value={card.value}
+              className="h-full transition-colors hover:bg-black/[.02]"
+            />
+          </Link>
         ))}
       </section>
     </>

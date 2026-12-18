@@ -424,11 +424,15 @@
     backdrop-filter: blur(12px);
     animation: uv-rise-in var(--dur-long) var(--ease-out) both;
   }
+  .uv-tab-bar[data-cols="5"] {
+    grid-template-columns: repeat(5, 1fr);
+  }
 
   .uv-tab-item {
     @apply flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs font-medium text-muted-foreground;
     border-radius: var(--radius);
-    min-height: 3rem;
+    min-height: 2.75rem;
+    min-width: 44px;
     transition: color var(--dur-micro) var(--ease-out),
       background-color var(--dur-micro) var(--ease-out);
   }
