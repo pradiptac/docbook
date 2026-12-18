@@ -27,7 +27,7 @@
     "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "jquery": "^4.1.0",
+    "jquery": "^3.8.0",
     "lucide-react": "^1.92.0",
     "next": "16.5.1",
     "pg": "^8.16.3",
@@ -43,7 +43,7 @@
   "devDependencies": {
     "@playwright/test": "^1.57.0",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/jquery": "^4.0.1",
+    "@types/jquery": "^3.5.34",
     "@types/node": "^20",
     "@types/pg": "^8.15.5",
     "@types/react": "^19",

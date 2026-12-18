@@ -13,8 +13,10 @@ declare global {
   }
 }
 
+// Pinned: 1.25.x standalone auto-mounts and does not expose
+// window.Scalar.createApiReference, which this component calls.
 const SCALAR_SRC =
-  "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.25.116/dist/browser/standalone.js";
+  "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/dist/browser/standalone.js";
 
 function loadScalarScript(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
