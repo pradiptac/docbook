@@ -3,9 +3,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listCatalog, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { CatalogManager } from "@/components/admin/catalog-manager";
-import { AdminNav } from "../admin-nav";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -29,7 +28,6 @@ async function Content() {
           Catalogue used by doctor onboarding and discovery filters.
         </p>
       </div>
-      <AdminNav current="/admin/specialities" />
       <CatalogManager
         kind="specialities"
         title="Specializations"
@@ -42,12 +40,12 @@ async function Content() {
 
 export default function AdminSpecialitiesPage() {
   return (
-    <PageShell>
+    <AppShell area="admin">
       <Suspense
         fallback={<p className="text-muted-foreground">Loading specialities…</p>}
       >
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { fmtDateTime, statusMeta } from "@/lib/status";
 
 type Row = {
   id: string;
@@ -49,11 +51,11 @@ export function TicketBoard({ initial }: { initial: Row[] }) {
           <li key={t.id} className="uv-panel flex flex-col gap-2 p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-medium">{t.subject}</p>
-              <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
-                {t.status}
-              </span>
+              <StatusBadge status={t.status} />
             </div>
-            <p className="text-muted-foreground">{t.email}</p>
+            <p className="text-muted-foreground">
+              {t.email} · {fmtDateTime(t.createdAt)}
+            </p>
             <p className="whitespace-pre-wrap">{t.body}</p>
             <div className="flex flex-wrap gap-2 pt-1">
               {(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map(
@@ -65,7 +67,7 @@ export function TicketBoard({ initial }: { initial: Row[] }) {
                     disabled={pending || t.status === s}
                     onClick={() => void setStatus(t.id, s)}
                   >
-                    {s}
+                    {statusMeta(s).label}
                   </button>
                 ),
               )}

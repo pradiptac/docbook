@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getPlatformAnalytics, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { DayBars } from "@/components/analytics/usage-bars";
 
 async function Content() {
@@ -37,7 +36,6 @@ async function Content() {
           Download CSV
         </a>
       </div>
-      <AdminNav current="/admin/analytics" />
 
       <section className="uv-fade-up-delay uv-panel flex flex-col gap-4 p-5">
         <div className="flex flex-wrap justify-between gap-2">
@@ -84,10 +82,10 @@ async function Content() {
 
 export default function AdminAnalyticsPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="admin">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

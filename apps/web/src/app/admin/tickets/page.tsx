@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listSupportTickets, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { TicketBoard } from "./ticket-board";
 
 async function Content() {
@@ -40,7 +39,6 @@ async function Content() {
           Triage tickets submitted from `/support`.
         </p>
       </div>
-      <AdminNav current="/admin/tickets" />
       <TicketBoard initial={initial} />
     </>
   );
@@ -48,10 +46,10 @@ async function Content() {
 
 export default function AdminTicketsPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="admin">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getDoctorByUserId, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { getTranslator } from "@/lib/i18n/server-t";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { humanizeEnum } from "@/lib/status";
 
 async function Content() {
   const { t } = await getTranslator();
@@ -30,47 +32,25 @@ async function Content() {
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
           {doctor.displayName ?? ctx.me.user.name}
         </h1>
-        <p className="text-muted-foreground">
-          {t("portal.verificationStatus", {
-            status: doctor.verificationStatus,
-            step: doctor.onboardingStep,
-          })}
-        </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <StatusBadge status={doctor.verificationStatus} />
+          {doctor.verificationStatus !== "APPROVED" ? (
+            <span>Onboarding step: {humanizeEnum(doctor.onboardingStep)}</span>
+          ) : null}
+        </div>
       </div>
       <div className="uv-fade-up-delay flex flex-wrap gap-3">
-        <Link href="/register/doctor" className="uv-btn-ghost h-10">
-          {t("portal.editOnboarding")}
-        </Link>
-        <Link href="/doctor/associations" className="uv-btn-ghost h-10">
-          {t("portal.clinicAssociations")}
-        </Link>
-        <Link href="/doctor/subscription" className="uv-btn-ghost h-10">
-          {t("portal.subscription")}
-        </Link>
-        <Link href="/doctor/api-keys" className="uv-btn-ghost h-10">
-          {t("portal.apiKeys")}
-        </Link>
-        <Link href="/doctor/oauth-clients" className="uv-btn-ghost h-10">
-          {t("portal.oauthClients")}
-        </Link>
-        <Link href="/doctor/webhooks" className="uv-btn-ghost h-10">
-          {t("portal.webhooks")}
-        </Link>
         <Link href="/doctor/appointments" className="uv-btn-primary h-10">
           {t("portal.dayQueue")}
         </Link>
-        <Link href="/doctor/schedule-exceptions" className="uv-btn-ghost h-10">
-          Schedule exceptions
-        </Link>
-        <Link href="/doctor/analytics" className="uv-btn-ghost h-10">
-          {t("portal.analytics")}
-        </Link>
-        <Link href="/doctor/prescriptions" className="uv-btn-ghost h-10">
-          {t("portal.prescriptions")}
-        </Link>
+        {doctor.verificationStatus !== "APPROVED" ? (
+          <Link href="/register/doctor" className="uv-btn-ghost h-10">
+            {t("portal.editOnboarding")}
+          </Link>
+        ) : null}
         {doctor.verificationStatus === "APPROVED" ? (
           <>
-            <Link href={`/doctor/${doctor.slug}`} className="uv-btn-primary h-10">
+            <Link href={`/doctor/${doctor.slug}`} className="uv-btn-ghost h-10">
               {t("portal.publicProfile")}
             </Link>
             <Link
@@ -102,10 +82,10 @@ async function Content() {
 
 export default function DoctorDashboardPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="doctor">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

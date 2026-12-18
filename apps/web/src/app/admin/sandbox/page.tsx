@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { SandboxManager } from "./sandbox-manager";
 
 async function Content() {
@@ -30,7 +29,6 @@ async function Content() {
           catcher for partner integration testing.
         </p>
       </div>
-      <AdminNav current="/admin/sandbox" />
       <div className="uv-fade-up-delay">
         <SandboxManager />
       </div>
@@ -40,12 +38,12 @@ async function Content() {
 
 export default function AdminSandboxPage() {
   return (
-    <PageShell>
+    <AppShell area="admin">
       <Suspense
         fallback={<p className="text-muted-foreground">Loading sandbox…</p>}
       >
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

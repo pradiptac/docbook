@@ -89,93 +89,91 @@ export function AdminJobsClient() {
   }
 
   return (
-      <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">
-            Job queues
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            BullMQ hold-expiry and email-retry — view failed jobs, retry, or
-            clean.
-          </p>
-        </div>
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {overview && !overview.enabled ? (
-          <p className="text-sm text-muted-foreground">
-            REDIS_URL is not set — queues are offline.
-          </p>
-        ) : null}
-        <div className="flex flex-wrap gap-3">
-          {overview?.queues.map((q) => (
-            <button
-              key={q.name}
-              type="button"
-              className={
-                selected === q.name
-                  ? "uv-btn-primary h-10"
-                  : "uv-btn-ghost h-10"
-              }
-              onClick={() => setSelected(q.name)}
-            >
-              {q.name}
-              {q.counts ? `, fail ${q.counts.failed ?? 0}` : ""}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="uv-btn-ghost h-9 text-sm"
-            disabled={pending}
-            onClick={() => void load()}
-          >
-            Refresh
-          </button>
-          <button
-            type="button"
-            className="uv-btn-ghost h-9 text-sm"
-            onClick={() => void clean("completed")}
-          >
-            Clean completed
-          </button>
-          <button
-            type="button"
-            className="uv-btn-ghost h-9 text-sm"
-            onClick={() => void clean("failed")}
-          >
-            Clean failed
-          </button>
-        </div>
-        <ul className="flex flex-col gap-3">
-          {jobs.length === 0 ? (
-            <li className="text-sm text-muted-foreground">No failed jobs.</li>
-          ) : (
-            jobs.map((job) => (
-              <li key={job.id} className="uv-panel flex flex-col gap-2 p-4">
-                <p className="font-medium">
-                  {job.name}, {job.id}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  attempts {job.attemptsMade}
-                  {job.failedReason ? `, ${job.failedReason}` : ""}
-                </p>
-                {job.id ? (
-                  <button
-                    type="button"
-                    className="uv-btn-ghost h-9 w-fit text-sm"
-                    onClick={() => void retry(job.id!)}
-                  >
-                    Retry
-                  </button>
-                ) : null}
-              </li>
-            ))
-          )}
-        </ul>
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">
+          Job queues
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          BullMQ hold-expiry and email-retry — view failed jobs, retry, or
+          clean.
+        </p>
       </div>
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {overview && !overview.enabled ? (
+        <p className="text-sm text-muted-foreground">
+          REDIS_URL is not set — queues are offline.
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-3">
+        {overview?.queues.map((q) => (
+          <button
+            key={q.name}
+            type="button"
+            className={
+              selected === q.name ? "uv-btn-primary h-10" : "uv-btn-ghost h-10"
+            }
+            onClick={() => setSelected(q.name)}
+          >
+            {q.name}
+            {q.counts ? `, fail ${q.counts.failed ?? 0}` : ""}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="uv-btn-ghost h-9 text-sm"
+          disabled={pending}
+          onClick={() => void load()}
+        >
+          Refresh
+        </button>
+        <button
+          type="button"
+          className="uv-btn-ghost h-9 text-sm"
+          onClick={() => void clean("completed")}
+        >
+          Clean completed
+        </button>
+        <button
+          type="button"
+          className="uv-btn-ghost h-9 text-sm"
+          onClick={() => void clean("failed")}
+        >
+          Clean failed
+        </button>
+      </div>
+      <ul className="flex flex-col gap-3">
+        {jobs.length === 0 ? (
+          <li className="text-sm text-muted-foreground">No failed jobs.</li>
+        ) : (
+          jobs.map((job) => (
+            <li key={job.id} className="uv-panel flex flex-col gap-2 p-4">
+              <p className="font-medium">
+                {job.name}, {job.id}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                attempts {job.attemptsMade}
+                {job.failedReason ? `, ${job.failedReason}` : ""}
+              </p>
+              {job.id ? (
+                <button
+                  type="button"
+                  className="uv-btn-ghost h-9 w-fit text-sm"
+                  onClick={() => void retry(job.id!)}
+                >
+                  Retry
+                </button>
+              ) : null}
+            </li>
+          ))
+        )}
+      </ul>
+    </div>
   );
 }

@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listAdminPlans, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { PlanEditor } from "./plan-editor";
 
 async function Content() {
@@ -32,7 +31,6 @@ async function Content() {
           immutable.
         </p>
       </div>
-      <AdminNav current="/admin/plans" />
       <section className="uv-fade-up-delay flex flex-col gap-4">
         {plans.map((plan) => (
           <PlanEditor key={plan.id} plan={plan} />
@@ -44,10 +42,10 @@ async function Content() {
 
 export default function AdminPlansPage() {
   return (
-    <PageShell>
+    <AppShell area="admin">
       <Suspense fallback={<p className="text-muted-foreground">Loading plans…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

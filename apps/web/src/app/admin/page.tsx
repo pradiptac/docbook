@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getAdminOverview, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "./admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -42,7 +41,6 @@ async function Content() {
           Verification queues, plans, and audit coverage for Docbook ops.
         </p>
       </div>
-      <AdminNav current="/admin" />
       <section className="uv-fade-up-delay grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
           <div key={card.label} className="uv-panel p-5">
@@ -59,12 +57,12 @@ async function Content() {
 
 export default function AdminPage() {
   return (
-    <PageShell>
+    <AppShell area="admin">
       <Suspense
         fallback={<p className="text-muted-foreground">Loading admin…</p>}
       >
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

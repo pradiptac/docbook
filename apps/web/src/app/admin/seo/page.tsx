@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listSeoPages, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { SeoManager } from "./seo-manager";
 
 async function Content() {
@@ -31,7 +30,6 @@ async function Content() {
           Optional title/description overrides by path (e.g. `/`, `/search`).
         </p>
       </div>
-      <AdminNav current="/admin/seo" />
       <SeoManager initial={rows} />
     </>
   );
@@ -39,10 +37,10 @@ async function Content() {
 
 export default function AdminSeoPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="admin">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

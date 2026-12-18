@@ -7,7 +7,7 @@ import {
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { ExceptionsClient } from "./exceptions-client";
 
 async function Content() {
@@ -48,10 +48,10 @@ async function Content() {
 
 export default function DoctorScheduleExceptionsPage() {
   return (
-    <PageShell>
+    <AppShell area="doctor">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

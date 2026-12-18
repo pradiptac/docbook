@@ -7,8 +7,7 @@ import {
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { GrantPlanForm } from "./grant-form";
 
 async function Content() {
@@ -39,7 +38,6 @@ async function Content() {
           webhooks.
         </p>
       </div>
-      <AdminNav current="/admin/subscriptions" />
       <GrantPlanForm planCodes={plans.map((p) => p.code)} />
       <section className="uv-fade-up-delay flex flex-col gap-3">
         {subscriptions.map((sub) => (
@@ -69,12 +67,12 @@ async function Content() {
 
 export default function AdminSubscriptionsPage() {
   return (
-    <PageShell>
+    <AppShell area="admin">
       <Suspense
         fallback={<p className="text-muted-foreground">Loading subscriptions…</p>}
       >
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

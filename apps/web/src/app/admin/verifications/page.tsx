@@ -7,8 +7,7 @@ import {
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { VerificationDecisionButtons } from "./decision-buttons";
 
 async function Content() {
@@ -38,7 +37,6 @@ async function Content() {
           Approve, reject, or suspend doctor and clinic profiles.
         </p>
       </div>
-      <AdminNav current="/admin/verifications" />
 
       <section className="uv-fade-up-delay flex flex-col gap-4">
         <h2 className="font-heading text-2xl font-semibold">Doctors</h2>
@@ -117,12 +115,12 @@ async function Content() {
 
 export default function AdminVerificationsPage() {
   return (
-    <PageShell>
+    <AppShell area="admin">
       <Suspense
         fallback={<p className="text-muted-foreground">Loading queue…</p>}
       >
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

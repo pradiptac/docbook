@@ -6,8 +6,7 @@ import {
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { TemplateEditor } from "./template-editor";
 
 async function Content() {
@@ -35,7 +34,6 @@ async function Content() {
           built-in copy.
         </p>
       </div>
-      <AdminNav current="/admin/templates" />
       <TemplateEditor initial={rows} />
     </>
   );
@@ -43,10 +41,10 @@ async function Content() {
 
 export default function AdminTemplatesPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="admin">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

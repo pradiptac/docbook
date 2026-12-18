@@ -3,8 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getOwnedClinic, requireRoles } from "@docbook/business-logic";
-import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { AppShell } from "@/components/layout/app-shell";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { WebhooksManager } from "./webhooks-manager";
 
@@ -15,7 +15,11 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["CLINIC_OWNER", "SUPER_ADMIN"]);
   } catch {
-    redirect("/forbidden");
+    redirect(
+      isClinicStaffOnly(ctx.roles)
+        ? "/forbidden?reason=clinic-staff"
+        : "/forbidden",
+    );
   }
   const clinic = await getOwnedClinic(prisma, ctx.me.user.id);
   if (!clinic) redirect("/register/clinic");
@@ -48,10 +52,10 @@ async function Content() {
 
 export default function ClinicWebhooksPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="clinic">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

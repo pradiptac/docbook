@@ -9,7 +9,7 @@ import {
   toQueueAppointmentDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { QueueBoard } from "./queue-board";
 
@@ -180,10 +180,10 @@ export default function ClinicAppointmentsPage({
   searchParams: Promise<{ date?: string; branchId?: string }>;
 }) {
   return (
-    <PageShell width="lg">
+    <AppShell area="clinic">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content searchParams={searchParams} />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listAdminUsers, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { UserRoleControls } from "./role-controls";
 
 async function Content() {
@@ -31,7 +30,6 @@ async function Content() {
           Search-ready directory with role grants for platform operators.
         </p>
       </div>
-      <AdminNav current="/admin/users" />
       <section className="uv-fade-up-delay flex flex-col gap-3">
         {users.map((user) => (
           <article key={user.id} className="uv-panel flex flex-col gap-3 p-5">
@@ -55,10 +53,10 @@ async function Content() {
 
 export default function AdminUsersPage() {
   return (
-    <PageShell>
+    <AppShell area="admin">
       <Suspense fallback={<p className="text-muted-foreground">Loading users…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

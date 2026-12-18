@@ -7,8 +7,8 @@ import {
   listLabOrders,
   requireRoles,
 } from "@docbook/business-logic";
-import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { AppShell } from "@/components/layout/app-shell";
 import { LabClient } from "./lab-client";
 
 async function Content() {
@@ -18,7 +18,11 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["CLINIC_OWNER", "SUPER_ADMIN"]);
   } catch {
-    redirect("/forbidden");
+    redirect(
+      isClinicStaffOnly(ctx.roles)
+        ? "/forbidden?reason=clinic-staff"
+        : "/forbidden",
+    );
   }
 
   const clinic = await getOwnedClinic(prisma, ctx.me.user.id);
@@ -52,10 +56,10 @@ async function Content() {
 
 export default function ClinicLabOrdersPage() {
   return (
-    <PageShell>
+    <AppShell area="clinic">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

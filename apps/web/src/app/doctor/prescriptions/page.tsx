@@ -8,7 +8,7 @@ import {
   toPrescriptionDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { RxForm } from "./rx-form";
 
@@ -103,10 +103,10 @@ async function Content() {
 
 export default function DoctorPrescriptionsPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="doctor">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }
