@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { CalendarX, Info, MapPin, Moon, Sun, Sunrise, Sunset, Video } from "lucide-react";
 import { usePaymentsAvailable } from "@/components/payments/use-payments-available";
 import {
-  formatFeePaise,
+  formatPublicFee,
   formatIstDateTime,
   formatIstDay,
   formatIstTime,
@@ -395,7 +395,7 @@ export function BookClient({
   }, [availability]);
 
   const feePaise = selectedSlot?.feePaise ?? availability?.feePaise ?? doctorSummary?.feePaise ?? null;
-  const feeLabel = formatFeePaise(feePaise);
+  const feeLabel = formatPublicFee(feePaise);
   const paymentsDown = Boolean(payments && !payments.available);
   const needsPayment = Boolean(feePaise && feePaise > 0);
 
@@ -846,7 +846,7 @@ export function BookClient({
               </p>
               <p className="truncate text-sm text-neutral-600">
                 {[
-                  formatFeePaise(selectedSlot.feePaise ?? availability?.feePaise ?? null),
+                  formatPublicFee(selectedSlot.feePaise ?? availability?.feePaise ?? null),
                   modality === "TELEMEDICINE" ? "Video consult" : null,
                   needsPayment
                     ? paymentsDown

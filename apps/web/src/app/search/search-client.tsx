@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Building2, MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
-import { formatFeePaise, formatIstDateTime, initialsOf } from "@/lib/format-ist";
+import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { RatingInline } from "@/components/profile/profile-parts";
 
 type DoctorResult = {
@@ -277,12 +277,12 @@ export function SearchClient({
         <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 focus-within:bg-neutral-50">
           <Search className="size-5 shrink-0 text-neutral-500" aria-hidden />
           <span className="sr-only">
-            {filters.tab === "doctors" ? "Doctor name" : "Clinic name"}
+            {filters.tab === "doctors" ? "Doctor, speciality or symptom" : "Clinic name"}
           </span>
           <input
             value={filters.q}
             onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-            placeholder={filters.tab === "doctors" ? "Doctor name" : "Clinic name"}
+            placeholder={filters.tab === "doctors" ? "Doctor, speciality or symptom" : "Clinic name"}
             enterKeyHint="search"
             className="w-full bg-transparent text-[15px] text-neutral-950 placeholder:text-neutral-400 focus:outline-none"
           />
@@ -573,7 +573,7 @@ const solidBtn =
   "relative z-10 inline-flex h-10 flex-1 items-center justify-center rounded-lg bg-neutral-950 px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:flex-none";
 
 function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
-  const fee = formatFeePaise(d.consultationFeePaise);
+  const fee = formatPublicFee(d.consultationFeePaise);
   const speciality = d.specialities.map((s) => s.name).join(", ") || "Doctor";
   const location = d.primaryLocation
     ? `${d.primaryLocation.name}, ${d.primaryLocation.city}`
@@ -604,7 +604,7 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
         ) : null}
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-neutral-950">
-            {fee ? `${fee} fee` : "Fee on request"}
+            {fee ? (fee === "Free" ? "Free consultation" : `${fee} fee`) : "Fee on request"}
           </span>
           {d.nextAvailableAt ? (
             <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">

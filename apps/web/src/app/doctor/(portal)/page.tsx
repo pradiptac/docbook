@@ -203,20 +203,37 @@ async function Content() {
           </section>
           <section className="uv-panel flex flex-col gap-2 p-4 text-sm sm:p-5">
             <h2 className="text-base font-semibold">{t("portal.specialities")}</h2>
-            <p className="text-muted-foreground">
-              {doctor.specialities.map((s) => s.speciality.name).join(", ") ||
-                "—"}
-            </p>
+            {doctor.specialities.length ? (
+              <p className="text-muted-foreground">
+                {doctor.specialities.map((s) => s.speciality.name).join(", ")}
+              </p>
+            ) : (
+              <p className="text-muted-foreground">
+                None yet — patients find you by speciality.{" "}
+                <Link href="/register/doctor" className="font-medium text-brand underline-offset-2 hover:underline">
+                  Add specialities
+                </Link>
+              </p>
+            )}
             <h2 className="mt-2 text-base font-semibold">
               {t("portal.locations")}
             </h2>
-            <ul className="text-muted-foreground">
-              {doctor.locations.map((l) => (
-                <li key={l.id}>
-                  {l.name}, {l.city}
-                </li>
-              ))}
-            </ul>
+            {doctor.locations.length ? (
+              <ul className="text-muted-foreground">
+                {doctor.locations.map((l) => (
+                  <li key={l.id}>
+                    {l.name}, {l.city}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">
+                No practice location — patients can&apos;t book you yet.{" "}
+                <Link href="/register/doctor" className="font-medium text-brand underline-offset-2 hover:underline">
+                  Add a location
+                </Link>
+              </p>
+            )}
           </section>
         </aside>
       </div>

@@ -85,3 +85,9 @@ export function initialsOf(name: string | null | undefined, fallback = "Dr"): st
   const value = parts.map((p) => p[0]?.toUpperCase() ?? "").join("");
   return value || fallback;
 }
+
+/** Patient-facing fee label: "Free" for a zero fee, otherwise "₹500". */
+export function formatPublicFee(paise: number | null | undefined): string | null {
+  if (paise == null) return null;
+  return paise === 0 ? "Free" : formatFeePaise(paise);
+}

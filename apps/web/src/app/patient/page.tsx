@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  BellRing,
   CalendarDays,
   FileText,
   Receipt,
@@ -159,8 +160,8 @@ async function PatientHomeContent() {
           </span>
         </Link>
         <Link href="/patient/waitlist" className="uv-tile col-span-2 sm:col-span-1">
-          <span className="mb-1 text-sm font-medium text-brand">Waitlist</span>
-          <span className="text-base font-semibold">Open slots</span>
+          <BellRing className="mb-1 size-5 text-brand" aria-hidden />
+          <span className="text-base font-semibold">Waitlist</span>
           <span className="text-xs text-muted-foreground">
             Alerts when a slot opens
           </span>
