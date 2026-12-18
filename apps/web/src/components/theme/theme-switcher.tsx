@@ -1,0 +1,69 @@
+"use client";
+
+import { Popover } from "@base-ui/react/popover";
+import { Check, Palette } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useTheme } from "./theme-provider";
+
+export function ThemeSwitcher({ className }: { className?: string }) {
+  const { theme, setTheme, themes } = useTheme();
+
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        aria-label="Change theme"
+        className={cn(
+          "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-black/6 hover:text-foreground data-[popup-open]:bg-black/6 data-[popup-open]:text-foreground",
+          className,
+        )}
+      >
+        <Palette className="size-4" aria-hidden />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
+          <Popover.Popup className="w-72 origin-[var(--transform-origin)] rounded-[12px] border border-border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-med)] outline-none transition-[opacity,transform] duration-150 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0">
+            <Popover.Title className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+              Theme
+            </Popover.Title>
+            <ul role="radiogroup" aria-label="Theme" className="flex flex-col gap-0.5">
+              {themes.map((option) => {
+                const selected = option.id === theme;
+                return (
+                  <li key={option.id}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setTheme(option.id)}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-sm transition-colors hover:bg-black/6",
+                        selected && "bg-black/6",
+                      )}
+                    >
+                      <span
+                        data-theme={option.id}
+                        aria-hidden
+                        className="relative flex size-7 shrink-0 overflow-hidden rounded-full border border-border bg-cream"
+                      >
+                        <span className="absolute inset-y-0 left-0 w-1/2 bg-brand" />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="font-medium text-foreground">{option.label}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {option.description}
+                        </span>
+                      </span>
+                      {selected ? (
+                        <Check className="size-4 shrink-0 text-foreground" aria-hidden />
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

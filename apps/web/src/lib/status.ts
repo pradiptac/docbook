@@ -1,0 +1,130 @@
+/** Subset of Badge tones; kept here so lib code doesn't import components. */
+export type StatusTone =
+  | "neutral"
+  | "brand"
+  | "info"
+  | "success"
+  | "warning"
+  | "danger"
+  | "muted";
+
+export type StatusMeta = {
+  label: string;
+  tone: StatusTone;
+};
+
+/**
+ * Display metadata for status enums the UI renders. Keys are Prisma / domain
+ * enum values; shared names share one entry. Tones follow the Astryx redesign
+ * map (brand ≈ teal accent; purple maps to info until a purple badge tone lands).
+ */
+export const STATUS = {
+  // Appointment
+  HELD: { label: "Held", tone: "muted" },
+  BOOKED: { label: "Booked", tone: "info" },
+  PENDING_CONFIRMATION: { label: "Awaiting confirmation", tone: "warning" },
+  CONFIRMED: { label: "Confirmed", tone: "info" },
+  CHECKED_IN: { label: "Checked in", tone: "brand" },
+  IN_CONSULTATION: { label: "In consultation", tone: "info" },
+  COMPLETED: { label: "Completed", tone: "success" },
+  NO_SHOW: { label: "No show", tone: "danger" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+  EXPIRED: { label: "Expired", tone: "neutral" },
+
+  // Tickets / generic workflow
+  IN_PROGRESS: { label: "In progress", tone: "info" },
+  RESOLVED: { label: "Resolved", tone: "success" },
+  CLOSED: { label: "Closed", tone: "neutral" },
+  SUBMITTED: { label: "Submitted", tone: "info" },
+
+  // Payment / refund
+  NOT_REQUIRED: { label: "Not required", tone: "muted" },
+  CREATED: { label: "Created", tone: "neutral" },
+  PENDING: { label: "Pending", tone: "warning" },
+  PAID: { label: "Paid", tone: "success" },
+  FAILED: { label: "Failed", tone: "danger" },
+  REFUND_PENDING: { label: "Refund pending", tone: "warning" },
+  PARTIALLY_REFUNDED: { label: "Partially refunded", tone: "info" },
+  REFUNDED: { label: "Refunded", tone: "neutral" },
+  PROCESSED: { label: "Processed", tone: "success" },
+
+  // Verification
+  DRAFT: { label: "Draft", tone: "muted" },
+  UNDER_REVIEW: { label: "Under review", tone: "info" },
+  APPROVED: { label: "Approved", tone: "success" },
+  REJECTED: { label: "Rejected", tone: "danger" },
+  SUSPENDED: { label: "Suspended", tone: "danger" },
+
+  // Association / invitation
+  INVITED: { label: "Invited", tone: "info" },
+  REQUESTED: { label: "Requested", tone: "warning" },
+  ACTIVE: { label: "Active", tone: "success" },
+  ACCEPTED: { label: "Accepted", tone: "success" },
+  ENDED: { label: "Ended", tone: "muted" },
+  REVOKED: { label: "Revoked", tone: "muted" },
+
+  // Subscription
+  TRIALING: { label: "Trial", tone: "brand" },
+  PAST_DUE: { label: "Past due", tone: "danger" },
+
+  // Invoice
+  ISSUED: { label: "Issued", tone: "success" },
+  VOID: { label: "Void", tone: "muted" },
+} as const satisfies Record<string, StatusMeta>;
+
+export type StatusKey = keyof typeof STATUS;
+
+export function isStatusKey(value: string): value is StatusKey {
+  return Object.prototype.hasOwnProperty.call(STATUS, value);
+}
+
+/** Falls back to a humanized neutral badge for unknown values. */
+export function getStatusMeta(value: string): StatusMeta {
+  if (isStatusKey(value)) return STATUS[value];
+  const label = value
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/^\w/, (c) => c.toUpperCase());
+  return { label, tone: "neutral" };
+}
+
+const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
+const timeFmt = new Intl.DateTimeFormat("en-IN", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+export function fmtDateTime(d: Date | string | number): string {
+  return dateTimeFmt.format(d instanceof Date ? d : new Date(d));
+}
+
+export function fmtDate(d: Date | string | number): string {
+  return dateFmt.format(d instanceof Date ? d : new Date(d));
+}
+
+export function fmtTime(d: Date | string | number): string {
+  return timeFmt.format(d instanceof Date ? d : new Date(d));
+}
+
+/** `max_monthly_bookings` → "Monthly bookings" */
+export function humanizeMeterKey(key: string): string {
+  return key
+    .replace(/^max_/i, "")
+    .replace(/_/g, " ")
+    .replace(/^\w/, (c) => c.toUpperCase());
+}
