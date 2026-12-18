@@ -31,7 +31,8 @@ export const STATUS = {
   CANCELLED: { label: "Cancelled", tone: "neutral" },
   EXPIRED: { label: "Expired", tone: "neutral" },
 
-  // Tickets / generic workflow
+  // Tickets / support
+  OPEN: { label: "Open", tone: "warning" },
   IN_PROGRESS: { label: "In progress", tone: "info" },
   RESOLVED: { label: "Resolved", tone: "success" },
   CLOSED: { label: "Closed", tone: "neutral" },
@@ -70,12 +71,6 @@ export const STATUS = {
   // Invoice
   ISSUED: { label: "Issued", tone: "success" },
   VOID: { label: "Void", tone: "muted" },
-
-  // Support ticket
-  OPEN: { label: "Open", tone: "warning" },
-  IN_PROGRESS: { label: "In progress", tone: "info" },
-  RESOLVED: { label: "Resolved", tone: "success" },
-  CLOSED: { label: "Closed", tone: "muted" },
 } as const satisfies Record<string, StatusMeta>;
 
 export type StatusKey = keyof typeof STATUS;
@@ -144,39 +139,6 @@ export function fmtDate(value: DateInput): string {
 /** e.g. "4:30 pm" (IST). */
 export function fmtTime(value: DateInput): string {
   return format(timeFmt, value);
-}
-
-const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-});
-
-const dateFmt = new Intl.DateTimeFormat("en-IN", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
-
-const timeFmt = new Intl.DateTimeFormat("en-IN", {
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-});
-
-export function fmtDateTime(d: Date | string | number): string {
-  return dateTimeFmt.format(d instanceof Date ? d : new Date(d));
-}
-
-export function fmtDate(d: Date | string | number): string {
-  return dateFmt.format(d instanceof Date ? d : new Date(d));
-}
-
-export function fmtTime(d: Date | string | number): string {
-  return timeFmt.format(d instanceof Date ? d : new Date(d));
 }
 
 /** `max_monthly_bookings` → "Monthly bookings" */
