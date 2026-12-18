@@ -10,22 +10,50 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  Download,
+  Filter,
+  Settings2,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export type DataTableColumn<T> = {
   id: string;
   header: string;
-  /** Desktop cell */
   cell: (row: T) => ReactNode;
-  /** Optional sort key for client sort of current page */
   sortValue?: (row: T) => string | number | null | undefined;
   className?: string;
-  /** Hide on mobile card body (still shown as title if primary) */
   primary?: boolean;
+  /** Hide from Columns menu default (still available to toggle on). */
+  hiddenByDefault?: boolean;
+  align?: "left" | "right";
 };
 
+export type DataTableFilterOption = { value: string; label: string };
+
+export type DataTableFilterDef = {
+  id: string;
+  label: string;
+  options: DataTableFilterOption[];
+};
+
+export type DataTableBulkAction = {
+  id: string;
+  label: string;
+  onClick: (ids: string[]) => void | Promise<void>;
+  destructive?: boolean;
+};
+
+type Density = "comfortable" | "compact";
+
 type Props<T> = {
+  tableId: string;
   columns: DataTableColumn<T>[];
   rows: T[];
   total: number;
@@ -35,16 +63,61 @@ type Props<T> = {
   searchPlaceholder?: string;
   emptyTitle?: string;
   emptyBody?: string;
+  filteredEmptyTitle?: string;
   className?: string;
-  /** Optional filter controls rendered in the toolbar */
+  filters?: DataTableFilterDef[];
+  selectable?: boolean;
+  bulkActions?: DataTableBulkAction[];
+  primaryAction?: ReactNode;
+  enableColumnsMenu?: boolean;
+  enableExport?: boolean;
+  enableCustomize?: boolean;
   toolbarEnd?: ReactNode;
-  /** Mobile card override; defaults to primary + labeled fields */
+  rowActions?: (row: T) => ReactNode;
   mobileCard?: (row: T) => ReactNode;
 };
 
 const PAGE_SIZES = [10, 25, 50, 100] as const;
 
+function loadPrefs(tableId: string) {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(`datatable:${tableId}`);
+    return raw
+      ? (JSON.parse(raw) as {
+          hidden?: string[];
+          density?: Density;
+          pageSize?: number;
+        })
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function savePrefs(
+  tableId: string,
+  prefs: { hidden?: string[]; density?: Density; pageSize?: number },
+) {
+  try {
+    localStorage.setItem(`datatable:${tableId}`, JSON.stringify(prefs));
+  } catch {
+    /* ignore */
+  }
+}
+
+function toCsv(rows: Record<string, string>[]) {
+  if (rows.length === 0) return "";
+  const headers = Object.keys(rows[0]!);
+  const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
+  return [
+    headers.map(esc).join(","),
+    ...rows.map((r) => headers.map((h) => esc(r[h] ?? "")).join(",")),
+  ].join("\n");
+}
+
 export function DataTable<T>({
+  tableId,
   columns,
   rows,
   total,
@@ -52,10 +125,19 @@ export function DataTable<T>({
   pageSize,
   rowKey,
   searchPlaceholder = "Search…",
-  emptyTitle = "No results",
-  emptyBody = "Try a different search or clear filters.",
+  emptyTitle = "No results yet",
+  emptyBody = "Nothing here yet.",
+  filteredEmptyTitle = "No results match",
   className,
+  filters = [],
+  selectable = false,
+  bulkActions = [],
+  primaryAction,
+  enableColumnsMenu = true,
+  enableExport = true,
+  enableCustomize = true,
   toolbarEnd,
+  rowActions,
   mobileCard,
 }: Props<T>) {
   const router = useRouter();
@@ -70,10 +152,30 @@ export function DataTable<T>({
   const [sortDir, setSortDir] = useState<"asc" | "desc">(
     searchParams.get("dir") === "desc" ? "desc" : "asc",
   );
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [density, setDensity] = useState<Density>("comfortable");
+  const [hidden, setHidden] = useState<Set<string>>(
+    () =>
+      new Set(columns.filter((c) => c.hiddenByDefault).map((c) => c.id)),
+  );
+
+  useEffect(() => {
+    const prefs = loadPrefs(tableId);
+    if (!prefs) return;
+    if (prefs.hidden) setHidden(new Set(prefs.hidden));
+    if (prefs.density) setDensity(prefs.density);
+  }, [tableId]);
 
   useEffect(() => {
     setQ(qFromUrl);
   }, [qFromUrl]);
+
+  useEffect(() => {
+    setSelected(new Set());
+  }, [page, pageSize, qFromUrl, searchParams]);
 
   const pushParams = useCallback(
     (patch: Record<string, string | null>) => {
@@ -97,6 +199,11 @@ export function DataTable<T>({
     }, 250);
     return () => window.clearTimeout(handle);
   }, [q, qFromUrl, pushParams]);
+
+  const visibleColumns = useMemo(
+    () => columns.filter((c) => !hidden.has(c.id)),
+    [columns, hidden],
+  );
 
   const sortedRows = useMemo(() => {
     if (!sortId) return rows;
@@ -126,7 +233,24 @@ export function DataTable<T>({
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
-  const primaryCol = columns.find((c) => c.primary) ?? columns[0];
+  const primaryCol = visibleColumns.find((c) => c.primary) ?? visibleColumns[0];
+  const allIds = sortedRows.map((r) => rowKey(r));
+  const allSelected =
+    allIds.length > 0 && allIds.every((id) => selected.has(id));
+  const someSelected = allIds.some((id) => selected.has(id));
+  const hasActiveFilters =
+    Boolean(qFromUrl) ||
+    filters.some((f) => Boolean(searchParams.get(f.id)));
+  const rowH = density === "compact" ? "h-10" : "h-[52px]";
+
+  const activeFilterChips = filters
+    .map((f) => {
+      const value = searchParams.get(f.id);
+      if (!value) return null;
+      const opt = f.options.find((o) => o.value === value);
+      return { id: f.id, label: f.label, valueLabel: opt?.label ?? value };
+    })
+    .filter(Boolean) as { id: string; label: string; valueLabel: string }[];
 
   function toggleSort(id: string) {
     if (sortId !== id) {
@@ -145,192 +269,549 @@ export function DataTable<T>({
     pushParams({ sort: null, dir: null });
   }
 
+  function toggleHidden(id: string) {
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      savePrefs(tableId, {
+        hidden: [...next],
+        density,
+        pageSize,
+      });
+      return next;
+    });
+  }
+
+  function exportCsv() {
+    const data = sortedRows.map((row) => {
+      const out: Record<string, string> = {};
+      for (const col of visibleColumns) {
+        const node = col.cell(row);
+        out[col.header] =
+          typeof node === "string" || typeof node === "number"
+            ? String(node)
+            : col.sortValue
+              ? String(col.sortValue(row) ?? "")
+              : "";
+      }
+      return out;
+    });
+    const blob = new Blob([toCsv(data)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${tableId.replaceAll(".", "-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-[12px] border border-border bg-card",
+        "flex flex-col gap-3",
         pending && "db-loading-hold",
         className,
       )}
     >
-      <div className="flex flex-col gap-3 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between">
-        <label className="relative flex min-h-10 flex-1 items-center">
-          <Search
-            className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={searchPlaceholder}
-            className="uv-field h-10 min-h-10 w-full pl-9 text-sm max-md:min-h-11"
-            aria-label={searchPlaceholder}
-          />
-        </label>
-        {toolbarEnd ? (
-          <div className="flex flex-wrap items-center gap-2">{toolbarEnd}</div>
+      {/* Toolbar */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <label className="relative flex min-h-10 min-w-[12rem] flex-1 items-center sm:max-w-xs">
+            <Search
+              className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={searchPlaceholder}
+              className="uv-field h-10 min-h-10 w-full pl-9 text-sm max-md:min-h-11"
+              aria-label={searchPlaceholder}
+            />
+          </label>
+
+          {filters.length > 0 ? (
+            <div className="relative">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-10 gap-1.5 max-md:min-h-11"
+                onClick={() => setFiltersOpen((v) => !v)}
+              >
+                <Filter className="size-4" aria-hidden />
+                Filter
+                {activeFilterChips.length > 0 ? (
+                  <span className="rounded-full bg-foreground px-1.5 text-[11px] text-background">
+                    {activeFilterChips.length}
+                  </span>
+                ) : null}
+              </Button>
+              {filtersOpen ? (
+                <div className="absolute left-0 z-30 mt-1 w-64 rounded-[12px] border border-border bg-popover p-3 shadow-med">
+                  <div className="flex flex-col gap-3">
+                    {filters.map((f) => (
+                      <label key={f.id} className="flex flex-col gap-1 text-sm">
+                        <span className="text-muted-foreground">{f.label}</span>
+                        <select
+                          className="uv-field h-10 text-sm"
+                          value={searchParams.get(f.id) ?? ""}
+                          onChange={(e) =>
+                            pushParams({
+                              [f.id]: e.target.value || null,
+                              page: "1",
+                            })
+                          }
+                        >
+                          <option value="">All</option>
+                          {f.options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        const clear: Record<string, string | null> = {
+                          page: "1",
+                        };
+                        for (const f of filters) clear[f.id] = null;
+                        pushParams(clear);
+                        setFiltersOpen(false);
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {enableColumnsMenu ? (
+            <div className="relative">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-10 gap-1.5 max-md:min-h-11"
+                onClick={() => setColumnsOpen((v) => !v)}
+              >
+                <Columns3 className="size-4" aria-hidden />
+                Columns
+              </Button>
+              {columnsOpen ? (
+                <div className="absolute left-0 z-30 mt-1 w-56 rounded-[12px] border border-border bg-popover p-2 shadow-med">
+                  {columns.map((c) => (
+                    <label
+                      key={c.id}
+                      className="flex cursor-pointer items-center gap-2 rounded-[8px] px-2 py-1.5 text-sm hover:bg-black/[.04]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!hidden.has(c.id)}
+                        onChange={() => toggleHidden(c.id)}
+                      />
+                      {c.header}
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {enableExport ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="h-10 gap-1.5 max-md:min-h-11"
+              onClick={exportCsv}
+              disabled={sortedRows.length === 0}
+            >
+              <Download className="size-4" aria-hidden />
+              Export
+            </Button>
+          ) : null}
+
+          {enableCustomize ? (
+            <div className="relative">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-10 gap-1.5 max-md:min-h-11"
+                onClick={() => setCustomizeOpen((v) => !v)}
+              >
+                <Settings2 className="size-4" aria-hidden />
+                Customize
+              </Button>
+              {customizeOpen ? (
+                <div className="absolute left-0 z-30 mt-1 w-56 rounded-[12px] border border-border bg-popover p-3 shadow-med">
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">
+                    Density
+                  </p>
+                  <div className="flex gap-2">
+                    {(["comfortable", "compact"] as const).map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        className={cn(
+                          "db-press rounded-[8px] border px-2.5 py-1.5 text-xs capitalize",
+                          density === d
+                            ? "border-foreground bg-foreground text-background"
+                            : "border-border",
+                        )}
+                        onClick={() => {
+                          setDensity(d);
+                          savePrefs(tableId, {
+                            hidden: [...hidden],
+                            density: d,
+                            pageSize,
+                          });
+                        }}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {toolbarEnd}
+        </div>
+
+        {primaryAction ? (
+          <div className="flex shrink-0 items-center gap-2">{primaryAction}</div>
         ) : null}
       </div>
 
-      {total === 0 ? (
-        <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-          <p className="text-base font-medium text-foreground">{emptyTitle}</p>
-          <p className="text-sm text-muted-foreground">{emptyBody}</p>
+      {activeFilterChips.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {activeFilterChips.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              className="db-press inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-border bg-card px-2.5 text-xs"
+              onClick={() => pushParams({ [chip.id]: null, page: "1" })}
+            >
+              {chip.label}: {chip.valueLabel}
+              <X className="size-3.5" aria-hidden />
+            </button>
+          ))}
+          <button
+            type="button"
+            className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+            onClick={() => {
+              const clear: Record<string, string | null> = { page: "1" };
+              for (const f of filters) clear[f.id] = null;
+              pushParams(clear);
+            }}
+          >
+            Clear all
+          </button>
         </div>
-      ) : (
-        <>
-          {/* Desktop table */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[640px] border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-border text-left">
-                  {columns.map((col) => {
-                    const sortable = Boolean(col.sortValue);
-                    const ariaSort =
-                      sortId === col.id
-                        ? sortDir === "asc"
-                          ? "ascending"
-                          : "descending"
-                        : "none";
-                    return (
-                      <th
-                        key={col.id}
-                        scope="col"
-                        aria-sort={sortable ? ariaSort : undefined}
-                        className={cn(
-                          "h-10 px-4 text-[13px] font-medium text-muted-foreground",
-                          col.className,
-                        )}
-                      >
-                        {sortable ? (
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-1 hover:text-foreground"
-                            onClick={() => toggleSort(col.id)}
-                          >
-                            {col.header}
-                            {sortId === col.id ? (
-                              <span aria-hidden>
-                                {sortDir === "asc" ? "↑" : "↓"}
-                              </span>
-                            ) : null}
-                          </button>
-                        ) : (
-                          col.header
-                        )}
+      ) : null}
+
+      {selected.size > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-border bg-brand-soft px-3 py-2 text-sm">
+          <span className="font-medium">{selected.size} selected</span>
+          {bulkActions.map((a) => (
+            <Button
+              key={a.id}
+              type="button"
+              size="sm"
+              variant={a.destructive ? "destructive" : "secondary"}
+              className="h-9"
+              onClick={() => void a.onClick([...selected])}
+            >
+              {a.label}
+            </Button>
+          ))}
+          <button
+            type="button"
+            className="ml-auto text-xs underline-offset-2 hover:underline"
+            onClick={() => setSelected(new Set())}
+          >
+            Clear
+          </button>
+        </div>
+      ) : null}
+
+      <div className="overflow-hidden rounded-[12px] border border-border bg-card">
+        {total === 0 ? (
+          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+            <p className="text-base font-medium text-foreground">
+              {hasActiveFilters ? filteredEmptyTitle : emptyTitle}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {hasActiveFilters
+                ? "Try a different search or clear filters."
+                : emptyBody}
+            </p>
+            {hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const clear: Record<string, string | null> = {
+                    q: null,
+                    page: "1",
+                  };
+                  for (const f of filters) clear[f.id] = null;
+                  pushParams(clear);
+                  setQ("");
+                }}
+              >
+                Clear filters
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[640px] border-collapse text-sm">
+                <thead className="sticky top-0 z-10 bg-card">
+                  <tr className="border-b border-border text-left">
+                    {selectable ? (
+                      <th className="w-10 px-3">
+                        <input
+                          type="checkbox"
+                          aria-label="Select all on page"
+                          checked={allSelected}
+                          ref={(el) => {
+                            if (el)
+                              el.indeterminate = someSelected && !allSelected;
+                          }}
+                          onChange={() => {
+                            setSelected((prev) => {
+                              if (allSelected) return new Set();
+                              return new Set([...prev, ...allIds]);
+                            });
+                          }}
+                        />
                       </th>
+                    ) : null}
+                    {visibleColumns.map((col) => {
+                      const sortable = Boolean(col.sortValue);
+                      const ariaSort =
+                        sortId === col.id
+                          ? sortDir === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none";
+                      return (
+                        <th
+                          key={col.id}
+                          scope="col"
+                          aria-sort={sortable ? ariaSort : undefined}
+                          className={cn(
+                            "h-10 px-4 text-[13px] font-medium text-muted-foreground",
+                            col.align === "right" && "text-right",
+                            col.className,
+                          )}
+                        >
+                          {sortable ? (
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1 hover:text-foreground"
+                              onClick={() => toggleSort(col.id)}
+                            >
+                              {col.header}
+                              <span aria-hidden className="text-[10px] opacity-60">
+                                {sortId === col.id
+                                  ? sortDir === "asc"
+                                    ? "↑"
+                                    : "↓"
+                                  : "↕"}
+                              </span>
+                            </button>
+                          ) : (
+                            col.header
+                          )}
+                        </th>
+                      );
+                    })}
+                    {rowActions ? (
+                      <th className="w-12 px-3 text-right text-[13px] font-medium text-muted-foreground">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    ) : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedRows.map((row) => {
+                    const id = rowKey(row);
+                    return (
+                      <tr
+                        key={id}
+                        className="border-b border-border last:border-b-0 transition-colors duration-[100ms] hover:bg-black/[.02]"
+                      >
+                        {selectable ? (
+                          <td className={cn("px-3", rowH)}>
+                            <input
+                              type="checkbox"
+                              aria-label={`Select row ${id}`}
+                              checked={selected.has(id)}
+                              onChange={() => {
+                                setSelected((prev) => {
+                                  const next = new Set(prev);
+                                  if (next.has(id)) next.delete(id);
+                                  else next.add(id);
+                                  return next;
+                                });
+                              }}
+                            />
+                          </td>
+                        ) : null}
+                        {visibleColumns.map((col) => (
+                          <td
+                            key={col.id}
+                            className={cn(
+                              "px-4 align-middle text-foreground",
+                              rowH,
+                              col.align === "right" && "text-right",
+                              col.className,
+                            )}
+                          >
+                            {col.cell(row)}
+                          </td>
+                        ))}
+                        {rowActions ? (
+                          <td className={cn("px-3 text-right", rowH)}>
+                            {rowActions(row)}
+                          </td>
+                        ) : null}
+                      </tr>
                     );
                   })}
-                </tr>
-              </thead>
-              <tbody>
-                {sortedRows.map((row) => (
-                  <tr
-                    key={rowKey(row)}
-                    className="border-b border-border last:border-b-0 transition-colors duration-[100ms] hover:bg-black/[.02]"
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="flex flex-col gap-2 p-3 md:hidden">
+              {sortedRows.map((row) => {
+                const id = rowKey(row);
+                return (
+                  <li
+                    key={id}
+                    className="rounded-[10px] border border-border bg-card p-3"
                   >
-                    {columns.map((col) => (
-                      <td
-                        key={col.id}
-                        className={cn(
-                          "h-[52px] px-4 align-middle text-foreground",
-                          col.className,
-                        )}
-                      >
-                        {col.cell(row)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile cards */}
-          <ul className="flex flex-col gap-2 p-3 md:hidden">
-            {sortedRows.map((row) => (
-              <li
-                key={rowKey(row)}
-                className="rounded-[10px] border border-border bg-card p-3"
-              >
-                {mobileCard ? (
-                  mobileCard(row)
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {primaryCol ? (
-                      <div className="text-base font-medium">
-                        {primaryCol.cell(row)}
-                      </div>
+                    {selectable ? (
+                      <label className="mb-2 flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={selected.has(id)}
+                          onChange={() => {
+                            setSelected((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(id)) next.delete(id);
+                              else next.add(id);
+                              return next;
+                            });
+                          }}
+                        />
+                        Select
+                      </label>
                     ) : null}
-                    {columns
-                      .filter((c) => c !== primaryCol)
-                      .map((c) => (
-                        <div
-                          key={c.id}
-                          className="flex items-start justify-between gap-3 text-sm"
-                        >
-                          <span className="text-muted-foreground">
-                            {c.header}
-                          </span>
-                          <span className="text-right text-foreground">
-                            {c.cell(row)}
-                          </span>
-                        </div>
-                      ))}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+                    {mobileCard ? (
+                      mobileCard(row)
+                    ) : (
+                      <div className="flex flex-col gap-2">
+                        {primaryCol ? (
+                          <div className="text-base font-medium">
+                            {primaryCol.cell(row)}
+                          </div>
+                        ) : null}
+                        {visibleColumns
+                          .filter((c) => c !== primaryCol)
+                          .map((c) => (
+                            <div
+                              key={c.id}
+                              className="flex items-start justify-between gap-3 text-sm"
+                            >
+                              <span className="text-muted-foreground">
+                                {c.header}
+                              </span>
+                              <span className="text-right text-foreground">
+                                {c.cell(row)}
+                              </span>
+                            </div>
+                          ))}
+                        {rowActions ? (
+                          <div className="pt-1">{rowActions(row)}</div>
+                        ) : null}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
 
-      <div className="flex flex-col gap-3 border-t border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {total === 0
-            ? "Showing 0 of 0"
-            : `Showing ${from}–${to} of ${total}`}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            Rows
-            <select
-              className="uv-field h-10 min-h-10 w-auto text-sm max-md:min-h-11"
-              value={pageSize}
-              onChange={(e) =>
-                pushParams({ pageSize: e.target.value, page: "1" })
-              }
-            >
-              {PAGE_SIZES.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className="db-press inline-flex size-10 items-center justify-center rounded-[10px] border border-border disabled:opacity-40 max-md:size-11"
-              disabled={page <= 1}
-              aria-label="Previous page"
-              onClick={() => pushParams({ page: String(page - 1) })}
-            >
-              <ChevronLeft className="size-4" aria-hidden />
-            </button>
-            <span className="min-w-16 text-center text-sm tabular-nums">
-              {page} / {pageCount}
-            </span>
-            <button
-              type="button"
-              className="db-press inline-flex size-10 items-center justify-center rounded-[10px] border border-border disabled:opacity-40 max-md:size-11"
-              disabled={page >= pageCount}
-              aria-label="Next page"
-              onClick={() => pushParams({ page: String(page + 1) })}
-            >
-              <ChevronRight className="size-4" aria-hidden />
-            </button>
+        <div className="flex flex-col gap-3 border-t border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {total === 0
+              ? "Showing 0 of 0"
+              : `Showing ${from}–${to} of ${total}`}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              Rows
+              <select
+                className="uv-field h-10 min-h-10 w-auto text-sm max-md:min-h-11"
+                value={pageSize}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  savePrefs(tableId, {
+                    hidden: [...hidden],
+                    density,
+                    pageSize: next,
+                  });
+                  pushParams({ pageSize: String(next), page: "1" });
+                }}
+              >
+                {PAGE_SIZES.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                className="db-press inline-flex size-10 items-center justify-center rounded-[10px] border border-border disabled:opacity-40 max-md:size-11"
+                disabled={page <= 1}
+                aria-label="Previous page"
+                onClick={() => pushParams({ page: String(page - 1) })}
+              >
+                <ChevronLeft className="size-4" aria-hidden />
+              </button>
+              <span className="min-w-16 text-center text-sm tabular-nums">
+                {page} / {pageCount}
+              </span>
+              <button
+                type="button"
+                className="db-press inline-flex size-10 items-center justify-center rounded-[10px] border border-border disabled:opacity-40 max-md:size-11"
+                disabled={page >= pageCount}
+                aria-label="Next page"
+                onClick={() => pushParams({ page: String(page + 1) })}
+              >
+                <ChevronRight className="size-4" aria-hidden />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -338,7 +819,6 @@ export function DataTable<T>({
   );
 }
 
-/** Convenience link styled for table cells. */
 export function DataTableLink({
   href,
   children,
@@ -347,7 +827,10 @@ export function DataTableLink({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className="font-medium text-foreground underline-offset-2 hover:underline">
+    <Link
+      href={href}
+      className="font-medium text-foreground underline-offset-2 hover:underline"
+    >
       {children}
     </Link>
   );

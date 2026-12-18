@@ -1,0 +1,220 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import type { SettingFieldView } from "@docbook/business-logic";
+import { SETTINGS_FIELD_LABELS } from "./settings-meta";
+
+function SourceBadge({ source }: { source: SettingFieldView["source"] }) {
+  const label =
+    source === "database"
+      ? "Database"
+      : source === "environment"
+        ? "Environment"
+        : "Not set";
+  return (
+    <span className="rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+      {label}
+    </span>
+  );
+}
+
+export function SettingsForm({
+  category,
+  initial,
+  showTest,
+}: {
+  category: string;
+  initial: SettingFieldView[];
+  showTest?: boolean;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [fields, setFields] = useState(initial);
+  const [drafts, setDrafts] = useState<Record<string, string>>(() => {
+    const out: Record<string, string> = {};
+    for (const f of initial) {
+      out[f.key] = f.isSecret ? "" : (f.value ?? "");
+    }
+    return out;
+  });
+  const [clearSecrets, setClearSecrets] = useState<Record<string, boolean>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+  const [testTo, setTestTo] = useState("");
+  const [testMsg, setTestMsg] = useState<string | null>(null);
+
+  async function save() {
+    setError(null);
+    setOk(null);
+    const payload = {
+      fields: fields.map((f) => {
+        if (f.isSecret) {
+          const secretValue = drafts[f.key]?.trim() || undefined;
+          return {
+            key: f.key,
+            isSecret: true,
+            clearSecret: Boolean(clearSecrets[f.key]),
+            ...(secretValue ? { secretValue } : {}),
+          };
+        }
+        return {
+          key: f.key,
+          isSecret: false,
+          value: drafts[f.key] === "" ? null : drafts[f.key],
+        };
+      }),
+    };
+
+    const res = await fetch(`/api/v1/admin/settings/${category}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = (await res.json().catch(() => null)) as {
+      message?: string;
+      fields?: SettingFieldView[];
+    } | null;
+    if (!res.ok) {
+      setError(body?.message ?? "Save failed.");
+      return;
+    }
+    if (body?.fields) {
+      setFields(body.fields);
+      setDrafts((prev) => {
+        const next = { ...prev };
+        for (const f of body.fields!) {
+          if (f.isSecret) next[f.key] = "";
+          else next[f.key] = f.value ?? "";
+        }
+        return next;
+      });
+      setClearSecrets({});
+    }
+    setOk("Saved.");
+    startTransition(() => router.refresh());
+  }
+
+  async function runTest() {
+    setTestMsg(null);
+    setError(null);
+    const res = await fetch(`/api/v1/admin/settings/${category}/test`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(testTo ? { to: testTo } : {}),
+    });
+    const body = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      latencyMs?: number;
+      providerMessage?: string;
+      message?: string;
+    } | null;
+    if (!body) {
+      setError("Test failed.");
+      return;
+    }
+    setTestMsg(
+      `${body.ok ? "OK" : "Failed"} · ${body.latencyMs ?? "?"}ms · ${
+        body.providerMessage ?? body.message ?? ""
+      }`,
+    );
+  }
+
+  return (
+    <div className="uv-panel flex flex-col gap-5 p-5 sm:p-6">
+      <div className="flex flex-col gap-4">
+        {fields.map((f) => (
+          <label key={f.key} className="flex flex-col gap-1.5">
+            <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+              {SETTINGS_FIELD_LABELS[f.key] ?? f.key}
+              <SourceBadge source={f.source} />
+            </span>
+            {f.isSecret ? (
+              <>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  className="uv-input h-10"
+                  placeholder={
+                    f.secretPreview
+                      ? `Stored: ${f.secretPreview} — leave blank to keep`
+                      : "Enter secret"
+                  }
+                  value={drafts[f.key] ?? ""}
+                  onChange={(e) =>
+                    setDrafts((d) => ({ ...d, [f.key]: e.target.value }))
+                  }
+                />
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(clearSecrets[f.key])}
+                    onChange={(e) =>
+                      setClearSecrets((c) => ({
+                        ...c,
+                        [f.key]: e.target.checked,
+                      }))
+                    }
+                  />
+                  Clear stored secret
+                </label>
+              </>
+            ) : (
+              <input
+                className="uv-input h-10"
+                value={drafts[f.key] ?? ""}
+                onChange={(e) =>
+                  setDrafts((d) => ({ ...d, [f.key]: e.target.value }))
+                }
+              />
+            )}
+            {f.envFallback ? (
+              <span className="text-xs text-muted-foreground">
+                Env fallback: {f.envFallback}
+              </span>
+            ) : null}
+          </label>
+        ))}
+      </div>
+
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {ok ? <p className="text-sm text-emerald-700">{ok}</p> : null}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="uv-btn-primary h-10 px-4"
+          disabled={pending}
+          onClick={() => void save()}
+        >
+          Save {category}
+        </button>
+      </div>
+
+      {showTest ? (
+        <div className="mt-2 flex flex-col gap-3 border-t border-border pt-4">
+          <p className="text-sm font-medium">Test connection</p>
+          {category === "email" ? (
+            <input
+              className="uv-input h-10 max-w-sm"
+              type="email"
+              placeholder="Optional recipient for live send"
+              value={testTo}
+              onChange={(e) => setTestTo(e.target.value)}
+            />
+          ) : null}
+          <button
+            type="button"
+            className="uv-btn-secondary h-10 w-fit px-4"
+            onClick={() => void runTest()}
+          >
+            Run test
+          </button>
+          {testMsg ? (
+            <p className="text-sm text-muted-foreground">{testMsg}</p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

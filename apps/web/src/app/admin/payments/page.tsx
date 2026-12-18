@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listAdminPayments, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { AppShell } from "@/components/layout/app-shell";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -55,12 +54,10 @@ async function Content() {
 
 export default function AdminPaymentsPage() {
   return (
-    <AppShell area="admin">
-      <Suspense
+    <Suspense
         fallback={<p className="text-muted-foreground">Loading payments…</p>}
       >
         <Content />
       </Suspense>
-    </AppShell>
   );
 }

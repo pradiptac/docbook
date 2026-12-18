@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getPlatformAnalytics, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { AppShell } from "@/components/layout/app-shell";
 import { DayBars } from "@/components/analytics/usage-bars";
 
 async function Content() {
@@ -82,10 +81,8 @@ async function Content() {
 
 export default function AdminAnalyticsPage() {
   return (
-    <AppShell area="admin">
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </AppShell>
   );
 }

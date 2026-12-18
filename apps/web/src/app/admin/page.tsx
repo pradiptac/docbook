@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getAdminOverview, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { AppShell } from "@/components/layout/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { dayGreeting, todayLongLabel } from "@/lib/greeting";
@@ -90,12 +89,10 @@ async function Content() {
 
 export default function AdminPage() {
   return (
-    <AppShell area="admin">
-      <Suspense
+    <Suspense
         fallback={<p className="text-muted-foreground">Loading admin…</p>}
       >
         <Content />
       </Suspense>
-    </AppShell>
   );
 }

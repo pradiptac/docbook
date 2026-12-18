@@ -1,0 +1,108 @@
+export const SETTINGS_SECTIONS = [
+  {
+    id: "general",
+    label: "General & Branding",
+    description: "Platform name, support contacts, locale, and maintenance.",
+  },
+  {
+    id: "email",
+    label: "Email / SMTP",
+    description: "Outbound email provider, From address, and test send.",
+  },
+  {
+    id: "sms",
+    label: "SMS & DLT",
+    description: "SMS credentials and India DLT template registration.",
+  },
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    description: "WhatsApp channel preference and sender identity.",
+  },
+  {
+    id: "payments",
+    label: "Payments & Billing",
+    description: "Gateway keys, platform fee, and invoice seller block.",
+  },
+  {
+    id: "plans",
+    label: "Plans & Subscriptions",
+    description: "Plan catalogue. Live subscription grants stay under Operations.",
+  },
+  {
+    id: "localization",
+    label: "Localization & Languages",
+    description: "Spoken languages and Indian states catalogs.",
+  },
+  {
+    id: "master-data",
+    label: "Master Data / Catalogs",
+    description: "Specialities, qualifications, departments, and councils.",
+  },
+  {
+    id: "templates",
+    label: "Templates & Frontpage CMS",
+    description: "Notification templates, SEO overrides, and CMS placeholders.",
+  },
+  {
+    id: "integrations",
+    label: "Integrations & Sandbox",
+    description: "Sandbox tenants and read-only integration env status.",
+  },
+  {
+    id: "security",
+    label: "Security & Audit Policies",
+    description: "Rate limits, OAuth TTL, and links to users and audit.",
+  },
+] as const;
+
+export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
+
+export const SETTINGS_FIELD_LABELS: Record<string, string> = {
+  "general.platform_name": "Platform name",
+  "general.tagline": "Tagline",
+  "general.support_email": "Support email",
+  "general.support_phone": "Support phone",
+  "general.timezone": "Default timezone",
+  "general.default_locale": "Default locale",
+  "general.default_theme": "Default theme",
+  "general.maintenance_mode": "Maintenance mode (true/false)",
+  "general.maintenance_banner": "Maintenance banner",
+  "email.from": "From address",
+  "email.reply_to": "Reply-To",
+  "email.resend_api_key": "Resend API key",
+  "sms.twilio_account_sid": "Twilio Account SID",
+  "sms.twilio_auth_token": "Twilio Auth Token",
+  "sms.twilio_from": "Twilio From number",
+  "sms.dlt_entity_id": "DLT Entity ID",
+  "sms.dlt_api_key": "DLT API key",
+  "whatsapp.from": "WhatsApp From",
+  "whatsapp.channel": "SMS / WhatsApp channel preference",
+  "payments.razorpay_key_id": "Razorpay Key ID",
+  "payments.razorpay_key_secret": "Razorpay Key Secret",
+  "payments.razorpay_webhook_secret": "Razorpay Webhook Secret",
+  "payments.platform_fee_bps": "Platform fee (basis points)",
+  "payments.invoice_seller_name": "Invoice seller name",
+  "payments.invoice_seller_gstin": "Invoice seller GSTIN",
+  "security.api_rate_limit": "API rate limit",
+  "security.api_rate_window_ms": "API rate window (ms)",
+  "security.oauth_access_token_ttl_sec": "OAuth access token TTL (sec)",
+};
+
+export const FORM_SECTIONS = new Set([
+  "general",
+  "email",
+  "sms",
+  "whatsapp",
+  "payments",
+  "security",
+]);
+
+export function parseSection(
+  raw: string | string[] | undefined,
+): SettingsSectionId {
+  const v = typeof raw === "string" ? raw : "general";
+  return (
+    SETTINGS_SECTIONS.find((s) => s.id === v)?.id ?? "general"
+  ) as SettingsSectionId;
+}

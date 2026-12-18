@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listAuditLogs, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { AppShell } from "@/components/layout/app-shell";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -52,10 +51,8 @@ async function Content() {
 
 export default function AdminAuditPage() {
   return (
-    <AppShell area="admin">
-      <Suspense fallback={<p className="text-muted-foreground">Loading audit…</p>}>
+    <Suspense fallback={<p className="text-muted-foreground">Loading audit…</p>}>
         <Content />
       </Suspense>
-    </AppShell>
   );
 }

@@ -4,7 +4,6 @@ import type { UserRoleName } from "@docbook/database";
 import { prisma } from "@docbook/database";
 import { listAdminUsers, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { AppShell } from "@/components/layout/app-shell";
 import { AdminUsersTable } from "./users-table";
 
 const ROLES = new Set([
@@ -85,12 +84,10 @@ export default function AdminUsersPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <AppShell area="admin">
-      <Suspense
+    <Suspense
         fallback={<p className="text-muted-foreground">Loading users…</p>}
       >
         <Content searchParams={searchParams} />
       </Suspense>
-    </AppShell>
   );
 }

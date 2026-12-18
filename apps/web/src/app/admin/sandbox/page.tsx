@@ -1,49 +1,6 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { requireRoles } from "@docbook/business-logic";
-import { getCurrentUserContext } from "@/lib/session";
-import { AppShell } from "@/components/layout/app-shell";
-import { SandboxManager } from "./sandbox-manager";
 
-async function Content() {
-  const ctx = await getCurrentUserContext();
-  if (!ctx) redirect("/login?next=/admin/sandbox");
-
-  try {
-    requireRoles(ctx.roles, ["SUPER_ADMIN"]);
-  } catch {
-    redirect("/forbidden?reason=admin");
-  }
-
-  return (
-    <>
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Super Admin
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Sandbox tenants
-        </h1>
-        <p className="text-muted-foreground">
-          Disposable clinics with API keys, sample webhooks, and a public
-          catcher for partner integration testing.
-        </p>
-      </div>
-      <div className="uv-fade-up-delay">
-        <SandboxManager />
-      </div>
-    </>
-  );
-}
-
-export default function AdminSandboxPage() {
-  return (
-    <AppShell area="admin">
-      <Suspense
-        fallback={<p className="text-muted-foreground">Loading sandbox…</p>}
-      >
-        <Content />
-      </Suspense>
-    </AppShell>
-  );
+/** Consolidated into Settings hub. */
+export default function AdminSandboxRedirect() {
+  redirect("/admin/settings?section=integrations&tab=sandbox");
 }

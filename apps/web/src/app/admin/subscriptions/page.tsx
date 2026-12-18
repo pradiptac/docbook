@@ -7,7 +7,6 @@ import {
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { AppShell } from "@/components/layout/app-shell";
 import { GrantPlanForm } from "./grant-form";
 
 async function Content() {
@@ -67,12 +66,10 @@ async function Content() {
 
 export default function AdminSubscriptionsPage() {
   return (
-    <AppShell area="admin">
-      <Suspense
+    <Suspense
         fallback={<p className="text-muted-foreground">Loading subscriptions…</p>}
       >
         <Content />
       </Suspense>
-    </AppShell>
   );
 }

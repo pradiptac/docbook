@@ -42,7 +42,9 @@ function assertEditable(status: VerificationStatus) {
 async function uniqueSlug(db: PrismaClient, displayName: string, userId: string) {
   const base = slugifyDoctorName(displayName);
   const existing = await db.doctorProfile.findUnique({ where: { slug: base } });
-  if (!existing || existing.userId === userId) return base;
+  if ((!existing || existing.userId === userId) && base !== "settings") {
+    return base;
+  }
   return withSlugSuffix(base, userId.slice(-6).toLowerCase());
 }
 

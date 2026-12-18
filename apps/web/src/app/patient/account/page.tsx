@@ -48,7 +48,26 @@ async function Content() {
             <p className="uv-label text-muted-foreground">
               {t("patient.roles")}
             </p>
-            <p className="font-medium">{ctx.roles.join(", ")}</p>
+            <p className="font-medium">
+              {ctx.roles
+                .map((role) => {
+                  switch (role) {
+                    case "PATIENT":
+                      return "Patient";
+                    case "DOCTOR":
+                      return "Doctor";
+                    case "CLINIC_OWNER":
+                      return "Clinic owner";
+                    case "CLINIC_STAFF":
+                      return "Clinic staff";
+                    case "SUPER_ADMIN":
+                      return "Super admin";
+                    default:
+                      return role;
+                  }
+                })
+                .join(", ")}
+            </p>
           </div>
         </div>
       </section>
@@ -68,7 +87,7 @@ async function Content() {
       <section className="uv-fade-up-delay flex flex-col gap-2">
         <Link href="/patient/privacy" className="uv-tile">
           <span className="font-heading text-lg font-semibold">
-            Privacy
+            Privacy & data
           </span>
           <span className="text-sm text-muted-foreground">
             Data export and erasure requests
@@ -80,6 +99,14 @@ async function Content() {
           </span>
           <span className="text-sm text-muted-foreground">
             {t("patient.familyMembersHint")}
+          </span>
+        </Link>
+        <Link href="/patient/abha" className="uv-tile">
+          <span className="font-heading text-lg font-semibold">
+            ABHA / ABDM
+          </span>
+          <span className="text-sm text-muted-foreground">
+            Link ABHA, care contexts, and consents
           </span>
         </Link>
         {ctx.roles.includes("DOCTOR") ? (

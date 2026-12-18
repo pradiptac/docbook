@@ -45,9 +45,9 @@ export function AppShell({
             <SideNavForUser area={area} />
           </Suspense>
         </aside>
-        <main className="uv-page min-w-0 flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-8">
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-8">
           <div
-            className={`mx-auto flex w-full ${WIDTH[width]} flex-col gap-5 sm:gap-6`}
+            className={`uv-page mx-auto flex w-full ${WIDTH[width]} flex-col gap-5 sm:gap-6`}
           >
             {children}
           </div>

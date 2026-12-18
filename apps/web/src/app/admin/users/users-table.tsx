@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { MoreHorizontal } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   DataTable,
@@ -28,6 +31,9 @@ export function AdminUsersTable({
   page: number;
   pageSize: number;
 }) {
+  const [manageId, setManageId] = useState<string | null>(null);
+  const managing = users.find((u) => u.id === manageId) ?? null;
+
   const columns: DataTableColumn<AdminUserRow>[] = [
     {
       id: "name",
@@ -47,17 +53,14 @@ export function AdminUsersTable({
       id: "email",
       header: "Email",
       sortValue: (r) => r.email,
-      cell: (r) => (
-        <span className="text-muted-foreground">{r.email}</span>
-      ),
-      className: "hidden lg:table-cell",
+      cell: (r) => <span className="text-muted-foreground">{r.email}</span>,
     },
     {
       id: "phone",
       header: "Phone",
       sortValue: (r) => r.phone ?? "",
       cell: (r) => r.phone ?? "—",
-      className: "hidden xl:table-cell",
+      hiddenByDefault: true,
     },
     {
       id: "roles",
@@ -81,26 +84,93 @@ export function AdminUsersTable({
           ? r.createdAt.getTime()
           : new Date(r.createdAt).getTime(),
       cell: (r) => fmtDate(r.createdAt),
-      className: "hidden md:table-cell",
-    },
-    {
-      id: "actions",
-      header: "Manage",
-      cell: (r) => <UserRoleControls userId={r.id} roles={r.roles} />,
     },
   ];
 
   return (
-    <DataTable
-      columns={columns}
-      rows={users}
-      total={total}
-      page={page}
-      pageSize={pageSize}
-      rowKey={(r) => r.id}
-      searchPlaceholder="Search name, email, or phone"
-      emptyTitle="No users match"
-      emptyBody="Try another search, or clear the query to see everyone."
-    />
+    <>
+      <DataTable
+        tableId="admin.users"
+        columns={columns}
+        rows={users}
+        total={total}
+        page={page}
+        pageSize={pageSize}
+        rowKey={(r) => r.id}
+        searchPlaceholder="Search name, email, or phone"
+        emptyTitle="No users yet"
+        filteredEmptyTitle="No users match"
+        selectable
+        enableExport
+        filters={[
+          {
+            id: "role",
+            label: "Role",
+            options: [
+              { value: "PATIENT", label: "Patient" },
+              { value: "DOCTOR", label: "Doctor" },
+              { value: "CLINIC_OWNER", label: "Clinic owner" },
+              { value: "CLINIC_STAFF", label: "Clinic staff" },
+              { value: "SUPER_ADMIN", label: "Super admin" },
+            ],
+          },
+        ]}
+        rowActions={(r) => (
+          <Menu.Root>
+            <Menu.Trigger
+              aria-label={`Actions for ${r.name}`}
+              className="db-press inline-flex size-9 items-center justify-center rounded-[8px] hover:bg-black/[.06]"
+            >
+              <MoreHorizontal className="size-4" aria-hidden />
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Positioner align="end" sideOffset={4} className="z-50">
+                <Menu.Popup className="db-popover min-w-40 rounded-[12px] border border-border bg-popover p-1 shadow-med outline-none">
+                  <Menu.Item
+                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-black/[.06]"
+                    onClick={() => setManageId(r.id)}
+                  >
+                    Manage roles
+                  </Menu.Item>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
+        )}
+      />
+
+      {managing ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-4 sm:items-center"
+          role="dialog"
+          aria-modal
+          aria-label="Manage roles"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setManageId(null);
+          }}
+        >
+          <div className="db-modal-panel w-full max-w-md rounded-[16px] border border-border bg-background p-5 shadow-high">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-heading text-lg font-semibold">
+                  Manage roles
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {managing.name} · {managing.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="db-press rounded-[8px] px-2 py-1 text-sm text-muted-foreground hover:bg-black/[.04]"
+                onClick={() => setManageId(null)}
+              >
+                Close
+              </button>
+            </div>
+            <UserRoleControls userId={managing.id} roles={managing.roles} />
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }

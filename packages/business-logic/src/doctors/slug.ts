@@ -1,3 +1,19 @@
+/** Portal route segments that must never become a public doctor slug. */
+export const RESERVED_DOCTOR_SLUGS = new Set([
+  "settings",
+  "appointments",
+  "analytics",
+  "api-keys",
+  "oauth-clients",
+  "webhooks",
+  "subscription",
+  "associations",
+  "prescriptions",
+  "schedule-exceptions",
+  "queue",
+  "register",
+]);
+
 export function slugifyDoctorName(name: string): string {
   const base = name
     .toLowerCase()
@@ -6,7 +22,8 @@ export function slugifyDoctorName(name: string): string {
     .trim()
     .replace(/[\s_-]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return base || "doctor";
+  if (!base || RESERVED_DOCTOR_SLUGS.has(base)) return "doctor";
+  return base;
 }
 
 export function withSlugSuffix(base: string, suffix: string): string {
