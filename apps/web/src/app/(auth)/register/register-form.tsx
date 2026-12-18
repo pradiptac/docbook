@@ -42,8 +42,18 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
   }
 
   function nextFromContact() {
-    if (!email.trim().includes("@")) {
+    const trimmedEmail = email.trim();
+    // Match server Zod email: local@domain.tld (rejects "a@b", "test@test").
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError(t("auth.enterValidEmail"));
+      return;
+    }
+    const trimmedPhone = phone.trim();
+    if (
+      trimmedPhone &&
+      (trimmedPhone.length < 8 || !/^[+0-9()\-\s]+$/.test(trimmedPhone))
+    ) {
+      setError(t("auth.enterValidPhone"));
       return;
     }
     setError(null);
@@ -63,6 +73,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
     setError(null);
     setPending(true);
     try {
+      const trimmedPhone = phone.trim();
       const res = await fetch("/api/v1/auth/register", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -70,14 +81,18 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
           name: name.trim(),
           email: email.trim(),
           password,
-          phone: phone.trim() || undefined,
+          ...(trimmedPhone ? { phone: trimmedPhone } : {}),
         }),
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
           message?: string;
+          details?: { fieldErrors?: Record<string, string[] | undefined> };
         } | null;
-        setError(body?.message ?? t("auth.registrationFailed"));
+        const fieldMsg = body?.details?.fieldErrors
+          ? Object.values(body.details.fieldErrors).flat().find(Boolean)
+          : undefined;
+        setError(fieldMsg || body?.message || t("auth.registrationFailed"));
         return;
       }
       const next = safeCallbackPath(nextPath, "");

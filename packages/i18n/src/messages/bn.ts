@@ -83,6 +83,7 @@ export const bn: MessageTree = {
     stepPassword: "পাসওয়ার্ড",
     enterFullName: "আপনার পুরো নাম লিখুন।",
     enterValidEmail: "সঠিক ইমেইল লিখুন।",
+    enterValidPhone: "Enter a valid phone (at least 8 digits), or leave it blank.",
     registrationFailed: "নিবন্ধন ব্যর্থ হয়েছে।",
     phoneOptional: "ফোন (ঐচ্ছিক)",
     continueGoogle: "Google দিয়ে চালিয়ে যান",
