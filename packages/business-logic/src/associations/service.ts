@@ -777,3 +777,48 @@ export function toAssociationDto(
       : undefined,
   };
 }
+
+/** Inbound items the signed-in doctor must Accept / Reject (clinic invites). */
+export type AssociationInboxItem = {
+  id: string;
+  kind: "invite" | "request";
+  title: string;
+  subtitle: string;
+  message: string | null;
+  createdAt: Date;
+};
+
+export async function listDoctorAssociationInbox(
+  db: PrismaClient,
+  userId: string,
+): Promise<AssociationInboxItem[]> {
+  const rows = await listDoctorAssociations(db, userId);
+  return rows
+    .filter((row) => row.status === "INVITED")
+    .map((row) => ({
+      id: row.id,
+      kind: "invite" as const,
+      title: row.clinic.name,
+      subtitle: `${row.branch.name}${row.branch.city ? ` · ${row.branch.city}` : ""}`,
+      message: row.message,
+      createdAt: row.createdAt,
+    }));
+}
+
+/** Inbound items the clinic owner must Accept / Reject (doctor join requests). */
+export async function listClinicAssociationInbox(
+  db: PrismaClient,
+  ownerUserId: string,
+): Promise<AssociationInboxItem[]> {
+  const rows = await listClinicAssociations(db, ownerUserId);
+  return rows
+    .filter((row) => row.status === "REQUESTED")
+    .map((row) => ({
+      id: row.id,
+      kind: "request" as const,
+      title: row.doctor.displayName ?? row.doctor.slug,
+      subtitle: `${row.branch.name}${row.branch.city ? ` · ${row.branch.city}` : ""}`,
+      message: row.message,
+      createdAt: row.createdAt,
+    }));
+}

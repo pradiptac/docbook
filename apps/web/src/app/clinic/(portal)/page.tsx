@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
   getMemberClinic,
+  listClinicAssociationInbox,
   listClinicDayQueue,
   requireRoles,
   todayIstDateString,
@@ -15,6 +16,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PendingAssociationInbox } from "@/components/associations/pending-association-inbox";
 import { humanizeEnum, fmtTime } from "@/lib/status";
 import { dayGreeting, todayLongLabel } from "@/lib/greeting";
 
@@ -57,9 +59,13 @@ async function Content() {
   }
 
   const date = todayIstDateString();
-  const queue = (
-    await listClinicDayQueue(prisma, ctx.me.user.id, { date })
-  ).map(toQueueAppointmentDto);
+  const [queueRaw, associationInbox] = await Promise.all([
+    listClinicDayQueue(prisma, ctx.me.user.id, { date }),
+    isOwner
+      ? listClinicAssociationInbox(prisma, ctx.me.user.id).catch(() => [])
+      : Promise.resolve([]),
+  ]);
+  const queue = queueRaw.map(toQueueAppointmentDto);
   const kpi = summarizeQueue(queue);
   const nextUp = queue.find(
     (a) =>
@@ -118,6 +124,19 @@ async function Content() {
         <KpiCard label="Completed" value={kpi.completed} />
         <KpiCard label="No-shows" value={kpi.noShow} />
       </section>
+
+      {associationInbox.length > 0 ? (
+        <div className="uv-fade-up-delay">
+          <PendingAssociationInbox
+            role="clinic"
+            manageHref="/clinic/associations"
+            initialItems={associationInbox.map((item) => ({
+              ...item,
+              createdAt: item.createdAt.toISOString(),
+            }))}
+          />
+        </div>
+      ) : null}
 
       <div className="uv-fade-up-delay-2 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="uv-panel flex flex-col gap-3 p-4 sm:p-5">

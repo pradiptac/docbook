@@ -138,15 +138,15 @@ export function DoctorAssociationsPanel({
                       <button
                         type="button"
                         disabled={pending}
-                        className="rounded-lg border border-border px-2 py-1"
+                        className="uv-btn-primary h-9 px-3 text-sm"
                         onClick={() => void act(row.id, "accept")}
                       >
-                        Accept invite
+                        Accept
                       </button>
                       <button
                         type="button"
                         disabled={pending}
-                        className="rounded-lg border border-border px-2 py-1"
+                        className="uv-btn-secondary h-9 px-3 text-sm"
                         onClick={() => void act(row.id, "reject")}
                       >
                         Reject
