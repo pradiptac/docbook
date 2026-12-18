@@ -544,54 +544,72 @@ export async function decideClinicVerification(
 
 export async function listAdminUsers(
   db: PrismaClient,
-  opts?: { q?: string; role?: UserRoleName; take?: number },
+  opts?: {
+    q?: string;
+    role?: UserRoleName;
+    take?: number;
+    skip?: number;
+  },
 ) {
   const take = opts?.take ?? 50;
+  const skip = opts?.skip ?? 0;
   const q = opts?.q?.trim();
-  const users = await db.user.findMany({
-    where: {
-      ...(opts?.role
-        ? { roles: { some: { role: opts.role } } }
-        : {}),
-      ...(q
-        ? {
-            OR: [
-              { email: { contains: q, mode: "insensitive" } },
-              { name: { contains: q, mode: "insensitive" } },
-              { phone: { contains: q } },
-            ],
-          }
-        : {}),
-    },
-    include: {
-      roles: true,
-      doctorProfile: { select: { id: true, slug: true, verificationStatus: true } },
-      patientProfile: { select: { id: true } },
-      clinicMemberships: {
-        select: { clinicId: true, role: true, clinic: { select: { name: true, slug: true } } },
+  const where = {
+    ...(opts?.role ? { roles: { some: { role: opts.role } } } : {}),
+    ...(q
+      ? {
+          OR: [
+            { email: { contains: q, mode: "insensitive" as const } },
+            { name: { contains: q, mode: "insensitive" as const } },
+            { phone: { contains: q } },
+          ],
+        }
+      : {}),
+  };
+  const [users, total] = await Promise.all([
+    db.user.findMany({
+      where,
+      include: {
+        roles: true,
+        doctorProfile: {
+          select: { id: true, slug: true, verificationStatus: true },
+        },
+        patientProfile: { select: { id: true } },
+        clinicMemberships: {
+          select: {
+            clinicId: true,
+            role: true,
+            clinic: { select: { name: true, slug: true } },
+          },
+        },
       },
-    },
-    orderBy: { createdAt: "desc" },
-    take,
-  });
+      orderBy: { createdAt: "desc" },
+      take,
+      skip,
+    }),
+    db.user.count({ where }),
+  ]);
 
-  return users.map((u) => ({
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    phone: u.phone,
-    emailVerified: u.emailVerified,
-    createdAt: u.createdAt,
-    roles: u.roles.map((r) => r.role),
-    doctorProfile: u.doctorProfile,
-    patientProfileId: u.patientProfile?.id ?? null,
-    clinicMemberships: u.clinicMemberships.map((m) => ({
-      clinicId: m.clinicId,
-      role: m.role,
-      clinicName: m.clinic.name,
-      clinicSlug: m.clinic.slug,
+  return {
+    total,
+    users: users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      phone: u.phone,
+      emailVerified: u.emailVerified,
+      createdAt: u.createdAt,
+      roles: u.roles.map((r) => r.role),
+      doctorProfile: u.doctorProfile,
+      patientProfileId: u.patientProfile?.id ?? null,
+      clinicMemberships: u.clinicMemberships.map((m) => ({
+        clinicId: m.clinicId,
+        role: m.role,
+        clinicName: m.clinic.name,
+        clinicSlug: m.clinic.slug,
+      })),
     })),
-  }));
+  };
 }
 
 export async function addUserRole(
@@ -622,7 +640,9 @@ export async function addUserRole(
     });
   });
 
-  return listAdminUsers(db, { q: user.email, take: 1 }).then((rows) => rows[0]);
+  return listAdminUsers(db, { q: user.email, take: 1 }).then(
+    (page) => page.users[0],
+  );
 }
 
 export async function removeUserRole(
@@ -663,7 +683,7 @@ export async function removeUserRole(
 
   const user = await db.user.findUnique({ where: { id: userId } });
   return listAdminUsers(db, { q: user?.email ?? undefined, take: 1 }).then(
-    (rows) => rows[0],
+    (page) => page.users[0],
   );
 }
 

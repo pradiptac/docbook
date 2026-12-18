@@ -149,9 +149,10 @@ dialog.db-sheet-bottom[open]::backdrop {
   }
 }
 
-/* Sticky booking confirm bar */
+/* Sticky booking confirm bar — opacity only so fixed positioning stays
+ * viewport-anchored (ancestors must not leave a lasting transform either). */
 .db-confirm-bar {
-  animation: db-sheet-rise 260ms var(--ease-entrance) both;
+  animation: db-fade-in 260ms var(--ease-entrance) both;
 }
 
 /* ── Collapse (grid 0fr → 1fr) ──────────────────────────────────────── */
@@ -270,7 +271,7 @@ html.db-theme-tween * {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -281,7 +282,7 @@ html.db-theme-tween * {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 

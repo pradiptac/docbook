@@ -23,6 +23,7 @@ import {
   ScrollText,
   Search,
   Server,
+  Settings,
   ShieldCheck,
   Star,
   Stethoscope,
@@ -302,6 +303,7 @@ const ADMIN_NAV: NavGroup[] = [
   {
     label: "Platform",
     items: [
+      { href: "/admin/settings", label: "Settings", icon: Settings },
       { href: "/admin/jobs", label: "Jobs", icon: Server },
       { href: "/admin/sandbox", label: "Sandbox", icon: Boxes },
     ],

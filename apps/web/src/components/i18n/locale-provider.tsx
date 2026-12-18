@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useTransition,
@@ -40,6 +41,12 @@ export function LocaleProvider({
 }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
   const [pending, startTransition] = useTransition();
+
+  // Persist the server-resolved locale (cookie or profile) so later tabs
+  // and roles don't land on a different language without an explicit switch.
+  useEffect(() => {
+    writeCookie(initialLocale);
+  }, [initialLocale]);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);

@@ -22,9 +22,16 @@ export async function ensureSelfFamilyMember(
   fullName: string,
 ) {
   const profile = await requirePatientProfile(db, userId);
-  const existing = await db.patientFamilyMember.findFirst({
+  const selves = await db.patientFamilyMember.findMany({
     where: { patientProfileId: profile.id, relationship: "SELF" },
+    orderBy: { createdAt: "asc" },
   });
+  const [existing, ...dupes] = selves;
+  if (dupes.length > 0) {
+    await db.patientFamilyMember.deleteMany({
+      where: { id: { in: dupes.map((d) => d.id) } },
+    });
+  }
   if (existing) {
     if (existing.fullName !== fullName) {
       return db.patientFamilyMember.update({
@@ -34,13 +41,27 @@ export async function ensureSelfFamilyMember(
     }
     return existing;
   }
-  return db.patientFamilyMember.create({
-    data: {
-      patientProfileId: profile.id,
-      fullName,
-      relationship: "SELF",
-    },
-  });
+  try {
+    return await db.patientFamilyMember.create({
+      data: {
+        patientProfileId: profile.id,
+        fullName,
+        relationship: "SELF",
+      },
+    });
+  } catch {
+    // Concurrent ensure — re-read the winner.
+    const raced = await db.patientFamilyMember.findFirst({
+      where: { patientProfileId: profile.id, relationship: "SELF" },
+      orderBy: { createdAt: "asc" },
+    });
+    if (raced) return raced;
+    throw new AuthorizationError(
+      "FAMILY_SELF_CREATE_FAILED",
+      "Could not create self family member.",
+      500,
+    );
+  }
 }
 
 export async function listFamilyMembers(db: PrismaClient, userId: string) {

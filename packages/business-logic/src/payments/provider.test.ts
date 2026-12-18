@@ -49,7 +49,9 @@ describe("payment provider", () => {
     delete process.env.RAZORPAY_KEY_ID;
     delete process.env.RAZORPAY_KEY_SECRET;
     delete process.env.RAZORPAY_WEBHOOK_SECRET;
-    expect(() => getPaymentProvider()).toThrow(/RAZORPAY_KEY_ID/);
+    expect(() => getPaymentProvider()).toThrow(
+      /Online payments are temporarily unavailable/,
+    );
   });
 
   it("uses sandbox outside production when Razorpay is unset", () => {

@@ -3,17 +3,29 @@
 import { Popover } from "@base-ui/react/popover";
 import { Check, Palette } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/locale-provider";
 import { useTheme } from "./theme-provider";
 
 export function ThemeSwitcher({ className }: { className?: string }) {
   const { theme, setTheme, themes } = useTheme();
+  const t = useT();
+  const labels: Record<string, { label: string; description: string }> = {
+    "docbook-teal": {
+      label: t("theme.teal"),
+      description: t("theme.tealDesc"),
+    },
+    "astryx-mono": {
+      label: t("theme.mono"),
+      description: t("theme.monoDesc"),
+    },
+  };
 
   return (
     <Popover.Root>
       <Popover.Trigger
-        aria-label="Change theme"
+        aria-label={t("theme.change")}
         className={cn(
-          "db-press inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-black/6 hover:text-foreground data-[popup-open]:bg-black/6 data-[popup-open]:text-foreground",
+          "db-press inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-black/6 hover:text-foreground data-[popup-open]:bg-black/6 data-[popup-open]:text-foreground",
           className,
         )}
       >
@@ -23,11 +35,15 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
           <Popover.Popup className="db-popover w-72 origin-[var(--transform-origin)] rounded-[12px] border border-border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-med)] outline-none">
             <Popover.Title className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
-              Theme
+              {t("theme.title")}
             </Popover.Title>
-            <ul role="radiogroup" aria-label="Theme" className="flex flex-col gap-0.5">
+            <ul role="radiogroup" aria-label={t("theme.title")} className="flex flex-col gap-0.5">
               {themes.map((option) => {
                 const selected = option.id === theme;
+                const copy = labels[option.id] ?? {
+                  label: option.label,
+                  description: option.description,
+                };
                 return (
                   <li key={option.id}>
                     <button
@@ -48,9 +64,9 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                         <span className="absolute inset-y-0 left-0 w-1/2 bg-brand" />
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="font-medium text-foreground">{option.label}</span>
+                        <span className="font-medium text-foreground">{copy.label}</span>
                         <span className="text-xs text-muted-foreground">
-                          {option.description}
+                          {copy.description}
                         </span>
                       </span>
                       {selected ? (

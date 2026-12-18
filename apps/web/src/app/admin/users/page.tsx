@@ -1,12 +1,25 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import type { UserRoleName } from "@docbook/database";
 import { prisma } from "@docbook/database";
 import { listAdminUsers, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { AppShell } from "@/components/layout/app-shell";
-import { UserRoleControls } from "./role-controls";
+import { AdminUsersTable } from "./users-table";
 
-async function Content() {
+const ROLES = new Set([
+  "PATIENT",
+  "DOCTOR",
+  "CLINIC_OWNER",
+  "CLINIC_STAFF",
+  "SUPER_ADMIN",
+]);
+
+async function Content({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/admin/users");
   try {
@@ -15,47 +28,68 @@ async function Content() {
     redirect("/forbidden?reason=admin");
   }
 
-  const users = await listAdminUsers(prisma, { take: 100 });
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q : undefined;
+  const roleParam = typeof sp.role === "string" ? sp.role : undefined;
+  const role =
+    roleParam && ROLES.has(roleParam)
+      ? (roleParam as UserRoleName)
+      : undefined;
+  const pageRaw = Number(typeof sp.page === "string" ? sp.page : "1");
+  const pageSizeRaw = Number(
+    typeof sp.pageSize === "string" ? sp.pageSize : "25",
+  );
+  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
+  const pageSize = [10, 25, 50, 100].includes(pageSizeRaw) ? pageSizeRaw : 25;
+
+  const { users, total } = await listAdminUsers(prisma, {
+    q,
+    role,
+    take: pageSize,
+    skip: (page - 1) * pageSize,
+  });
 
   return (
     <>
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Super Admin
-        </p>
+        <p className="uv-label">Super Admin</p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
           Users
         </h1>
         <p className="text-muted-foreground">
-          Search-ready directory with role grants for platform operators.
+          Platform directory with role grants for operators.
         </p>
       </div>
-      <section className="uv-fade-up-delay flex flex-col gap-3">
-        {users.map((user) => (
-          <article key={user.id} className="uv-panel flex flex-col gap-3 p-5">
-            <div>
-              <h2 className="font-heading text-xl font-medium">{user.name}</h2>
-              <p className="text-sm text-muted-foreground">
-                {user.email}
-                {user.phone ? `, ${user.phone}` : ""}
-              </p>
-              <p className="mt-1 text-sm">
-                Roles: {user.roles.join(", ") || "—"}
-              </p>
-            </div>
-            <UserRoleControls userId={user.id} roles={user.roles} />
-          </article>
-        ))}
+      <section className="uv-fade-up-delay">
+        <AdminUsersTable
+          users={users.map((u) => ({
+            id: u.id,
+            name: u.name,
+            email: u.email,
+            phone: u.phone,
+            createdAt: u.createdAt,
+            roles: u.roles,
+          }))}
+          total={total}
+          page={page}
+          pageSize={pageSize}
+        />
       </section>
     </>
   );
 }
 
-export default function AdminUsersPage() {
+export default function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <AppShell area="admin">
-      <Suspense fallback={<p className="text-muted-foreground">Loading users…</p>}>
-        <Content />
+      <Suspense
+        fallback={<p className="text-muted-foreground">Loading users…</p>}
+      >
+        <Content searchParams={searchParams} />
       </Suspense>
     </AppShell>
   );

@@ -532,6 +532,7 @@
   transform: none;
 }
 
+/* End at transform:none so position:fixed descendants stay viewport-anchored. */
 @keyframes uv-fade-up {
   from {
     opacity: 0;
@@ -539,7 +540,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -550,7 +551,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -561,7 +562,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 

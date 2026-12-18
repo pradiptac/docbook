@@ -9,6 +9,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { AppointmentActions } from "./appointment-actions";
 
 function formatIst(iso: string) {
@@ -73,12 +74,13 @@ async function Content() {
                 <p className="font-heading text-lg font-medium">
                   {a.doctor.displayName}
                 </p>
-                <p className="text-sm text-muted-foreground">
-                  {formatIst(a.startsAt)}, {a.status}
-                  {a.modality === "TELEMEDICINE" ? ", Video" : ""}
-                  {a.feePaise != null
-                    ? `, ₹${(a.feePaise / 100).toFixed(0)}`
-                    : ""}
+                <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <span>{formatIst(a.startsAt)}</span>
+                  <StatusBadge status={a.status} />
+                  {a.modality === "TELEMEDICINE" ? <span>Video</span> : null}
+                  {a.feePaise != null ? (
+                    <span>₹{(a.feePaise / 100).toFixed(0)}</span>
+                  ) : null}
                 </p>
                 {a.familyMember ? (
                   <p className="text-sm text-muted-foreground">
