@@ -249,6 +249,20 @@ html.db-theme-tween * {
   pointer-events: none;
 }
 
+/* Results-only hold: dim without blocking toolbar pointer events when
+   applied to the table/results region rather than the whole DataTable. */
+.db-loading-hold-results {
+  opacity: 0.6;
+  transition: opacity 150ms var(--ease-standard);
+}
+
+/* Hide native webkit search cancel so DataTable owns the clear control. */
+.db-datatable-search::-webkit-search-cancel-button,
+.db-datatable-search::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* ── Tab press ──────────────────────────────────────────────────────── */
 .uv-tab-item.db-press:active,
 .db-tab-press:active {
@@ -392,7 +406,8 @@ html.db-theme-tween * {
   html.db-theme-tween,
   html.db-theme-tween *,
   .db-route-progress,
-  .db-loading-hold {
+  .db-loading-hold,
+  .db-loading-hold-results {
     transition: none !important;
   }
 
