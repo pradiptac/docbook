@@ -182,7 +182,7 @@ async function resolveSchedule(
       advanceDays:
         schedule?.advanceBookingDays ?? doctor.advanceBookingDays ?? 30,
       timezone: schedule?.timezone ?? "Asia/Kolkata",
-      feePaise: doctor.consultationFeePaise,
+      feePaise: association.feeOverridePaise ?? doctor.consultationFeePaise,
       practiceLocationId: null,
       associationId: association.id,
       clinicBranchId: association.clinicBranchId,

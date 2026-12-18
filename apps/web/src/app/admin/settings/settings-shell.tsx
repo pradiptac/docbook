@@ -26,7 +26,12 @@ export function SettingsShell({
     if (next !== "master-data" && next !== "localization") {
       params.delete("catalog");
     }
-    if (next !== "templates" && next !== "sms" && next !== "integrations") {
+    if (
+      next !== "templates" &&
+      next !== "landing" &&
+      next !== "sms" &&
+      next !== "integrations"
+    ) {
       params.delete("tab");
     }
     router.push(`${pathname}?${params.toString()}`);

@@ -21,6 +21,7 @@ const clinicInclude = {
   branches: { orderBy: [{ isPrimary: "desc" }, { name: "asc" }] },
   documents: true,
   departments: { include: { department: true } },
+  landingTemplate: true,
   memberships: {
     include: {
       user: { select: { id: true, email: true, name: true, phone: true } },

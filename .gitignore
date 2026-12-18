@@ -64,3 +64,4 @@ apps/web/blob-report/
 .hallmark/*.png
 .hallmark/salt
 .hallmark/log.json
+.worktrees/

@@ -62,3 +62,44 @@ export type UpdateSupportTicketInput = z.infer<typeof updateSupportTicketSchema>
 export type UpsertDltDraftInput = z.infer<typeof upsertDltDraftSchema>;
 export type SubmitDltTemplateInput = z.infer<typeof submitDltTemplateSchema>;
 export type RejectDltTemplateInput = z.infer<typeof rejectDltTemplateSchema>;
+
+export const updateLandingTemplateSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+  isEnabled: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).max(999).optional(),
+  config: z
+    .object({
+      heroStyle: z
+        .enum(["classic", "split", "editorial", "compact"])
+        .optional(),
+      density: z.enum(["comfortable", "compact"]).optional(),
+      sections: z
+        .array(
+          z.object({
+            id: z.string().min(1).max(40),
+            enabled: z.boolean(),
+          }),
+        )
+        .max(20)
+        .optional(),
+    })
+    .optional(),
+});
+
+export const assignLandingTemplateSchema = z.object({
+  landingTemplateId: z.string().min(1).nullable(),
+  overrides: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const saveFrontpageDraftSchema = z.object({
+  draftData: z.record(z.string(), z.unknown()),
+});
+
+export type UpdateLandingTemplateInput = z.infer<
+  typeof updateLandingTemplateSchema
+>;
+export type AssignLandingTemplateInput = z.infer<
+  typeof assignLandingTemplateSchema
+>;
+export type SaveFrontpageDraftInput = z.infer<typeof saveFrontpageDraftSchema>;

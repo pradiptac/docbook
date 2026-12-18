@@ -285,6 +285,19 @@ export const bn: MessageTree = {
     previousPage: "Previous page",
     nextPage: "Next page",
   },
+  admin: {
+    users: {
+      tabAll: "All",
+      tabPatients: "Patients",
+      tabDoctors: "Doctors",
+      tabClinicOwners: "Clinic owners",
+      tabClinicStaff: "Clinic staff",
+      tabSuperAdmins: "Super admins",
+      typeTabs: "User types",
+      multiRoleHint:
+        "Users with multiple roles appear in each matching tab; counts can overlap.",
+    },
+  },
   patient: {
     goodToSeeYou: "আপনাকে দেখে ভালো লাগল",
     homeSupport: "কয়েকটি ট্যাপে কেয়ার বুক করুন — একই বিশ্বস্ত Docbook অ্যাকাউন্ট।",

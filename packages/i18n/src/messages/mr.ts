@@ -285,6 +285,19 @@ export const mr: MessageTree = {
     previousPage: "Previous page",
     nextPage: "Next page",
   },
+  admin: {
+    users: {
+      tabAll: "All",
+      tabPatients: "Patients",
+      tabDoctors: "Doctors",
+      tabClinicOwners: "Clinic owners",
+      tabClinicStaff: "Clinic staff",
+      tabSuperAdmins: "Super admins",
+      typeTabs: "User types",
+      multiRoleHint:
+        "Users with multiple roles appear in each matching tab; counts can overlap.",
+    },
+  },
   patient: {
     goodToSeeYou: "तुम्हाला पाहून आनंद झाला",
     homeSupport: "काही टॅपमध्ये केअर बुक करा — तोच विश्वासार्ह Docbook खाते.",

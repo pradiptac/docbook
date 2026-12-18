@@ -12,6 +12,8 @@ export * from "./discovery";
 export * from "./patient";
 export * from "./payment";
 export * from "./admin";
+export * from "./admin-doctors";
+export * from "./admin-clinics";
 export * from "./device";
 export * from "./cms";
 export * from "./abdm";
