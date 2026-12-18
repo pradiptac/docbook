@@ -70,6 +70,12 @@ export const STATUS = {
   // Invoice
   ISSUED: { label: "Issued", tone: "success" },
   VOID: { label: "Void", tone: "muted" },
+
+  // Support ticket
+  OPEN: { label: "Open", tone: "warning" },
+  IN_PROGRESS: { label: "In progress", tone: "info" },
+  RESOLVED: { label: "Resolved", tone: "success" },
+  CLOSED: { label: "Closed", tone: "muted" },
 } as const satisfies Record<string, StatusMeta>;
 
 export type StatusKey = keyof typeof STATUS;
@@ -78,14 +84,66 @@ export function isStatusKey(value: string): value is StatusKey {
   return Object.prototype.hasOwnProperty.call(STATUS, value);
 }
 
+/** `IN_CONSULTATION` / `max_staff` → "In consultation" / "Max staff". */
+export function humanizeEnum(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[_.-]+/g, " ")
+    .trim()
+    .replace(/^\w/, (c) => c.toUpperCase());
+}
+
 /** Falls back to a humanized neutral badge for unknown values. */
 export function getStatusMeta(value: string): StatusMeta {
   if (isStatusKey(value)) return STATUS[value];
-  const label = value
-    .toLowerCase()
-    .replace(/_/g, " ")
-    .replace(/^\w/, (c) => c.toUpperCase());
-  return { label, tone: "neutral" };
+  return { label: humanizeEnum(value), tone: "neutral" };
+}
+
+const IST = "Asia/Kolkata";
+
+const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
+  timeZone: IST,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  timeZone: IST,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+const timeFmt = new Intl.DateTimeFormat("en-IN", {
+  timeZone: IST,
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+type DateInput = Date | string | number | null | undefined;
+
+function format(fmt: Intl.DateTimeFormat, value: DateInput): string {
+  if (value == null) return "—";
+  const d = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(d.getTime()) ? "—" : fmt.format(d);
+}
+
+/** e.g. "18 Dec 2026, 4:30 pm" (IST). */
+export function fmtDateTime(value: DateInput): string {
+  return format(dateTimeFmt, value);
+}
+
+/** e.g. "18 Dec 2026" (IST). */
+export function fmtDate(value: DateInput): string {
+  return format(dateFmt, value);
+}
+
+/** e.g. "4:30 pm" (IST). */
+export function fmtTime(value: DateInput): string {
+  return format(timeFmt, value);
 }
 
 const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
