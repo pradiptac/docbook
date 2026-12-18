@@ -163,12 +163,12 @@ These come from what the audit saw on the live site and from the scope in `docs/
 | Feature | Why | Effort |
 | --- | --- | --- |
 | **Smarter search:** speciality and symptom synonyms ("skin" → dermatology, "heart" → cardiology), typo tolerance, Hindi/Bengali terms | Fixes M3. The assistant's intent parser can be reused. Most patients search by problem, not by speciality name | S |
-| **More search filters:** fee range, "available today", video consult, language spoken, gender, rating | Seeded doctors already store fee, languages and telemedicine; the search UI only exposes a few filters | S |
+| **More search filters:** fee range, "available today", video consult, language spoken, gender, rating | Doctors already have fee, telemedicine and language data; filters on these help patients narrow results quickly (check which ones `/search` already exposes before building) | S |
 | **Post-deploy smoke test:** a Playwright script that logs in, opens the CMS editor, `/api-docs`, a doctor page and the booking calendar, and checks robots.txt | Would have caught H1, H2 and M1 before users did. The crawl from this audit can be the starting point | S |
 | **Alerts on failed jobs:** email or Slack the admin when a queue's failed count rises | H3 (56 failed webhooks) went unnoticed for a day | S |
 | **"View as" for Super Admin:** open a clinic or doctor portal read-only as that tenant, with an audit-log entry | Support can't see what a clinic sees today; SUPER_ADMIN is redirected out of `/clinic` | M |
 | **Calendar invite (.ics) and "Add to Google Calendar"** on confirmation and in emails | Cuts no-shows; small change on `/book/confirmed` | S |
-| **Doctors reply to reviews** | Reviews are one-way; doctors flagged a 1★ "late by an hour" review they can't answer | S |
+| **Doctors reply to reviews** | Reviews are one-way today; a doctor has no way to answer a 1★ review such as the live "Doctor was late by an hour" | S |
 | **Seed/QA data flag:** mark tenants as demo, hide them from public search, one-click purge | Fixes M6 without manual SQL | S |
 
 ### 2. Next quarter (growth and revenue)
