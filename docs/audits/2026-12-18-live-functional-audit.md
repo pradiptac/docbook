@@ -83,18 +83,20 @@ If this server is staging, this is expected; if it's production, it blocks launc
 
 ### M1. robots.txt points crawlers to `http://localhost:3000/sitemap.xml`
 - `apps/web/src/app/robots.ts` reads `NEXT_PUBLIC_APP_URL` at build time, and it was missing when the build ran. `sitemap.xml` itself is correct (75 URLs on `https://s3.fastcp.net`).
-- **Fix:** set `NEXT_PUBLIC_APP_URL` in the build environment, or make `robots.ts` dynamic.
+- **Status: fixed in PR #35** (not yet deployed). `robots.ts` now renders per request, so it reads the runtime `NEXT_PUBLIC_APP_URL` like `sitemap.ts` does.
 
 ### M2. Missing pages return HTTP 200 (soft 404s)
 - `/doctor/no-such-doctor`, `/clinic/no-such-clinic`, `/book/no-such-doctor`, `/pages/about`, `/doctors/pune/cardiology` (no doctors), and any made-up city all return **200** with a "Page not found" body. Only truly unknown routes return 404.
 - **Cause:** `notFound()` runs inside streamed `Suspense` content after the 200 header has been sent.
-- **Impact:** search engines index empty pages; monitoring can't see broken links.
-- **Fix:** resolve the entity before streaming starts (in the page or `generateMetadata`) and call `notFound()` there.
+- **Impact (revised):** smaller than first stated. Next.js already adds `<meta name="robots" content="noindex">` to these pages, so search engines won't index them. What remains is that monitoring and link checkers see 200.
+- **Why it isn't a quick fix:** with `cacheComponents`, the root layout's static shell, sent with status 200, streams before the page runs. The doctor page already looks up the slug before streaming and still returns 200. A true 404 would need a lookup in the request proxy before every profile page.
+- **Status: not changed; downgrade to Low.** Separately, `/doctors/<unknown-city>/<speciality>` keeps a title like "Cardiology doctors in Nowhere", though it is noindexed.
 
 ### M3. Search box ignores speciality words
 - On `/search` (and `GET /api/v1/doctors?q=`), "cardiologist", "cardiology", "Orthopedics" and "ortho" all return **0 doctors**. Doctor names match, and the speciality filter (`?speciality=cardiology`) returns 2.
 - The booking assistant handles "I need a cardiologist in Kolkata" correctly, so the parsing logic already exists.
-- **Fix:** match `q` against speciality names and slugs (and common synonyms) in the public doctor search, or reuse the assistant's intent parser.
+- **Also found:** the assistant's synonym table matched short keys as substrings, so "I need a dentist" became ENT ("d**ent**ist"), and "doctor near Kolkata for fever" also became ENT ("n**ear**").
+- **Status: fixed in PR #35** (not yet deployed). `q` now matches the doctor's name (ignoring a leading "Dr"), speciality names and slugs, and lay terms through a shared `specialitySlugsForText()`. Keys of 3 letters or fewer must be whole words, and longer ones match word starts. The table also gains eye, kidney, stomach, lung, cancer, diabetes and similar terms.
 
 ### M4. The API rate limit is per process, not global
 - The middleware (`apps/web/src/middleware.ts`) uses `takeMemoryLimit` (in-memory), not Redis. Back-to-back requests from one IP showed `X-RateLimit-Remaining` jumping between 115 and 119, which means several app processes are running, each with its own counter. The real limit is 120 × the number of processes per minute.
@@ -105,7 +107,7 @@ If this server is staging, this is expected; if it's production, it blocks launc
 ### M5. No security headers on pages
 - `/` and `/login` send no `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options` / `frame-ancestors`, `X-Content-Type-Options` or `Referrer-Policy`. `X-Powered-By: Next.js` and `Server: nginx/1.27.5` are exposed.
 - Neither `next.config.ts` nor `infrastructure/docker/nginx.conf` sets them.
-- **Fix:** add a `headers()` block in `next.config.ts` (or `add_header` in nginx) and set `poweredByHeader: false`. The login and admin pages need `frame-ancestors 'none'` most.
+- **Status: fixed in PR #35** (not yet deployed). `next.config.ts` sends HSTS, `X-Content-Type-Options`, `X-Frame-Options: SAMEORIGIN`, a CSP limited to `frame-ancestors 'self'; base-uri 'self'; object-src 'none'`, `Referrer-Policy` and `Permissions-Policy`, and turns off `X-Powered-By`. The repo nginx config sets `server_tokens off`; the live proxy seems to be configured elsewhere (it serves TLS, which the repo config doesn't), so its version banner needs the same setting there. A full script/style CSP needs nonces and is left for later.
 
 ### M6. Seed and QA data is mixed with real data
 - 160 users including `regtest…@example.com` and `patient26@qa.docbook.test`, clinics like "Apollo Nagar Multispeciality 4", seeded reviews ("Doctor was late by an hour"), SEO pages like `/doctors/ahmedabad/qa-17`, and webhook endpoints pointing at `his.example.org`.
@@ -149,8 +151,8 @@ One-off: `/register/doctor` took 16 s on one load as admin. Three repeat loads t
 
 1. H1 and H2 — small dependency fixes.
 2. H3 — align `DOCBOOK_DATA_KEY` between web and worker, rotate affected endpoint secrets, retry jobs.
-3. M1, M2, M5 — config and header changes, each under an hour.
-4. M3 — speciality-aware search.
+3. M1, M5 and M3 — fixed in PR #35. M2 downgraded (see above).
+4. M4 — Redis-backed rate limiting.
 5. H4 and M6 — decide whether this host is staging or production, then configure integrations and clean the data.
 6. Then a second pass with patient, doctor and clinic test accounts for booking, payment, clinic portal and telemedicine.
 
