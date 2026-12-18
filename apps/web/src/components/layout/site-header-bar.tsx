@@ -254,13 +254,15 @@ function MobileMenu({
             </Link>
             {user ? (
               <>
-                <Link
-                  href={homeHref}
-                  onClick={close}
-                  className={sheetLinkClass}
-                >
-                  Dashboard
-                </Link>
+                {area ? null : (
+                  <Link
+                    href={homeHref}
+                    onClick={close}
+                    className={sheetLinkClass}
+                  >
+                    Dashboard
+                  </Link>
+                )}
                 <Link
                   href="/patient/account"
                   onClick={close}
