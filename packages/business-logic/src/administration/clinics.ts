@@ -286,7 +286,7 @@ export async function createAdminClinic(
         verificationStatus: status,
         submittedAt: status !== "DRAFT" ? now : null,
         reviewedAt: status === "APPROVED" ? now : null,
-        onboardingStep: "DONE",
+        onboardingStep: "SUBMITTED",
         landingTemplateId: input.landingTemplateId ?? null,
         branches: {
           create: input.branches.map((b, i) => ({

@@ -10,6 +10,7 @@ import {
   findNextAvailableSlot,
   getPublicDoctorBySlug,
   listDoctorReviews,
+  resolveLandingTemplate,
   toReviewDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
@@ -28,7 +29,10 @@ import {
 import { ReportReviewButton } from "./report-review-button";
 import { PromoGallery } from "./promo-gallery";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -68,7 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function Content({ params }: Props) {
+async function Content({ params, searchParams }: Props) {
   await connection();
   const { slug } = await params;
   const doctor = await getPublicDoctorBySlug(prisma, slug);
@@ -78,6 +82,24 @@ async function Content({ params }: Props) {
   const isOwner = Boolean(
     ctx?.me.user.id && doctor.userId === ctx.me.user.id,
   );
+  const sp = searchParams ? await searchParams : {};
+  const previewKey =
+    typeof sp.previewTemplate === "string" ? sp.previewTemplate : null;
+  const canPreview =
+    Boolean(previewKey) &&
+    (isOwner || Boolean(ctx?.roles.includes("SUPER_ADMIN")));
+  const template = await resolveLandingTemplate(prisma, {
+    targetType: "DOCTOR",
+    landingTemplateId: doctor.landingTemplateId,
+    previewKey: canPreview ? previewKey : null,
+  });
+  const heroStyle =
+    template &&
+    typeof template.config === "object" &&
+    template.config &&
+    "heroStyle" in template.config
+      ? String((template.config as { heroStyle?: string }).heroStyle ?? "classic")
+      : "classic";
 
   let nextAvailableAt: string | null = null;
   try {
@@ -144,8 +166,19 @@ async function Content({ params }: Props) {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+    <div
+      className={`mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16 ${
+        heroStyle === "editorial" ? "rounded-3xl bg-[#F8F4ED] px-4 sm:px-6" : ""
+      } ${heroStyle === "compact" ? "max-w-3xl" : ""}`}
+      data-landing-template={template?.key ?? "doctor-classic"}
+    >
+      <div
+        className={`grid items-start gap-6 lg:gap-8 ${
+          heroStyle === "split"
+            ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+            : "lg:grid-cols-[minmax(0,1fr)_340px]"
+        }`}
+      >
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-5 sm:flex-row sm:items-start sm:p-6">
             <ProfileAvatar initials={initialsOf(name)} photoUrl={photoUrl} />
@@ -295,7 +328,10 @@ async function Content({ params }: Props) {
   );
 }
 
-export default async function PublicDoctorPage({ params }: Props) {
+export default async function PublicDoctorPage({
+  params,
+  searchParams,
+}: Props) {
   // Resolve existence (and opt into dynamic rendering) before streaming so
   // unknown slugs return a true HTTP 404 instead of a soft 200.
   await connection();
@@ -315,7 +351,7 @@ export default async function PublicDoctorPage({ params }: Props) {
             <p className="px-4 py-12 text-neutral-600">Loading doctor…</p>
           }
         >
-          <Content params={params} />
+          <Content params={params} searchParams={searchParams} />
         </Suspense>
       </main>
     </div>

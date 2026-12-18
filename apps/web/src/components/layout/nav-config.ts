@@ -161,13 +161,25 @@ const CLINIC_NAV: NavGroup[] = [
   },
 ];
 
-/** Trimmed after Settings hub consolidation (§3.4): 12 items. */
+/** Directory + Settings hub: 14 items. */
 const ADMIN_NAV: NavGroup[] = [
   {
     label: "Overview",
     items: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard },
       { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Directory",
+    items: [
+      { href: "/admin/doctors", label: "Doctors", icon: Stethoscope },
+      {
+        href: "/admin/clinics",
+        label: "Clinics & Hospitals",
+        icon: Building2,
+      },
+      { href: "/admin/users", label: "Users", icon: Users },
     ],
   },
   {
@@ -178,17 +190,9 @@ const ADMIN_NAV: NavGroup[] = [
         label: "Verifications",
         icon: ShieldCheck,
       },
-      { href: "/admin/users", label: "Users", icon: Users },
       { href: "/admin/reviews", label: "Reviews", icon: Star },
       { href: "/admin/tickets", label: "Support tickets", icon: Ticket },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
-    ],
-  },
-  {
-    label: "Directory",
-    items: [
-      { href: "/admin/doctors", label: "Doctors", icon: Stethoscope },
-      { href: "/admin/clinics", label: "Clinics", icon: Building2 },
     ],
   },
   {

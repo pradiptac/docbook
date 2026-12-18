@@ -273,7 +273,7 @@ export async function createAdminDoctor(
         verificationStatus: approve ? "APPROVED" : "DRAFT",
         submittedAt: approve ? now : null,
         reviewedAt: approve ? now : null,
-        onboardingStep: "DONE",
+        onboardingStep: "SUBMITTED",
         specialities: input.professional.specialityIds?.length
           ? {
               create: input.professional.specialityIds.map((specialityId) => ({

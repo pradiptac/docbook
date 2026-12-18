@@ -1,4 +1,9 @@
-import type { LandingTargetType, PrismaClient } from "@docbook/database";
+import type {
+  CmsPage,
+  LandingTargetType,
+  LandingTemplate,
+  PrismaClient,
+} from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 
 export type LandingTemplateConfig = {
@@ -7,10 +12,14 @@ export type LandingTemplateConfig = {
   sections?: Array<{ id: string; enabled: boolean }>;
 };
 
+export type LandingTemplateWithCounts = LandingTemplate & {
+  _count: { doctors: number; clinics: number };
+};
+
 export async function listLandingTemplates(
   db: PrismaClient,
   targetType?: LandingTargetType,
-) {
+): Promise<LandingTemplateWithCounts[]> {
   return db.landingTemplate.findMany({
     where: targetType ? { targetType } : undefined,
     orderBy: [{ targetType: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
@@ -20,7 +29,10 @@ export async function listLandingTemplates(
   });
 }
 
-export async function getLandingTemplateByKey(db: PrismaClient, key: string) {
+export async function getLandingTemplateByKey(
+  db: PrismaClient,
+  key: string,
+): Promise<LandingTemplate | null> {
   return db.landingTemplate.findUnique({ where: { key } });
 }
 
@@ -31,7 +43,7 @@ export async function resolveLandingTemplate(
     landingTemplateId?: string | null;
     previewKey?: string | null;
   },
-) {
+): Promise<LandingTemplate | null> {
   if (opts.previewKey) {
     const preview = await db.landingTemplate.findUnique({
       where: { key: opts.previewKey },
@@ -80,7 +92,7 @@ export async function updateLandingTemplate(
     sortOrder?: number;
   },
   actorId: string,
-) {
+): Promise<LandingTemplate> {
   const existing = await db.landingTemplate.findUnique({ where: { id } });
   if (!existing) {
     throw new AuthorizationError(
@@ -127,7 +139,7 @@ export async function setDefaultLandingTemplate(
   db: PrismaClient,
   id: string,
   actorId: string,
-) {
+): Promise<LandingTemplate> {
   const existing = await db.landingTemplate.findUnique({ where: { id } });
   if (!existing) {
     throw new AuthorizationError(
@@ -173,7 +185,7 @@ export async function assignDoctorLandingTemplate(
   landingTemplateId: string | null,
   actorId: string,
   overrides?: unknown,
-) {
+): Promise<{ id: string; landingTemplateId: string | null }> {
   const doctor = await db.doctorProfile.findUnique({ where: { id: doctorId } });
   if (!doctor) {
     throw new AuthorizationError("DOCTOR_NOT_FOUND", "Doctor not found.", 404);
@@ -198,6 +210,7 @@ export async function assignDoctorLandingTemplate(
         ? { landingTemplateOverrides: overrides as never }
         : {}),
     },
+    select: { id: true, landingTemplateId: true },
   });
   await db.auditLog.create({
     data: {
@@ -217,7 +230,7 @@ export async function assignClinicLandingTemplate(
   landingTemplateId: string | null,
   actorId: string,
   overrides?: unknown,
-) {
+): Promise<{ id: string; landingTemplateId: string | null }> {
   const clinic = await db.clinic.findUnique({ where: { id: clinicId } });
   if (!clinic) {
     throw new AuthorizationError("CLINIC_NOT_FOUND", "Clinic not found.", 404);
@@ -242,6 +255,7 @@ export async function assignClinicLandingTemplate(
         ? { landingTemplateOverrides: overrides as never }
         : {}),
     },
+    select: { id: true, landingTemplateId: true },
   });
   await db.auditLog.create({
     data: {
@@ -270,7 +284,7 @@ const DEFAULT_FRONTPAGE = {
   },
 };
 
-export async function getFrontpageCms(db: PrismaClient) {
+export async function getFrontpageCms(db: PrismaClient): Promise<CmsPage> {
   let page = await db.cmsPage.findUnique({ where: { slug: "frontpage" } });
   if (!page) {
     page = await db.cmsPage.create({
@@ -289,7 +303,7 @@ export async function saveFrontpageDraft(
   db: PrismaClient,
   draftData: unknown,
   actorId: string,
-) {
+): Promise<CmsPage> {
   const page = await getFrontpageCms(db);
   const updated = await db.cmsPage.update({
     where: { id: page.id },
@@ -310,7 +324,10 @@ export async function saveFrontpageDraft(
   return updated;
 }
 
-export async function publishFrontpage(db: PrismaClient, actorId: string) {
+export async function publishFrontpage(
+  db: PrismaClient,
+  actorId: string,
+): Promise<CmsPage> {
   const page = await getFrontpageCms(db);
   const updated = await db.cmsPage.update({
     where: { id: page.id },
@@ -334,6 +351,9 @@ export async function publishFrontpage(db: PrismaClient, actorId: string) {
   return updated;
 }
 
-export async function resetFrontpageDraft(db: PrismaClient, actorId: string) {
+export async function resetFrontpageDraft(
+  db: PrismaClient,
+  actorId: string,
+): Promise<CmsPage> {
   return saveFrontpageDraft(db, DEFAULT_FRONTPAGE, actorId);
 }
