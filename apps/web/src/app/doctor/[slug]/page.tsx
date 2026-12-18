@@ -14,7 +14,7 @@ import {
   toReviewDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { formatFeePaise, formatIstDateTime, initialsOf } from "@/lib/format-ist";
+import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { AppHeader } from "@/components/layout/app-header";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -117,7 +117,7 @@ async function Content({ params, searchParams }: Props) {
   }
 
   const name = doctor.displayName ?? doctor.slug;
-  const fee = formatFeePaise(doctor.consultationFeePaise);
+  const fee = formatPublicFee(doctor.consultationFeePaise);
   const specialityLabel =
     doctor.specialities.map((s) => s.speciality.name).join(", ") || "Doctor";
   const primary = doctor.locations[0] ?? null;
@@ -214,7 +214,7 @@ async function Content({ params, searchParams }: Props) {
                 <RatingInline average={reviews.averageRating} count={reviews.count} />
                 {fee ? (
                   <span className="text-sm text-neutral-700">
-                    <span className="font-semibold text-neutral-950">{fee}</span> fee
+                    <span className="font-semibold text-neutral-950">{fee}</span>{fee === "Free" ? " consultation" : " fee"}
                   </span>
                 ) : null}
                 {primary ? (

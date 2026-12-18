@@ -821,6 +821,103 @@
   }
 }
 
+/*
+ * Homepage illustrations (components/marketing/home-illustrations.tsx).
+ * Only transform, opacity and stroke-dashoffset animate. Strokes that draw use
+ * pathLength="1": dasharray 1, offset 1 → 0. Without JS the reveal-driven
+ * strokes stay fully drawn; reduced motion shows everything static.
+ */
+@keyframes db-ill-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-10px); }
+}
+@keyframes db-ill-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes db-ill-ecg-run {
+  from { stroke-dashoffset: 1.28; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes db-ill-beat {
+  0%, 36%, 100% { transform: scale(1); }
+  12% { transform: scale(1.07); }
+  24% { transform: scale(0.98); }
+}
+@keyframes db-ill-pick {
+  0%, 40% { opacity: 0.25; transform: scale(0.9); }
+  55%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes db-ill-twinkle {
+  0%, 100% { opacity: 0.35; transform: rotate(0deg) scale(0.9); }
+  50% { opacity: 1; transform: rotate(45deg) scale(1.05); }
+}
+
+.db-ill-float {
+  animation: db-ill-float 5.5s var(--ease-entrance, ease-in-out) infinite alternate;
+}
+.db-ill-float-slow {
+  animation: db-ill-float 7s ease-in-out -2.5s infinite alternate;
+}
+.db-ill-draw-in {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: db-ill-draw 700ms ease-out var(--db-d, 0ms) forwards;
+}
+.db-ill-ecg {
+  stroke-dasharray: 0.28 1;
+  animation: db-ill-ecg-run 2.6s linear infinite;
+}
+.db-ill-ecg-slow {
+  animation-duration: 9s;
+}
+.db-ill-heartbeat,
+.db-ill-slot,
+.db-ill-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.db-ill-heartbeat {
+  animation: db-ill-beat 1.6s ease-in-out infinite;
+}
+.db-ill-slot {
+  animation: db-ill-pick 1.4s ease-out 300ms backwards;
+}
+.db-ill-twinkle {
+  animation: db-ill-twinkle 3.2s ease-in-out infinite;
+}
+.db-ill-draw-reveal {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.js [data-reveal] .db-ill-draw-reveal {
+  stroke-dashoffset: 1;
+}
+.js [data-reveal].is-in .db-ill-draw-reveal {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 800ms ease-out calc(var(--db-d, 0ms) + 250ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-ill-float,
+  .db-ill-float-slow,
+  .db-ill-draw-in,
+  .db-ill-ecg,
+  .db-ill-heartbeat,
+  .db-ill-slot,
+  .db-ill-twinkle {
+    animation: none !important;
+  }
+  .db-ill-draw-in,
+  .js [data-reveal] .db-ill-draw-reveal {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+  .db-ill-ecg {
+    stroke-dasharray: none;
+  }
+}
+
 /* Public doctor booking landing — mobile first */
 .doctor-landing-shell {
   background: var(--background);

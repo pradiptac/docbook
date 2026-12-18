@@ -2,10 +2,13 @@ import type { Prisma, PrismaClient } from "@docbook/database";
 import type { ClinicSearchQuery, DoctorSearchQuery } from "@docbook/validation";
 import { listAvailableSlots } from "../appointments/service";
 import { utcToIstParts } from "../appointments/time";
+import { specialitySlugsForText } from "../assistant/parse";
 
 const doctorCardInclude = {
   specialities: { include: { speciality: true } },
-  locations: { orderBy: [{ isPrimary: "desc" as const }, { createdAt: "asc" as const }] },
+  locations: {
+    orderBy: [{ isPrimary: "desc" as const }, { createdAt: "asc" as const }],
+  },
 } satisfies Prisma.DoctorProfileInclude;
 
 export type DoctorCard = Prisma.DoctorProfileGetPayload<{
@@ -29,7 +32,10 @@ export async function findNextAvailableSlot(
   now = new Date(),
 ): Promise<string | null> {
   const locationId = doctor.locations[0]?.id;
-  if (!locationId && (!doctor.weeklyAvailability || doctor.locations.length === 0)) {
+  if (
+    !locationId &&
+    (!doctor.weeklyAvailability || doctor.locations.length === 0)
+  ) {
     return null;
   }
   if (!doctor.locations[0]) return null;
@@ -68,6 +74,26 @@ export type DoctorSearchResult = {
   nextAvailableAt: string | null;
 };
 
+/**
+ * Free-text `q`: a doctor matches on name ("Dr." prefix ignored), on a
+ * speciality name or slug containing the text, or on a speciality implied by
+ * lay terms ("cardiologist", "skin doctor", "dentist").
+ */
+function doctorTextMatch(q: string): Prisma.DoctorProfileWhereInput[] {
+  const text = q.trim();
+  const name = text.replace(/^dr\.?\s+/i, "").trim() || text;
+  const slugs = specialitySlugsForText(text);
+  const specialityOr: Prisma.SpecialityWhereInput[] = [
+    { name: { contains: text, mode: "insensitive" } },
+    { slug: { contains: text.toLowerCase().replace(/\s+/g, "-") } },
+  ];
+  if (slugs.length) specialityOr.push({ slug: { in: slugs } });
+  return [
+    { displayName: { contains: name, mode: "insensitive" } },
+    { specialities: { some: { speciality: { OR: specialityOr } } } },
+  ];
+}
+
 export async function searchDoctors(
   db: PrismaClient,
   query: DoctorSearchQuery,
@@ -82,7 +108,7 @@ export async function searchDoctors(
   };
 
   if (query.q) {
-    where.displayName = { contains: query.q, mode: "insensitive" };
+    where.OR = doctorTextMatch(query.q);
   }
   if (query.speciality) {
     where.specialities = {
@@ -139,7 +165,8 @@ export async function searchDoctors(
     const primary = doctor.locations[0] ?? null;
     const promotedActive =
       doctor.isFeatured &&
-      (!doctor.promotedUntil || doctor.promotedUntil.getTime() >= now.getTime());
+      (!doctor.promotedUntil ||
+        doctor.promotedUntil.getTime() >= now.getTime());
     return {
       id: doctor.id,
       slug: doctor.slug,

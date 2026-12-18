@@ -5,19 +5,138 @@ export type BookingIntent = {
   wantsSoon: boolean;
 };
 
-const SPECIALITY_ALIASES: Array<{ keys: string[]; slug: string; label: string }> =
-  [
-    { keys: ["cardiolog", "heart", "cardiac"], slug: "cardiology", label: "Cardiology" },
-    { keys: ["dermatolog", "skin", "acne"], slug: "dermatology", label: "Dermatology" },
-    { keys: ["pediatric", "paediatric", "child", "kids"], slug: "pediatrics", label: "Pediatrics" },
-    { keys: ["orthop", "bone", "joint", "fracture"], slug: "orthopedics", label: "Orthopedics" },
-    { keys: ["gyne", "gyna", "obstetric", "pregnancy"], slug: "gynecology", label: "Gynecology" },
-    { keys: ["ent", "ear", "throat", "nose"], slug: "ent", label: "ENT" },
-    { keys: ["dentist", "dental", "tooth", "teeth"], slug: "dentistry", label: "Dentistry" },
-    { keys: ["general physician", "gp", "fever", "cold", "flu"], slug: "general-physician", label: "General Physician" },
-    { keys: ["neurolog", "migraine", "brain"], slug: "neurology", label: "Neurology" },
-    { keys: ["psychiatr", "mental", "anxiety", "depression"], slug: "psychiatry", label: "Psychiatry" },
-  ];
+/**
+ * Lay terms → speciality slugs. Rows are checked in order (the assistant takes
+ * the first match). Keys of 3 letters or fewer must be whole words ("ent" is
+ * not "dentist", "ear" is not "near"); longer keys match the start of a word
+ * ("cardiolog" matches "cardiologist", not "pericardiology"). A RegExp key is
+ * used as is, e.g. "heart" as a whole word so "heartburn" stays gastro.
+ */
+const SPECIALITY_ALIASES: Array<{
+  keys: Array<string | RegExp>;
+  slug: string;
+  label: string;
+}> = [
+  {
+    keys: ["gastro", "stomach", "digest", "acidity", "heartburn", "liver"],
+    slug: "gastroenterology",
+    label: "Gastroenterology",
+  },
+  {
+    keys: ["cardiolog", /\bheart\b/i, "cardiac", "chest pain"],
+    slug: "cardiology",
+    label: "Cardiology",
+  },
+  {
+    keys: ["dermatolog", "skin", "acne", "rash", "hair fall"],
+    slug: "dermatology",
+    label: "Dermatology",
+  },
+  {
+    keys: ["pediatric", "paediatric", "child", "kids", "baby"],
+    slug: "pediatrics",
+    label: "Pediatrics",
+  },
+  {
+    keys: ["orthop", "bone", "joint", "fracture", "knee", "back pain"],
+    slug: "orthopedics",
+    label: "Orthopedics",
+  },
+  { keys: ["gyne", "gyna", "period"], slug: "gynecology", label: "Gynecology" },
+  {
+    keys: ["obstetric", "pregnan", "prenatal"],
+    slug: "obstetrics",
+    label: "Obstetrics",
+  },
+  {
+    keys: ["dentist", "dental", "tooth", "teeth"],
+    slug: "dentistry",
+    label: "Dentistry",
+  },
+  {
+    keys: ["ent", "ear", "ears", "throat", "nose", "sinus", "tonsil"],
+    slug: "ent",
+    label: "ENT",
+  },
+  {
+    keys: ["ophthalm", "eye", "eyes", "vision"],
+    slug: "ophthalmology",
+    label: "Ophthalmology",
+  },
+  {
+    keys: ["neurolog", "migraine", "brain", "seizure"],
+    slug: "neurology",
+    label: "Neurology",
+  },
+  {
+    keys: ["psychiatr", "mental", "anxiety", "depression"],
+    slug: "psychiatry",
+    label: "Psychiatry",
+  },
+  {
+    keys: ["psycholog", "counsel", "therapist"],
+    slug: "psychology",
+    label: "Psychology",
+  },
+  { keys: ["diabet", "sugar"], slug: "diabetology", label: "Diabetology" },
+  { keys: ["nephrolog", "kidney"], slug: "nephrology", label: "Nephrology" },
+  {
+    keys: ["urolog", "urine", "urinary", "prostate"],
+    slug: "urology",
+    label: "Urology",
+  },
+  {
+    keys: ["pulmonolog", "lung", "lungs", "asthma", "breathing"],
+    slug: "pulmonology",
+    label: "Pulmonology",
+  },
+  {
+    keys: ["oncolog", "cancer", "tumour", "tumor"],
+    slug: "oncology",
+    label: "Oncology",
+  },
+  { keys: ["physio"], slug: "physiotherapy", label: "Physiotherapy" },
+  {
+    keys: [
+      "general physician",
+      "physician",
+      "gp",
+      "fever",
+      "cold",
+      "flu",
+      "cough",
+    ],
+    slug: "general-physician",
+    label: "General Physician",
+  },
+];
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const ALIAS_MATCHERS = SPECIALITY_ALIASES.map((row) => ({
+  slug: row.slug,
+  patterns: row.keys.map((k) =>
+    k instanceof RegExp
+      ? k
+      : new RegExp(
+          k.length <= 3 ? `\\b${escapeRegExp(k)}\\b` : `\\b${escapeRegExp(k)}`,
+          "i",
+        ),
+  ),
+}));
+
+/** Speciality slugs suggested by free text, most specific row first. */
+export function specialitySlugsForText(text: string): string[] {
+  const slugs: string[] = [];
+  for (const row of ALIAS_MATCHERS) {
+    if (row.patterns.some((re) => re.test(text)) && !slugs.includes(row.slug)) {
+      slugs.push(row.slug);
+    }
+  }
+  return slugs;
+}
 
 const CITY_HINTS = [
   "mumbai",
@@ -41,13 +160,7 @@ const CITY_HINTS = [
 export function parseBookingIntent(message: string): BookingIntent {
   const lower = message.toLowerCase();
 
-  let specialityHint: string | null = null;
-  for (const row of SPECIALITY_ALIASES) {
-    if (row.keys.some((k) => lower.includes(k))) {
-      specialityHint = row.slug;
-      break;
-    }
-  }
+  const specialityHint = specialitySlugsForText(message)[0] ?? null;
 
   let cityHint: string | null = null;
   const inMatch = lower.match(
@@ -95,7 +208,8 @@ export function parseBookingIntent(message: string): BookingIntent {
 
 export function intentSummary(intent: BookingIntent): string {
   const parts: string[] = [];
-  if (intent.specialityHint) parts.push(`speciality “${intent.specialityHint}”`);
+  if (intent.specialityHint)
+    parts.push(`speciality “${intent.specialityHint}”`);
   if (intent.cityHint) parts.push(`city “${intent.cityHint}”`);
   if (intent.queryHint) parts.push(`name “${intent.queryHint}”`);
   if (intent.wantsSoon) parts.push("soonest availability");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBookingIntent } from "./parse";
+import { parseBookingIntent, specialitySlugsForText } from "./parse";
 
 describe("parseBookingIntent", () => {
   it("extracts cardiology in Mumbai soon", () => {
@@ -15,5 +15,37 @@ describe("parseBookingIntent", () => {
     const intent = parseBookingIntent("Skin rash, looking for a dermatologist");
     expect(intent.specialityHint).toBe("dermatology");
     expect(intent.cityHint).toBeNull();
+  });
+
+  it("does not read 'dentist' as ENT or 'near' as ear", () => {
+    expect(parseBookingIntent("I need a dentist").specialityHint).toBe(
+      "dentistry",
+    );
+    expect(
+      parseBookingIntent("doctor near Kolkata for fever").specialityHint,
+    ).toBe("general-physician");
+  });
+
+  it("still matches short keys as whole words", () => {
+    expect(parseBookingIntent("ENT specialist please").specialityHint).toBe(
+      "ent",
+    );
+    expect(parseBookingIntent("ear pain since Monday").specialityHint).toBe(
+      "ent",
+    );
+  });
+});
+
+describe("specialitySlugsForText", () => {
+  it("maps search phrases to speciality slugs", () => {
+    expect(specialitySlugsForText("cardiologist")).toEqual(["cardiology"]);
+    expect(specialitySlugsForText("skin doctor")).toEqual(["dermatology"]);
+    expect(specialitySlugsForText("eye")).toEqual(["ophthalmology"]);
+    expect(specialitySlugsForText("heartburn")).toEqual(["gastroenterology"]);
+  });
+
+  it("returns nothing for names and unrelated words", () => {
+    expect(specialitySlugsForText("Mukherjee")).toEqual([]);
+    expect(specialitySlugsForText("entire clinic")).toEqual([]);
   });
 });
