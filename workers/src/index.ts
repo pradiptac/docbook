@@ -13,6 +13,7 @@ import {
 import { processEmailRetryJob } from "./processors/email-retry";
 import { processHoldExpiryJob } from "./processors/hold-expiry";
 import { processWebhookDeliveryJob } from "./processors/webhook-delivery";
+import { startFailedJobAlerts } from "./failed-job-alerts";
 
 async function main() {
   if (!isQueueEnabled()) {
@@ -87,7 +88,10 @@ async function main() {
     "[docbook:workers] listening on hold-expiry + email-retry + webhook-delivery",
   );
 
+  const stopAlerts = startFailedJobAlerts(connection);
+
   const shutdown = async () => {
+    stopAlerts();
     await Promise.all([
       holdWorker.close(),
       emailWorker.close(),

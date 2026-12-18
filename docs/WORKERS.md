@@ -32,6 +32,16 @@ docker compose -f infrastructure/docker/docker-compose.yml --profile prod up -d 
 # starts postgres, redis, web, workers, nginx
 ```
 
+## Failed-job alerts
+
+The worker checks queue failure counts every 5 minutes and emails every
+Super Admin (or `JOB_ALERT_EMAILS`, comma-separated) when at least
+`JOB_ALERT_MIN_NEW_FAILURES` (default 5) new jobs have failed since the last
+alert, at most once per `JOB_ALERT_COOLDOWN_MS` (default 1 hour). Clearing or
+retrying failed jobs resets the baseline. Email goes through the platform
+email provider (`RESEND_API_KEY`; console otherwise). Set
+`JOB_ALERT_INTERVAL_MS=0` to turn alerts off.
+
 ## Package layout
 
 - `@docbook/queue` — connection + producers (safe to import from business-logic)
