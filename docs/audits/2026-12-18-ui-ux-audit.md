@@ -14,8 +14,8 @@ Status: **Fixed** = changed in PR #35. **Open** = recommended, not done.
 | U2 | The hero says "Docbook" but the header shows the configured platform name (e.g. "DoctorX"). | **Fixed**: the hero now uses `platformName`, with an invisible placeholder while it loads so the wrong name never flashes. Several i18n strings still hard-code "Docbook" (open). |
 | U3 | A ₹0 fee was shown as "₹0 fee". | **Fixed**: shows "Free consultation" on search, the doctor page and booking (`formatPublicFee`). The admin pages still show ₹0. |
 | U4 | The search placeholder said "Doctor name", but search now understands specialities and symptoms. | **Fixed**: now reads "Doctor, speciality or symptom". |
-| U5 | `/pay` stays on "Loading…" when logged out. | Open: should redirect to sign-in or explain. |
-| U6 | The greeting says "Good morning" at 2:40 am. | Open: add "Good evening" / "Hello" late at night, based on IST. |
+| U5 | `/pay` stays on "Loading…" when logged out. | **Fixed** (PR #36): redirects to sign-in. |
+| U6 | The greeting says "Good morning" at 2:40 am. | **Fixed** (PR #36): between midnight and 5 am the greeting says "Hello". |
 | U7 | The mobile hero search box takes the whole first screen, so the specialities sit below the fold. | Open: consider a sticky compact search after scrolling. |
 
 ### Patient
@@ -30,8 +30,8 @@ Status: **Fixed** = changed in PR #35. **Open** = recommended, not done.
 | # | Finding | Status |
 |---|---------|--------|
 | U10 | The dashboard showed "Specialities —" and an empty Locations list, with no way forward. | **Fixed**: the empty states now explain the impact and link to the profile wizard. |
-| U11 | A draft profile has no onboarding checklist or progress bar. | Open: see feature F2. |
-| U12 | The schedule editor accepts midnight-to-morning hours without warning (live QA data has 00:00–11:00). | Open: warn on availability outside 06:00–23:00. |
+| U11 | A draft profile has no onboarding checklist or progress bar. | **Fixed** (PR #36): a 7-step checklist with a progress ring on the doctor dashboard; it also shows the rejection reason. |
+| U12 | The schedule editor accepts midnight-to-morning hours without warning (live QA data has 00:00–11:00). | **Fixed** (PR #36): the wizard asks for confirmation before saving hours before 06:00 or after 23:00, and refuses an end time before the start time. |
 
 ### Admin
 
@@ -40,14 +40,14 @@ Status: **Fixed** = changed in PR #35. **Open** = recommended, not done.
 | U13 | The overview was KPI tiles only: large empty space and nothing to act on. | **Fixed**: KPI icons; a "Needs attention" panel (verifications, open tickets, failed jobs when Redis is reachable); a "Recent activity" feed from the audit log. |
 | U14 | The "Approved doctors" and "Approved clinics" tiles linked to the verification queue. | **Fixed**: they now link to the directories. |
 | U15 | In the doctors table, the registration cell wrapped over about 7 lines and the clinics pill wrapped. | **Fixed**: the number is in mono and doesn't wrap; the council name is shortened (e.g. "NMC") with the full name on hover. |
-| U16 | Verification queue rows put Approve, Suspend, Reject and a reason input inline, which makes them tall. | Open: move the actions to a row menu or side drawer, with the reason asked for only on reject or suspend. |
+| U16 | Verification queue rows put Approve, Suspend, Reject and a reason input inline, which makes them tall. | **Fixed** (PR #36): each row has Approve plus a ⋯ menu, and the reason field appears only for Reject. Bulk Approve, Claim and Reject added (F4). |
 
 ## Suggested features
 
 - **F1 — Saved doctors and rebooking**: a heart on the doctor cards, plus a "Book again" button on past visits.
-- **F2 — Doctor onboarding checklist**: profile, speciality, location, schedule and documents, with a progress ring on the dashboard until the doctor is approved.
+- **F2 — Doctor onboarding checklist** (done in PR #36): profile, speciality, location, schedule and documents, with a progress ring on the dashboard until the doctor is approved.
 - **F3 — Admin command palette (⌘K)**: jump to any doctor, clinic, user or appointment.
-- **F4 — Bulk verification actions**: approve or reject the selected rows, with one shared reason.
+- **F4 — Bulk verification actions** (done in PR #36): approve or reject the selected rows, with one shared reason.
 - **F5 — Dark mode for the admin area**: the theme toggle already exists, so the admin surfaces need checking for contrast.
 - **F6 — "Next available" filter and chips in search**: today, tomorrow, this weekend.
 - **F7 — Empty-state illustrations**: reuse the new SVG set for empty states (no appointments, no results).

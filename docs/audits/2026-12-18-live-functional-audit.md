@@ -98,10 +98,11 @@ If this server is staging, this is expected; if it's production, it blocks launc
 - **Also found:** the assistant's synonym table matched short keys as substrings, so "I need a dentist" became ENT ("d**ent**ist"), and "doctor near Kolkata for fever" also became ENT ("n**ear**").
 - **Status: fixed in PR #35** (not yet deployed). `q` now matches the doctor's name (ignoring a leading "Dr"), speciality names and slugs, and lay terms through a shared `specialitySlugsForText()`. Keys of 3 letters or fewer must be whole words, and longer ones match word starts. The table also gains eye, kidney, stomach, lung, cancer, diabetes and similar terms.
 
-### M4. The API rate limit is per process, not global
+### M4. The API rate limit is per process, not global — fixed in PR #36
 - The middleware (`apps/web/src/middleware.ts`) uses `takeMemoryLimit` (in-memory), not Redis. Back-to-back requests from one IP showed `X-RateLimit-Remaining` jumping between 115 and 119, which means several app processes are running, each with its own counter. The real limit is 120 × the number of processes per minute.
 - The flip side: 120 requests a minute is easy to reach for one busy office NAT or an admin session that loads many tables. The audit hit 429 after about 140 calls.
 - **Fix:** use the Redis-backed `takeRateLimitAsync` (the Node runtime is needed for that), and review the limit for logged-in users.
+- **Fixed (PR #36):** `middleware.ts` is now `proxy.ts` (Node runtime) and uses the shared Redis limiter when `REDIS_URL` is set. It falls back to the in-process limiter if Redis is slow or down: a 250 ms timeout, then 10 s of backoff. The limit itself is unchanged (`API_RATE_LIMIT`).
 - Spoofing is handled: a client-sent `X-Real-IP` / `X-Forwarded-For` didn't reset the counter.
 
 ### M5. No security headers on pages
@@ -121,15 +122,15 @@ If this server is staging, this is expected; if it's production, it blocks launc
 
 | # | Finding | Where |
 | --- | --- | --- |
-| L1 | Brand still reads "Docbook" while the platform name is "DoctorX": register heading "Create your Docbook profile", home CTA "…bring your practice to Docbook…", footer "© Docbook", theme name "Docbook Teal", support text, and the admin greeting uses the account name "Docbook". | `packages/i18n/src/messages/en.ts:338,385,394,404,626,662` |
-| L2 | `/patient/invoices`, `/patient/privacy`, `/patient/waitlist` show "Sign in to view…" when logged out. The other patient pages redirect to `/login?next=…`. No data leaks, but it's inconsistent. | `apps/web/src/app/patient/*/page.tsx` |
-| L3 | Cross-origin `PATCH /api/v1/me/locale` with `Origin: https://evil.example` was accepted. `/api/v1` routes don't check Origin; `SameSite=Lax` cookies and CORS preflight are what protect them today. An Origin check on state-changing routes would add defence in depth. | `apps/web/src/lib/api-auth.ts` |
-| L4 | Doctor meta description has a stray comma: "Orthopedics, Obstetrics, in Lucknow…". | doctor `generateMetadata` |
-| L5 | `/manifest.webmanifest` returns 404; nothing is installable as a PWA. | `apps/web/src/app` |
-| L6 | The admin's saved `preferredLocale` is `bn`, but the UI renders in English with "English" selected. Locale switching may not apply the saved value. | header language switcher |
-| L7 | Free consultations show "Consultation fee ₹0" instead of "Free". | `/book/[slug]` |
-| L9 | Logged out, `/pay/<id>` shows "Authentication required." above a "Loading…" that never ends, with no sign-in link or redirect. A patient who opens a payment link on another device is stuck. | `apps/web/src/app/pay/[paymentId]/pay-page-client.tsx` |
-| L8 | Admin overview says "Pending doctors 1", while the Verifications queue lists 3 (1 under review + 2 rejected). The labels mean different things, which can confuse. | `/admin` vs `/admin/verifications` |
+| L1 | Brand still reads "Docbook" while the platform name is "DoctorX": register heading "Create your Docbook profile", home CTA "…bring your practice to Docbook…", footer "© Docbook", theme name "Docbook Teal", support text, and the admin greeting uses the account name "Docbook". | `packages/i18n/src/messages/en.ts:338,385,394,404,626,662` **Fixed in PR #36: the register title, home call to action and patient home use the platform name. The "Docbook Teal" theme name is left as is.** |
+| L2 | `/patient/invoices`, `/patient/privacy`, `/patient/waitlist` show "Sign in to view…" when logged out. The other patient pages redirect to `/login?next=…`. No data leaks, but it's inconsistent. | `apps/web/src/app/patient/*/page.tsx` **Fixed in PR #36: these pages redirect to `/login?next=…`.** |
+| L3 | Cross-origin `PATCH /api/v1/me/locale` with `Origin: https://evil.example` was accepted. `/api/v1` routes don't check Origin; `SameSite=Lax` cookies and CORS preflight are what protect them today. An Origin check on state-changing routes would add defence in depth. | `apps/web/src/lib/api-auth.ts` **Fixed in PR #36: cookie-authenticated writes from an origin that is neither this site nor an allowlisted one get 403. Bearer, API-key and signed-webhook calls are unaffected.** |
+| L4 | Doctor meta description has a stray comma: "Orthopedics, Obstetrics, in Lucknow…". | doctor `generateMetadata` **Fixed in PR #36.** |
+| L5 | `/manifest.webmanifest` returns 404; nothing is installable as a PWA. | `apps/web/src/app` **Fixed in PR #36: added `manifest.webmanifest`, app icons and an Apple touch icon.** |
+| L6 | The admin's saved `preferredLocale` is `bn`, but the UI renders in English with "English" selected. Locale switching may not apply the saved value. | header language switcher **Fixed in PR #36. Cause: every logged-out visit saved the default "en" to the language cookie, which then overrode the profile setting. The default is no longer saved.** |
+| L7 | Free consultations show "Consultation fee ₹0" instead of "Free". | `/book/[slug]` **Fixed in PR #35.** |
+| L9 | Logged out, `/pay/<id>` shows "Authentication required." above a "Loading…" that never ends, with no sign-in link or redirect. A patient who opens a payment link on another device is stuck. | `apps/web/src/app/pay/[paymentId]/pay-page-client.tsx` **Fixed in PR #36: redirects to sign-in.** |
+| L8 | Admin overview says "Pending doctors 1", while the Verifications queue lists 3 (1 under review + 2 rejected). The labels mean different things, which can confuse. | `/admin` vs `/admin/verifications` **Fixed in PR #36: the queue now opens on "Awaiting review", which matches the overview count. Other statuses are under the Status filter.** |
 
 One-off: `/register/doctor` took 16 s on one load as admin. Three repeat loads took 1.3–2.3 s, so it didn't reproduce.
 
