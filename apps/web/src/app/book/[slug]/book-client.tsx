@@ -15,6 +15,7 @@ import {
   istHour,
   nextIstDateKeys,
 } from "@/lib/format-ist";
+import { RatingInline } from "@/components/profile/profile-parts";
 
 type Slot = { startsAt: string; endsAt: string; feePaise: number | null };
 
@@ -68,6 +69,8 @@ type DoctorSummary = {
   yearsExperience: number | null;
   feePaise: number | null;
   photoUrl: string | null;
+  averageRating: number | null;
+  reviewCount: number;
 };
 
 const STRIP_DAYS = 14;
@@ -583,6 +586,15 @@ export function BookClient({
                     ? `, ${doctorSummary.yearsExperience}+ yrs`
                     : ""}
                 </p>
+              ) : null}
+              {doctorSummary ? (
+                <div className="mt-1">
+                  <RatingInline
+                    average={doctorSummary.averageRating}
+                    count={doctorSummary.reviewCount}
+                    compact
+                  />
+                </div>
               ) : null}
             </div>
           </div>

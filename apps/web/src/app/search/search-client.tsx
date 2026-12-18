@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from "next/link";
 import { Building2, MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { formatFeePaise, formatIstDateTime, initialsOf } from "@/lib/format-ist";
+import { RatingInline } from "@/components/profile/profile-parts";
 
 type DoctorResult = {
   id: string;
@@ -11,6 +12,8 @@ type DoctorResult = {
   displayName: string | null;
   yearsExperience: number | null;
   consultationFeePaise: number | null;
+  averageRating: number | null;
+  reviewCount: number;
   specialities: Array<{ id: string; name: string; slug: string }>;
   primaryLocation: { id: string; name: string; city: string; state: string } | null;
   nextAvailableAt: string | null;
@@ -21,13 +24,16 @@ type ClinicResult = {
   slug: string;
   name: string;
   description: string | null;
+  averageRating: number | null;
+  reviewCount: number;
   primaryBranch: { id: string; name: string; city: string; state: string } | null;
   branchCount: number;
 };
 
 type Speciality = { id: string; name: string; slug: string };
 type Tab = "doctors" | "clinics";
-type Sort = "relevance" | "soonest" | "fee";
+/** Default is `relevance` ("Recommended") — API featured / promote order. */
+type Sort = "relevance" | "rating" | "soonest" | "fee";
 
 type Filters = {
   tab: Tab;
@@ -36,10 +42,16 @@ type Filters = {
   speciality: string;
 };
 
-const SORT_OPTIONS: Array<{ value: Sort; label: string }> = [
+const DOCTOR_SORT_OPTIONS: Array<{ value: Sort; label: string }> = [
   { value: "relevance", label: "Recommended" },
+  { value: "rating", label: "Highest rated" },
   { value: "soonest", label: "Earliest available" },
   { value: "fee", label: "Fee: low to high" },
+];
+
+const CLINIC_SORT_OPTIONS: Array<{ value: Sort; label: string }> = [
+  { value: "relevance", label: "Recommended" },
+  { value: "rating", label: "Highest rated" },
 ];
 
 function syncUrl(filters: Filters) {
@@ -63,12 +75,33 @@ function sortDoctors(rows: DoctorResult[], sort: Sort): DoctorResult[] {
       if (!b.nextAvailableAt) return -1;
       return a.nextAvailableAt.localeCompare(b.nextAvailableAt);
     });
+  } else if (sort === "rating") {
+    copy.sort((a, b) => {
+      const ar = a.reviewCount > 0 ? (a.averageRating ?? 0) : -1;
+      const br = b.reviewCount > 0 ? (b.averageRating ?? 0) : -1;
+      if (br !== ar) return br - ar;
+      return b.reviewCount - a.reviewCount;
+    });
   } else {
     copy.sort(
       (a, b) =>
         (a.consultationFeePaise ?? Number.MAX_SAFE_INTEGER) -
         (b.consultationFeePaise ?? Number.MAX_SAFE_INTEGER),
     );
+  }
+  return copy;
+}
+
+function sortClinics(rows: ClinicResult[], sort: Sort): ClinicResult[] {
+  if (sort === "relevance") return rows;
+  const copy = [...rows];
+  if (sort === "rating") {
+    copy.sort((a, b) => {
+      const ar = a.reviewCount > 0 ? (a.averageRating ?? 0) : -1;
+      const br = b.reviewCount > 0 ? (b.averageRating ?? 0) : -1;
+      if (br !== ar) return br - ar;
+      return b.reviewCount - a.reviewCount;
+    });
   }
   return copy;
 }
@@ -175,6 +208,10 @@ export function SearchClient({
     () => (doctors ? sortDoctors(doctors, sort) : null),
     [doctors, sort],
   );
+  const sortedClinics = useMemo(
+    () => (clinics ? sortClinics(clinics, sort) : null),
+    [clinics, sort],
+  );
 
   const specialityName =
     specialities.find((s) => s.slug === filters.speciality)?.name ?? null;
@@ -200,7 +237,12 @@ export function SearchClient({
       filters={filters}
       sort={sort}
       specialities={specialities}
-      onTab={(tab) => apply({ tab })}
+      onTab={(tab) => {
+        if (tab === "clinics" && (sort === "soonest" || sort === "fee")) {
+          setSort("relevance");
+        }
+        apply({ tab });
+      }}
       onSpeciality={(speciality) => apply({ speciality })}
       onSort={setSort}
       onClear={clearFilters}
@@ -209,7 +251,7 @@ export function SearchClient({
   );
 
   const results =
-    filters.tab === "doctors" ? sortedDoctors : clinics;
+    filters.tab === "doctors" ? sortedDoctors : sortedClinics;
   const showEmpty = !loading && !error && results != null && results.length === 0;
 
   return (
@@ -439,44 +481,62 @@ function FilterPanel({
       </fieldset>
 
       {filters.tab === "doctors" ? (
-        <>
-          <label className="flex flex-col gap-2 text-sm font-semibold text-neutral-950">
-            Speciality
-            <select
-              value={filters.speciality}
-              onChange={(e) => onSpeciality(e.target.value)}
-              className="h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-[15px] font-normal text-neutral-950 focus-visible:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950/15"
-            >
-              <option value="">All specialities</option>
-              {specialities.map((s) => (
-                <option key={s.id} value={s.slug}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-2 text-sm font-semibold text-neutral-950">Sort by</legend>
-            {SORT_OPTIONS.map((opt) => (
-              <label
-                key={opt.value}
-                className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-neutral-800 hover:bg-neutral-50"
-              >
-                <input
-                  type="radio"
-                  name="search-sort"
-                  value={opt.value}
-                  checked={sort === opt.value}
-                  onChange={() => onSort(opt.value)}
-                  className="size-4 accent-neutral-950"
-                />
-                {opt.label}
-              </label>
+        <label className="flex flex-col gap-2 text-sm font-semibold text-neutral-950">
+          Speciality
+          <select
+            value={filters.speciality}
+            onChange={(e) => onSpeciality(e.target.value)}
+            className="h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-[15px] font-normal text-neutral-950 focus-visible:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950/15"
+          >
+            <option value="">All specialities</option>
+            {specialities.map((s) => (
+              <option key={s.id} value={s.slug}>
+                {s.name}
+              </option>
             ))}
-          </fieldset>
-        </>
+          </select>
+        </label>
       ) : null}
+
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-2 text-sm font-semibold text-neutral-950">
+          Sort by
+        </legend>
+        <p className="mb-1 px-2 text-xs font-normal text-neutral-500">
+          Default: Recommended
+        </p>
+        {(filters.tab === "doctors"
+          ? DOCTOR_SORT_OPTIONS
+          : CLINIC_SORT_OPTIONS
+        ).map((opt) => {
+          const selected = sort === opt.value;
+          return (
+            <label
+              key={opt.value}
+              className={`flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] hover:bg-neutral-50 ${
+                selected
+                  ? "bg-neutral-50 font-semibold text-neutral-950"
+                  : "font-normal text-neutral-800"
+              }`}
+            >
+              <input
+                type="radio"
+                name="search-sort"
+                value={opt.value}
+                checked={selected}
+                onChange={() => onSort(opt.value)}
+                className="size-4 shrink-0 border border-neutral-400 text-neutral-950 accent-neutral-950"
+              />
+              {opt.label}
+              {opt.value === "relevance" ? (
+                <span className="text-xs font-normal text-neutral-500">
+                  (default)
+                </span>
+              ) : null}
+            </label>
+          );
+        })}
+      </fieldset>
 
       <button
         type="button"
@@ -531,6 +591,11 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
           {speciality}
           {d.yearsExperience != null ? `, ${d.yearsExperience} yrs experience` : ""}
         </p>
+        <RatingInline
+          average={d.averageRating}
+          count={d.reviewCount}
+          compact
+        />
         {location ? (
           <p className="flex items-center gap-1.5 text-sm text-neutral-600">
             <MapPin className="size-3.5 shrink-0" aria-hidden />
@@ -570,6 +635,11 @@ function ClinicCard({ clinic: c }: { clinic: ClinicResult }) {
             {c.name}
           </Link>
         </h2>
+        <RatingInline
+          average={c.averageRating}
+          count={c.reviewCount}
+          compact
+        />
         <p className="flex items-center gap-1.5 text-sm text-neutral-600">
           <MapPin className="size-3.5 shrink-0" aria-hidden />
           {c.primaryBranch
