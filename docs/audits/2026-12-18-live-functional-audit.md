@@ -45,13 +45,15 @@ Not covered: flows that need a patient, doctor or clinic account, or that write 
 - **Where:** `/admin/cms` → Home → "Page body (Summernote)", and the General pages editor.
 - **What happens:** the page throws `TypeError: …now is not a function`. The editor box renders with no toolbar and can't be used for rich content.
 - **Cause:** `apps/web/package.json` pins `jquery ^4.1.0` with `summernote ^0.9.1`. Summernote calls `$.now()`, which jQuery 4 removed.
-- **Fix:** pin `jquery@^3.7`, or add a `$.now = Date.now` shim before importing Summernote in `apps/web/src/app/admin/cms/summernote-editor.tsx`.
+- **Second cause, found while fixing:** the app loaded `summernote.min.js`, Summernote's Bootstrap build, which also needs Bootstrap's `tooltip` plugin. The app doesn't load Bootstrap, so this would have failed next.
+- **Status: fixed on `claude/bold-brown-aug06v`** (not yet deployed). jQuery is pinned to `^3.8.0` (it keeps `$.now` and `$.nodeName`, which Summernote also uses). The editor now uses `summernote-lite` JS and CSS, which needs no Bootstrap. Verified in a local production build: 18 toolbar buttons, bold formatting applies, no page errors.
 
 ### H2. API reference page doesn't load
 - **Where:** `/api-docs` (linked for partners).
 - **What happens:** shows "API reference library did not initialize". The console says Scalar couldn't find a `data-spec` element.
 - **Cause:** `scalar-reference.tsx` loads `@scalar/api-reference@1.25.116` standalone and expects `window.Scalar.createApiReference`. That build doesn't expose it; it auto-mounts instead.
-- **Fix:** move to a Scalar version that exposes `createApiReference`, or mount with `<script id="api-reference" data-url="/api/v1/openapi">`. The raw `/api/v1/openapi` works (OpenAPI 3.1.0, v1.3.0).
+- **Also:** the spec's `servers` URL was `https://0.0.0.0:3000` (the bind address behind nginx), so "try it" requests from the docs would fail.
+- **Status: fixed on `claude/bold-brown-aug06v`** (not yet deployed). Scalar is pinned to `1.89.0`, which exposes `createApiReference`. `/api/v1/openapi` now takes its server URL from `NEXT_PUBLIC_APP_URL`, then from forwarded host headers. Verified in a local production build: the reference renders the full spec with the right server, no page errors.
 
 ### H3. Webhook deliveries to partners failed, and some will keep failing
 - **Evidence:** the `webhook-delivery` queue has 56 failed jobs and 5 completed. The failures span 17 Dec 19:19–20:01 UTC:
