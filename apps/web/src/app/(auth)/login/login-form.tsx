@@ -10,7 +10,7 @@ import {
   authLabelClass,
   authPrimaryButtonClass,
   authSecondaryButtonClass,
-} from "../auth-shell";
+} from "../auth-styles";
 
 export function LoginForm({ nextPath }: { nextPath?: string | null }) {
   const router = useRouter();
@@ -106,7 +106,11 @@ export function LoginForm({ nextPath }: { nextPath?: string | null }) {
           {error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className={authPrimaryButtonClass}>
+      <button
+        type="submit"
+        disabled={pending}
+        className={authPrimaryButtonClass}
+      >
         {pending ? "Signing in…" : "Sign in with email"}
       </button>
       <button
