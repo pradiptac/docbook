@@ -4,6 +4,10 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getClinicAnalytics, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import {
+  clinicPortalGate,
+  isMissingClinicBranch,
+} from "@/lib/clinic-portal";
 import { getTranslator } from "@/lib/i18n/server-t";
 import {
   DayBars,
@@ -20,7 +24,19 @@ async function Content() {
     redirect("/forbidden");
   }
 
-  const data = await getClinicAnalytics(prisma, ctx.me.user.id);
+  let data: Awaited<ReturnType<typeof getClinicAnalytics>>;
+  try {
+    data = await getClinicAnalytics(prisma, ctx.me.user.id);
+  } catch (error) {
+    if (!isMissingClinicBranch(error)) throw error;
+    const gate = clinicPortalGate({
+      roles: ctx.roles,
+      hasClinic: false,
+      branchCount: 0,
+    });
+    if (gate.action === "redirect") redirect(gate.href);
+    redirect("/forbidden");
+  }
 
   return (
     <div className="flex flex-col gap-8">
