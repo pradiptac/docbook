@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Reserved deep link until Frontpage CMS is built. */
+/** Deep link into Settings → Landing Pages → Frontpage CMS. */
 export default function AdminFrontpageCmsRedirect() {
-  redirect("/admin/settings?section=templates&tab=frontpage");
+  redirect("/admin/settings?section=landing&tab=frontpage");
 }

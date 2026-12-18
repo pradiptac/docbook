@@ -70,6 +70,7 @@ export * from "./notifications/service";
 export * from "./notifications/templates";
 export * from "./devices/service";
 export * from "./cms/service";
+export * from "./landing/service";
 export * from "./abdm/provider";
 export * from "./abdm/service";
 export * from "./abdm/care-context";

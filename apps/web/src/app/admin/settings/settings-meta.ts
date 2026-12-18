@@ -41,8 +41,13 @@ export const SETTINGS_SECTIONS = [
   },
   {
     id: "templates",
-    label: "Templates & Frontpage CMS",
-    description: "Notification templates, SEO overrides, and CMS placeholders.",
+    label: "Notification Templates",
+    description: "Email, SMS, and push notification templates plus SEO pages.",
+  },
+  {
+    id: "landing",
+    label: "Landing Pages & Frontpage",
+    description: "Doctor/clinic landing templates and the public homepage CMS.",
   },
   {
     id: "integrations",
@@ -105,4 +110,15 @@ export function parseSection(
   return (
     SETTINGS_SECTIONS.find((s) => s.id === v)?.id ?? "general"
   ) as SettingsSectionId;
+}
+
+/** Map legacy templates tab deep-links onto the landing section. */
+export function resolveLandingRedirect(
+  section: SettingsSectionId,
+  tab: string | undefined,
+): { section: SettingsSectionId; tab?: string } | null {
+  if (section !== "templates") return null;
+  if (tab === "frontpage") return { section: "landing", tab: "frontpage" };
+  if (tab === "landing") return { section: "landing", tab: "doctor" };
+  return null;
 }

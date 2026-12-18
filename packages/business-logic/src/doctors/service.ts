@@ -22,6 +22,7 @@ const doctorInclude = {
   qualifications: { include: { qualification: true } },
   locations: true,
   documents: true,
+  landingTemplate: true,
   user: { select: { id: true, email: true, name: true, phone: true } },
 } satisfies Prisma.DoctorProfileInclude;
 
