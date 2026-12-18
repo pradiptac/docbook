@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { BadgeCheck, Building2, Globe, MapPin, Phone, Stethoscope } from "lucide-react";
 import { prisma } from "@docbook/database";
 import {
   PROMO_TEMPLATES,
@@ -12,8 +13,18 @@ import {
   toClinicReviewDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { initialsOf } from "@/lib/format-ist";
 import { AppHeader } from "@/components/layout/app-header";
 import { SiteHeader } from "@/components/layout/site-header";
+import {
+  ProfileAvatar,
+  ProfileBadge,
+  ProfileSection,
+  RatingInline,
+  ReviewList,
+  StickyBookBar,
+  bookButtonClass,
+} from "@/components/profile/profile-parts";
 import { ReportReviewButton } from "@/app/doctor/[slug]/report-review-button";
 import { PromoGallery } from "@/app/doctor/[slug]/promo-gallery";
 
@@ -42,6 +53,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+const ghostButtonClass =
+  "inline-flex h-10 items-center justify-center rounded-lg border border-black/15 bg-white px-4 text-sm font-semibold text-neutral-950 transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950";
+const smallBookClass =
+  "inline-flex h-10 items-center justify-center rounded-lg bg-neutral-950 px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950";
+
 async function Content({ params }: Props) {
   await connection();
   const { slug } = await params;
@@ -61,296 +77,275 @@ async function Content({ params }: Props) {
   const branches = clinic.branches.filter((b) => b.isActive);
   const primary =
     branches.find((b) => b.isPrimary) ?? branches[0] ?? null;
-  const ratingLabel =
-    reviews.count > 0 && reviews.averageRating != null
-      ? `${reviews.averageRating.toFixed(1)}★ (${reviews.count})`
-      : null;
-  const supportLine = [
-    primary ? `${primary.city}` : null,
-    branches.length > 0
-      ? `${branches.length} branch${branches.length === 1 ? "" : "es"}`
-      : null,
-    bookable.length > 0
-      ? `${bookable.length} doctor${bookable.length === 1 ? "" : "s"}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  const trustSentence =
-    clinic.description?.trim().slice(0, 110) ||
-    (bookable[0]
-      ? `Book ${bookable[0].doctor.displayName ?? "a doctor"} at this clinic.`
-      : "Confirmed visits with clear availability.");
+  const bookHrefFor = (row: (typeof bookable)[number]) =>
+    `/book/${row.doctor.slug}?associationId=${encodeURIComponent(row.associationId)}`;
+  const firstBookHref = bookable[0] ? bookHrefFor(bookable[0]) : "#doctors";
+  const logoUrl = clinic.logoObjectKey
+    ? `/api/v1/clinics/${encodeURIComponent(clinic.slug)}/logo`
+    : null;
+  const doctorCountLabel = `${bookable.length} doctor${bookable.length === 1 ? "" : "s"} taking bookings`;
 
-  const firstBookHref = bookable[0]
-    ? `/book/${bookable[0].doctor.slug}?associationId=${encodeURIComponent(bookable[0].associationId)}`
-    : "#doctors";
-  const initials = clinic.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
+  const bookingCard = (
+    <div className="flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-5 sm:p-6">
+      <div>
+        <p className="text-sm text-neutral-600">Book at this clinic</p>
+        <p className="text-xl font-semibold tracking-[-0.02em] text-neutral-950">
+          {bookable.length > 0 ? doctorCountLabel : "No doctors listed yet"}
+        </p>
+      </div>
+      {bookable.length > 0 ? (
+        <ul className="flex flex-col divide-y divide-black/5">
+          {bookable.slice(0, 3).map((row) => (
+            <li key={row.associationId} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-neutral-950">
+                  {row.doctor.displayName ?? row.doctor.slug}
+                </p>
+                <p className="truncate text-xs text-neutral-600">
+                  {row.doctor.specialities.map((s) => s.name).join(", ") || "Doctor"}
+                </p>
+              </div>
+              <Link href={bookHrefFor(row)} className={`${smallBookClass} shrink-0 px-4`}>
+                Book
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <a
+        href="#doctors"
+        className={`${bookButtonClass} w-full ${bookable.length === 0 ? "pointer-events-none opacity-50" : ""}`}
+        aria-disabled={bookable.length === 0}
+      >
+        See all doctors
+      </a>
+      <p className="text-center text-xs text-neutral-500">
+        Free for patients. Times shown in IST.
+      </p>
+    </div>
+  );
+
+  const reviewItems = reviews.results.slice(0, 5).map((r) => {
+    const dto = toClinicReviewDto(r);
+    return {
+      id: dto.id,
+      rating: dto.rating,
+      patientName: dto.patient.name,
+      comment: dto.comment,
+    };
+  });
 
   return (
-    <div className="doctor-landing">
-      <section className="doctor-landing-hero">
-        <div className="doctor-landing-hero-media" aria-hidden>
-          <div className="doctor-landing-hero-wash" />
-          <div className="doctor-landing-hero-portrait">
-            <span className="doctor-landing-initials">{initials || "Cl"}</span>
-          </div>
-        </div>
-        <div className="doctor-landing-hero-copy">
-          <p className="doctor-landing-brand uv-fade-up">Docbook</p>
-          <h1 className="doctor-landing-name uv-fade-up-delay">{clinic.name}</h1>
-          <p className="doctor-landing-support uv-fade-up-delay">{supportLine}</p>
-          <p className="doctor-landing-trust uv-fade-up-delay-2">
-            {trustSentence}
-          </p>
-          <div className="doctor-landing-cta uv-fade-up-delay-2">
-            <a
-              href="#doctors"
-              className="uv-btn-primary hidden h-12 min-h-12 w-full touch-manipulation px-7 text-base sm:inline-flex sm:w-auto"
-            >
-              Book a doctor
-            </a>
-            <a
-              href="#promote"
-              className="uv-btn-ghost hidden h-12 min-h-12 border-white/25 bg-white/10 px-6 text-base text-white hover:bg-white/20 sm:inline-flex"
-            >
-              Promo kit
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section className="doctor-landing-bookstrip" data-reveal>
-        <div className="doctor-landing-bookstrip-inner">
-          <div className="min-w-0">
-            <p className="uv-label">
-              Next step
-            </p>
-            <p className="mt-1 font-heading text-xl font-semibold tracking-tight sm:text-2xl">
-              {bookable.length > 0
-                ? `Book ${bookable[0].doctor.displayName ?? "a doctor"}`
-                : "Explore this clinic"}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {[
-                ratingLabel,
-                primary ? primary.name : null,
-                clinic.contactPhone,
-              ]
-                .filter(Boolean)
-                .join(", ") || "Confirmed on Docbook"}
-            </p>
-          </div>
-          <Link
-            href={firstBookHref}
-            className="uv-btn-primary hidden h-12 min-h-12 shrink-0 touch-manipulation px-6 sm:inline-flex"
-          >
-            {bookable.length > 0 ? "See slots" : "View doctors"}
-          </Link>
-        </div>
-      </section>
-
-      {(clinic.description || clinic.legalName) && (
-        <section className="doctor-landing-section" data-reveal>
-          <div className="doctor-landing-section-inner">
-            <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-              About
-            </h2>
-            {clinic.legalName ? (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {clinic.legalName}
-              </p>
-            ) : null}
-            <p className="mt-3 text-pretty text-base text-muted-foreground sm:text-lg">
-              {clinic.description?.trim() ||
-                `${clinic.name} accepts bookings through Docbook.`}
-            </p>
-            <p className="mt-4 text-sm text-muted-foreground">
-              Contact: {clinic.contactPhone || clinic.contactEmail || "—"}
-              {clinic.websiteUrl ? (
-                <>
-                  {". "}
-                  <a href={clinic.websiteUrl} className="underline">
-                    Website
-                  </a>
-                </>
+    <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
+          <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-5 sm:flex-row sm:items-start sm:p-6">
+            <ProfileAvatar initials={initialsOf(clinic.name, "Cl")} photoUrl={logoUrl} square />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-[29px]">
+                {clinic.name}
+              </h1>
+              {clinic.legalName && clinic.legalName !== clinic.name ? (
+                <p className="text-[15px] text-neutral-700">{clinic.legalName}</p>
               ) : null}
-            </p>
-          </div>
-        </section>
-      )}
+              <div className="flex flex-wrap gap-2">
+                <ProfileBadge tone="brand">
+                  <BadgeCheck className="size-3.5" aria-hidden />
+                  Verified
+                </ProfileBadge>
+                {branches.length > 0 ? (
+                  <ProfileBadge>
+                    <Building2 className="size-3.5" aria-hidden />
+                    {branches.length} branch{branches.length === 1 ? "" : "es"}
+                  </ProfileBadge>
+                ) : null}
+                {bookable.length > 0 ? (
+                  <ProfileBadge>
+                    <Stethoscope className="size-3.5" aria-hidden />
+                    {bookable.length} doctor{bookable.length === 1 ? "" : "s"}
+                  </ProfileBadge>
+                ) : null}
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <RatingInline average={reviews.averageRating} count={reviews.count} />
+                {primary ? (
+                  <span className="inline-flex items-center gap-1 text-sm text-neutral-700">
+                    <MapPin className="size-3.5" aria-hidden />
+                    {primary.city}, {primary.state}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </header>
 
-      <section className="doctor-landing-section doctor-landing-section-alt" data-reveal>
-        <div className="doctor-landing-section-inner">
-          <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-            Branches
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-            Locations where patients visit.
-          </p>
-          <ul className="mt-5 flex flex-col gap-5">
-            {branches.map((b) => (
-              <li key={b.id}>
-                <p className="font-heading text-lg font-medium sm:text-xl">
-                  {b.name}
-                  {b.isPrimary ? (
-                    <span className="ml-2 text-sm font-sans font-medium text-primary">
-                      Primary
-                    </span>
-                  ) : null}
+          <div className="lg:hidden">{bookingCard}</div>
+
+          {clinic.description || clinic.contactPhone || clinic.contactEmail || clinic.websiteUrl ? (
+            <ProfileSection title="About">
+              {clinic.description ? (
+                <p className="text-pretty text-[15px] leading-relaxed text-neutral-700">
+                  {clinic.description.trim()}
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-                  {b.addressLine1}
-                  {b.addressLine2 ? `, ${b.addressLine2}` : ""}
-                  <br />
-                  {b.city}, {b.state} {b.pinCode}
-                  {b.contactPhone ? (
-                    <>
-                      <br />
-                      {b.contactPhone}
-                    </>
-                  ) : null}
-                </p>
-                {b.latitude != null && b.longitude != null ? (
+              ) : null}
+              <div className={`flex flex-col gap-2 ${clinic.description ? "mt-4" : ""}`}>
+                {clinic.contactPhone ? (
                   <a
-                    href={
-                      b.googleMapsUrl ||
-                      `https://www.google.com/maps/dir/?api=1&destination=${b.latitude},${b.longitude}`
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
+                    href={`tel:${clinic.contactPhone}`}
+                    className="inline-flex w-fit items-center gap-2 text-sm text-neutral-800 underline-offset-4 hover:underline"
                   >
-                    Get directions
+                    <Phone className="size-4 text-neutral-500" aria-hidden />
+                    {clinic.contactPhone}
+                  </a>
+                ) : clinic.contactEmail ? (
+                  <a
+                    href={`mailto:${clinic.contactEmail}`}
+                    className="inline-flex w-fit items-center gap-2 text-sm text-neutral-800 underline-offset-4 hover:underline"
+                  >
+                    {clinic.contactEmail}
                   </a>
                 ) : null}
-              </li>
-            ))}
-            {branches.length === 0 ? (
-              <li className="text-sm text-muted-foreground">
-                Branch details shared at booking.
-              </li>
-            ) : null}
-          </ul>
-        </div>
-      </section>
-
-      <section
-        id="doctors"
-        className="doctor-landing-section scroll-mt-20"
-        data-reveal
-      >
-        <div className="doctor-landing-section-inner">
-          <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-            Doctors
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-            Book at a branch with an approved doctor.
-          </p>
-          {bookable.length === 0 ? (
-            <p className="mt-5 text-sm text-muted-foreground">
-              No bookable doctors listed yet.
-            </p>
-          ) : (
-            <ul className="mt-5 flex flex-col gap-4">
-              {bookable.map((row) => (
-                <li
-                  key={row.associationId}
-                  className="border-t border-border/70 pt-4"
-                >
-                  <p className="font-heading text-lg font-medium">
-                    {row.doctor.displayName ?? row.doctor.slug}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {row.doctor.specialities.map((s) => s.name).join(", ") ||
-                      "Doctor"}
-                    {`, ${row.branch.name}, ${row.branch.city}`}
-                  </p>
-                  <div className="mt-3 flex gap-2">
-                    <Link
-                      href={`/doctor/${row.doctor.slug}`}
-                      className="uv-btn-ghost h-11 min-h-11 flex-1 touch-manipulation text-sm sm:flex-none"
-                    >
-                      Profile
-                    </Link>
-                    <Link
-                      href={`/book/${row.doctor.slug}?associationId=${encodeURIComponent(row.associationId)}`}
-                      className="uv-btn-primary h-11 min-h-11 flex-[1.4] touch-manipulation text-sm sm:flex-none"
-                    >
-                      Book
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      {reviews.results.length > 0 ? (
-        <section className="doctor-landing-section doctor-landing-section-alt" data-reveal>
-          <div className="doctor-landing-section-inner">
-            <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-              Reviews
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {ratingLabel ?? "Recent visits"}
-            </p>
-            <ul className="mt-5 flex flex-col gap-4">
-              {reviews.results.slice(0, 5).map((r) => {
-                const dto = toClinicReviewDto(r);
-                return (
-                  <li
-                    key={dto.id}
-                    className="border-t border-border/70 pt-4"
+                {clinic.websiteUrl ? (
+                  <a
+                    href={clinic.websiteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex w-fit items-center gap-2 text-sm text-neutral-800 underline-offset-4 hover:underline"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-sm font-medium sm:text-base">
-                        {dto.rating}★ {dto.patient.name}
+                    <Globe className="size-4 text-neutral-500" aria-hidden />
+                    Website
+                  </a>
+                ) : null}
+              </div>
+            </ProfileSection>
+          ) : null}
+
+          <ProfileSection title="Doctors" id="doctors">
+            {bookable.length === 0 ? (
+              <p className="text-sm text-neutral-600">No bookable doctors listed yet.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-black/5">
+                {bookable.map((row) => (
+                  <li
+                    key={row.associationId}
+                    className="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0 sm:flex-nowrap"
+                  >
+                    <span
+                      aria-hidden
+                      className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--info-soft,#E6F0FF)] text-sm font-semibold text-[var(--info,#1F4E8C)]"
+                    >
+                      {initialsOf(row.doctor.displayName)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-semibold text-neutral-950">
+                        {row.doctor.displayName ?? row.doctor.slug}
                       </p>
-                      <ReportReviewButton reviewId={dto.id} kind="clinic" />
+                      <p className="text-sm text-neutral-600">
+                        {row.doctor.specialities.map((s) => s.name).join(", ") || "Doctor"}
+                      </p>
+                      <p className="text-sm text-neutral-600">
+                        {row.branch.name}, {row.branch.city}
+                      </p>
                     </div>
-                    {dto.comment ? (
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        {dto.comment}
-                      </p>
-                    ) : null}
+                    <div className="flex w-full gap-2 sm:w-auto">
+                      <Link href={`/doctor/${row.doctor.slug}`} className={`${ghostButtonClass} flex-1 sm:flex-none`}>
+                        Profile
+                      </Link>
+                      <Link href={bookHrefFor(row)} className={`${smallBookClass} flex-1 sm:flex-none`}>
+                        Book
+                      </Link>
+                    </div>
                   </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-      ) : null}
+                ))}
+              </ul>
+            )}
+          </ProfileSection>
 
-      <PromoGallery
-        slug={clinic.slug}
-        titleName={clinic.name}
-        templates={PROMO_TEMPLATES}
-        isOwner={isOwner}
-        profilePath={`/clinic/${clinic.slug}`}
-        promoApiBase={`/api/v1/clinics/${encodeURIComponent(clinic.slug)}/promo`}
-        entityLabel="clinic"
-      />
+          <ProfileSection title="Branches">
+            {branches.length === 0 ? (
+              <p className="text-sm text-neutral-600">Branch details shared at booking.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-black/5">
+                {branches.map((b) => (
+                  <li key={b.id} className="py-4 first:pt-0 last:pb-0">
+                    <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-neutral-950">
+                      {b.name}
+                      {b.isPrimary ? <ProfileBadge>Main branch</ProfileBadge> : null}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+                      {b.addressLine1}
+                      {b.addressLine2 ? `, ${b.addressLine2}` : ""}
+                      <br />
+                      {b.city}, {b.state} {b.pinCode}
+                    </p>
+                    <div className="mt-1 flex flex-wrap gap-x-4">
+                      {b.contactPhone ? (
+                        <a
+                          href={`tel:${b.contactPhone}`}
+                          className="inline-flex min-h-10 items-center text-sm text-neutral-800 underline-offset-4 hover:underline"
+                        >
+                          {b.contactPhone}
+                        </a>
+                      ) : null}
+                      {b.latitude != null && b.longitude != null ? (
+                        <a
+                          href={
+                            b.googleMapsUrl ||
+                            `https://www.google.com/maps/dir/?api=1&destination=${b.latitude},${b.longitude}`
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-10 items-center text-sm font-semibold text-[var(--db-brand,#0F6E6A)] underline-offset-4 hover:underline"
+                        >
+                          Get directions
+                        </a>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ProfileSection>
 
-      <div className="doctor-landing-sticky-cta">
-        <a
-          href="#promote"
-          className="uv-btn-ghost h-12 min-h-12 flex-1 touch-manipulation"
-        >
-          Share
-        </a>
-        <Link
-          href={firstBookHref}
-          className="uv-btn-primary h-12 min-h-12 flex-[1.4] touch-manipulation"
-        >
-          Book
-        </Link>
+          {reviewItems.length > 0 ? (
+            <ProfileSection title="Patient reviews">
+              <div className="mb-4">
+                <RatingInline average={reviews.averageRating} count={reviews.count} />
+              </div>
+              <ReviewList
+                reviews={reviewItems}
+                renderReport={(id) => <ReportReviewButton reviewId={id} kind="clinic" />}
+              />
+            </ProfileSection>
+          ) : null}
+
+          {isOwner ? (
+            <div className="overflow-hidden rounded-2xl border border-black/10 bg-white">
+              <PromoGallery
+                slug={clinic.slug}
+                titleName={clinic.name}
+                templates={PROMO_TEMPLATES}
+                isOwner
+                profilePath={`/clinic/${clinic.slug}`}
+                promoApiBase={`/api/v1/clinics/${encodeURIComponent(clinic.slug)}/promo`}
+                entityLabel="clinic"
+              />
+            </div>
+          ) : null}
+        </div>
+
+        <aside className="sticky top-24 hidden lg:block" aria-label="Book at this clinic">
+          {bookingCard}
+        </aside>
       </div>
+
+      {bookable.length > 0 ? (
+        <StickyBookBar
+          primary={bookable[0].doctor.displayName ?? "Book a doctor"}
+          secondary={doctorCountLabel}
+          href={firstBookHref}
+          label="Book"
+        />
+      ) : null}
     </div>
   );
 }
@@ -364,7 +359,7 @@ export default async function PublicClinicPage({ params }: Props) {
   if (!clinic) notFound();
 
   return (
-    <div className="doctor-landing-shell flex min-h-full flex-1 flex-col">
+    <div className="flex min-h-full flex-1 flex-col bg-[var(--db-canvas,#F6F7F8)]">
       <AppHeader title="Clinic" backHref="/search" />
       <div className="hidden md:block">
         <SiteHeader compact variant="app" />
@@ -372,7 +367,7 @@ export default async function PublicClinicPage({ params }: Props) {
       <main className="flex flex-1 flex-col">
         <Suspense
           fallback={
-            <p className="px-4 py-12 text-muted-foreground">Loading clinic…</p>
+            <p className="px-4 py-12 text-neutral-600">Loading clinic…</p>
           }
         >
           <Content params={params} />

@@ -2,10 +2,13 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { listDoctorBookingContexts } from "@docbook/business-logic";
+import {
+  getPublicDoctorBySlug,
+  listDoctorBookingContexts,
+} from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
-import { BookClient } from "./book-client";
+import { BookClient, BookSkeleton } from "./book-client";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -38,7 +41,10 @@ async function Content({ params, searchParams }: Props) {
     notFound();
   }
 
-  const ctx = await getCurrentUserContext();
+  const [ctx, profile] = await Promise.all([
+    getCurrentUserContext(),
+    getPublicDoctorBySlug(prisma, slug).catch(() => null),
+  ]);
   const modality =
     query.modality === "TELEMEDICINE" ? "TELEMEDICINE" : "IN_PERSON";
 
@@ -46,6 +52,15 @@ async function Content({ params, searchParams }: Props) {
     <BookClient
       slug={contexts.doctor.slug}
       doctorName={contexts.doctor.displayName ?? contexts.doctor.slug}
+      doctorSummary={{
+        specialities:
+          profile?.specialities.map((s) => s.speciality.name).join(", ") || null,
+        yearsExperience: profile?.yearsExperience ?? null,
+        feePaise: contexts.doctor.consultationFeePaise,
+        photoUrl: profile?.photoObjectKey
+          ? `/api/v1/doctors/${encodeURIComponent(contexts.doctor.slug)}/photo`
+          : null,
+      }}
       offersTelemedicine={contexts.doctor.offersTelemedicine}
       contexts={{
         locations: contexts.locations,
@@ -65,10 +80,12 @@ async function Content({ params, searchParams }: Props) {
 
 export default function BookPage({ params, searchParams }: Props) {
   return (
-    <PageShell width="lg" chrome="app" title="Book" backHref="/search">
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <Content params={params} searchParams={searchParams} />
-      </Suspense>
-    </PageShell>
+    <div className="flex min-h-full flex-1 flex-col bg-[var(--db-canvas,#F6F7F8)]">
+      <PageShell width="xl" chrome="app" title="Book" backHref="/search">
+        <Suspense fallback={<BookSkeleton />}>
+          <Content params={params} searchParams={searchParams} />
+        </Suspense>
+      </PageShell>
+    </div>
   );
 }

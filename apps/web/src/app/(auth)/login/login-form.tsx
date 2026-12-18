@@ -4,6 +4,13 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { fetchRoleHome, safeCallbackPath } from "@/lib/role-home";
+import {
+  authErrorClass,
+  authFieldClass,
+  authLabelClass,
+  authPrimaryButtonClass,
+  authSecondaryButtonClass,
+} from "../auth-shell";
 
 export function LoginForm({ nextPath }: { nextPath?: string | null }) {
   const router = useRouter();
@@ -72,40 +79,40 @@ export function LoginForm({ nextPath }: { nextPath?: string | null }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
+      <label className={authLabelClass}>
         Email
         <input
           name="email"
           type="email"
           required
           autoComplete="email"
-          className="uv-field"
+          className={authFieldClass}
           placeholder="you@example.com"
         />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
+      <label className={authLabelClass}>
         Password
         <input
           name="password"
           type="password"
           required
           autoComplete="current-password"
-          className="uv-field"
+          className={authFieldClass}
           placeholder="••••••••"
         />
       </label>
       {error ? (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p className={authErrorClass} role="alert">
           {error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className="uv-btn-primary mt-1">
+      <button type="submit" disabled={pending} className={authPrimaryButtonClass}>
         {pending ? "Signing in…" : "Sign in with email"}
       </button>
       <button
         type="button"
         disabled={pending}
-        className="uv-btn-ghost"
+        className={authSecondaryButtonClass}
         onClick={() => void onGoogle()}
       >
         Continue with Google
