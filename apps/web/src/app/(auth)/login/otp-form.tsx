@@ -69,7 +69,7 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
         <label htmlFor="otp-phone" className="text-sm font-medium">
           Phone number
         </label>
-        <div className="flex h-11 items-stretch overflow-hidden rounded-xl border border-border bg-white/70 transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20 dark:bg-background">
+        <div className="flex h-11 items-stretch overflow-hidden rounded-xl border border-border bg-card/70 transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20">
           <span
             aria-hidden
             className="flex items-center border-r border-border bg-muted px-3 text-sm font-medium text-muted-foreground"

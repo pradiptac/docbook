@@ -47,6 +47,13 @@ export async function PUT(request: Request) {
       prisma,
       parsed.data.draftData,
       authz.userId,
+      {
+        bodyHtml: parsed.data.bodyHtml,
+        landingTemplateId: parsed.data.landingTemplateId,
+        seoTitle: parsed.data.seoTitle,
+        seoDescription: parsed.data.seoDescription,
+        ogImageUrl: parsed.data.ogImageUrl,
+      },
     );
     return Response.json(
       { page },

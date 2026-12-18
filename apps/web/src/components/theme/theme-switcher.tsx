@@ -18,6 +18,18 @@ export function ThemeSwitcher({ className }: { className?: string }) {
       label: t("theme.mono"),
       description: t("theme.monoDesc"),
     },
+    "clinical-indigo": {
+      label: t("theme.indigo"),
+      description: t("theme.indigoDesc"),
+    },
+    "warm-sage": {
+      label: t("theme.sage"),
+      description: t("theme.sageDesc"),
+    },
+    "docbook-dark": {
+      label: t("theme.dark"),
+      description: t("theme.darkDesc"),
+    },
   };
 
   return (
@@ -25,7 +37,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
       <Popover.Trigger
         aria-label={t("theme.change")}
         className={cn(
-          "db-press inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-black/6 hover:text-foreground data-[popup-open]:bg-black/6 data-[popup-open]:text-foreground",
+          "db-press inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-foreground/6 hover:text-foreground data-[popup-open]:bg-foreground/6 data-[popup-open]:text-foreground",
           className,
         )}
       >
@@ -33,7 +45,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
-          <Popover.Popup className="db-popover w-72 origin-[var(--transform-origin)] rounded-[12px] border border-border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-med)] outline-none">
+          <Popover.Popup className="db-popover w-80 origin-[var(--transform-origin)] rounded-[12px] border border-border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-med)] outline-none">
             <Popover.Title className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
               {t("theme.title")}
             </Popover.Title>
@@ -52,8 +64,8 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                       aria-checked={selected}
                       onClick={() => setTheme(option.id)}
                       className={cn(
-                        "db-press flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-sm hover:bg-black/6",
-                        selected && "bg-black/6",
+                        "db-press flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-sm hover:bg-foreground/6",
+                        selected && "bg-foreground/6",
                       )}
                     >
                       <span
@@ -73,7 +85,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                         <Check
                           className="size-4 shrink-0 scale-100 text-foreground transition-transform duration-150 ease-[var(--ease-entrance)]"
                           aria-hidden
-                          style={{ animation: "db-fade-in-rise 150ms var(--ease-entrance) both" }}
+                          style={{ animation: "db-fade-in-rise 150ms var(--ease-entrance) backwards" }}
                         />
                       ) : null}
                     </button>

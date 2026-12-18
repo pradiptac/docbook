@@ -177,7 +177,7 @@ export function AdminDoctorsTable({
         <Menu.Root>
           <Menu.Trigger
             aria-label={`Actions for ${r.displayName ?? r.user.name}`}
-            className="db-press inline-flex size-9 items-center justify-center rounded-[8px] hover:bg-black/[.06]"
+            className="db-press inline-flex size-9 items-center justify-center rounded-[8px] hover:bg-foreground/[.06]"
           >
             <MoreHorizontal className="size-4" aria-hidden />
           </Menu.Trigger>
@@ -185,13 +185,13 @@ export function AdminDoctorsTable({
             <Menu.Positioner align="end" sideOffset={4} className="z-50">
               <Menu.Popup className="db-popover min-w-44 rounded-[12px] border border-border bg-popover p-1 shadow-med outline-none">
                 <Menu.Item
-                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-black/[.06]"
+                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
                   onClick={() => router.push(`/admin/doctors/${r.id}`)}
                 >
                   View / Manage
                 </Menu.Item>
                 <Menu.Item
-                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-black/[.06]"
+                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
                   onClick={() =>
                     router.push(`/admin/appointments?doctorId=${r.id}`)
                   }
@@ -199,7 +199,7 @@ export function AdminDoctorsTable({
                   View Appointments
                 </Menu.Item>
                 <Menu.Item
-                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-black/[.06]"
+                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
                   onClick={() =>
                     router.push(`/admin/doctors/${r.id}?tab=clinics`)
                   }
@@ -208,7 +208,7 @@ export function AdminDoctorsTable({
                 </Menu.Item>
                 {r.verificationStatus === "APPROVED" ? (
                   <Menu.Item
-                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-black/[.06]"
+                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
                     onClick={() =>
                       window.open(`/doctor/${r.slug}`, "_blank", "noopener")
                     }

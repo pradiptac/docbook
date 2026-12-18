@@ -1,5 +1,6 @@
 /* Docbook × Astryx · flat neutral surfaces, near-black actions, brand via --db-brand
- * themes: docbook-teal (default), astryx-mono — registry in src/lib/themes.ts
+ * themes: docbook-teal (default), astryx-mono, clinical-indigo, warm-sage, docbook-dark
+ * registry in src/lib/themes.ts
  * type: Figtree + Noto Sans Indic · radius 10px controls · hairline borders · no button lift
  */
 @import "tailwindcss";
@@ -18,6 +19,7 @@
   --color-brand-hover: var(--db-brand-hover);
   --color-brand-soft: var(--db-brand-soft);
   --color-brand-ink: var(--db-brand-ink);
+  --color-on-brand: var(--db-on-brand);
   --color-canvas: var(--db-canvas);
   --color-cream: var(--db-cream);
   --color-sidebar-bg: var(--db-sidebar);
@@ -74,18 +76,24 @@
   --radius-3xl: 32px;
   --radius-4xl: 40px;
 
-  --shadow-low: 0 1px 1px rgb(0 0 0 / .10), 0 2px 8px rgb(0 0 0 / .10);
-  --shadow-med: 0 1px 2px rgb(0 0 0 / .10), 0 2px 12px rgb(0 0 0 / .10);
-  --shadow-high: 0 2px 2px rgb(0 0 0 / .10), 0 8px 24px rgb(0 0 0 / .10);
+  --shadow-low: var(--db-shadow-low);
+  --shadow-med: var(--db-shadow-med);
+  --shadow-high: var(--db-shadow-high);
 }
 
 /* Shared tokens. Also matched by any [data-theme] element so values derived
  * from --db-brand re-resolve inside scoped previews (theme swatches). */
 :root,
 [data-theme] {
+  color-scheme: light;
+  --db-on-brand: #FFFFFF;
   --db-cream: #F8F4ED;
   --db-canvas: #F6F7F8;
   --db-sidebar: #F1F1F1;
+
+  --db-shadow-low: 0 1px 1px rgb(0 0 0 / .10), 0 2px 8px rgb(0 0 0 / .10);
+  --db-shadow-med: 0 1px 2px rgb(0 0 0 / .10), 0 2px 12px rgb(0 0 0 / .10);
+  --db-shadow-high: 0 2px 2px rgb(0 0 0 / .10), 0 8px 24px rgb(0 0 0 / .10);
 
   --background: #FFFFFF;
   --foreground: #15110C;
@@ -119,8 +127,8 @@
   --surface: #FFFFFF;
   --surface-elevated: #FFFFFF;
   --ink-soft: #445564;
-  --shadow-soft: 0 1px 1px rgb(0 0 0 / .10), 0 2px 8px rgb(0 0 0 / .10);
-  --shadow-lift: 0 1px 2px rgb(0 0 0 / .10), 0 2px 12px rgb(0 0 0 / .10);
+  --shadow-soft: var(--db-shadow-low);
+  --shadow-lift: var(--db-shadow-med);
 
   --chart-1: var(--db-brand);
   --chart-2: #445564;
@@ -181,6 +189,183 @@
   --db-brand-hover: #2B2620;
   --db-brand-soft: rgb(21 17 12 / .06);
   --db-brand-ink: #15110C;
+  --db-on-brand: #FFFFFF;
+}
+
+/* Cool clinical paper. Cards stay white so the indigo accent reads as ink, not a wash. */
+[data-theme="clinical-indigo"] {
+  color-scheme: light;
+  --db-cream: #F3F6FC;
+  --db-canvas: #E7EDF7;
+  --db-sidebar: #E3EAF5;
+  --db-brand: #2A46C4;
+  --db-brand-hover: #21389E;
+  --db-brand-soft: #E6EBFA;
+  --db-brand-ink: #1C3180;
+  --db-on-brand: #FFFFFF;
+
+  --background: #F6F8FC;
+  --foreground: #141A2B;
+  --card: #FFFFFF;
+  --card-foreground: #141A2B;
+  --popover: #FFFFFF;
+  --popover-foreground: #141A2B;
+  --primary: #141A2B;
+  --primary-hover: #2C3548;
+  --primary-foreground: #FFFFFF;
+  --secondary: rgb(20 26 43 / .06);
+  --secondary-foreground: #141A2B;
+  --muted: #E7EDF7;
+  --muted-foreground: #3E4C66;
+  --accent: rgb(42 70 196 / .08);
+  --accent-foreground: #1C3180;
+  --info: #2A46C4;
+  --info-soft: #E6EBFA;
+  --border: rgb(30 52 102 / .12);
+  --input: #7C8AAB;
+  --surface: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --ink-soft: #3E4C66;
+
+  --chart-2: #3E4C66;
+  --chart-3: #8B9BB8;
+  --chart-4: #6E8CFF;
+  --chart-5: #141A2B;
+
+  --sidebar: var(--db-sidebar);
+  --sidebar-foreground: #141A2B;
+  --sidebar-primary: #141A2B;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: rgb(42 70 196 / .10);
+  --sidebar-accent-foreground: #1C3180;
+  --sidebar-border: rgb(30 52 102 / .12);
+  --sidebar-ring: var(--db-brand);
+}
+
+/* Warm sand ground with a forest-sage accent, distinct from Docbook Teal. */
+[data-theme="warm-sage"] {
+  color-scheme: light;
+  --db-cream: #F6F0E4;
+  --db-canvas: #F1E8D8;
+  --db-sidebar: #E9DFCC;
+  --db-brand: #2E6A4C;
+  --db-brand-hover: #24553D;
+  --db-brand-soft: #E3F0E7;
+  --db-brand-ink: #1B4632;
+  --db-on-brand: #FFFFFF;
+
+  --background: #FBF7F0;
+  --foreground: #1C1914;
+  --card: #FFFCF8;
+  --card-foreground: #1C1914;
+  --popover: #FFFCF8;
+  --popover-foreground: #1C1914;
+  --primary: #1C1914;
+  --primary-hover: #3A342C;
+  --primary-foreground: #FFFCF8;
+  --secondary: rgb(28 25 20 / .06);
+  --secondary-foreground: #1C1914;
+  --muted: #F1E8D8;
+  --muted-foreground: #5E5548;
+  --accent: rgb(46 106 76 / .10);
+  --accent-foreground: #1B4632;
+  --info: #2C5E6A;
+  --info-soft: #E4F2F4;
+  --border: rgb(92 70 40 / .14);
+  --input: #8D7D68;
+  --surface: #FFFCF8;
+  --surface-elevated: #FFFCF8;
+  --ink-soft: #5E5548;
+
+  --chart-2: #5E5548;
+  --chart-3: #B7A48A;
+  --chart-4: #C4A15A;
+  --chart-5: #1C1914;
+
+  --sidebar: var(--db-sidebar);
+  --sidebar-foreground: #1C1914;
+  --sidebar-primary: #1C1914;
+  --sidebar-primary-foreground: #FFFCF8;
+  --sidebar-accent: rgb(46 106 76 / .12);
+  --sidebar-accent-foreground: #1B4632;
+  --sidebar-border: rgb(92 70 40 / .14);
+  --sidebar-ring: var(--db-brand);
+}
+
+/* Midnight Dark. Later source order wins ties with the shared [data-theme] block. */
+[data-theme="docbook-dark"] {
+  color-scheme: dark;
+  --db-cream: #101418;
+  --db-canvas: #0C1114;
+  --db-sidebar: #0C1114;
+  --db-brand: #2CB8AE;
+  --db-brand-hover: #22A399;
+  --db-brand-soft: rgb(44 184 174 / .16);
+  --db-brand-ink: #9AF3EA;
+  --db-on-brand: #04221F;
+
+  --background: #101418;
+  --foreground: #F4F7F8;
+  --card: #1A2128;
+  --card-foreground: #F4F7F8;
+  --popover: #232C34;
+  --popover-foreground: #F4F7F8;
+  --primary: #F4F7F8;
+  --primary-hover: #D5DEE2;
+  --primary-foreground: #101418;
+  --secondary: rgb(255 255 255 / .08);
+  --secondary-foreground: #F4F7F8;
+  --muted: #151C22;
+  --muted-foreground: #B7C4CC;
+  --accent: rgb(255 255 255 / .08);
+  --accent-foreground: #F4F7F8;
+  --destructive: #FF9AA3;
+  --destructive-soft: rgb(255 122 134 / .16);
+  --success: #7DDEA6;
+  --success-soft: rgb(80 210 140 / .16);
+  --warning: #F5C56B;
+  --warning-soft: rgb(245 197 107 / .16);
+  --info: #A9C9FF;
+  --info-soft: rgb(120 170 255 / .16);
+  --border: rgb(255 255 255 / .10);
+  --input: rgb(255 255 255 / .28);
+  --surface: #1A2128;
+  --surface-elevated: #232C34;
+  --ink-soft: #B7C4CC;
+
+  --chart-2: #B7C4CC;
+  --chart-3: #7E919C;
+  --chart-4: #E2C48A;
+  --chart-5: #F4F7F8;
+
+  --sidebar: var(--db-sidebar);
+  --sidebar-foreground: #F4F7F8;
+  --sidebar-primary: #F4F7F8;
+  --sidebar-primary-foreground: #101418;
+  --sidebar-accent: rgb(255 255 255 / .08);
+  --sidebar-accent-foreground: #F4F7F8;
+  --sidebar-border: rgb(255 255 255 / .10);
+  --sidebar-ring: var(--db-brand);
+
+  --landing-hero-ink: #04221F;
+  --landing-hero-mist: rgb(154 243 234 / .55);
+
+  --db-shadow-low: 0 1px 2px rgb(0 0 0 / .40), 0 8px 20px rgb(0 0 0 / .35);
+  --db-shadow-med: 0 2px 6px rgb(0 0 0 / .45), 0 16px 40px rgb(0 0 0 / .45);
+  --db-shadow-high: 0 4px 12px rgb(0 0 0 / .50), 0 24px 56px rgb(0 0 0 / .55);
+}
+
+[data-theme="docbook-dark"] ::selection {
+  background: rgb(44 184 174 / .35);
+  color: var(--foreground);
+}
+
+[data-theme="docbook-dark"] input:-webkit-autofill,
+[data-theme="docbook-dark"] textarea:-webkit-autofill,
+[data-theme="docbook-dark"] select:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  box-shadow: 0 0 0 1000px var(--card) inset;
 }
 
 @layer base {
@@ -304,7 +489,7 @@
     color: var(--secondary-foreground);
   }
   .uv-btn-secondary:hover {
-    background: rgb(0 0 0 / .10);
+    background: color-mix(in srgb, var(--foreground) 10%, transparent);
   }
 
   /* Ghost keeps a hairline so existing secondary actions stay legible. */
@@ -317,21 +502,22 @@
     background: var(--secondary);
   }
 
+  /* Fill mode is `backwards`, not `both` — see @keyframes uv-fade-up. */
   .uv-fade-up {
-    animation: uv-fade-up 0.32s var(--ease-out) both;
+    animation: uv-fade-up 0.32s var(--ease-out) backwards;
   }
   .uv-fade-up-delay {
-    animation: uv-fade-up 0.32s var(--ease-out) 0.06s both;
+    animation: uv-fade-up 0.32s var(--ease-out) 0.06s backwards;
   }
   .uv-fade-up-delay-2 {
-    animation: uv-fade-up 0.32s var(--ease-out) 0.12s both;
+    animation: uv-fade-up 0.32s var(--ease-out) 0.12s backwards;
   }
   .uv-fade-up-delay-3 {
-    animation: uv-fade-up 0.32s var(--ease-out) 0.18s both;
+    animation: uv-fade-up 0.32s var(--ease-out) 0.18s backwards;
   }
 
   .uv-chrome-in {
-    animation: uv-chrome-in var(--dur-long) var(--ease-out) both;
+    animation: uv-chrome-in var(--dur-long) var(--ease-out) backwards;
   }
 
   .uv-nav-link {
@@ -356,7 +542,7 @@
     animation: db-fade-in var(--duration-fast) var(--ease-entrance) both;
   }
   .uv-page-stagger > * {
-    animation: uv-fade-up 0.3s var(--ease-out) both;
+    animation: uv-fade-up 0.3s var(--ease-out) backwards;
   }
   .uv-page-stagger > *:nth-child(1) {
     animation-delay: 0ms;
@@ -381,7 +567,7 @@
   }
 
   .uv-stagger > * {
-    animation: uv-fade-up 0.28s var(--ease-out) both;
+    animation: uv-fade-up 0.28s var(--ease-out) backwards;
   }
   .uv-stagger > *:nth-child(1) {
     animation-delay: 0ms;
@@ -446,7 +632,7 @@
     border-top: 1px solid var(--border);
     background: color-mix(in srgb, var(--background) 94%, transparent);
     backdrop-filter: blur(12px);
-    animation: uv-rise-in var(--dur-long) var(--ease-out) both;
+    animation: uv-rise-in var(--dur-long) var(--ease-out) backwards;
   }
   .uv-tab-bar[data-cols="5"] {
     grid-template-columns: repeat(5, 1fr);
@@ -478,7 +664,7 @@
     transition: background-color var(--duration-instant) var(--ease-standard);
   }
   .uv-list-row:hover {
-    background: rgb(0 0 0 / 0.02);
+    background: color-mix(in srgb, var(--foreground) 4%, transparent);
   }
 
   .uv-tile {
@@ -492,7 +678,7 @@
   }
   .uv-tile:hover {
     background: var(--db-canvas);
-    border-color: rgb(5 54 89 / .18);
+    border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
   }
 
   .uv-chip {
@@ -537,7 +723,15 @@
   transform: none;
 }
 
-/* End at transform:none so position:fixed descendants stay viewport-anchored. */
+/*
+ * Rise + fade. Callers must use animation-fill-mode `backwards`, not `both`
+ * or `forwards`. A finished transform animation kept by forwards/both still
+ * computes as an identity matrix — even when this keyframe ends at
+ * `transform: none` — and that matrix is the containing block for
+ * position:fixed descendants, so a modal inside the animated section is
+ * pinned to the section instead of the viewport. `backwards` applies the
+ * from-keyframe during the delay, then drops the effect.
+ */
 @keyframes uv-fade-up {
   from {
     opacity: 0;
@@ -549,6 +743,7 @@
   }
 }
 
+/* Same fill-mode rule as uv-fade-up: `backwards`, so the transform does not linger. */
 @keyframes uv-chrome-in {
   from {
     opacity: 0;
@@ -560,6 +755,7 @@
   }
 }
 
+/* Same fill-mode rule as uv-fade-up: `backwards`, so the transform does not linger. */
 @keyframes uv-rise-in {
   from {
     opacity: 0;
@@ -801,7 +997,7 @@
   background: color-mix(in srgb, var(--background) 94%, transparent);
   border-top: 1px solid var(--border);
   backdrop-filter: blur(16px);
-    animation: uv-rise-in var(--dur-long) var(--ease-out) 0.15s both;
+    animation: uv-rise-in var(--dur-long) var(--ease-out) 0.15s backwards;
 }
 
 /* Promo kit — snap carousel on phones */

@@ -18,9 +18,9 @@ export function NumberedStepper({
   const index = Math.min(Math.max(0, current), Math.max(0, labels.length - 1));
   return (
     <nav aria-label="Progress" className="flex flex-col gap-3">
-      <p className="text-sm text-neutral-700 sm:hidden">
-        <span className="font-semibold text-neutral-950 capitalize">{labels[index]}</span>
-        <span className="text-neutral-500">
+      <p className="text-sm text-muted-foreground sm:hidden">
+        <span className="font-semibold text-foreground capitalize">{labels[index]}</span>
+        <span className="text-muted-foreground">
           {" "}
           ({t("auth.stepOf", { current: index + 1, total: labels.length })})
         </span>
@@ -39,17 +39,17 @@ export function NumberedStepper({
                 <span
                   aria-hidden
                   className={`absolute left-[calc(50%+1.125rem)] right-[calc(-50%+1.125rem)] top-4 h-px ${
-                    done ? "bg-neutral-950" : "bg-black/15"
+                    done ? "bg-foreground" : "bg-foreground/15"
                   } max-sm:left-9 max-sm:right-1`}
                 />
               ) : null}
               <span
                 className={`relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-colors ${
                   active
-                    ? "bg-neutral-950 text-white"
+                    ? "bg-foreground text-background"
                     : done
-                      ? "bg-neutral-950 text-white"
-                      : "border border-black/20 bg-white text-neutral-600"
+                      ? "bg-foreground text-background"
+                      : "border border-foreground/20 bg-card text-muted-foreground"
                 } max-sm:self-start`}
               >
                 {done ? <Check className="size-4" aria-hidden /> : i + 1}
@@ -59,7 +59,7 @@ export function NumberedStepper({
               </span>
               <span
                 className={`hidden px-1 text-center text-sm leading-tight capitalize sm:block ${
-                  active ? "font-semibold text-neutral-950" : "text-neutral-600"
+                  active ? "font-semibold text-foreground" : "text-muted-foreground"
                 }`}
               >
                 {label}

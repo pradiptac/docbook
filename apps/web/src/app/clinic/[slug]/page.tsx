@@ -48,7 +48,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    openGraph: { title, description, type: "website" },
+    alternates: { canonical: `/clinic/${slug}` },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: `/clinic/${slug}`,
+    },
     twitter: { card: "summary_large_image", title, description },
   };
 }
@@ -242,6 +248,11 @@ async function Content({ params }: Props) {
                       <p className="text-sm text-neutral-600">
                         {row.doctor.specialities.map((s) => s.name).join(", ") || "Doctor"}
                       </p>
+                      <RatingInline
+                        average={row.doctor.averageRating}
+                        count={row.doctor.reviewCount}
+                        compact
+                      />
                       <p className="text-sm text-neutral-600">
                         {row.branch.name}, {row.branch.city}
                       </p>

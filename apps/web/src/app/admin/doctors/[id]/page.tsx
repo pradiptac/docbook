@@ -295,7 +295,7 @@ async function Content({
               }
               .
             </p>
-            <pre className="overflow-x-auto rounded-[8px] bg-black/[.04] p-3 text-xs">
+            <pre className="overflow-x-auto rounded-[8px] bg-foreground/[.04] p-3 text-xs">
               {JSON.stringify(doctor.weeklyAvailability ?? [], null, 2)}
             </pre>
           </div>

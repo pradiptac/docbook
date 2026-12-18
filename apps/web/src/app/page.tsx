@@ -1,4 +1,5 @@
 import { Suspense, cache, type ComponentType } from "react";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import Link from "next/link";
 import {
@@ -19,13 +20,20 @@ import {
   Venus,
 } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { listSpecialities } from "@docbook/business-logic";
+import {
+  getFrontpageCms,
+  listSpecialities,
+} from "@docbook/business-logic";
 import type { MessageKey } from "@docbook/i18n";
 import { Translated } from "@/components/i18n/translated";
 import { TranslatedEmphasis } from "@/components/i18n/translated-emphasis";
 import { SiteHeader } from "@/components/layout/site-header";
 import { HomeSearchBar } from "@/components/marketing/home-search-bar";
 import { SiteFooter } from "@/components/marketing/site-footer";
+import {
+  cmsWebPageJsonLd,
+  metadataFromCmsPage,
+} from "@/lib/cms-metadata";
 
 type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 
@@ -71,6 +79,25 @@ const loadSpecialities = cache(async () => {
   const rows = await listSpecialities(prisma);
   return rows.map((s) => ({ id: s.id, name: s.name, slug: s.slug }));
 });
+
+const loadFrontpage = cache(async () => {
+  await connection();
+  try {
+    return await getFrontpageCms(prisma);
+  } catch {
+    return null;
+  }
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await loadFrontpage();
+  if (page?.status === "PUBLISHED") {
+    return metadataFromCmsPage(page, { absoluteTitle: true });
+  }
+  return {
+    alternates: { canonical: "/" },
+  };
+}
 
 async function HeroSearch() {
   const specialities = await loadSpecialities();
@@ -142,10 +169,41 @@ function SectionHeading({
   );
 }
 
+async function HomeCmsBody() {
+  const page = await loadFrontpage();
+  if (page?.status !== "PUBLISHED") return null;
+  const published = page.publishedData as { bodyHtml?: string } | null;
+  const html = published?.bodyHtml ?? page.bodyHtml ?? "";
+  if (!html.trim()) return null;
+  return (
+    <section className="border-t border-black/5 bg-white/40 py-16 sm:py-20" data-reveal>
+      <div
+        className="prose prose-neutral mx-auto max-w-3xl px-4 text-[15px] leading-relaxed sm:px-6 [&_a]:underline [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:my-3"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    </section>
+  );
+}
+
+async function HomeJsonLd() {
+  const page = await loadFrontpage();
+  if (page?.status !== "PUBLISHED") return null;
+  const jsonLd = cmsWebPageJsonLd(page);
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+    />
+  );
+}
+
 export default function HomePage() {
   return (
     <div className="relative flex min-h-full flex-1 flex-col bg-[#F8F4ED] text-neutral-950">
       <SiteHeader />
+      <Suspense fallback={null}>
+        <HomeJsonLd />
+      </Suspense>
 
       <main className="flex flex-1 flex-col">
         <section id="search" className="relative isolate overflow-hidden scroll-mt-20">
@@ -237,6 +295,10 @@ export default function HomePage() {
             ))}
           </ul>
         </section>
+
+        <Suspense fallback={null}>
+          <HomeCmsBody />
+        </Suspense>
 
         <section className="px-4 pb-20 sm:px-6 sm:pb-24" data-reveal>
           <div className="relative isolate mx-auto w-full max-w-6xl overflow-hidden rounded-3xl bg-[#F1E8DA] px-6 py-14 text-center sm:px-12 sm:py-16">

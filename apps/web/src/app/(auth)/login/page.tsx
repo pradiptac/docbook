@@ -17,10 +17,10 @@ async function LoginForms({
   return (
     <>
       <LoginForm nextPath={nextPath} />
-      <div className="flex items-center gap-3 text-xs text-neutral-500" aria-hidden>
-        <span className="h-px flex-1 bg-black/10" />
+      <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
+        <span className="h-px flex-1 bg-foreground/10" />
         or
-        <span className="h-px flex-1 bg-black/10" />
+        <span className="h-px flex-1 bg-foreground/10" />
       </div>
       <OtpLoginForm nextPath={nextPath} />
     </>
@@ -41,7 +41,7 @@ export default function LoginPage({
           <Translated id="auth.noAccount" />{" "}
           <Link
             href="/register"
-            className="font-semibold text-neutral-950 underline-offset-4 hover:underline"
+            className="font-semibold text-foreground underline-offset-4 hover:underline"
           >
             <Translated id="auth.createOne" />
           </Link>
@@ -51,7 +51,7 @@ export default function LoginPage({
       <div className="flex flex-col gap-6">
         <Suspense
           fallback={
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               <Translated id="common.loading" />
             </p>
           }

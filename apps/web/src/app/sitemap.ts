@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
+import { cmsPagePublicPath } from "@docbook/business-logic";
 
 function siteUrl() {
   return (
@@ -13,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const base = siteUrl();
 
-  const [doctors, clinics] = await Promise.all([
+  const [doctors, clinics, cmsPages, seoPages] = await Promise.all([
     prisma.doctorProfile.findMany({
       where: { verificationStatus: "APPROVED" },
       select: { slug: true, updatedAt: true },
@@ -24,6 +25,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { slug: true, updatedAt: true },
       take: 5000,
     }),
+    prisma.cmsPage.findMany({
+      where: { status: "PUBLISHED" },
+      select: {
+        slug: true,
+        category: true,
+        updatedAt: true,
+        publishedAt: true,
+      },
+      take: 2000,
+    }),
+    prisma.seoPage.findMany({
+      where: { noIndex: false },
+      select: { path: true, updatedAt: true },
+      take: 2000,
+    }),
   ]);
 
   const staticEntries: MetadataRoute.Sitemap = [
@@ -31,8 +47,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/search`, changeFrequency: "daily", priority: 0.9 },
   ];
 
-  return [
+  const cmsEntries: MetadataRoute.Sitemap = cmsPages.map((p) => {
+    const path = cmsPagePublicPath(p);
+    return {
+      url: `${base}${path === "/" ? "" : path}`,
+      lastModified: p.publishedAt ?? p.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: path === "/" ? 1 : 0.6,
+    };
+  });
+
+  const seoExtra: MetadataRoute.Sitemap = seoPages
+    .filter((s) => s.path !== "/" && !s.path.startsWith("/pages/"))
+    .map((s) => ({
+      url: `${base}${s.path}`,
+      lastModified: s.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
+    }));
+
+  const seen = new Set<string>();
+  const merged: MetadataRoute.Sitemap = [];
+  for (const entry of [
     ...staticEntries,
+    ...cmsEntries,
+    ...seoExtra,
     ...doctors.map((d) => ({
       url: `${base}/doctor/${d.slug}`,
       lastModified: d.updatedAt,
@@ -45,5 +84,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
-  ];
+  ]) {
+    if (seen.has(entry.url)) continue;
+    seen.add(entry.url);
+    merged.push(entry);
+  }
+
+  return merged;
 }

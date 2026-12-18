@@ -103,3 +103,4 @@ export * from "./invoices/seller";
 export * from "./invoices/service";
 export * from "./invoices/einvoice";
 export * from "./settings/service";
+export * from "./settings/openai";

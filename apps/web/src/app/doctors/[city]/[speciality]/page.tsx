@@ -22,12 +22,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const seo = await getSeoPageByPath(prisma, path).catch(() => null);
   const cityLabel = titleCase(city);
   const specialityLabel = titleCase(speciality);
+  const title = seo?.title ?? `${specialityLabel} doctors in ${cityLabel}`;
+  const description =
+    seo?.description ??
+    `Book approved ${specialityLabel} doctors in ${cityLabel} on Docbook.`;
   return {
-    title: seo?.title ?? `${specialityLabel} doctors in ${cityLabel}`,
-    description:
-      seo?.description ??
-      `Book approved ${specialityLabel} doctors in ${cityLabel} on Docbook.`,
+    title,
+    description,
+    alternates: { canonical: path },
     robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    openGraph: { title, description, type: "website", url: path },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 

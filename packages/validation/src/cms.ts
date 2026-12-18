@@ -92,8 +92,49 @@ export const assignLandingTemplateSchema = z.object({
   overrides: z.record(z.string(), z.unknown()).optional(),
 });
 
+const optionalOgImageUrl = z.preprocess(
+  (v) => (v === "" || v === undefined ? null : v),
+  z.string().trim().url().max(500).nullable().optional(),
+);
+
 export const saveFrontpageDraftSchema = z.object({
   draftData: z.record(z.string(), z.unknown()),
+  bodyHtml: z.string().max(500_000).nullable().optional(),
+  landingTemplateId: z.string().min(1).nullable().optional(),
+  seoTitle: z.string().trim().max(120).nullable().optional(),
+  seoDescription: z.string().trim().max(320).nullable().optional(),
+  ogImageUrl: optionalOgImageUrl,
+});
+
+export const cmsPageCategorySchema = z.enum(["home", "general", "landing"]);
+
+export const createCmsPageSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Slug must be lowercase letters, numbers, and hyphens",
+    ),
+  title: z.string().trim().min(1).max(160),
+  category: z.enum(["home", "general"]).default("general"),
+  bodyHtml: z.string().max(500_000).nullable().optional(),
+  landingTemplateId: z.string().min(1).nullable().optional(),
+  seoTitle: z.string().trim().max(120).nullable().optional(),
+  seoDescription: z.string().trim().max(320).nullable().optional(),
+  ogImageUrl: optionalOgImageUrl,
+});
+
+export const saveCmsPageDraftSchema = z.object({
+  title: z.string().trim().min(1).max(160).optional(),
+  draftData: z.record(z.string(), z.unknown()).optional(),
+  bodyHtml: z.string().max(500_000).nullable().optional(),
+  landingTemplateId: z.string().min(1).nullable().optional(),
+  seoTitle: z.string().trim().max(120).nullable().optional(),
+  seoDescription: z.string().trim().max(320).nullable().optional(),
+  ogImageUrl: optionalOgImageUrl,
 });
 
 export type UpdateLandingTemplateInput = z.infer<
@@ -103,3 +144,5 @@ export type AssignLandingTemplateInput = z.infer<
   typeof assignLandingTemplateSchema
 >;
 export type SaveFrontpageDraftInput = z.infer<typeof saveFrontpageDraftSchema>;
+export type CreateCmsPageInput = z.infer<typeof createCmsPageSchema>;
+export type SaveCmsPageDraftInput = z.infer<typeof saveCmsPageDraftSchema>;

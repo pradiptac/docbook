@@ -65,7 +65,7 @@ function SegmentedControl<T extends string>({
       data-slot="segmented-control"
       onKeyDown={onKeyDown}
       className={cn(
-        "inline-flex w-fit items-center gap-0.5 rounded-[10px] bg-black/6 p-0.5",
+        "inline-flex w-fit items-center gap-0.5 rounded-[10px] bg-foreground/6 p-0.5",
         className
       )}
     >

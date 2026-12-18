@@ -10,13 +10,13 @@ const buttonVariants = cva(
         primary:
           "db-press bg-primary text-primary-foreground hover:bg-primary-hover",
         secondary:
-          "db-press bg-black/6 text-foreground hover:bg-black/10 aria-expanded:bg-black/10",
+          "db-press bg-foreground/6 text-foreground hover:bg-foreground/10 aria-expanded:bg-foreground/10",
         ghost:
-          "db-press bg-transparent text-foreground hover:bg-black/6 aria-expanded:bg-black/6",
+          "db-press bg-transparent text-foreground hover:bg-foreground/6 aria-expanded:bg-foreground/6",
         destructive:
           "db-press bg-destructive-soft text-destructive hover:bg-destructive/15",
         brand:
-          "db-press bg-brand text-white hover:bg-brand-hover",
+          "db-press bg-brand text-on-brand hover:bg-brand-hover",
         link: "text-foreground underline-offset-4 transition-colors duration-150 hover:underline",
       },
       size: {

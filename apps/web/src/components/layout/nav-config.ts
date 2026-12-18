@@ -19,6 +19,7 @@ import {
   Stethoscope,
   Ticket,
   Users,
+  Video,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -50,6 +51,11 @@ const DOCTOR_NAV: NavGroup[] = [
         label: "Day queue",
         labelKey: "portal.dayQueue",
         icon: CalendarDays,
+      },
+      {
+        href: "/doctor/telemedicine",
+        label: "Telemedicine",
+        icon: Video,
       },
       {
         href: "/doctor/schedule-exceptions",
@@ -103,6 +109,11 @@ const CLINIC_NAV: NavGroup[] = [
         label: "OPD queue",
         labelKey: "portal.opdQueue",
         icon: CalendarDays,
+      },
+      {
+        href: "/clinic/telemedicine",
+        label: "Telemedicine",
+        icon: Video,
       },
       {
         href: "/clinic/analytics",
@@ -214,7 +225,10 @@ const ADMIN_NAV: NavGroup[] = [
   },
   {
     label: "Platform",
-    items: [{ href: "/admin/settings", label: "Settings", icon: Settings }],
+    items: [
+      { href: "/admin/cms", label: "CMS Pages", icon: FileText },
+      { href: "/admin/settings", label: "Settings", icon: Settings },
+    ],
   },
 ];
 

@@ -13,8 +13,84 @@ export type LandingTemplateConfig = {
 };
 
 export type LandingTemplateWithCounts = LandingTemplate & {
-  _count: { doctors: number; clinics: number };
+  _count: { doctors: number; clinics: number; cmsPages: number };
 };
+
+export type CmsPageCategory = "home" | "general" | "landing";
+
+export type CmsSeoFields = {
+  title: string;
+  description: string;
+  ogImageUrl: string | null;
+  path: string;
+};
+
+/** Public URL path for a CMS page (home → `/`, general → `/pages/[slug]`). */
+export function cmsPagePublicPath(
+  page: Pick<{ slug: string; category: string }, "slug" | "category">,
+): string {
+  if (page.category === "home" || page.slug === "frontpage") return "/";
+  return `/pages/${page.slug}`;
+}
+
+export function stripHtmlToText(html: string, max = 160): string {
+  const text = html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
+}
+
+/** Resolve indexable title/description/OG image, falling back from page content. */
+export function resolveCmsSeoFields(
+  page: Pick<
+    CmsPage,
+    "slug" | "category" | "title" | "seoTitle" | "seoDescription" | "ogImageUrl" | "bodyHtml"
+  >,
+): CmsSeoFields {
+  const path = cmsPagePublicPath(page);
+  const title = page.seoTitle?.trim() || page.title;
+  const fromBody = page.bodyHtml ? stripHtmlToText(page.bodyHtml) : "";
+  const description =
+    page.seoDescription?.trim() ||
+    fromBody ||
+    `${page.title} — book care on Docbook.`;
+  return {
+    title,
+    description,
+    ogImageUrl: page.ogImageUrl?.trim() || null,
+    path,
+  };
+}
+
+async function syncCmsPageToSeoTable(
+  db: PrismaClient,
+  page: CmsPage,
+): Promise<CmsSeoFields> {
+  const seo = resolveCmsSeoFields(page);
+  await db.seoPage.upsert({
+    where: { path: seo.path },
+    create: {
+      path: seo.path,
+      title: seo.title,
+      description: seo.description,
+      noIndex: false,
+    },
+    update: {
+      title: seo.title,
+      description: seo.description,
+      noIndex: false,
+    },
+  });
+  return seo;
+}
 
 export async function listLandingTemplates(
   db: PrismaClient,
@@ -24,7 +100,7 @@ export async function listLandingTemplates(
     where: targetType ? { targetType } : undefined,
     orderBy: [{ targetType: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
     include: {
-      _count: { select: { doctors: true, clinics: true } },
+      _count: { select: { doctors: true, clinics: true, cmsPages: true } },
     },
   });
 }
@@ -291,9 +367,16 @@ export async function getFrontpageCms(db: PrismaClient): Promise<CmsPage> {
       data: {
         slug: "frontpage",
         title: "Frontpage",
+        category: "home",
         status: "DRAFT",
         draftData: DEFAULT_FRONTPAGE,
+        bodyHtml: "",
       },
+    });
+  } else if (page.category !== "home") {
+    page = await db.cmsPage.update({
+      where: { id: page.id },
+      data: { category: "home" },
     });
   }
   return page;
@@ -303,12 +386,41 @@ export async function saveFrontpageDraft(
   db: PrismaClient,
   draftData: unknown,
   actorId: string,
+  extras?: {
+    bodyHtml?: string | null;
+    landingTemplateId?: string | null;
+    seoTitle?: string | null;
+    seoDescription?: string | null;
+    ogImageUrl?: string | null;
+  },
 ): Promise<CmsPage> {
   const page = await getFrontpageCms(db);
+  const bodyHtml =
+    extras?.bodyHtml !== undefined
+      ? extras.bodyHtml
+      : ((draftData as { bodyHtml?: string } | null)?.bodyHtml ?? page.bodyHtml);
+  const mergedDraft = {
+    ...(typeof draftData === "object" && draftData !== null
+      ? (draftData as Record<string, unknown>)
+      : {}),
+    ...(bodyHtml != null ? { bodyHtml } : {}),
+  };
   const updated = await db.cmsPage.update({
     where: { id: page.id },
     data: {
-      draftData: draftData as never,
+      draftData: mergedDraft as never,
+      bodyHtml: bodyHtml ?? null,
+      category: "home",
+      ...(extras?.landingTemplateId !== undefined
+        ? { landingTemplateId: extras.landingTemplateId }
+        : {}),
+      ...(extras?.seoTitle !== undefined ? { seoTitle: extras.seoTitle } : {}),
+      ...(extras?.seoDescription !== undefined
+        ? { seoDescription: extras.seoDescription }
+        : {}),
+      ...(extras?.ogImageUrl !== undefined
+        ? { ogImageUrl: extras.ogImageUrl }
+        : {}),
       updatedById: actorId,
       status: "DRAFT",
     },
@@ -329,23 +441,33 @@ export async function publishFrontpage(
   actorId: string,
 ): Promise<CmsPage> {
   const page = await getFrontpageCms(db);
+  const seo = resolveCmsSeoFields(page);
+  const publishedPayload = {
+    ...(typeof page.draftData === "object" && page.draftData !== null
+      ? (page.draftData as Record<string, unknown>)
+      : {}),
+    bodyHtml: page.bodyHtml ?? "",
+  };
   const updated = await db.cmsPage.update({
     where: { id: page.id },
     data: {
-      publishedData: page.draftData as never,
+      publishedData: publishedPayload as never,
+      seoTitle: seo.title,
+      seoDescription: seo.description,
       status: "PUBLISHED",
       version: { increment: 1 },
       publishedAt: new Date(),
       updatedById: actorId,
     },
   });
+  await syncCmsPageToSeoTable(db, updated);
   await db.auditLog.create({
     data: {
       actorId,
       action: "admin.cms_frontpage_published",
       entityType: "cms_page",
       entityId: page.id,
-      metadata: { version: updated.version },
+      metadata: { version: updated.version, path: seo.path },
     },
   });
   return updated;
@@ -355,5 +477,243 @@ export async function resetFrontpageDraft(
   db: PrismaClient,
   actorId: string,
 ): Promise<CmsPage> {
-  return saveFrontpageDraft(db, DEFAULT_FRONTPAGE, actorId);
+  return saveFrontpageDraft(db, DEFAULT_FRONTPAGE, actorId, { bodyHtml: "" });
+}
+
+export async function listCmsPages(
+  db: PrismaClient,
+  category?: CmsPageCategory,
+): Promise<CmsPage[]> {
+  return db.cmsPage.findMany({
+    where: category ? { category } : undefined,
+    orderBy: [{ category: "asc" }, { title: "asc" }],
+  });
+}
+
+export async function getCmsPageBySlug(
+  db: PrismaClient,
+  slug: string,
+): Promise<CmsPage | null> {
+  return db.cmsPage.findUnique({ where: { slug } });
+}
+
+export async function createCmsPage(
+  db: PrismaClient,
+  input: {
+    slug: string;
+    title: string;
+    category: CmsPageCategory;
+    bodyHtml?: string | null;
+    landingTemplateId?: string | null;
+    seoTitle?: string | null;
+    seoDescription?: string | null;
+    ogImageUrl?: string | null;
+  },
+  actorId: string,
+): Promise<CmsPage> {
+  const existing = await db.cmsPage.findUnique({ where: { slug: input.slug } });
+  if (existing) {
+    throw new AuthorizationError(
+      "CMS_PAGE_EXISTS",
+      "A page with this slug already exists.",
+      409,
+    );
+  }
+  if (input.landingTemplateId) {
+    const tpl = await db.landingTemplate.findUnique({
+      where: { id: input.landingTemplateId },
+    });
+    const expected =
+      input.category === "home"
+        ? "HOME"
+        : input.category === "general"
+          ? "GENERAL"
+          : null;
+    if (
+      !tpl ||
+      (expected && tpl.targetType !== expected) ||
+      !tpl.isEnabled
+    ) {
+      throw new AuthorizationError(
+        "INVALID_TEMPLATE",
+        "Template must match the page category and be enabled.",
+        400,
+      );
+    }
+  }
+
+  const draftData = {
+    bodyHtml: input.bodyHtml ?? "",
+  };
+  const draftSeoTitle = input.seoTitle?.trim() || input.title;
+  const draftSeoDescription =
+    input.seoDescription?.trim() ||
+    (input.bodyHtml ? stripHtmlToText(input.bodyHtml) : "") ||
+    `${input.title} — book care on Docbook.`;
+  const page = await db.cmsPage.create({
+    data: {
+      slug: input.slug,
+      title: input.title,
+      category: input.category,
+      status: "DRAFT",
+      draftData,
+      bodyHtml: input.bodyHtml ?? "",
+      landingTemplateId: input.landingTemplateId ?? null,
+      seoTitle: draftSeoTitle,
+      seoDescription: draftSeoDescription,
+      ogImageUrl: input.ogImageUrl ?? null,
+      updatedById: actorId,
+    },
+  });
+  await db.auditLog.create({
+    data: {
+      actorId,
+      action: "admin.cms_page_created",
+      entityType: "cms_page",
+      entityId: page.id,
+      metadata: {
+        slug: page.slug,
+        category: page.category,
+        path: cmsPagePublicPath(page),
+      },
+    },
+  });
+  return page;
+}
+
+export async function saveCmsPageDraft(
+  db: PrismaClient,
+  slug: string,
+  input: {
+    title?: string;
+    draftData?: unknown;
+    bodyHtml?: string | null;
+    landingTemplateId?: string | null;
+    seoTitle?: string | null;
+    seoDescription?: string | null;
+    ogImageUrl?: string | null;
+  },
+  actorId: string,
+): Promise<CmsPage> {
+  const page = await db.cmsPage.findUnique({ where: { slug } });
+  if (!page) {
+    throw new AuthorizationError("CMS_PAGE_NOT_FOUND", "CMS page not found.", 404);
+  }
+
+  if (input.landingTemplateId) {
+    const tpl = await db.landingTemplate.findUnique({
+      where: { id: input.landingTemplateId },
+    });
+    const expected =
+      page.category === "home"
+        ? "HOME"
+        : page.category === "general"
+          ? "GENERAL"
+          : null;
+    if (
+      !tpl ||
+      (expected && tpl.targetType !== expected) ||
+      !tpl.isEnabled
+    ) {
+      throw new AuthorizationError(
+        "INVALID_TEMPLATE",
+        "Template must match the page category and be enabled.",
+        400,
+      );
+    }
+  }
+
+  const bodyHtml =
+    input.bodyHtml !== undefined ? input.bodyHtml : page.bodyHtml;
+  const baseDraft =
+    typeof page.draftData === "object" && page.draftData !== null
+      ? (page.draftData as Record<string, unknown>)
+      : {};
+  const nextDraft = {
+    ...baseDraft,
+    ...(typeof input.draftData === "object" && input.draftData !== null
+      ? (input.draftData as Record<string, unknown>)
+      : {}),
+    ...(bodyHtml != null ? { bodyHtml } : {}),
+  };
+
+  const updated = await db.cmsPage.update({
+    where: { id: page.id },
+    data: {
+      ...(input.title != null ? { title: input.title } : {}),
+      draftData: nextDraft as never,
+      bodyHtml: bodyHtml ?? null,
+      ...(input.landingTemplateId !== undefined
+        ? { landingTemplateId: input.landingTemplateId }
+        : {}),
+      ...(input.seoTitle !== undefined ? { seoTitle: input.seoTitle } : {}),
+      ...(input.seoDescription !== undefined
+        ? { seoDescription: input.seoDescription }
+        : {}),
+      ...(input.ogImageUrl !== undefined ? { ogImageUrl: input.ogImageUrl } : {}),
+      updatedById: actorId,
+      status: "DRAFT",
+    },
+  });
+  await db.auditLog.create({
+    data: {
+      actorId,
+      action: "admin.cms_page_draft_saved",
+      entityType: "cms_page",
+      entityId: page.id,
+      metadata: { slug, path: cmsPagePublicPath(updated) },
+    },
+  });
+  return updated;
+}
+
+export async function publishCmsPage(
+  db: PrismaClient,
+  slug: string,
+  actorId: string,
+): Promise<CmsPage> {
+  const page = await db.cmsPage.findUnique({ where: { slug } });
+  if (!page) {
+    throw new AuthorizationError("CMS_PAGE_NOT_FOUND", "CMS page not found.", 404);
+  }
+  const seo = resolveCmsSeoFields(page);
+  const publishedPayload = {
+    ...(typeof page.draftData === "object" && page.draftData !== null
+      ? (page.draftData as Record<string, unknown>)
+      : {}),
+    bodyHtml: page.bodyHtml ?? "",
+  };
+  const updated = await db.cmsPage.update({
+    where: { id: page.id },
+    data: {
+      publishedData: publishedPayload as never,
+      seoTitle: seo.title,
+      seoDescription: seo.description,
+      status: "PUBLISHED",
+      version: { increment: 1 },
+      publishedAt: new Date(),
+      updatedById: actorId,
+    },
+  });
+  await syncCmsPageToSeoTable(db, updated);
+  await db.auditLog.create({
+    data: {
+      actorId,
+      action: "admin.cms_page_published",
+      entityType: "cms_page",
+      entityId: page.id,
+      metadata: { slug, version: updated.version, path: seo.path },
+    },
+  });
+  return updated;
+}
+
+/** Published CMS page for public rendering (null when draft-only / missing). */
+export async function getPublishedCmsPage(
+  db: PrismaClient,
+  slug: string,
+): Promise<CmsPage | null> {
+  const page = await db.cmsPage.findUnique({ where: { slug } });
+  if (!page || page.status !== "PUBLISHED" || !page.publishedData) return null;
+  return page;
 }

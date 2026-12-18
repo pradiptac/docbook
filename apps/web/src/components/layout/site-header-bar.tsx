@@ -47,7 +47,7 @@ export function SiteHeaderBar({
   const brandHref = user && variant === "app" ? homeHref : "/";
 
   return (
-    <header className="uv-chrome-in sticky top-0 z-40 h-[var(--header-h,3rem)] border-b border-border bg-white/85 backdrop-blur-md transition-[background-color,border-color,backdrop-filter] duration-[175ms] ease-[var(--ease-standard)]">
+    <header className="uv-chrome-in sticky top-0 z-40 h-[var(--header-h,3rem)] border-b border-border bg-background/85 backdrop-blur-md transition-[background-color,border-color,backdrop-filter] duration-[175ms] ease-[var(--ease-standard)]">
       <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link href={brandHref} className="uv-brand-mark text-base">
           <span className="uv-brand-dot" aria-hidden />
@@ -60,7 +60,7 @@ export function SiteHeaderBar({
         >
           <Link
             href="/search"
-            className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-black/[.04] hover:text-foreground dark:hover:bg-white/5"
+            className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground"
           >
             {t("nav.findCare")}
           </Link>
@@ -74,7 +74,7 @@ export function SiteHeaderBar({
             <>
               <Link
                 href="/login"
-                className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-black/[.04] hover:text-foreground dark:hover:bg-white/5"
+                className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground"
               >
                 {t("nav.signIn")}
               </Link>
@@ -114,7 +114,7 @@ function Avatar({ user, className }: { user: HeaderUser; className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-8 items-center justify-center overflow-hidden rounded-full bg-brand text-xs font-semibold text-white",
+        "inline-flex size-8 items-center justify-center overflow-hidden rounded-full bg-brand text-xs font-semibold text-on-brand",
         className,
       )}
     >
@@ -129,7 +129,7 @@ function Avatar({ user, className }: { user: HeaderUser; className?: string }) {
 }
 
 const menuItemClass =
-  "flex h-8 cursor-default items-center gap-2.5 rounded-[8px] px-2.5 text-sm text-foreground outline-none select-none data-[highlighted]:bg-black/[.06] dark:data-[highlighted]:bg-white/10";
+  "flex h-8 cursor-default items-center gap-2.5 rounded-[8px] px-2.5 text-sm text-foreground outline-none select-none data-[highlighted]:bg-foreground/[.06]";
 
 function AccountMenu({
   user,
@@ -145,7 +145,7 @@ function AccountMenu({
     <Menu.Root>
       <Menu.Trigger
         aria-label="Account menu"
-        className="inline-flex h-8 items-center gap-1 rounded-full pr-1.5 transition-colors hover:bg-black/[.04] data-[popup-open]:bg-black/[.06] dark:hover:bg-white/5"
+        className="inline-flex h-8 items-center gap-1 rounded-full pr-1.5 transition-colors hover:bg-foreground/[.04] data-[popup-open]:bg-foreground/[.06]"
       >
         <Avatar user={user} />
         <ChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
@@ -197,7 +197,7 @@ function AccountMenu({
 }
 
 const sheetLinkClass =
-  "flex h-10 items-center gap-2.5 rounded-[10px] px-2.5 text-sm text-foreground transition-colors hover:bg-black/[.04] dark:hover:bg-white/5";
+  "flex h-10 items-center gap-2.5 rounded-[10px] px-2.5 text-sm text-foreground transition-colors hover:bg-foreground/[.04]";
 
 function MobileMenu({
   user,
@@ -219,7 +219,7 @@ function MobileMenu({
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
         aria-label="Open menu"
-        className="db-press inline-flex size-10 items-center justify-center rounded-[10px] text-foreground hover:bg-black/[.04] md:hidden"
+        className="db-press inline-flex size-10 items-center justify-center rounded-[10px] text-foreground hover:bg-foreground/[.04] md:hidden"
       >
         <MenuIcon aria-hidden className="size-5" strokeWidth={1.75} />
       </Dialog.Trigger>
@@ -230,14 +230,14 @@ function MobileMenu({
             <Dialog.Title className="text-sm font-medium">Menu</Dialog.Title>
             <Dialog.Close
               aria-label="Close menu"
-              className="inline-flex size-9 items-center justify-center rounded-[10px] hover:bg-black/[.04]"
+              className="inline-flex size-9 items-center justify-center rounded-[10px] hover:bg-foreground/[.04]"
             >
               <X aria-hidden className="size-4" />
             </Dialog.Close>
           </div>
 
           {user ? (
-            <div className="flex items-center gap-3 rounded-[10px] bg-black/[.03] p-2.5 dark:bg-white/5">
+            <div className="flex items-center gap-3 rounded-[10px] bg-foreground/[.06] p-2.5">
               <Avatar user={user} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{user.name}</p>
@@ -299,7 +299,7 @@ function MobileMenu({
                 type="button"
                 disabled={pending}
                 onClick={() => startTransition(() => signOutAction())}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-border text-sm font-medium hover:bg-black/[.04] disabled:opacity-60"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-border text-sm font-medium hover:bg-foreground/[.04] disabled:opacity-60"
               >
                 <LogOut aria-hidden className="size-4" strokeWidth={1.75} />
                 Sign out

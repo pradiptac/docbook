@@ -22,6 +22,21 @@ export const DOCBOOK_THEMES = [
     label: "Astryx Mono",
     description: "Monochrome ink accents, no brand hue.",
   },
+  {
+    id: "clinical-indigo",
+    label: "Clinical Indigo",
+    description: "Crisp indigo accents on cool clinical paper.",
+  },
+  {
+    id: "warm-sage",
+    label: "Warm Sage",
+    description: "Sage accents on warm sand surfaces.",
+  },
+  {
+    id: "docbook-dark",
+    label: "Midnight Dark",
+    description: "Deep charcoal surfaces with a cyan accent.",
+  },
 ] as const satisfies readonly ThemeDefinition[];
 
 export type ThemeId = (typeof DOCBOOK_THEMES)[number]["id"];

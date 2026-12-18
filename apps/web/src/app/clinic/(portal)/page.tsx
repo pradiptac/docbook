@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
-  getMemberClinic,
   listClinicAssociationInbox,
   listClinicDayQueue,
   requireRoles,
@@ -11,6 +10,11 @@ import {
   toQueueAppointmentDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import {
+  clinicPortalGate,
+  isMissingClinicBranch,
+} from "@/lib/clinic-portal";
+import { getRequestMemberClinic } from "@/lib/clinic-portal-redirect";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PageHeader } from "@/components/ui/page-header";
@@ -19,6 +23,32 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PendingAssociationInbox } from "@/components/associations/pending-association-inbox";
 import { humanizeEnum, fmtTime } from "@/lib/status";
 import { dayGreeting, todayLongLabel } from "@/lib/greeting";
+
+function BranchRequired({
+  name,
+  actionLabel,
+}: {
+  name?: string;
+  actionLabel: string;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="font-heading text-3xl font-semibold tracking-tight">
+        {name ?? "Clinic"}
+      </h1>
+      <p className="text-sm text-muted-foreground">
+        Add at least one branch with a Google Maps location before opening the
+        clinic dashboard.
+      </p>
+      <Link
+        href="/register/clinic"
+        className="uv-btn-primary h-11 w-fit touch-manipulation"
+      >
+        {actionLabel}
+      </Link>
+    </div>
+  );
+}
 
 function summarizeQueue(
   rows: Array<{ status: string }>,
@@ -53,19 +83,51 @@ async function Content() {
     redirect(isStaff ? "/forbidden" : "/register/clinic");
   }
 
-  const clinic = await getMemberClinic(prisma, ctx.me.user.id);
-  if (!clinic) {
-    redirect(isOwner ? "/register/clinic" : "/forbidden");
+  const clinic = await getRequestMemberClinic(ctx.me.user.id);
+  const gate = clinicPortalGate({
+    roles: ctx.roles,
+    hasClinic: clinic != null,
+    branchCount: clinic?.branches.length ?? 0,
+  });
+  if (gate.action === "redirect") redirect(gate.href);
+  if (!clinic || gate.action === "empty") {
+    return (
+      <BranchRequired
+        name={clinic?.name}
+        actionLabel={t("portal.editOnboarding")}
+      />
+    );
   }
 
   const date = todayIstDateString();
-  const [queueRaw, associationInbox] = await Promise.all([
-    listClinicDayQueue(prisma, ctx.me.user.id, { date }),
-    isOwner
-      ? listClinicAssociationInbox(prisma, ctx.me.user.id).catch(() => [])
-      : Promise.resolve([]),
-  ]);
-  const queue = queueRaw.map(toQueueAppointmentDto);
+  let queue: ReturnType<typeof toQueueAppointmentDto>[];
+  let associationInbox: Awaited<
+    ReturnType<typeof listClinicAssociationInbox>
+  > = [];
+  try {
+    const [queueRaw, inbox] = await Promise.all([
+      listClinicDayQueue(prisma, ctx.me.user.id, { date }),
+      isOwner
+        ? listClinicAssociationInbox(prisma, ctx.me.user.id).catch(() => [])
+        : Promise.resolve([]),
+    ]);
+    queue = queueRaw.map(toQueueAppointmentDto);
+    associationInbox = inbox;
+  } catch (error) {
+    if (!isMissingClinicBranch(error)) throw error;
+    const fallback = clinicPortalGate({
+      roles: ctx.roles,
+      hasClinic: error.code !== "CLINIC_NOT_FOUND",
+      branchCount: 0,
+    });
+    if (fallback.action === "redirect") redirect(fallback.href);
+    return (
+      <BranchRequired
+        name={clinic.name}
+        actionLabel={t("portal.editOnboarding")}
+      />
+    );
+  }
   const kpi = summarizeQueue(queue);
   const nextUp = queue.find(
     (a) =>

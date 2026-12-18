@@ -412,7 +412,7 @@ export function DataTable<T>({
                   {columns.map((c) => (
                     <label
                       key={c.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-[8px] px-2 py-1.5 text-sm hover:bg-black/[.04]"
+                      className="flex cursor-pointer items-center gap-2 rounded-[8px] px-2 py-1.5 text-sm hover:bg-foreground/[.06]"
                     >
                       <input
                         type="checkbox"
@@ -655,7 +655,7 @@ export function DataTable<T>({
                     return (
                       <tr
                         key={id}
-                        className="border-b border-border last:border-b-0 transition-colors duration-[100ms] hover:bg-black/[.02]"
+                        className="border-b border-border last:border-b-0 transition-colors duration-[100ms] hover:bg-foreground/[.04]"
                       >
                         {selectable ? (
                           <td className={cn("px-3", rowH)}>

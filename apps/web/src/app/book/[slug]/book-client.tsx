@@ -15,6 +15,7 @@ import {
   istHour,
   nextIstDateKeys,
 } from "@/lib/format-ist";
+import { RatingInline } from "@/components/profile/profile-parts";
 
 type Slot = { startsAt: string; endsAt: string; feePaise: number | null };
 
@@ -68,6 +69,8 @@ type DoctorSummary = {
   yearsExperience: number | null;
   feePaise: number | null;
   photoUrl: string | null;
+  averageRating: number | null;
+  reviewCount: number;
 };
 
 const STRIP_DAYS = 14;
@@ -584,6 +587,15 @@ export function BookClient({
                     : ""}
                 </p>
               ) : null}
+              {doctorSummary ? (
+                <div className="mt-1">
+                  <RatingInline
+                    average={doctorSummary.averageRating}
+                    count={doctorSummary.reviewCount}
+                    compact
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
           <dl className="grid grid-cols-2 gap-3 border-t border-black/5 pt-4 text-sm lg:grid-cols-1">
@@ -915,7 +927,7 @@ function SlotGroup({
               onClick={() => onSelect(slot.startsAt)}
               className={`db-press h-11 rounded-lg border text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${
                 active
-                  ? "border-brand bg-brand text-white"
+                  ? "border-brand bg-brand text-on-brand"
                   : "border-black/15 bg-white text-neutral-950 hover:border-neutral-950"
               }`}
             >

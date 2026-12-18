@@ -260,6 +260,10 @@ model DoctorProfile {
   cancellationFeePaise Int?
   /// Minutes of buffer between own-practice slots.
   bufferMin            Int                  @default(0)
+  /// Cached average of non-hidden patient reviews (1–5). Null when reviewCount is 0.
+  averageRating        Float?
+  /// Cached count of non-hidden patient reviews.
+  reviewCount          Int                  @default(0)
   /// Public landing page template (falls back to default when null/disabled).
   landingTemplateId    String?
   landingTemplateOverrides Json?
@@ -520,6 +524,10 @@ model Clinic {
   additionalGstins   Json?
   /// Invoice/settlement currency (default INR).
   currency           String               @default("INR")
+  /// Cached average of non-hidden patient reviews (1–5). Null when reviewCount is 0.
+  averageRating      Float?
+  /// Cached count of non-hidden patient reviews.
+  reviewCount        Int                  @default(0)
   /// Public landing page template (falls back to default when null/disabled).
   landingTemplateId  String?
   landingTemplateOverrides Json?
@@ -1551,12 +1559,15 @@ model SystemSetting {
   @@map("system_setting")
 }
 
+/// Template catalogue categories: doctor/clinic landing, home, general pages.
 enum LandingTargetType {
   DOCTOR
   CLINIC
+  HOME
+  GENERAL
 }
 
-/// Public landing page layout templates for doctors and clinics.
+/// Layout / page templates for landing, home, and general CMS surfaces.
 model LandingTemplate {
   id           String            @id @default(cuid())
   key          String            @unique
@@ -1573,28 +1584,37 @@ model LandingTemplate {
   createdAt    DateTime          @default(now())
   doctors      DoctorProfile[]
   clinics      Clinic[]
+  cmsPages     CmsPage[]
 
   @@index([targetType, isEnabled])
   @@map("landing_template")
 }
 
-/// Editable CMS pages (frontpage, …). Draft vs published payloads.
+/// Editable CMS pages (home, general, …). Draft vs published payloads.
 model CmsPage {
   id             String    @id @default(cuid())
   slug           String    @unique
   title          String
+  /// home | general | landing
+  category       String    @default("general")
   status         String    @default("DRAFT")
   draftData      Json
   publishedData  Json?
+  /// Rich HTML body (Summernote); mirrored into draftData.bodyHtml on save.
+  bodyHtml       String?   @db.Text
   seoTitle       String?
   seoDescription String?
   ogImageUrl     String?
   version        Int       @default(1)
   publishedAt    DateTime?
+  landingTemplateId String?
   updatedById    String?
   updatedAt      DateTime  @updatedAt
   createdAt      DateTime  @default(now())
+  landingTemplate LandingTemplate? @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
 
+  @@index([category, status])
+  @@index([landingTemplateId])
   @@map("cms_page")
 }
 

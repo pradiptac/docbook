@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
+import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -110,7 +111,7 @@ export function AdminUsersTable({
           <Menu.Root>
             <Menu.Trigger
               aria-label={`Actions for ${r.name}`}
-              className="db-press inline-flex size-9 items-center justify-center rounded-[8px] hover:bg-black/[.06]"
+              className="db-press inline-flex size-9 items-center justify-center rounded-[8px] hover:bg-foreground/[.06]"
             >
               <MoreHorizontal className="size-4" aria-hidden />
             </Menu.Trigger>
@@ -118,14 +119,14 @@ export function AdminUsersTable({
               <Menu.Positioner align="end" sideOffset={4} className="z-50">
                 <Menu.Popup className="db-popover min-w-40 rounded-[12px] border border-border bg-popover p-1 shadow-med outline-none">
                   <Menu.Item
-                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-black/[.06]"
+                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
                     onClick={() => setManageId(r.id)}
                   >
                     Manage roles
                   </Menu.Item>
                   {r.doctorProfileId ? (
                     <Menu.Item
-                      className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-black/[.06]"
+                      className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
                       onClick={() =>
                         router.push(`/admin/doctors/${r.doctorProfileId}`)
                       }
@@ -141,36 +142,36 @@ export function AdminUsersTable({
       />
 
       {managing ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-4 sm:items-center"
-          role="dialog"
-          aria-modal
-          aria-label="Manage roles"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setManageId(null);
+        <Dialog.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) setManageId(null);
           }}
         >
-          <div className="db-modal-panel w-full max-w-md rounded-[16px] border border-border bg-background p-5 shadow-high">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-heading text-lg font-semibold">
-                  Manage roles
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {managing.name} · {managing.email}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="db-press rounded-[8px] px-2 py-1 text-sm text-muted-foreground hover:bg-black/[.04]"
-                onClick={() => setManageId(null)}
-              >
-                Close
-              </button>
-            </div>
-            <UserRoleControls userId={managing.id} roles={managing.roles} />
-          </div>
-        </div>
+          {/* Portal to document.body. An ancestor entrance animation must not
+              be the containing block for this overlay. */}
+          <Dialog.Portal>
+            <Dialog.Backdrop className="db-modal-backdrop fixed inset-0 z-50 bg-black/30" />
+            <Dialog.Viewport className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+              <Dialog.Popup className="db-modal-panel pointer-events-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[16px] border border-border bg-background p-5 shadow-high outline-none">
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <Dialog.Title className="font-heading text-lg font-semibold">
+                      Manage roles
+                    </Dialog.Title>
+                    <Dialog.Description className="text-sm text-muted-foreground">
+                      {managing.name} · {managing.email}
+                    </Dialog.Description>
+                  </div>
+                  <Dialog.Close className="db-press rounded-[8px] px-2 py-1 text-sm text-muted-foreground hover:bg-foreground/[.04]">
+                    Close
+                  </Dialog.Close>
+                </div>
+                <UserRoleControls userId={managing.id} roles={managing.roles} />
+              </Dialog.Popup>
+            </Dialog.Viewport>
+          </Dialog.Portal>
+        </Dialog.Root>
       ) : null}
     </>
   );

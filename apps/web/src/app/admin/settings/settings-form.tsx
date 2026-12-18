@@ -3,7 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { SettingFieldView } from "@docbook/business-logic";
-import { SETTINGS_FIELD_LABELS } from "./settings-meta";
+import {
+  SETTINGS_FIELD_LABELS,
+  SETTINGS_FIELD_PLACEHOLDERS,
+} from "./settings-meta";
 
 function SourceBadge({ source }: { source: SettingFieldView["source"] }) {
   const label =
@@ -162,6 +165,7 @@ export function SettingsForm({
             ) : (
               <input
                 className="uv-input h-10"
+                placeholder={SETTINGS_FIELD_PLACEHOLDERS[f.key]}
                 value={drafts[f.key] ?? ""}
                 onChange={(e) =>
                   setDrafts((d) => ({ ...d, [f.key]: e.target.value }))

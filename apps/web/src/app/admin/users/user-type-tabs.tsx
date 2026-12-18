@@ -68,7 +68,7 @@ export function UserTypeTabs({ counts }: { counts: UserRoleCounts }) {
               className={`ml-2 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
                 selected
                   ? "bg-[var(--db-brand-soft)] text-[var(--db-brand-ink)]"
-                  : "bg-black/[.06] text-muted-foreground"
+                  : "bg-foreground/[.06] text-muted-foreground"
               }`}
             >
               {count}

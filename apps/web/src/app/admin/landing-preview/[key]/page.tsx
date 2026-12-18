@@ -15,7 +15,7 @@ async function Content({
   params: Promise<{ key: string }>;
 }) {
   const ctx = await getCurrentUserContext();
-  if (!ctx) redirect("/login?next=/admin/settings?section=landing");
+  if (!ctx) redirect("/login?next=/admin/cms");
   try {
     requireRoles(ctx.roles, ["SUPER_ADMIN"]);
   } catch {
@@ -38,19 +38,34 @@ async function Content({
             orderBy: { createdAt: "desc" },
           })
         )?.slug
-      : (
-          await prisma.clinic.findFirst({
-            where: { verificationStatus: "APPROVED" },
-            select: { slug: true },
-            orderBy: { createdAt: "desc" },
-          })
-        )?.slug;
+      : template.targetType === "CLINIC"
+        ? (
+            await prisma.clinic.findFirst({
+              where: { verificationStatus: "APPROVED" },
+              select: { slug: true },
+              orderBy: { createdAt: "desc" },
+            })
+          )?.slug
+        : null;
 
   const liveHref = sampleHref
     ? template.targetType === "DOCTOR"
       ? `/doctor/${sampleHref}?previewTemplate=${encodeURIComponent(key)}`
-      : `/clinic/${sampleHref}?previewTemplate=${encodeURIComponent(key)}`
-    : null;
+      : template.targetType === "CLINIC"
+        ? `/clinic/${sampleHref}?previewTemplate=${encodeURIComponent(key)}`
+        : null
+    : template.targetType === "HOME"
+      ? `/?previewTemplate=${encodeURIComponent(key)}`
+      : null;
+
+  const backHref =
+    template.targetType === "DOCTOR"
+      ? "/admin/cms?category=landing&tab=doctor"
+      : template.targetType === "CLINIC"
+        ? "/admin/cms?category=landing&tab=clinic"
+        : template.targetType === "HOME"
+          ? "/admin/cms?category=home&tab=templates"
+          : "/admin/cms?category=general&tab=templates";
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-10">
@@ -81,13 +96,13 @@ async function Content({
           </Link>
         ) : (
           <p className="text-sm text-muted-foreground">
-            No approved {template.targetType.toLowerCase()} sample available.
+            {template.targetType === "HOME" || template.targetType === "GENERAL"
+              ? "Open the CMS module to edit pages that use this template."
+              : `No approved ${template.targetType.toLowerCase()} sample available.`}
           </p>
         )}
         <Link
-          href={`/admin/settings?section=landing&tab=${
-            template.targetType === "DOCTOR" ? "doctor" : "clinic"
-          }`}
+          href={backHref}
           className="uv-btn-secondary inline-flex h-10 items-center px-4"
         >
           Back to templates

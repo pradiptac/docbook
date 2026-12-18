@@ -9,6 +9,11 @@ import {
   toAssociationDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { clinicPortalGate } from "@/lib/clinic-portal";
+import {
+  redirectIfClinicPortalBlocked,
+  redirectOnMissingClinicBranch,
+} from "@/lib/clinic-portal-redirect";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { ClinicAssociationsPanel } from "@/components/associations/clinic-associations-panel";
 
@@ -28,9 +33,20 @@ async function Content() {
   }
 
   const clinic = await getOwnedClinic(prisma, ctx.me.user.id);
-  if (!clinic) redirect("/register/clinic");
+  const gate = clinicPortalGate({
+    roles: ctx.roles,
+    hasClinic: clinic != null,
+    branchCount: clinic?.branches.length ?? 0,
+  });
+  redirectIfClinicPortalBlocked(gate);
+  if (!clinic) redirect("/forbidden");
 
-  const associations = await listClinicAssociations(prisma, ctx.me.user.id);
+  let associations: Awaited<ReturnType<typeof listClinicAssociations>>;
+  try {
+    associations = await listClinicAssociations(prisma, ctx.me.user.id);
+  } catch (error) {
+    redirectOnMissingClinicBranch(ctx.roles, error);
+  }
 
   return (
     <>

@@ -40,6 +40,8 @@ describe("canSubmitClinic", () => {
       additionalGstins: null,
       currency: "INR",
       facilityType: "CLINIC",
+      averageRating: null,
+      reviewCount: 0,
       landingTemplateId: null,
       landingTemplateOverrides: null,
       landingTemplate: null,

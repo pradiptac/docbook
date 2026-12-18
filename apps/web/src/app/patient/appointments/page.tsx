@@ -115,6 +115,9 @@ async function Content() {
         <Link href="/search" className="uv-btn-primary h-10 w-fit">
           Book again
         </Link>
+        <Link href="/patient/telemedicine" className="uv-btn-ghost h-10 w-fit">
+          Telemedicine bookings
+        </Link>
         <Link href="/patient" className="uv-btn-ghost h-10 w-fit">
           Back to patient home
         </Link>
