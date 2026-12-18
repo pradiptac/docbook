@@ -25,10 +25,29 @@ export async function GET(request: Request) {
       roleParam && ROLES.has(roleParam)
         ? (roleParam as UserRoleName)
         : undefined;
-    const users = await listAdminUsers(prisma, { q, role });
-    return Response.json({ users }, {
-      headers: { "cache-control": "private, no-store" },
+    const pageParam = Number(url.searchParams.get("page") ?? "1");
+    const pageSizeParam = Number(url.searchParams.get("pageSize") ?? "25");
+    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+    const pageSize = [10, 25, 50, 100].includes(pageSizeParam)
+      ? pageSizeParam
+      : 25;
+    const result = await listAdminUsers(prisma, {
+      q,
+      role,
+      take: pageSize,
+      skip: (page - 1) * pageSize,
     });
+    return Response.json(
+      {
+        users: result.users,
+        total: result.total,
+        page,
+        pageSize,
+      },
+      {
+        headers: { "cache-control": "private, no-store" },
+      },
+    );
   } catch (error) {
     return jsonError(error);
   }

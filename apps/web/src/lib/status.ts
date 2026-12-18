@@ -63,6 +63,21 @@ export const STATUS = {
   ACCEPTED: { label: "Accepted", tone: "success" },
   ENDED: { label: "Ended", tone: "muted" },
   REVOKED: { label: "Revoked", tone: "muted" },
+  VISITING: { label: "Visiting", tone: "info" },
+
+  // Roles / clinic membership
+  PATIENT: { label: "Patient", tone: "muted" },
+  DOCTOR: { label: "Doctor", tone: "brand" },
+  CLINIC_OWNER: { label: "Clinic owner", tone: "info" },
+  CLINIC_STAFF: { label: "Clinic staff", tone: "info" },
+  SUPER_ADMIN: { label: "Super admin", tone: "danger" },
+  OWNER: { label: "Owner", tone: "info" },
+  STAFF: { label: "Staff", tone: "muted" },
+  SELF: { label: "Self", tone: "muted" },
+  PARENT: { label: "Parent", tone: "muted" },
+  SPOUSE: { label: "Spouse", tone: "muted" },
+  CHILD: { label: "Child", tone: "muted" },
+  OTHER: { label: "Other", tone: "muted" },
 
   // Subscription
   TRIALING: { label: "Trial", tone: "brand" },

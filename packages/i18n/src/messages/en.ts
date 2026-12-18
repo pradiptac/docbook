@@ -264,6 +264,24 @@ export type MessageTree = {
       };
     };
   };
+  theme: {
+    title: string;
+    change: string;
+    teal: string;
+    tealDesc: string;
+    mono: string;
+    monoDesc: string;
+  };
+  table: {
+    search: string;
+    searchUsers: string;
+    rows: string;
+    showing: string;
+    empty: string;
+    emptyBody: string;
+    previousPage: string;
+    nextPage: string;
+  };
   patient: {
     goodToSeeYou: string;
     homeSupport: string;
@@ -580,6 +598,24 @@ export const en: MessageTree = {
         openDashboard: "Open clinic dashboard",
       },
     },
+  },
+  theme: {
+    title: "Theme",
+    change: "Change theme",
+    teal: "Docbook Teal",
+    tealDesc: "Clinical teal accent on neutral surfaces",
+    mono: "Astryx Mono",
+    monoDesc: "Near-black accent, monochrome chrome",
+  },
+  table: {
+    search: "Search…",
+    searchUsers: "Search name, email, or phone",
+    rows: "Rows",
+    showing: "Showing {from}–{to} of {total}",
+    empty: "No results",
+    emptyBody: "Try a different search or clear filters.",
+    previousPage: "Previous page",
+    nextPage: "Next page",
   },
   patient: {
     goodToSeeYou: "Good to see you",

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 export type QueueRow = {
   id: string;
@@ -209,10 +210,8 @@ export function QueueBoard({
               {row.modality === "TELEMEDICINE" ? ", Video" : ""}
             </p>
           </div>
-          <span
-            className={`rounded-md bg-secondary px-2 py-0.5 text-xs ${flashed ? "db-status-pulse" : ""}`}
-          >
-            {row.status}
+          <span className={flashed ? "db-status-pulse inline-flex" : "inline-flex"}>
+            <StatusBadge status={row.status} />
           </span>
         </div>
         {actions.length > 0 ||

@@ -21,7 +21,7 @@ export function UserRoleControls({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [role, setRole] = useState<(typeof ALL_ROLES)[number]>("SUPER_ADMIN");
+  const [role, setRole] = useState<(typeof ALL_ROLES)[number]>("PATIENT");
 
   async function mutate(method: "POST" | "DELETE") {
     setError(null);
@@ -47,7 +47,7 @@ export function UserRoleControls({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <select
-          className="uv-field h-9 text-sm"
+          className="uv-field h-10 min-h-10 text-sm max-md:min-h-11"
           value={role}
           onChange={(e) =>
             setRole(e.target.value as (typeof ALL_ROLES)[number])
@@ -62,7 +62,7 @@ export function UserRoleControls({
         </select>
         <button
           type="button"
-          className="uv-btn-primary h-9 px-3 text-xs"
+          className="uv-btn-primary h-10 min-h-10 px-3 text-sm max-md:min-h-11"
           disabled={pending}
           onClick={() => void mutate("POST")}
         >
@@ -70,7 +70,7 @@ export function UserRoleControls({
         </button>
         <button
           type="button"
-          className="uv-btn-secondary h-9 px-3 text-xs"
+          className="uv-btn-secondary h-10 min-h-10 px-3 text-sm max-md:min-h-11"
           disabled={pending}
           onClick={() => void mutate("DELETE")}
         >

@@ -182,6 +182,8 @@ model PatientFamilyMember {
   appointments   Appointment[]
 
   @@index([patientProfileId])
+  /// Partial unique for SELF is enforced in SQL migration
+  /// `20261218120000_family_self_unique` (one SELF row per patient).
   @@map("patient_family_member")
 }
 

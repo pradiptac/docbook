@@ -63,7 +63,18 @@ async function Content() {
       a.status === "IN_CONSULTATION",
   );
   const displayName = doctor.displayName ?? ctx.me.user.name;
-  const greeting = `${dayGreeting()}, Dr ${displayName.split(/\s+/)[0] ?? displayName}`;
+  const givenName = (displayName.split(/\s+/)[0] ?? displayName).replace(
+    /^dr\.?$/i,
+    "",
+  );
+  const honorificName =
+    givenName ||
+    displayName.replace(/^dr\.?\s+/i, "").trim() ||
+    displayName;
+  const alreadyTitled = /^dr\.?\b/i.test(displayName.trim());
+  const greeting = alreadyTitled
+    ? `${dayGreeting()}, ${displayName}`
+    : `${dayGreeting()}, Dr ${honorificName}`;
 
   return (
     <>

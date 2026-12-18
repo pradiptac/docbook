@@ -22,7 +22,7 @@ export function LanguageSwitcher({
         </span>
       ) : null}
       <select
-        className="uv-field h-9 min-h-9 max-w-[9.5rem] touch-manipulation py-1 text-sm"
+        className="uv-field h-10 min-h-10 max-w-[9.5rem] touch-manipulation py-1 text-sm max-md:min-h-11"
         value={locale}
         disabled={pending}
         aria-label={t("common.language")}

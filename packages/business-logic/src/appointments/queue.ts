@@ -49,25 +49,26 @@ export function todayIstDateString(now = new Date()): string {
   return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
+/**
+ * Next OPD token for a doctor on an IST queue day.
+ * Scoped to doctor + day only so walk-ins and branch bookings share one
+ * sequence on the day board (avoids duplicate #1 / #2 across locations).
+ */
 async function nextTokenNumber(
   tx: Prisma.TransactionClient,
   input: {
     doctorProfileId: string;
     queueDate: Date;
-    clinicBranchId: string | null;
-    practiceLocationId: string | null;
+    clinicBranchId?: string | null;
+    practiceLocationId?: string | null;
   },
 ): Promise<number> {
-  const where: Prisma.AppointmentWhereInput = {
-    doctorProfileId: input.doctorProfileId,
-    queueDate: input.queueDate,
-    tokenNumber: { not: null },
-    ...(input.clinicBranchId
-      ? { clinicBranchId: input.clinicBranchId }
-      : { practiceLocationId: input.practiceLocationId! }),
-  };
   const latest = await tx.appointment.findFirst({
-    where,
+    where: {
+      doctorProfileId: input.doctorProfileId,
+      queueDate: input.queueDate,
+      tokenNumber: { not: null },
+    },
     orderBy: { tokenNumber: "desc" },
     select: { tokenNumber: true },
   });
