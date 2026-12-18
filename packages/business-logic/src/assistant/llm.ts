@@ -1,3 +1,5 @@
+import type { PrismaClient } from "@docbook/database";
+import { redactSecret, resolveOpenAiConfig } from "../settings/openai";
 import type { BookingIntent } from "./parse";
 import { parseBookingIntent } from "./parse";
 
@@ -9,46 +11,51 @@ type LlmIntentJson = {
 };
 
 /**
- * OpenAI-compatible intent parse. Falls back to heuristic on any failure.
- * Activates when OPENAI_API_KEY is set (optional OPENAI_BASE_URL / OPENAI_MODEL).
+ * OpenAI-compatible intent parse. Falls back to the heuristic parser when the
+ * API key is missing or the request fails.
+ * Config: database settings (`ai.openai_*`) first, then OPENAI_API_KEY /
+ * OPENAI_BASE_URL / OPENAI_MODEL, then https://api.openai.com/v1 and gpt-4o-mini.
  */
 export async function parseBookingIntentWithLlm(
+  db: PrismaClient,
   message: string,
 ): Promise<BookingIntent & { provider: "heuristic" | "openai" }> {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-  if (!apiKey) {
-    return { ...parseBookingIntent(message), provider: "heuristic" };
-  }
+  const heuristic = () => ({
+    ...parseBookingIntent(message),
+    provider: "heuristic" as const,
+  });
 
-  const base =
-    process.env.OPENAI_BASE_URL?.trim().replace(/\/$/, "") ||
-    "https://api.openai.com/v1";
-  const model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
-
+  let apiKey: string | null = null;
   try {
-    const res = await fetch(`${base}/chat/completions`, {
+    const config = await resolveOpenAiConfig(db);
+    apiKey = config.apiKey;
+    if (!apiKey) return heuristic();
+
+    const res = await fetch(`${config.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model,
+        model: config.model,
         temperature: 0,
         response_format: { type: "json_object" },
         messages: [
           {
             role: "system",
             content:
-              'Extract doctor-booking intent as JSON keys: specialityHint, cityHint, queryHint, wantsSoon (boolean). Use null when unknown. India cities preferred.',
+              "Extract doctor-booking intent as JSON keys: specialityHint, cityHint, queryHint, wantsSoon (boolean). Use null when unknown. India cities preferred.",
           },
           { role: "user", content: message },
         ],
       }),
     });
     if (!res.ok) {
-      console.warn(`[docbook:assistant:llm] HTTP ${res.status}; using heuristic`);
-      return { ...parseBookingIntent(message), provider: "heuristic" };
+      console.warn(
+        `[docbook:assistant:llm] HTTP ${res.status}; using heuristic`,
+      );
+      return heuristic();
     }
     const body = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
@@ -63,7 +70,11 @@ export async function parseBookingIntentWithLlm(
       provider: "openai",
     };
   } catch (error) {
-    console.warn("[docbook:assistant:llm] failed; using heuristic", error);
-    return { ...parseBookingIntent(message), provider: "heuristic" };
+    const detail = error instanceof Error ? error.message : "unknown error";
+    console.warn(
+      "[docbook:assistant:llm] failed; using heuristic",
+      redactSecret(detail, apiKey),
+    );
+    return heuristic();
   }
 }
