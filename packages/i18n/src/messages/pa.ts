@@ -274,6 +274,12 @@ export const pa: MessageTree = {
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
+    indigo: "ਕਲੀਨਿਕਲ ਇੰਡੀਗੋ",
+    indigoDesc: "ਠੰਢੇ ਕਲੀਨਿਕਲ ਕਾਗਜ਼ ਉੱਤੇ ਸਾਫ਼ ਇੰਡੀਗੋ ਐਕਸੈਂਟ",
+    sage: "ਵਾਰਮ ਸੇਜ",
+    sageDesc: "ਗਰਮ ਰੇਤਲੀ ਸਤ੍ਹਾ ਉੱਤੇ ਸੇਜ ਐਕਸੈਂਟ",
+    dark: "ਮਿਡਨਾਈਟ ਡਾਰਕ",
+    darkDesc: "ਡੂੰਘੀ ਚਾਰਕੋਲ ਸਤ੍ਹਾ ਉੱਤੇ ਸਾਇਆਨ ਐਕਸੈਂਟ",
   },
   table: {
     search: "Search…",

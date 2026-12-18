@@ -274,6 +274,12 @@ export const gu: MessageTree = {
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
+    indigo: "ક્લિનિકલ ઇન્ડિગો",
+    indigoDesc: "ઠંડા ક્લિનિકલ કાગળ પર સ્પષ્ટ ઇન્ડિગો એક્સેન્ટ",
+    sage: "વોર્મ સેજ",
+    sageDesc: "ગરમ રેતીની સપાટી પર સેજ એક્સેન્ટ",
+    dark: "મિડનાઇટ ડાર્ક",
+    darkDesc: "ઘેરી ચારકોલ સપાટી પર સાયન એક્સેન્ટ",
   },
   table: {
     search: "Search…",

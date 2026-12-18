@@ -274,6 +274,12 @@ export const ta: MessageTree = {
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
+    indigo: "கிளினிக்கல் இண்டிகோ",
+    indigoDesc: "குளிர்ந்த மருத்துவத் தாளில் தெளிவான இண்டிகோ உச்சரிப்பு",
+    sage: "வார்ம் சேஜ்",
+    sageDesc: "வெதுவெதுப்பான மணல் மேற்பரப்பில் சேஜ் உச்சரிப்பு",
+    dark: "மிட்நைட் டார்க்",
+    darkDesc: "ஆழ்ந்த கரி மேற்பரப்பில் சயன் உச்சரிப்பு",
   },
   table: {
     search: "Search…",

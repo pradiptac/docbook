@@ -78,7 +78,7 @@ async function Content() {
             <KpiCard
               label={card.label}
               value={card.value}
-              className="h-full transition-colors hover:bg-black/[.02]"
+              className="h-full transition-colors hover:bg-foreground/[.04]"
             />
           </Link>
         ))}

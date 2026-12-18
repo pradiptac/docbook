@@ -271,6 +271,12 @@ export type MessageTree = {
     tealDesc: string;
     mono: string;
     monoDesc: string;
+    indigo: string;
+    indigoDesc: string;
+    sage: string;
+    sageDesc: string;
+    dark: string;
+    darkDesc: string;
   };
   table: {
     search: string;
@@ -618,6 +624,12 @@ export const en: MessageTree = {
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
+    indigo: "Clinical Indigo",
+    indigoDesc: "Crisp indigo accents on cool clinical paper",
+    sage: "Warm Sage",
+    sageDesc: "Sage accents on warm sand surfaces",
+    dark: "Midnight Dark",
+    darkDesc: "Deep charcoal surfaces with a cyan accent",
   },
   table: {
     search: "Search…",

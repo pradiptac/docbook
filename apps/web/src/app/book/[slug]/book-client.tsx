@@ -915,7 +915,7 @@ function SlotGroup({
               onClick={() => onSelect(slot.startsAt)}
               className={`db-press h-11 rounded-lg border text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${
                 active
-                  ? "border-brand bg-brand text-white"
+                  ? "border-brand bg-brand text-on-brand"
                   : "border-black/15 bg-white text-neutral-950 hover:border-neutral-950"
               }`}
             >

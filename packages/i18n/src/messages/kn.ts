@@ -274,6 +274,12 @@ export const kn: MessageTree = {
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
+    indigo: "ಕ್ಲಿನಿಕಲ್ ಇಂಡಿಗೋ",
+    indigoDesc: "ತಂಪಾದ ವೈದ್ಯಕೀಯ ಕಾಗದದ ಮೇಲೆ ಸ್ಪಷ್ಟ ಇಂಡಿಗೋ ಉಚ್ಚಾರ",
+    sage: "ವಾರ್ಮ್ ಸೇಜ್",
+    sageDesc: "ಬೆಚ್ಚಗಿನ ಮರಳು ಮೇಲ್ಮೈಯಲ್ಲಿ ಸೇಜ್ ಉಚ್ಚಾರ",
+    dark: "ಮಿಡ್‌ನೈಟ್ ಡಾರ್ಕ್",
+    darkDesc: "ಗಾಢ ಇದ್ದಿಲು ಮೇಲ್ಮೈಯಲ್ಲಿ ಸಯಾನ್ ಉಚ್ಚಾರ",
   },
   table: {
     search: "Search…",

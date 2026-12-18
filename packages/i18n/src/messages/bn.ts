@@ -274,6 +274,12 @@ export const bn: MessageTree = {
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
+    indigo: "ক্লিনিক্যাল ইন্ডিগো",
+    indigoDesc: "ঠান্ডা ক্লিনিক্যাল কাগজে স্পষ্ট ইন্ডিগো অ্যাকসেন্ট",
+    sage: "ওয়ার্ম সেজ",
+    sageDesc: "উষ্ণ বালির পৃষ্ঠে সেজ অ্যাকসেন্ট",
+    dark: "মিডনাইট ডার্ক",
+    darkDesc: "গাঢ় চারকোল পৃষ্ঠে সায়ান অ্যাকসেন্ট",
   },
   table: {
     search: "Search…",

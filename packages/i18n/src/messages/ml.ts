@@ -274,6 +274,12 @@ export const ml: MessageTree = {
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
+    indigo: "ക്ലിനിക്കൽ ഇൻഡിഗോ",
+    indigoDesc: "തണുത്ത ക്ലിനിക്കൽ പേപ്പറിൽ വ്യക്തമായ ഇൻഡിഗോ ആക്സന്റ്",
+    sage: "വാം സേജ്",
+    sageDesc: "ഊഷ്മളമായ മണൽ പ്രതലത്തിൽ സേജ് ആക്സന്റ്",
+    dark: "മിഡ്‌നൈറ്റ് ഡാർക്ക്",
+    darkDesc: "ഇരുണ്ട ചാർക്കോൾ പ്രതലത്തിൽ സയാൻ ആക്സന്റ്",
   },
   table: {
     search: "Search…",
