@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,21 +31,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-export default function CitySpecialityPage({ params }: Params) {
-  return (
-    <Suspense
-      fallback={
-        <PageShell>
-          <p className="text-muted-foreground">Loading…</p>
-        </PageShell>
-      }
-    >
-      <CitySpecialityContent params={params} />
-    </Suspense>
-  );
-}
-
-async function CitySpecialityContent({ params }: Params) {
+export default async function CitySpecialityPage({ params }: Params) {
+  // Resolve matches before streaming so empty city/speciality combos are HTTP 404.
   await connection();
   const { city, speciality } = await params;
   const cityLabel = titleCase(city);
@@ -55,9 +41,9 @@ async function CitySpecialityContent({ params }: Params) {
     city: cityLabel,
     speciality: specialityLabel,
     limit: 24,
-  }).catch(() => ({ results: [] as Awaited<ReturnType<typeof searchDoctors>>["results"] }));
-
-  // Soft SEO landing pages with zero matches must not be indexable 200s.
+  }).catch(() => ({
+    results: [] as Awaited<ReturnType<typeof searchDoctors>>["results"],
+  }));
   if (doctors.length === 0) notFound();
 
   return (

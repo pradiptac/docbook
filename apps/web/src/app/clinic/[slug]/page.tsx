@@ -355,7 +355,14 @@ async function Content({ params }: Props) {
   );
 }
 
-export default function PublicClinicPage({ params }: Props) {
+export default async function PublicClinicPage({ params }: Props) {
+  // Resolve existence (and opt into dynamic rendering) before streaming so
+  // unknown slugs return a true HTTP 404 instead of a soft 200.
+  await connection();
+  const { slug } = await params;
+  const clinic = await getPublicClinicBySlug(prisma, slug);
+  if (!clinic) notFound();
+
   return (
     <div className="doctor-landing-shell flex min-h-full flex-1 flex-col">
       <AppHeader title="Clinic" backHref="/search" />

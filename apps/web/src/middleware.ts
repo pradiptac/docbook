@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isOriginAllowed, parseCorsOrigins } from "@/lib/cors";
+import { clientIpFromHeaders } from "@/lib/client-ip";
 
 type Bucket = { count: number; resetAt: number };
 
@@ -44,11 +45,7 @@ function envInt(name: string, fallback: number): number {
 }
 
 function clientIp(request: NextRequest): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "local"
-  );
+  return clientIpFromHeaders((name) => request.headers.get(name));
 }
 
 function skipIpLimit(pathname: string): boolean {
