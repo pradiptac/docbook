@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listInvoicesForUser } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
@@ -27,18 +27,7 @@ export default function PatientInvoicesPage() {
 async function InvoicesContent() {
   await connection();
   const authed = await requireAuthedUser();
-  if (authed instanceof Response) {
-    return (
-      <PageShell>
-        <p className="text-sm text-muted-foreground">
-          <Link href="/login" className="underline">
-            Sign in
-          </Link>{" "}
-          to view invoices.
-        </p>
-      </PageShell>
-    );
-  }
+  if (authed instanceof Response) redirect("/login?next=/patient/invoices");
 
   const invoices = await listInvoicesForUser(prisma, authed.userId);
 

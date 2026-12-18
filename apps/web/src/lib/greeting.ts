@@ -7,8 +7,11 @@ export function dayGreeting(now = new Date()): string {
       hour12: false,
     }).format(now),
   );
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
+  // "en-IN" with hour12:false can render midnight as "24".
+  const h = hour % 24;
+  if (h < 5) return "Hello";
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
   return "Good evening";
 }
 

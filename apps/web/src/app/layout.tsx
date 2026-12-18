@@ -7,6 +7,7 @@ import { RouteProgress } from "@/components/motion/route-progress";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { DocumentLang } from "@/components/i18n/document-lang";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { DEFAULT_LOCALE, LOCALE_COOKIE } from "@docbook/i18n";
 import { getRequestLocale } from "@/lib/i18n/get-locale";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import {
@@ -45,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
         shortcut: [branding.faviconUrl],
         apple: [{ url: branding.faviconUrl }],
       }
-    : undefined;
+    : { apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] };
   const ogImages = branding.ogImageUrl
     ? [{ url: branding.ogImageUrl }]
     : undefined;
@@ -95,7 +96,10 @@ async function LocaleTree({ children }: { children: ReactNode }) {
   const [locale, jar] = await Promise.all([getRequestLocale(), cookies()]);
   const theme = resolveThemeId(jar.get(THEME_COOKIE)?.value);
   return (
-    <LocaleProvider initialLocale={locale}>
+    <LocaleProvider
+      initialLocale={locale}
+      persistInitial={Boolean(jar.get(LOCALE_COOKIE)?.value) || locale !== DEFAULT_LOCALE}
+    >
       <ThemeProvider initialTheme={theme}>
         <DocumentLang />
         <JsMotion />

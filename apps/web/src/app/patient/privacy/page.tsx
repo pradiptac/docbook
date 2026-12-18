@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { listPrivacyRequests } from "@docbook/business-logic";
@@ -24,18 +25,7 @@ export default function PatientPrivacyPage() {
 async function PrivacyContent() {
   await connection();
   const authed = await requireAuthedUser();
-  if (authed instanceof Response) {
-    return (
-      <PageShell>
-        <p className="text-sm text-muted-foreground">
-          <Link href="/login?next=/patient/privacy" className="underline">
-            Sign in
-          </Link>{" "}
-          to manage privacy requests.
-        </p>
-      </PageShell>
-    );
-  }
+  if (authed instanceof Response) redirect("/login?next=/patient/privacy");
 
   const requests = await listPrivacyRequests(prisma, authed.userId);
 
