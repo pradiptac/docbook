@@ -2,6 +2,10 @@ import { useState } from "react";
 import { Link, Redirect, router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { ApiClientError } from "@docbook/api-client";
+import {
+  clampIndianMobileInput,
+  toE164IndianMobile,
+} from "@docbook/validation";
 import { DocbookLogo } from "@/components/docbook-logo";
 import { Button, ErrorText, Field, Muted, Screen, Title } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -61,8 +65,13 @@ export default function LoginScreen() {
     setBusy(true);
     setError(null);
     try {
+      const e164 = toE164IndianMobile(phone);
+      if (!e164) {
+        setError("Enter a valid 10-digit Indian mobile number.");
+        return;
+      }
       const res = await api.requestOtp({
-        phone: phone.trim(),
+        phone: e164,
         purpose: "login",
       });
       setOtpSent(true);
@@ -78,8 +87,13 @@ export default function LoginScreen() {
     setBusy(true);
     setError(null);
     try {
+      const e164 = toE164IndianMobile(phone);
+      if (!e164) {
+        setError("Enter a valid 10-digit Indian mobile number.");
+        return;
+      }
       const res = await api.verifyOtp({
-        phone: phone.trim(),
+        phone: e164,
         code: code.trim(),
         purpose: "login",
       });
@@ -193,9 +207,10 @@ export default function LoginScreen() {
             autoCapitalize="none"
             keyboardType="phone-pad"
             autoComplete="tel"
-            placeholder="+91…"
+            placeholder="10-digit mobile"
+            maxLength={16}
             value={phone}
-            onChangeText={setPhone}
+            onChangeText={(v) => setPhone(clampIndianMobileInput(v))}
           />
           {otpSent ? (
             <>

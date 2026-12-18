@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { isValidIndianMobile } from "@docbook/validation";
+import {
+  clampIndianMobileInput,
+  isValidIndianMobile,
+} from "@docbook/validation";
 import { useT } from "@/components/i18n/locale-provider";
 import { fetchRoleHome, safeCallbackPath } from "@/lib/role-home";
 
@@ -193,7 +196,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
               className="uv-field min-h-12 text-base"
               placeholder="10-digit mobile"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(clampIndianMobileInput(e.target.value))}
             />
           </label>
           {error ? (

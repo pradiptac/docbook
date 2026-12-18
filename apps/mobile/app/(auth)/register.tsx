@@ -9,6 +9,10 @@ import {
   View,
 } from "react-native";
 import { ApiClientError } from "@docbook/api-client";
+import {
+  clampIndianMobileInput,
+  isValidIndianMobile,
+} from "@docbook/validation";
 import { DocbookLogo } from "@/components/docbook-logo";
 import { Button, ErrorText, Field, Muted, Screen, Title } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
@@ -114,6 +118,11 @@ export default function RegisterScreen() {
       setError(t("auth.enterValidEmail"));
       return;
     }
+    const trimmedPhone = phone.trim();
+    if (trimmedPhone && !isValidIndianMobile(trimmedPhone)) {
+      setError(t("auth.enterValidPhone"));
+      return;
+    }
     setError(null);
     setStep("password");
   }
@@ -202,8 +211,9 @@ export default function RegisterScreen() {
                 keyboardType="phone-pad"
                 autoComplete="tel"
                 placeholder={t("auth.phoneOptional")}
+                maxLength={16}
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(v) => setPhone(clampIndianMobileInput(v))}
                 returnKeyType="done"
                 onSubmitEditing={nextFromContact}
                 style={{ minHeight: 52, fontSize: 17 }}

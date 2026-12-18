@@ -10,6 +10,10 @@ import {
   WizardActions,
   WizardShell,
 } from "@/components/onboarding/wizard-shell";
+import {
+  PhoneField,
+  phoneFieldError,
+} from "@/components/forms/phone-field";
 import { useT } from "@/components/i18n/locale-provider";
 import { lookupIndianPincode } from "@/lib/indian-pincode";
 
@@ -325,6 +329,11 @@ export function ClinicOnboardingWizard() {
               setError(t("portal.wizard.clinic.selectDepartment"));
               return;
             }
+            const phoneErr = phoneFieldError(org.contactPhone);
+            if (phoneErr) {
+              setError(phoneErr);
+              return;
+            }
             void put("/api/v1/clinics/me/organization", {
               name: org.name,
               legalName: org.legalName || undefined,
@@ -417,16 +426,12 @@ export function ClinicOnboardingWizard() {
                 }
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              {t("portal.wizard.shared.contactPhone")}
-              <input
-                className="uv-field"
-                value={org.contactPhone}
-                onChange={(e) =>
-                  setOrg({ ...org, contactPhone: e.target.value })
-                }
-              />
-            </label>
+            <PhoneField
+              label={t("portal.wizard.shared.contactPhone")}
+              value={org.contactPhone}
+              onChange={(contactPhone) => setOrg({ ...org, contactPhone })}
+              className="uv-field"
+            />
           </div>
           <label className="flex flex-col gap-1 text-sm">
             {t("portal.wizard.clinic.website")}
@@ -463,6 +468,13 @@ export function ClinicOnboardingWizard() {
             );
             if (invalid) {
               setError(t("portal.wizard.clinic.mapsRequired"));
+              return;
+            }
+            const badPhone = branches.find(
+              (b) => phoneFieldError(b.contactPhone) != null,
+            );
+            if (badPhone) {
+              setError(phoneFieldError(badPhone.contactPhone)!);
               return;
             }
             void put("/api/v1/clinics/me/branches", {
@@ -612,18 +624,16 @@ export function ClinicOnboardingWizard() {
                   }}
                 />
               </div>
-              <label className="flex flex-col gap-1 text-sm">
-                {t("portal.wizard.clinic.phone")}
-                <input
-                  className="uv-field"
-                  value={branch.contactPhone}
-                  onChange={(e) => {
-                    const next = [...branches];
-                    next[index] = { ...branch, contactPhone: e.target.value };
-                    setBranches(next);
-                  }}
-                />
-              </label>
+              <PhoneField
+                label={t("portal.wizard.clinic.phone")}
+                value={branch.contactPhone}
+                onChange={(contactPhone) => {
+                  const next = [...branches];
+                  next[index] = { ...branch, contactPhone };
+                  setBranches(next);
+                }}
+                className="uv-field"
+              />
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="radio"

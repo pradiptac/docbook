@@ -2,6 +2,10 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import {
+  PhoneField,
+  phoneFieldError,
+} from "@/components/forms/phone-field";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { QueueTable } from "./queue-table";
 
@@ -150,6 +154,11 @@ export function QueueBoard({
     }
     if (!patientPhone.trim() && !patientEmail.trim()) {
       setError("Provide a phone or email for the patient.");
+      return;
+    }
+    const phoneErr = phoneFieldError(patientPhone);
+    if (phoneErr) {
+      setError(phoneErr);
       return;
     }
 
@@ -337,15 +346,14 @@ export function QueueBoard({
                   required
                 />
               </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Phone
-                <input
-                  className="uv-input h-10"
-                  value={patientPhone}
-                  onChange={(e) => setPatientPhone(e.target.value)}
-                  placeholder="+91…"
-                />
-              </label>
+              <PhoneField
+                label="Phone"
+                value={patientPhone}
+                onChange={setPatientPhone}
+                className="uv-input h-10"
+                placeholder="9876543210"
+                hint="10-digit Indian mobile (starts with 6–9)"
+              />
               <label className="flex flex-col gap-1 text-sm">
                 Email
                 <input

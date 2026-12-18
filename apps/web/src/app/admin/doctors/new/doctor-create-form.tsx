@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import {
+  PhoneField,
+  phoneFieldError,
+} from "@/components/forms/phone-field";
 
 type UserMode = "existing" | "invite";
 
@@ -26,6 +30,14 @@ export function DoctorCreateForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (userMode === "invite") {
+      const phoneErr = phoneFieldError(phone);
+      if (phoneErr) {
+        setError(phoneErr);
+        return;
+      }
+    }
 
     const year = Number(registrationYear);
     const years = Number(yearsExperience);
@@ -134,14 +146,12 @@ export function DoctorCreateForm() {
                 minLength={2}
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="uv-label">Phone (optional)</span>
-              <input
-                className="uv-field h-10"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </label>
+            <PhoneField
+              label="Phone (optional)"
+              value={phone}
+              onChange={setPhone}
+              className="uv-field h-10"
+            />
           </div>
         )}
         <p className="text-xs text-muted-foreground">

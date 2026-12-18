@@ -39,10 +39,10 @@ export function PhoneField({
   error,
 }: PhoneFieldProps) {
   const inputId = id ?? name ?? "phone";
-  const display = withCountryPrefix ? clampIndianMobileInput(value) : value;
+  const display = clampIndianMobileInput(value);
 
   function handleChange(raw: string) {
-    onChange(withCountryPrefix ? clampIndianMobileInput(raw) : raw);
+    onChange(clampIndianMobileInput(raw));
   }
 
   const input = withCountryPrefix ? (

@@ -10,6 +10,10 @@ import {
   WizardActions,
   WizardShell,
 } from "@/components/onboarding/wizard-shell";
+import {
+  PhoneField,
+  phoneFieldError,
+} from "@/components/forms/phone-field";
 import { useT } from "@/components/i18n/locale-provider";
 import { lookupIndianPincode } from "@/lib/indian-pincode";
 
@@ -93,6 +97,7 @@ export function DoctorOnboardingWizard() {
   const [practiceCity, setPracticeCity] = useState("");
   const [practiceState, setPracticeState] = useState("");
   const [practicePin, setPracticePin] = useState("");
+  const [practiceContactPhone, setPracticeContactPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -160,6 +165,7 @@ export function DoctorOnboardingWizard() {
     setPracticeCity(loc.city ?? "");
     setPracticeState(loc.state ?? "");
     setPracticePin(loc.pinCode ?? "");
+    setPracticeContactPhone(loc.contactPhone ?? "");
   }
 
   function applyPincodeAutofill(pin: string) {
@@ -535,6 +541,11 @@ export function DoctorOnboardingWizard() {
               setError(t("portal.wizard.doctor.mapsRequired"));
               return;
             }
+            const phoneErr = phoneFieldError(practiceContactPhone);
+            if (phoneErr) {
+              setError(phoneErr);
+              return;
+            }
             const fd = new FormData(e.currentTarget);
             void put("/api/v1/doctors/me/practice", {
               name: String(fd.get("name")),
@@ -543,7 +554,7 @@ export function DoctorOnboardingWizard() {
               city: practiceCity.trim(),
               state: practiceState,
               pinCode: practicePin,
-              contactPhone: String(fd.get("contactPhone") || "") || undefined,
+              contactPhone: practiceContactPhone.trim() || undefined,
               latitude: maps.latitude,
               longitude: maps.longitude,
               googleMapsUrl: maps.googleMapsUrl.trim(),
@@ -610,10 +621,12 @@ export function DoctorOnboardingWizard() {
               ))}
             </select>
           </label>
-          <Field
+          <PhoneField
             label={t("portal.wizard.shared.contactPhone")}
             name="contactPhone"
-            defaultValue={doctor.locations[0]?.contactPhone ?? ""}
+            value={practiceContactPhone}
+            onChange={setPracticeContactPhone}
+            className="uv-field min-h-12 text-base"
           />
           <MapsLocationFields
             label={t("portal.wizard.doctor.chamberMapsLabel")}
