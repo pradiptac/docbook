@@ -121,9 +121,12 @@ async function Content({
     body = (
       <div className="flex flex-col gap-6">
         <SettingsForm
+          key={section}
           category={section}
           initial={fields}
-          showTest={["email", "sms", "whatsapp", "payments"].includes(section)}
+          showTest={["email", "sms", "whatsapp", "payments", "ai"].includes(
+            section,
+          )}
         />
         {section === "sms" ? (
           <>
