@@ -1,5 +1,6 @@
 import { createHash, randomInt } from "node:crypto";
 import type { PrismaClient } from "@docbook/database";
+import { toE164IndianMobile } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
 import { getSmsProvider } from "../notifications/sms-provider";
 import { takeRateLimitAsync } from "../security/rate-limit";
@@ -9,11 +10,15 @@ function hashCode(code: string) {
 }
 
 function normalizePhone(phone: string) {
-  const digits = phone.replace(/[^\d+]/g, "");
-  if (digits.length < 10) {
-    throw new AuthorizationError("INVALID_PHONE", "Enter a valid phone number.", 400);
+  const e164 = toE164IndianMobile(phone);
+  if (!e164) {
+    throw new AuthorizationError(
+      "INVALID_PHONE",
+      "Enter a valid 10-digit Indian mobile number (starts with 6–9).",
+      400,
+    );
   }
-  return digits;
+  return e164;
 }
 
 export async function requestPhoneOtp(

@@ -83,7 +83,7 @@ export const gu: MessageTree = {
     stepPassword: "પાસવર્ડ",
     enterFullName: "તમારું પૂરું નામ લખો.",
     enterValidEmail: "સાચું ઇમેઇલ લખો.",
-    enterValidPhone: "Enter a valid phone (at least 8 digits), or leave it blank.",
+    enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "નોંધણી નિષ્ફળ.",
     phoneOptional: "ફોન (વૈકલ્પિક)",
     continueGoogle: "Google સાથે ચાલુ રાખો",

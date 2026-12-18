@@ -83,7 +83,7 @@ export const ta: MessageTree = {
     stepPassword: "கடவுச்சொல்",
     enterFullName: "உங்கள் முழு பெயரை உள்ளிடுங்கள்.",
     enterValidEmail: "சரியான மின்னஞ்சலை உள்ளிடுங்கள்.",
-    enterValidPhone: "Enter a valid phone (at least 8 digits), or leave it blank.",
+    enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "பதிவு தோல்வியடைந்தது.",
     phoneOptional: "தொலைபேசி (விருப்பம்)",
     continueGoogle: "Google மூலம் தொடரவும்",

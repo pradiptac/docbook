@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export * from "./auth";
+export * from "./phone";
 export * from "./doctor";
 export * from "./clinic";
 export * from "./clinic-ops";

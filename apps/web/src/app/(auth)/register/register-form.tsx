@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { isValidIndianMobile } from "@docbook/validation";
 import { useT } from "@/components/i18n/locale-provider";
 import { fetchRoleHome, safeCallbackPath } from "@/lib/role-home";
 
@@ -49,10 +50,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
       return;
     }
     const trimmedPhone = phone.trim();
-    if (
-      trimmedPhone &&
-      (trimmedPhone.length < 8 || !/^[+0-9()\-\s]+$/.test(trimmedPhone))
-    ) {
+    if (trimmedPhone && !isValidIndianMobile(trimmedPhone)) {
       setError(t("auth.enterValidPhone"));
       return;
     }
@@ -190,9 +188,10 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
               name="phone"
               type="tel"
               autoComplete="tel"
-              inputMode="tel"
+              inputMode="numeric"
+              maxLength={16}
               className="uv-field min-h-12 text-base"
-              placeholder="+91…"
+              placeholder="10-digit mobile"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />

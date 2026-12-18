@@ -1,25 +1,5 @@
 import { z } from "zod";
-
-/** Required phone for OTP and similar flows. */
-export const phoneNumberSchema = z
-  .string()
-  .trim()
-  .min(8, "Phone must be at least 8 digits.")
-  .max(20)
-  .regex(/^[+0-9()\-\s]+$/, "Invalid phone number");
-
-/**
- * Optional phone: empty string / null are treated as omitted so optional
- * register fields do not fail min-length when left blank.
- */
-export const optionalPhoneSchema = z.preprocess(
-  (value) => {
-    if (value == null) return undefined;
-    if (typeof value === "string" && value.trim() === "") return undefined;
-    return value;
-  },
-  phoneNumberSchema.optional(),
-);
+import { optionalPhoneSchema, phoneNumberSchema } from "./phone";
 
 export const registerBodySchema = z.object({
   name: z.string().trim().min(1).max(120),

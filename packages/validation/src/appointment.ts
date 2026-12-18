@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalPhoneSchema } from "./phone";
 
 function isRealCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -80,13 +81,7 @@ export const createWalkInSchema = z
     patientUserId: z.string().min(1).optional(),
     patientName: z.string().trim().min(1).max(120).optional(),
     patientEmail: z.string().trim().email().optional(),
-    patientPhone: z
-      .string()
-      .trim()
-      .min(8)
-      .max(20)
-      .regex(/^[+0-9\s-]+$/, "Invalid phone")
-      .optional(),
+    patientPhone: optionalPhoneSchema,
     idempotencyKey: z.string().trim().min(8).max(120),
   })
   .superRefine((v, ctx) => {

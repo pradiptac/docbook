@@ -418,7 +418,8 @@ export const en: MessageTree = {
     stepPassword: "password",
     enterFullName: "Enter your full name.",
     enterValidEmail: "Enter a valid email.",
-    enterValidPhone: "Enter a valid phone (at least 8 digits), or leave it blank.",
+    enterValidPhone:
+      "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "Registration failed.",
     phoneOptional: "Phone (optional)",
     continueGoogle: "Continue with Google",
