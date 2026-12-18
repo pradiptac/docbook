@@ -4,6 +4,7 @@ import type { NavArea } from "./nav-config";
 import { PortalTabBar } from "./portal-tab-bar";
 import { SideNav } from "./side-nav";
 import { SiteHeader } from "./site-header";
+import { SoftwareNotice } from "./software-notice";
 
 const WIDTH = {
   md: "max-w-3xl",
@@ -45,12 +46,21 @@ export function AppShell({
             <SideNavForUser area={area} />
           </Suspense>
         </aside>
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-8">
+        <main className="flex min-w-0 flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-8">
           <div
             className={`uv-page mx-auto flex w-full ${WIDTH[width]} flex-col gap-5 sm:gap-6`}
           >
             {children}
           </div>
+          {area === "admin" ? (
+            <div className="mt-auto shrink-0 pt-8">
+              <footer className="border-t border-border pt-4">
+                <div className={`mx-auto w-full ${WIDTH[width]}`}>
+                  <SoftwareNotice tone="app" />
+                </div>
+              </footer>
+            </div>
+          ) : null}
         </main>
       </div>
       {portalTabs ? (
