@@ -58,7 +58,7 @@ export function HomeSearchBar({ specialities }: { specialities: Speciality[] }) 
       </label>
       <button
         type="submit"
-        className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:ml-1"
+        className="db-press inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:ml-1"
       >
         <Search className="size-4" aria-hidden />
         {t("home.searchCta")}

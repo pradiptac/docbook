@@ -31,7 +31,7 @@ function KpiCard({
     <div
       data-slot="kpi-card"
       className={cn(
-        "flex flex-col gap-2 rounded-[10px] border border-border bg-card p-4",
+        "db-fade-in flex flex-col gap-2 rounded-[10px] border border-border bg-card p-4",
         className
       )}
       {...props}

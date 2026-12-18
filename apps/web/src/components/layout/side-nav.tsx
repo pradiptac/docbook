@@ -63,7 +63,7 @@ export function NavGroups({
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-8 items-center gap-2.5 rounded-[10px] px-2.5 text-sm transition-colors",
+                      "db-press flex h-8 items-center gap-2.5 rounded-[10px] px-2.5 text-sm",
                       "focus-visible:outline-2 focus-visible:outline-offset-1",
                       active
                         ? "bg-black/[.06] font-medium text-foreground dark:bg-white/10"

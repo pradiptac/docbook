@@ -1,0 +1,415 @@
+/* Astryx motion system — calm, GPU-composited, reduced-motion safe.
+ * Tokens live on :root in globals.css; this file defines reusable utilities.
+ */
+
+/* ── Press / micro-feedback ─────────────────────────────────────────── */
+.db-press {
+  transition:
+    transform var(--duration-instant) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard);
+}
+.db-press:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+/* ── Fade / rise entrances ──────────────────────────────────────────── */
+.db-fade-in {
+  animation: db-fade-in var(--duration-fast) var(--ease-entrance) both;
+}
+
+.db-fade-in-rise {
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) both;
+}
+
+.db-hero-in {
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) both;
+}
+.db-hero-in-d1 {
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) 60ms both;
+}
+.db-hero-in-d2 {
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) 120ms both;
+}
+.db-hero-in-d3 {
+  animation: db-fade-in-rise var(--duration-medium) var(--ease-entrance) 160ms both;
+}
+
+/* ── Popovers / menus ───────────────────────────────────────────────── */
+.db-popover {
+  transform-origin: var(--transform-origin, top center);
+  transition:
+    opacity var(--duration-fast) var(--ease-entrance),
+    transform var(--duration-fast) var(--ease-entrance);
+}
+.db-popover[data-starting-style],
+.db-popover[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97) translateY(-4px);
+  transition-duration: 130ms;
+  transition-timing-function: var(--ease-exit);
+}
+
+/* ── Modals ─────────────────────────────────────────────────────────── */
+.db-modal-backdrop {
+  transition: opacity 230ms var(--ease-entrance);
+}
+.db-modal-backdrop[data-starting-style],
+.db-modal-backdrop[data-ending-style] {
+  opacity: 0;
+  transition-duration: var(--duration-exit);
+  transition-timing-function: var(--ease-exit);
+}
+
+.db-modal-panel {
+  transition:
+    opacity 230ms var(--ease-entrance),
+    transform 230ms var(--ease-entrance);
+}
+.db-modal-panel[data-starting-style],
+.db-modal-panel[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.98);
+  transition-duration: var(--duration-exit);
+  transition-timing-function: var(--ease-exit);
+}
+
+/* ── Drawers (right = mobile menu; left available for future) ─────── */
+.db-drawer-right {
+  transition: transform var(--duration-medium) var(--ease-entrance);
+}
+.db-drawer-right[data-starting-style],
+.db-drawer-right[data-ending-style] {
+  transform: translateX(100%);
+  transition-duration: var(--duration-exit);
+  transition-timing-function: var(--ease-exit);
+}
+
+.db-drawer-left {
+  transition: transform var(--duration-medium) var(--ease-entrance);
+}
+.db-drawer-left[data-starting-style],
+.db-drawer-left[data-ending-style] {
+  transform: translateX(-100%);
+  transition-duration: var(--duration-exit);
+  transition-timing-function: var(--ease-exit);
+}
+
+/* ── Bottom sheets (native <dialog> + Base UI) ──────────────────────── */
+.db-sheet-bottom {
+  transition:
+    opacity var(--duration-medium) var(--ease-entrance),
+    transform var(--duration-medium) var(--ease-entrance);
+}
+.db-sheet-bottom[data-starting-style],
+.db-sheet-bottom[data-ending-style] {
+  opacity: 0;
+  transform: translateY(100%);
+  transition-duration: var(--duration-exit);
+  transition-timing-function: var(--ease-exit);
+}
+
+/* Native dialog bottom sheet — enter/exit via @starting-style */
+dialog.db-sheet-bottom {
+  opacity: 0;
+  transform: translateY(100%);
+  transition:
+    opacity var(--duration-medium) var(--ease-entrance),
+    transform var(--duration-medium) var(--ease-entrance),
+    overlay var(--duration-medium) var(--ease-entrance) allow-discrete,
+    display var(--duration-medium) var(--ease-entrance) allow-discrete;
+}
+dialog.db-sheet-bottom[open] {
+  opacity: 1;
+  transform: translateY(0);
+}
+@starting-style {
+  dialog.db-sheet-bottom[open] {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+dialog.db-sheet-bottom::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  opacity: 0;
+  transition:
+    opacity 175ms var(--ease-entrance),
+    overlay 175ms var(--ease-entrance) allow-discrete,
+    display 175ms var(--ease-entrance) allow-discrete;
+}
+dialog.db-sheet-bottom[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog.db-sheet-bottom[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Sticky booking confirm bar */
+.db-confirm-bar {
+  animation: db-sheet-rise 260ms var(--ease-entrance) both;
+}
+
+/* ── Collapse (grid 0fr → 1fr) ──────────────────────────────────────── */
+.db-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 230ms var(--ease-standard);
+}
+.db-collapse[data-open="true"],
+.db-collapse.is-open {
+  grid-template-rows: 1fr;
+}
+.db-collapse > .db-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+  opacity: 0;
+  transition: opacity 230ms var(--ease-standard);
+}
+.db-collapse[data-open="true"] > .db-collapse-inner,
+.db-collapse.is-open > .db-collapse-inner {
+  opacity: 1;
+}
+
+/* ── Shimmer skeleton ───────────────────────────────────────────────── */
+.db-shimmer {
+  background: linear-gradient(
+    90deg,
+    #f1f1f1 0%,
+    #e7e9eb 45%,
+    #f1f1f1 90%
+  );
+  background-size: 200% 100%;
+  animation: db-shimmer 1400ms ease-in-out infinite;
+}
+
+/* ── Queue status flash ─────────────────────────────────────────────── */
+.db-status-pulse {
+  animation: db-status-pulse 200ms var(--ease-standard) both;
+}
+.db-row-flash {
+  animation: db-row-flash 600ms var(--ease-standard) both;
+}
+
+/* ── Auth step slide ────────────────────────────────────────────────── */
+.db-step-forward {
+  animation: db-step-forward 230ms var(--ease-move) both;
+}
+.db-step-back {
+  animation: db-step-back 230ms var(--ease-move) both;
+}
+.db-shake {
+  animation: db-shake 240ms var(--ease-standard) both;
+}
+
+/* ── Theme color crossfade (temporary class on :root) ─────────────── */
+html.db-theme-tween,
+html.db-theme-tween * {
+  transition:
+    color 175ms var(--ease-standard),
+    background-color 175ms var(--ease-standard),
+    border-color 175ms var(--ease-standard) !important;
+}
+
+/* ── Top route progress ─────────────────────────────────────────────── */
+.db-route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  height: 2px;
+  width: var(--db-route-progress, 0%);
+  background: var(--db-brand);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    width 200ms var(--ease-move),
+    opacity 150ms var(--ease-standard);
+}
+.db-route-progress[data-active="true"] {
+  opacity: 1;
+}
+.db-route-progress[data-done="true"] {
+  opacity: 0;
+  transition:
+    width 120ms var(--ease-exit),
+    opacity 200ms var(--ease-exit) 80ms;
+}
+
+/* ── Loading opacity hold (tables / search) ─────────────────────────── */
+.db-loading-hold {
+  opacity: 0.6;
+  transition: opacity 150ms var(--ease-standard);
+  pointer-events: none;
+}
+
+/* ── Tab press ──────────────────────────────────────────────────────── */
+.uv-tab-item.db-press:active,
+.db-tab-press:active {
+  transform: scale(0.95);
+}
+
+/* ── Keyframes ──────────────────────────────────────────────────────── */
+@keyframes db-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes db-fade-in-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes db-sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes db-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes db-status-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--db-brand) 35%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+@keyframes db-row-flash {
+  0% {
+    background-color: color-mix(in srgb, var(--db-brand-soft) 40%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes db-step-forward {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes db-step-back {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes db-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-press:active:not(:disabled):not([aria-disabled="true"]),
+  .uv-tab-item.db-press:active,
+  .db-tab-press:active {
+    transform: none;
+  }
+
+  .db-fade-in,
+  .db-fade-in-rise,
+  .db-hero-in,
+  .db-hero-in-d1,
+  .db-hero-in-d2,
+  .db-hero-in-d3,
+  .db-confirm-bar,
+  .db-status-pulse,
+  .db-row-flash,
+  .db-step-forward,
+  .db-step-back,
+  .db-shake,
+  .db-shimmer {
+    animation: none !important;
+  }
+
+  .db-shimmer {
+    background: #f1f1f1;
+  }
+
+  .db-popover,
+  .db-modal-backdrop,
+  .db-modal-panel,
+  .db-drawer-left,
+  .db-drawer-right,
+  .db-sheet-bottom,
+  dialog.db-sheet-bottom,
+  dialog.db-sheet-bottom::backdrop,
+  .db-collapse,
+  .db-collapse > .db-collapse-inner,
+  html.db-theme-tween,
+  html.db-theme-tween *,
+  .db-route-progress,
+  .db-loading-hold {
+    transition: none !important;
+  }
+
+  .db-popover[data-starting-style],
+  .db-popover[data-ending-style],
+  .db-modal-backdrop[data-starting-style],
+  .db-modal-backdrop[data-ending-style],
+  .db-modal-panel[data-starting-style],
+  .db-modal-panel[data-ending-style],
+  .db-drawer-left[data-starting-style],
+  .db-drawer-left[data-ending-style],
+  .db-drawer-right[data-starting-style],
+  .db-drawer-right[data-ending-style],
+  .db-sheet-bottom[data-starting-style],
+  .db-sheet-bottom[data-ending-style] {
+    opacity: 1;
+    transform: none;
+  }
+
+  dialog.db-sheet-bottom,
+  dialog.db-sheet-bottom[open] {
+    opacity: 1;
+    transform: none;
+  }
+}

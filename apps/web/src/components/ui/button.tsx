@@ -3,21 +3,21 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] border border-transparent text-sm font-medium whitespace-nowrap transition-colors duration-150 outline-none select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] border border-transparent text-sm font-medium whitespace-nowrap outline-none select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         primary:
-          "bg-primary text-primary-foreground hover:bg-primary-hover",
+          "db-press bg-primary text-primary-foreground hover:bg-primary-hover",
         secondary:
-          "bg-black/6 text-foreground hover:bg-black/10 aria-expanded:bg-black/10",
+          "db-press bg-black/6 text-foreground hover:bg-black/10 aria-expanded:bg-black/10",
         ghost:
-          "bg-transparent text-foreground hover:bg-black/6 aria-expanded:bg-black/6",
+          "db-press bg-transparent text-foreground hover:bg-black/6 aria-expanded:bg-black/6",
         destructive:
-          "bg-destructive-soft text-destructive hover:bg-destructive/15",
+          "db-press bg-destructive-soft text-destructive hover:bg-destructive/15",
         brand:
-          "bg-brand text-white hover:bg-brand-hover",
-        link: "text-foreground underline-offset-4 hover:underline",
+          "db-press bg-brand text-white hover:bg-brand-hover",
+        link: "text-foreground underline-offset-4 transition-colors duration-150 hover:underline",
       },
       size: {
         sm: "h-8 gap-1.5 px-3 text-[13px] [&_svg:not([class*='size-'])]:size-3.5",

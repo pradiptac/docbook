@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 
 export type QueueRow = {
   id: string;
@@ -73,6 +73,13 @@ export function QueueBoard({
   const [patientPhone, setPatientPhone] = useState("");
   const [patientEmail, setPatientEmail] = useState("");
   const [targetId, setTargetId] = useState(walkInTargets[0]?.id ?? "");
+  const [flashIds, setFlashIds] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (Object.keys(flashIds).length === 0) return;
+    const timer = window.setTimeout(() => setFlashIds({}), 700);
+    return () => window.clearTimeout(timer);
+  }, [flashIds]);
 
   const active = useMemo(
     () =>
@@ -104,6 +111,7 @@ export function QueueBoard({
       setError(body?.message ?? "Queue action failed.");
       return;
     }
+    setFlashIds((prev) => ({ ...prev, [id]: Date.now() }));
     startTransition(() => router.refresh());
   }
 
@@ -175,8 +183,12 @@ export function QueueBoard({
 
   function renderRow(row: QueueRow) {
     const actions = ACTIONS[row.status] ?? [];
+    const flashed = Boolean(flashIds[row.id]);
     return (
-      <li key={row.id} className="uv-panel flex flex-col gap-2 p-4 text-sm">
+      <li
+        key={row.id}
+        className={`uv-panel flex flex-col gap-2 p-4 text-sm ${flashed ? "db-row-flash" : ""}`}
+      >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="font-heading text-lg font-medium">
@@ -197,7 +209,9 @@ export function QueueBoard({
               {row.modality === "TELEMEDICINE" ? ", Video" : ""}
             </p>
           </div>
-          <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
+          <span
+            className={`rounded-md bg-secondary px-2 py-0.5 text-xs ${flashed ? "db-status-pulse" : ""}`}
+          >
             {row.status}
           </span>
         </div>
@@ -252,66 +266,70 @@ export function QueueBoard({
         ) : null}
       </div>
 
-      {walkInOpen ? (
-        <form
-          onSubmit={(e) => void submitWalkIn(e)}
-          className="uv-panel flex flex-col gap-3 p-4"
-        >
-          <label className="flex flex-col gap-1 text-sm">
-            {mode === "clinic" ? "Doctor / branch" : "Practice location"}
-            <select
-              className="uv-input h-10"
-              value={targetId}
-              onChange={(e) => setTargetId(e.target.value)}
-              required
+      <div className={`db-collapse ${walkInOpen ? "is-open" : ""}`} data-open={walkInOpen}>
+        <div className="db-collapse-inner">
+          {walkInOpen ? (
+            <form
+              onSubmit={(e) => void submitWalkIn(e)}
+              className="uv-panel mb-0 flex flex-col gap-3 p-4"
             >
-              {walkInTargets.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Patient name
-            <input
-              className="uv-input h-10"
-              value={patientName}
-              onChange={(e) => setPatientName(e.target.value)}
-              required
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Phone
-            <input
-              className="uv-input h-10"
-              value={patientPhone}
-              onChange={(e) => setPatientPhone(e.target.value)}
-              placeholder="+91…"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Email
-            <input
-              className="uv-input h-10"
-              type="email"
-              value={patientEmail}
-              onChange={(e) => setPatientEmail(e.target.value)}
-            />
-          </label>
-          <p className="text-xs text-muted-foreground">
-            Provide phone or email. New desk patients are created when neither
-            matches an existing account.
-          </p>
-          <button
-            type="submit"
-            className="uv-btn-primary h-10 w-fit"
-            disabled={pending}
-          >
-            Check in walk-in
-          </button>
-        </form>
-      ) : null}
+              <label className="flex flex-col gap-1 text-sm">
+                {mode === "clinic" ? "Doctor / branch" : "Practice location"}
+                <select
+                  className="uv-input h-10"
+                  value={targetId}
+                  onChange={(e) => setTargetId(e.target.value)}
+                  required
+                >
+                  {walkInTargets.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Patient name
+                <input
+                  className="uv-input h-10"
+                  value={patientName}
+                  onChange={(e) => setPatientName(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Phone
+                <input
+                  className="uv-input h-10"
+                  value={patientPhone}
+                  onChange={(e) => setPatientPhone(e.target.value)}
+                  placeholder="+91…"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Email
+                <input
+                  className="uv-input h-10"
+                  type="email"
+                  value={patientEmail}
+                  onChange={(e) => setPatientEmail(e.target.value)}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Provide phone or email. New desk patients are created when neither
+                matches an existing account.
+              </p>
+              <button
+                type="submit"
+                className="uv-btn-primary h-10 w-fit"
+                disabled={pending}
+              >
+                Check in walk-in
+              </button>
+            </form>
+          ) : null}
+        </div>
+      </div>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 

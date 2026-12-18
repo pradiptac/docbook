@@ -47,7 +47,7 @@ export function SiteHeaderBar({
   const brandHref = user && variant === "app" ? homeHref : "/";
 
   return (
-    <header className="uv-chrome-in sticky top-0 z-40 h-[var(--header-h,3rem)] border-b border-border bg-white/80 backdrop-blur-md">
+    <header className="uv-chrome-in sticky top-0 z-40 h-[var(--header-h,3rem)] border-b border-border bg-white/85 backdrop-blur-md transition-[background-color,border-color,backdrop-filter] duration-[175ms] ease-[var(--ease-standard)]">
       <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link href={brandHref} className="uv-brand-mark text-base">
           <span className="uv-brand-dot" aria-hidden />
@@ -60,7 +60,7 @@ export function SiteHeaderBar({
         >
           <Link
             href="/search"
-            className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors hover:bg-black/[.04] hover:text-foreground dark:hover:bg-white/5"
+            className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-black/[.04] hover:text-foreground dark:hover:bg-white/5"
           >
             {t("nav.findCare")}
           </Link>
@@ -74,13 +74,13 @@ export function SiteHeaderBar({
             <>
               <Link
                 href="/login"
-                className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors hover:bg-black/[.04] hover:text-foreground dark:hover:bg-white/5"
+                className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-black/[.04] hover:text-foreground dark:hover:bg-white/5"
               >
                 {t("nav.signIn")}
               </Link>
               <Link
                 href="/register"
-                className="inline-flex h-8 items-center rounded-[10px] bg-primary px-3 text-sm font-medium text-primary-foreground transition-[filter] hover:brightness-110"
+                className="db-press inline-flex h-8 items-center rounded-[10px] bg-primary px-3 text-sm font-medium text-primary-foreground hover:brightness-110"
               >
                 {t("nav.startFree")}
               </Link>
@@ -152,7 +152,7 @@ function AccountMenu({
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner align="end" sideOffset={6} className="z-50">
-          <Menu.Popup className="min-w-56 rounded-[12px] border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+          <Menu.Popup className="db-popover min-w-56 rounded-[12px] border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
             <div className="px-2.5 py-2">
               <p className="truncate text-sm font-medium">{user.name}</p>
               <p className="truncate text-xs text-muted-foreground">
@@ -219,13 +219,13 @@ function MobileMenu({
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
         aria-label="Open menu"
-        className="inline-flex size-10 items-center justify-center rounded-[10px] text-foreground transition-colors hover:bg-black/[.04] md:hidden"
+        className="db-press inline-flex size-10 items-center justify-center rounded-[10px] text-foreground hover:bg-black/[.04] md:hidden"
       >
         <MenuIcon aria-hidden className="size-5" strokeWidth={1.75} />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/30 transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
-        <Dialog.Popup className="fixed inset-y-0 right-0 z-50 flex w-[min(20rem,88vw)] flex-col gap-4 overflow-y-auto border-l border-border bg-background p-4 shadow-xl outline-none transition-transform data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full">
+        <Dialog.Backdrop className="db-modal-backdrop fixed inset-0 z-50 bg-black/30" />
+        <Dialog.Popup className="db-drawer-right fixed inset-y-0 right-0 z-50 flex w-[min(20rem,88vw)] flex-col gap-4 overflow-y-auto border-l border-border bg-background p-4 shadow-xl outline-none">
           <div className="flex items-center justify-between">
             <Dialog.Title className="text-sm font-medium">Menu</Dialog.Title>
             <Dialog.Close

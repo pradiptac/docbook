@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { NumberedStepper } from "./numbered-stepper";
 
 type Props = {
@@ -21,6 +21,14 @@ export function WizardShell({
   error,
   children,
 }: Props) {
+  const prevStep = useRef(stepIndex);
+  const direction =
+    stepIndex >= prevStep.current ? "db-step-forward" : "db-step-back";
+
+  useEffect(() => {
+    prevStep.current = stepIndex;
+  }, [stepIndex]);
+
   return (
     <div className="flex flex-col gap-5 pb-8">
       <div className="sticky top-0 z-20 -mx-1 border-b border-black/5 bg-white/95 px-1 pb-4 pt-1 backdrop-blur-md">
@@ -28,18 +36,36 @@ export function WizardShell({
         {statusLabel ? (
           <p className="mt-3 text-sm text-neutral-600">{statusLabel}</p>
         ) : null}
+        <div
+          className="mt-3 h-1 overflow-hidden rounded-full bg-black/6"
+          aria-hidden
+        >
+          <div
+            className="h-full rounded-full bg-brand transition-[width] duration-[310ms] ease-[var(--ease-move)]"
+            style={{
+              width: `${((stepIndex + 1) / Math.max(stepLabels.length, 1)) * 100}%`,
+            }}
+          />
+        </div>
       </div>
 
-      {error ? (
-        <p
-          className="rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {error}
-        </p>
-      ) : null}
+      <div className={`db-collapse ${error ? "is-open" : ""}`} data-open={Boolean(error)}>
+        <div className="db-collapse-inner">
+          {error ? (
+            <p
+              key={error}
+              className="db-shake mb-0 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {error}
+            </p>
+          ) : null}
+        </div>
+      </div>
 
-      {children}
+      <div key={stepIndex} className={direction}>
+        {children}
+      </div>
     </div>
   );
 }

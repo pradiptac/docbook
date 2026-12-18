@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/i18n/locale-provider";
 import { fetchRoleHome, safeCallbackPath } from "@/lib/role-home";
@@ -18,12 +18,19 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const prevStepIndex = useRef(0);
 
   const stepIndex = STEPS.indexOf(step);
   const progress = useMemo(
     () => ((stepIndex + 1) / STEPS.length) * 100,
     [stepIndex],
   );
+  const stepMotion =
+    stepIndex >= prevStepIndex.current ? "db-step-forward" : "db-step-back";
+
+  useEffect(() => {
+    prevStepIndex.current = stepIndex;
+  }, [stepIndex]);
 
   function nextFromName() {
     if (name.trim().length < 2) {
@@ -101,7 +108,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-border/70">
           <div
-            className="h-full rounded-full bg-primary transition-[width] duration-300"
+            className="h-full rounded-full bg-primary transition-[width] duration-[310ms] ease-[var(--ease-move)]"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -110,6 +117,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
         </p>
       </div>
 
+      <div key={step} className={`flex flex-col gap-4 ${stepMotion}`}>
       {step === "name" ? (
         <>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -128,7 +136,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
           </label>
           {error ? (
             <p
-              className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              className="db-shake rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
               role="alert"
             >
               {error}
@@ -176,7 +184,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
           </label>
           {error ? (
             <p
-              className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              className="db-shake rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
               role="alert"
             >
               {error}
@@ -224,7 +232,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
           </p>
           {error ? (
             <p
-              className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              className="db-shake rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
               role="alert"
             >
               {error}
@@ -249,6 +257,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
           </button>
         </>
       ) : null}
+      </div>
     </form>
   );
 }
