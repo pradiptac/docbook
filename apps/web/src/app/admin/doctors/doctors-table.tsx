@@ -27,6 +27,12 @@ export type AdminDoctorRow = {
   appointmentCount: number;
 };
 
+/** "National Medical Commission (NMC)" → "NMC"; other names pass through. */
+function councilShortName(council: string): string {
+  const acronym = council.match(/\(([A-Z][A-Z0-9-]{1,11})\)\s*$/)?.[1];
+  return acronym ?? council;
+}
+
 export function AdminDoctorsTable({
   doctors,
   total,
@@ -63,10 +69,16 @@ export function AdminDoctorsTable({
       sortValue: (r) => r.registrationNumber ?? "",
       cell: (r) =>
         r.registrationNumber ? (
-          <span className="text-sm">
-            {r.registrationCouncil ? `${r.registrationCouncil} · ` : ""}
-            {r.registrationNumber}
-          </span>
+          <div className="min-w-0" title={r.registrationCouncil ?? undefined}>
+            <p className="whitespace-nowrap font-mono text-[13px] font-medium">
+              {r.registrationNumber}
+            </p>
+            {r.registrationCouncil ? (
+              <p className="max-w-[12rem] truncate text-xs text-muted-foreground">
+                {councilShortName(r.registrationCouncil)}
+              </p>
+            ) : null}
+          </div>
         ) : (
           "—"
         ),
@@ -94,7 +106,7 @@ export function AdminDoctorsTable({
       cell: (r) => (
         <Link
           href={`/admin/doctors/${r.id}?tab=clinics`}
-          className="rounded-full bg-[var(--db-brand-soft,#E7F1F0)] px-2 py-0.5 text-xs font-medium text-[var(--db-brand-ink,#0A4F4C)] hover:underline"
+          className="inline-flex whitespace-nowrap rounded-full bg-[var(--db-brand-soft,#E7F1F0)] px-2 py-0.5 text-xs font-medium text-[var(--db-brand-ink,#0A4F4C)] hover:underline"
         >
           {r.activeClinics} {r.activeClinics === 1 ? "clinic" : "clinics"}
         </Link>
