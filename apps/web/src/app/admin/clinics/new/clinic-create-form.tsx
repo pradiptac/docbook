@@ -1,0 +1,276 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+
+type OwnerMode = "userId" | "invite";
+
+export function ClinicCreateForm() {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  const [facilityType, setFacilityType] = useState("CLINIC");
+  const [name, setName] = useState("");
+  const [legalName, setLegalName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+
+  const [branchName, setBranchName] = useState("Main");
+  const [addressLine1, setAddressLine1] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [pinCode, setPinCode] = useState("");
+  const [branchPhone, setBranchPhone] = useState("");
+
+  const [ownerMode, setOwnerMode] = useState<OwnerMode>("userId");
+  const [ownerUserId, setOwnerUserId] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [verificationStatus, setVerificationStatus] = useState("APPROVED");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    const body = {
+      facilityType,
+      organization: {
+        name: name.trim(),
+        ...(legalName.trim() ? { legalName: legalName.trim() } : {}),
+        ...(contactEmail.trim() ? { contactEmail: contactEmail.trim() } : {}),
+        ...(contactPhone.trim() ? { contactPhone: contactPhone.trim() } : {}),
+      },
+      branches: [
+        {
+          name: branchName.trim() || "Main",
+          addressLine1: addressLine1.trim(),
+          city: city.trim(),
+          state: state.trim(),
+          pinCode: pinCode.trim(),
+          ...(branchPhone.trim() ? { contactPhone: branchPhone.trim() } : {}),
+          isPrimary: true,
+        },
+      ],
+      owner:
+        ownerMode === "userId"
+          ? { userId: ownerUserId.trim() }
+          : { inviteEmail: inviteEmail.trim() },
+      verificationStatus,
+      doctorAssignments: [],
+    };
+
+    const res = await fetch("/api/v1/admin/clinics", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      message?: string;
+      clinic?: { id: string };
+    } | null;
+    if (!res.ok || !data?.clinic?.id) {
+      setError(data?.message ?? "Failed to create clinic.");
+      return;
+    }
+    startTransition(() => {
+      router.push(`/admin/clinics/${data.clinic!.id}`);
+      router.refresh();
+    });
+  }
+
+  return (
+    <form
+      onSubmit={(e) => void submit(e)}
+      className="uv-panel flex max-w-2xl flex-col gap-5 p-5"
+    >
+      <fieldset className="flex flex-col gap-3">
+        <legend className="font-heading text-lg font-medium">
+          Organization
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">Facility type</span>
+            <select
+              className="uv-field h-10"
+              value={facilityType}
+              onChange={(e) => setFacilityType(e.target.value)}
+            >
+              <option value="CLINIC">Clinic</option>
+              <option value="HOSPITAL">Hospital</option>
+              <option value="DIAGNOSTIC_CENTRE">Diagnostic centre</option>
+              <option value="POLYCLINIC">Polyclinic</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">Verification</span>
+            <select
+              className="uv-field h-10"
+              value={verificationStatus}
+              onChange={(e) => setVerificationStatus(e.target.value)}
+            >
+              <option value="APPROVED">Approved</option>
+              <option value="PENDING">Pending</option>
+              <option value="DRAFT">Draft</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            <span className="uv-label">Name</span>
+            <input
+              className="uv-field h-10"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              minLength={2}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            <span className="uv-label">Legal name (optional)</span>
+            <input
+              className="uv-field h-10"
+              value={legalName}
+              onChange={(e) => setLegalName(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">Contact email</span>
+            <input
+              type="email"
+              className="uv-field h-10"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">Contact phone</span>
+            <input
+              className="uv-field h-10"
+              value={contactPhone}
+              onChange={(e) => setContactPhone(e.target.value)}
+            />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="font-heading text-lg font-medium">
+          Primary branch
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            <span className="uv-label">Branch name</span>
+            <input
+              className="uv-field h-10"
+              value={branchName}
+              onChange={(e) => setBranchName(e.target.value)}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            <span className="uv-label">Address line 1</span>
+            <input
+              className="uv-field h-10"
+              value={addressLine1}
+              onChange={(e) => setAddressLine1(e.target.value)}
+              required
+              minLength={3}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">City</span>
+            <input
+              className="uv-field h-10"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">State</span>
+            <input
+              className="uv-field h-10"
+              value={state}
+              onChange={(e) => setState(e.target.value)}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">PIN code</span>
+            <input
+              className="uv-field h-10"
+              value={pinCode}
+              onChange={(e) => setPinCode(e.target.value)}
+              required
+              pattern="\d{6}"
+              title="6-digit PIN"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">Branch phone (optional)</span>
+            <input
+              className="uv-field h-10"
+              value={branchPhone}
+              onChange={(e) => setBranchPhone(e.target.value)}
+            />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="font-heading text-lg font-medium">Owner</legend>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <label className="inline-flex items-center gap-2">
+            <input
+              type="radio"
+              name="ownerMode"
+              checked={ownerMode === "userId"}
+              onChange={() => setOwnerMode("userId")}
+            />
+            Existing user ID
+          </label>
+          <label className="inline-flex items-center gap-2">
+            <input
+              type="radio"
+              name="ownerMode"
+              checked={ownerMode === "invite"}
+              onChange={() => setOwnerMode("invite")}
+            />
+            Invite email
+          </label>
+        </div>
+        {ownerMode === "userId" ? (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">Owner user ID</span>
+            <input
+              className="uv-field h-10"
+              value={ownerUserId}
+              onChange={(e) => setOwnerUserId(e.target.value)}
+              required
+            />
+          </label>
+        ) : (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">Invite email</span>
+            <input
+              type="email"
+              className="uv-field h-10"
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+              required
+            />
+          </label>
+        )}
+      </fieldset>
+
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+      <button
+        type="submit"
+        className="uv-btn-primary h-10 w-fit px-4"
+        disabled={pending}
+      >
+        {pending ? "Creating…" : "Create clinic"}
+      </button>
+    </form>
+  );
+}
