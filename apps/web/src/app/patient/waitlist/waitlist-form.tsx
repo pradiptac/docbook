@@ -37,25 +37,43 @@ export function WaitlistForm() {
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1 text-sm">
-        Doctor slug
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="waitlist-doctor"
+          className="text-sm font-medium text-foreground"
+        >
+          Doctor profile ID
+        </label>
         <input
-          className="uv-input h-10"
+          id="waitlist-doctor"
+          className="uv-field"
+          placeholder="e.g. dr-asha-rao"
           value={doctorSlug}
           onChange={(e) => setDoctorSlug(e.target.value)}
+          aria-describedby="waitlist-doctor-hint"
+          autoComplete="off"
           required
         />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Preferred date (IST)
+        <p id="waitlist-doctor-hint" className="text-xs text-muted-foreground">
+          The last part of the doctor&apos;s profile link, after /doctor/.
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="waitlist-date"
+          className="text-sm font-medium text-foreground"
+        >
+          Preferred date (IST)
+        </label>
         <input
-          className="uv-input h-10"
+          id="waitlist-date"
+          className="uv-field"
           type="date"
           value={preferredDate}
           onChange={(e) => setPreferredDate(e.target.value)}
           required
         />
-      </label>
+      </div>
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}

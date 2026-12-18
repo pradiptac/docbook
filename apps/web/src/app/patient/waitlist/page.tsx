@@ -56,7 +56,12 @@ async function WaitlistContent() {
             day.
           </p>
         </div>
-        <WaitlistForm />
+        <section
+          aria-label="Join a waitlist"
+          className="uv-panel p-5 sm:p-6"
+        >
+          <WaitlistForm />
+        </section>
         <ul className="flex flex-col gap-3">
           {rows.length === 0 ? (
             <li className="text-sm text-muted-foreground">

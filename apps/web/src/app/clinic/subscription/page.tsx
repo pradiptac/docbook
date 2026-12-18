@@ -8,8 +8,9 @@ import {
   requireRoles,
   toPlanDto,
 } from "@docbook/business-logic";
-import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { AppShell } from "@/components/layout/app-shell";
+import { featureLabel } from "@/lib/feature-labels";
 import { getTranslator } from "@/lib/i18n/server-t";
 
 async function Content() {
@@ -20,7 +21,11 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["CLINIC_OWNER", "SUPER_ADMIN"]);
   } catch {
-    redirect("/forbidden");
+    redirect(
+      isClinicStaffOnly(ctx.roles)
+        ? "/forbidden?reason=clinic-staff"
+        : "/forbidden",
+    );
   }
 
   const clinic = await getOwnedClinic(prisma, ctx.me.user.id);
@@ -58,7 +63,7 @@ async function Content() {
         <ul className="text-muted-foreground">
           {entitlements.map((e) => (
             <li key={e.featureKey}>
-              {e.featureKey}:{" "}
+              {featureLabel(e.featureKey)}:{" "}
               {!e.enabled
                 ? "off"
                 : e.limit == null
@@ -81,10 +86,10 @@ async function Content() {
 
 export default function ClinicSubscriptionPage() {
   return (
-    <PageShell>
+    <AppShell area="clinic">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

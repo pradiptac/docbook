@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listDltSmsTemplates, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 import { DltManager } from "./dlt-manager";
 
 async function Content() {
@@ -32,7 +31,6 @@ async function Content() {
           until operator credentials are wired).
         </p>
       </div>
-      <AdminNav current="/admin/dlt" />
       <DltManager
         initial={rows.map((r) => ({
           id: r.id,
@@ -50,10 +48,10 @@ async function Content() {
 
 export default function AdminDltPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="admin">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

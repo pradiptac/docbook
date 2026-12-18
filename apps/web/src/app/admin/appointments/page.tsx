@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listAdminAppointments, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { fmtDateTime, getStatusMeta } from "@/lib/status";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -30,22 +31,29 @@ async function Content() {
           Recent bookings across doctors for support lookup.
         </p>
       </div>
-      <AdminNav current="/admin/appointments" />
       <section className="uv-fade-up-delay flex flex-col gap-2">
         {appointments.length === 0 ? (
           <p className="text-sm text-muted-foreground">No appointments yet.</p>
         ) : (
           appointments.map((a) => (
-            <article key={a.id} className="uv-panel p-4 text-sm">
-              <p className="font-medium">
-                {a.doctor.displayName}, {a.status}
-              </p>
+            <article
+              key={a.id}
+              className="uv-panel flex flex-col gap-2 p-4 text-sm"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-medium">
+                  {a.doctor.displayName} · {fmtDateTime(a.startsAt)}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <StatusBadge status={a.status} />
+                  <StatusBadge
+                    status={a.paymentStatus}
+                    label={`Payment: ${getStatusMeta(a.paymentStatus).label}`}
+                  />
+                </div>
+              </div>
               <p className="text-muted-foreground">
                 Patient: {a.patient.name} &lt;{a.patient.email}&gt;
-                {", "}
-                {new Date(a.startsAt).toLocaleString("en-IN")}
-                {", payment "}
-                {a.paymentStatus}
               </p>
             </article>
           ))
@@ -57,7 +65,7 @@ async function Content() {
 
 export default function AdminAppointmentsPage() {
   return (
-    <PageShell>
+    <AppShell area="admin">
       <Suspense
         fallback={
           <p className="text-muted-foreground">Loading appointments…</p>
@@ -65,6 +73,6 @@ export default function AdminAppointmentsPage() {
       >
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listAuditLogs, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
-import { AdminNav } from "../admin-nav";
+import { AppShell } from "@/components/layout/app-shell";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -30,7 +29,6 @@ async function Content() {
           Sensitive admin and domain actions recorded server-side.
         </p>
       </div>
-      <AdminNav current="/admin/audit" />
       <section className="uv-fade-up-delay flex flex-col gap-2">
         {logs.map((log) => (
           <article key={log.id} className="uv-panel p-4 text-sm">
@@ -54,10 +52,10 @@ async function Content() {
 
 export default function AdminAuditPage() {
   return (
-    <PageShell>
+    <AppShell area="admin">
       <Suspense fallback={<p className="text-muted-foreground">Loading audit…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

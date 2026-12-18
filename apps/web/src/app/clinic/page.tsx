@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getMemberClinic, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { getTranslator } from "@/lib/i18n/server-t";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { humanizeEnum } from "@/lib/status";
 
 async function Content() {
   const { t } = await getTranslator();
@@ -35,59 +37,25 @@ async function Content() {
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
           {clinic.name}
         </h1>
-        <p className="text-muted-foreground">
-          {t("portal.verificationStatus", {
-            status: clinic.verificationStatus,
-            step: clinic.onboardingStep,
-          })}
-        </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <StatusBadge status={clinic.verificationStatus} />
+          {clinic.verificationStatus !== "APPROVED" ? (
+            <span>Onboarding step: {humanizeEnum(clinic.onboardingStep)}</span>
+          ) : null}
+        </div>
       </div>
       <div className="uv-fade-up-delay flex flex-wrap gap-3">
-        {isOwner ? (
+        <Link href="/clinic/appointments" className="uv-btn-primary h-10">
+          {t("portal.opdQueue")}
+        </Link>
+        {isOwner && clinic.verificationStatus !== "APPROVED" ? (
           <Link href="/register/clinic" className="uv-btn-ghost h-10">
             {t("portal.editOnboarding")}
           </Link>
         ) : null}
-        <Link href="/clinic/appointments" className="uv-btn-primary h-10">
-          {t("portal.opdQueue")}
-        </Link>
-        <Link href="/clinic/analytics" className="uv-btn-ghost h-10">
-          {t("portal.analytics")}
-        </Link>
-        {isOwner ? (
-          <>
-            <Link href="/clinic/associations" className="uv-btn-ghost h-10">
-              {t("portal.doctorAssociations")}
-            </Link>
-            <Link href="/clinic/inventory" className="uv-btn-ghost h-10">
-              Inventory
-            </Link>
-            <Link href="/clinic/lab-orders" className="uv-btn-ghost h-10">
-              Lab orders
-            </Link>
-            <Link href="/clinic/opd-counters" className="uv-btn-ghost h-10">
-              OPD counters
-            </Link>
-            <Link href="/clinic/subscription" className="uv-btn-ghost h-10">
-              {t("portal.subscription")}
-            </Link>
-            <Link href="/clinic/api-keys" className="uv-btn-ghost h-10">
-              {t("portal.apiKeys")}
-            </Link>
-            <Link href="/clinic/oauth-clients" className="uv-btn-ghost h-10">
-              {t("portal.oauthClients")}
-            </Link>
-            <Link href="/clinic/staff" className="uv-btn-ghost h-10">
-              {t("portal.staff")}
-            </Link>
-            <Link href="/clinic/webhooks" className="uv-btn-ghost h-10">
-              {t("portal.webhooks")}
-            </Link>
-          </>
-        ) : null}
         {clinic.verificationStatus === "APPROVED" ? (
           <>
-            <Link href={`/clinic/${clinic.slug}`} className="uv-btn-primary h-10">
+            <Link href={`/clinic/${clinic.slug}`} className="uv-btn-ghost h-10">
               {t("portal.publicProfile")}
             </Link>
             {isOwner ? (
@@ -118,10 +86,10 @@ async function Content() {
 
 export default function ClinicDashboardPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="clinic">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

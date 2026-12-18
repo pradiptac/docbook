@@ -1,20 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { fetchRoleHome, safeCallbackPath } from "@/lib/role-home";
 
-/** Same-origin relative path only (open-redirect safe). */
-function safeNextPath(raw: string | null): string {
-  if (!raw) return "/patient";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/patient";
-  if (raw.includes("://")) return "/patient";
-  return raw;
-}
-
-export function LoginForm() {
+export function LoginForm({ nextPath }: { nextPath?: string | null }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -39,7 +31,8 @@ export function LoginForm() {
         setError(body?.message ?? "Sign in failed.");
         return;
       }
-      router.push(safeNextPath(searchParams.get("next")));
+      const next = safeCallbackPath(nextPath, "");
+      router.push(next || (await fetchRoleHome()));
       router.refresh();
     } finally {
       setPending(false);
@@ -52,7 +45,7 @@ export function LoginForm() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: safeNextPath(searchParams.get("next")),
+        callbackURL: safeCallbackPath(nextPath, "/login/continue"),
       });
       const err =
         result && typeof result === "object" && "error" in result

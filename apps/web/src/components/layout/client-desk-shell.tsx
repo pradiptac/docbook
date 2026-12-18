@@ -1,13 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
-import Link from "next/link";
-import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { useT } from "@/components/i18n/locale-provider";
+import { useEffect, useState, type ReactNode } from "react";
+import { homePathForRoles } from "@/lib/role-home";
+import { SiteHeaderBar, type HeaderUser } from "./site-header-bar";
+
+type ClientSession = { user: HeaderUser | null; homeHref: string };
 
 /**
  * Client-safe desk chrome for `"use client"` pages.
- * Do not import server PageShell here.
+ * Do not import server PageShell here; the session is resolved via `/api/v1/me`.
  */
 export function ClientDeskShell({
   children,
@@ -16,7 +17,35 @@ export function ClientDeskShell({
   children: ReactNode;
   width?: "sm" | "md" | "lg" | "xl";
 }) {
-  const t = useT();
+  const [session, setSession] = useState<ClientSession | undefined>();
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/v1/me", { credentials: "include", cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return { user: null, homeHref: "/patient" };
+        const me = (await res.json()) as {
+          user: HeaderUser;
+          roles: string[];
+        };
+        return {
+          user: {
+            name: me.user.name,
+            email: me.user.email,
+            image: me.user.image,
+          },
+          homeHref: homePathForRoles(me.roles),
+        };
+      })
+      .catch(() => ({ user: null, homeHref: "/patient" }))
+      .then((next) => {
+        if (!cancelled) setSession(next);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const max =
     width === "sm"
       ? "max-w-md"
@@ -28,23 +57,10 @@ export function ClientDeskShell({
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="uv-chrome-in sticky top-0 z-40 border-b border-border/60 bg-background/75 py-3 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/" className="uv-brand-mark min-h-11 inline-flex items-center">
-            <span className="uv-brand-dot" aria-hidden />
-            {t("common.brand")}
-          </Link>
-          <nav className="flex items-center gap-1 text-sm sm:gap-2">
-            <LanguageSwitcher compact />
-            <Link href="/search" className="uv-nav-link min-h-11 inline-flex items-center px-2">
-              {t("nav.findCare")}
-            </Link>
-            <Link href="/login" className="uv-nav-link min-h-11 inline-flex items-center px-2">
-              {t("nav.account")}
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeaderBar
+        user={session?.user}
+        homeHref={session?.homeHref ?? "/patient"}
+      />
       <main
         className={`uv-page mx-auto flex w-full ${max} flex-1 flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-10 md:py-12`}
       >

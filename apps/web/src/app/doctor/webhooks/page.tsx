@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getDoctorByUserId, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { WebhooksManager } from "@/app/clinic/webhooks/webhooks-manager";
 
@@ -48,10 +48,10 @@ async function Content() {
 
 export default function DoctorWebhooksPage() {
   return (
-    <PageShell width="lg">
+    <AppShell area="doctor">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Content />
       </Suspense>
-    </PageShell>
+    </AppShell>
   );
 }

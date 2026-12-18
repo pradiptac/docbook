@@ -1,0 +1,39 @@
+import type { UserRole } from "@docbook/shared-types";
+
+export function homePathForRoles(
+  roles: readonly UserRole[] | readonly string[] | null | undefined,
+): string {
+  const set = new Set<string>(roles ?? []);
+  if (set.has("SUPER_ADMIN")) return "/admin";
+  if (set.has("DOCTOR")) return "/doctor";
+  if (set.has("CLINIC_OWNER") || set.has("CLINIC_STAFF")) return "/clinic";
+  return "/patient";
+}
+
+/** Same-origin relative path only (open-redirect safe). */
+export function safeCallbackPath(
+  raw: string | null | undefined,
+  fallback: string,
+): string {
+  if (!raw) return fallback;
+  const value = raw.trim();
+  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
+  if (value.includes("\\") || value.includes("://")) return fallback;
+  if (/[\u0000-\u001f]/.test(value)) return fallback;
+  return value;
+}
+
+/** Resolves the signed-in user's role home from `/api/v1/me` (client only). */
+export async function fetchRoleHome(fallback = "/patient"): Promise<string> {
+  try {
+    const res = await fetch("/api/v1/me", {
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) return fallback;
+    const me = (await res.json()) as { roles?: string[] };
+    return homePathForRoles(me.roles);
+  } catch {
+    return fallback;
+  }
+}
