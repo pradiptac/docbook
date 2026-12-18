@@ -26,9 +26,16 @@ import {
 } from "@docbook/business-logic";
 import type { MessageKey } from "@docbook/i18n";
 import { Translated } from "@/components/i18n/translated";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 import { TranslatedEmphasis } from "@/components/i18n/translated-emphasis";
 import { SiteHeader } from "@/components/layout/site-header";
 import { HomeSearchBar } from "@/components/marketing/home-search-bar";
+import {
+  CtaPulseLine,
+  HeroBookingCard,
+  HeroHeartPulse,
+  StepIllustration,
+} from "@/components/marketing/home-illustrations";
 import { SiteFooterServer } from "@/components/marketing/site-footer-server";
 import {
   cmsWebPageJsonLd,
@@ -61,10 +68,14 @@ const TOP_CITIES = [
   "Ahmedabad",
 ];
 
-const STEPS: Array<{ title: MessageKey; body: MessageKey }> = [
-  { title: "home.step1Title", body: "home.step1Body" },
-  { title: "home.step2Title", body: "home.step2Body" },
-  { title: "home.step3Title", body: "home.step3Body" },
+const STEPS: Array<{
+  title: MessageKey;
+  body: MessageKey;
+  art: "find" | "pick" | "confirm";
+}> = [
+  { title: "home.step1Title", body: "home.step1Body", art: "find" },
+  { title: "home.step2Title", body: "home.step2Body", art: "pick" },
+  { title: "home.step3Title", body: "home.step3Body", art: "confirm" },
 ];
 
 const TRUST: Array<{ icon: IconType; label: MessageKey }> = [
@@ -124,7 +135,7 @@ async function PopularSpecialityTiles() {
             href={`/search?speciality=${encodeURIComponent(slug)}`}
             className="db-press group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 rounded-2xl bg-[#E6F0FF] p-4 text-neutral-950 hover:bg-[#D9E8FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
           >
-            <span className="inline-flex size-10 items-center justify-center rounded-full bg-white text-[#1F4FB8]">
+            <span className="inline-flex size-10 items-center justify-center rounded-full bg-white text-[#1F4FB8] transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:transform-none">
               <Icon className="size-5" aria-hidden />
             </span>
             <span className="text-[15px] font-semibold leading-snug">{name}</span>
@@ -197,6 +208,13 @@ async function HomeJsonLd() {
   );
 }
 
+/** Hero wordmark: the configured platform name (falls back to the i18n brand). */
+async function HeroBrand() {
+  const branding = await loadPlatformBranding();
+  const name = branding.platformName?.trim();
+  return name ? <>{name}</> : <Translated id="common.brand" />;
+}
+
 export default function HomePage() {
   return (
     <div className="relative flex min-h-full flex-1 flex-col bg-[#F8F4ED] text-neutral-950">
@@ -213,9 +231,21 @@ export default function HomePage() {
             <div className="absolute bottom-[-8rem] left-1/2 size-[30rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,#D8E7FF,transparent)] opacity-90 blur-2xl" />
           </div>
 
+          {/* Side illustrations only where there is room beside the search bar. */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 hidden xl:block">
+            <div className="db-hero-in-d2 absolute left-[max(2rem,calc(50%-37rem))] top-24 w-[11.5rem]">
+              <HeroBookingCard className="db-ill-float h-auto w-full -rotate-3 drop-shadow-sm" />
+            </div>
+            <div className="db-hero-in-d2 absolute right-[max(1.5rem,calc(50%-38rem))] top-36 w-[13rem]">
+              <HeroHeartPulse className="db-ill-float-slow h-auto w-full" />
+            </div>
+          </div>
+
           <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-5 px-4 pb-20 pt-14 text-center sm:gap-6 sm:px-6 sm:pb-24 sm:pt-20">
             <p className="db-hero-in font-sans text-[3.25rem] font-semibold leading-none tracking-[-0.045em] text-neutral-950 sm:text-7xl">
-              <Translated id="common.brand" />
+              <Suspense fallback={<span className="invisible">{"\u00a0"}</span>}>
+                <HeroBrand />
+              </Suspense>
             </p>
             <h1 className="db-hero-in-d1 max-w-2xl font-sans text-[32px] font-normal leading-[1.15] tracking-[-0.025em] text-balance text-neutral-900 sm:text-[42px]">
               <TranslatedEmphasis id="home.heroTitle" strongClassName="font-semibold text-neutral-950" />
@@ -268,12 +298,17 @@ export default function HomePage() {
             <ol className="grid gap-8 sm:grid-cols-3 sm:gap-6">
               {STEPS.map((step, i) => (
                 <li key={step.title} className="flex flex-col gap-3">
-                  <span className="inline-flex size-10 items-center justify-center rounded-full bg-neutral-950 text-sm font-semibold text-white">
-                    {i + 1}
-                  </span>
-                  <h3 className="font-sans text-lg font-semibold tracking-[-0.01em] text-neutral-950">
-                    <Translated id={step.title} />
-                  </h3>
+                  <div className="mb-1 flex h-32 items-center justify-center rounded-2xl bg-[#F8F4ED] ring-1 ring-black/5">
+                    <StepIllustration kind={step.art} className="h-24 w-auto" />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-sm font-semibold text-white">
+                      {i + 1}
+                    </span>
+                    <h3 className="font-sans text-lg font-semibold tracking-[-0.01em] text-neutral-950">
+                      <Translated id={step.title} />
+                    </h3>
+                  </div>
                   <p className="max-w-xs text-[15px] leading-relaxed text-neutral-600">
                     <Translated id={step.body} />
                   </p>
@@ -305,6 +340,7 @@ export default function HomePage() {
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
               <div className="absolute -left-16 -top-24 size-80 rounded-full bg-[radial-gradient(closest-side,#FFE9A8,transparent)] opacity-70 blur-2xl" />
               <div className="absolute -bottom-28 -right-10 size-96 rounded-full bg-[radial-gradient(closest-side,#D8E7FF,transparent)] opacity-80 blur-2xl" />
+              <CtaPulseLine className="absolute inset-x-0 bottom-5 h-16 w-full sm:bottom-8" />
             </div>
             <h2 className="mx-auto max-w-xl font-sans text-[28px] font-semibold leading-tight tracking-[-0.025em] text-balance text-neutral-950 sm:text-4xl">
               <Translated id="home.ctaTitle" />
