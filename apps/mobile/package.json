@@ -33,7 +33,8 @@
     "react-native": "0.88.2",
     "react-native-safe-area-context": "^5.11.1",
     "react-native-screens": "^4.31.0",
-    "@docbook/i18n": "workspace:*"
+    "@docbook/i18n": "workspace:*",
+    "@docbook/validation": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import {
+  PhoneField,
+  phoneFieldError,
+} from "@/components/forms/phone-field";
 
 type OwnerMode = "userId" | "invite";
 
@@ -31,6 +35,17 @@ export function ClinicCreateForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const orgPhoneErr = phoneFieldError(contactPhone);
+    if (orgPhoneErr) {
+      setError(orgPhoneErr);
+      return;
+    }
+    const branchPhoneErr = phoneFieldError(branchPhone);
+    if (branchPhoneErr) {
+      setError(branchPhoneErr);
+      return;
+    }
 
     const body = {
       facilityType,
@@ -141,14 +156,12 @@ export function ClinicCreateForm() {
               onChange={(e) => setContactEmail(e.target.value)}
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="uv-label">Contact phone</span>
-            <input
-              className="uv-field h-10"
-              value={contactPhone}
-              onChange={(e) => setContactPhone(e.target.value)}
-            />
-          </label>
+          <PhoneField
+            label="Contact phone"
+            value={contactPhone}
+            onChange={setContactPhone}
+            className="uv-field h-10"
+          />
         </div>
       </fieldset>
 
@@ -205,14 +218,12 @@ export function ClinicCreateForm() {
               title="6-digit PIN"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="uv-label">Branch phone (optional)</span>
-            <input
-              className="uv-field h-10"
-              value={branchPhone}
-              onChange={(e) => setBranchPhone(e.target.value)}
-            />
-          </label>
+          <PhoneField
+            label="Branch phone (optional)"
+            value={branchPhone}
+            onChange={setBranchPhone}
+            className="uv-field h-10"
+          />
         </div>
       </fieldset>
 

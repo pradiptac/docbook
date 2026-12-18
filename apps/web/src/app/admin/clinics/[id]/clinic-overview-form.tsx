@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import {
+  PhoneField,
+  phoneFieldError,
+} from "@/components/forms/phone-field";
 
 export type ClinicOverviewFormValues = {
   facilityType: string;
@@ -40,6 +44,12 @@ export function ClinicOverviewForm({
     e.preventDefault();
     setError(null);
     setMessage(null);
+
+    const phoneErr = phoneFieldError(form.contactPhone);
+    if (phoneErr) {
+      setError(phoneErr);
+      return;
+    }
 
     const body = {
       facilityType: form.facilityType,
@@ -128,14 +138,12 @@ export function ClinicOverviewForm({
             onChange={(e) => set("contactEmail", e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="uv-label">Contact phone</span>
-          <input
-            className="uv-field h-10"
-            value={form.contactPhone}
-            onChange={(e) => set("contactPhone", e.target.value)}
-          />
-        </label>
+        <PhoneField
+          label="Contact phone"
+          value={form.contactPhone}
+          onChange={(contactPhone) => set("contactPhone", contactPhone)}
+          className="uv-field h-10"
+        />
         <label className="flex flex-col gap-1 text-sm">
           <span className="uv-label">GSTIN</span>
           <input

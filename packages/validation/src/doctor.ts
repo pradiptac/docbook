@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { mapsLocationSchema } from "./maps";
+import { optionalPhoneSchema } from "./phone";
 
 export const doctorGenderSchema = z.enum([
   "FEMALE",
@@ -46,7 +47,7 @@ export const doctorPracticeSchema = z.object({
   state: z.string().trim().min(2).max(100),
   pinCode: z.string().trim().regex(/^\d{6}$/, "PIN must be 6 digits"),
   ...mapsLocationSchema.shape,
-  contactPhone: z.string().trim().min(8).max(20).optional(),
+  contactPhone: optionalPhoneSchema,
 });
 
 export const doctorConsultationSchema = z.object({

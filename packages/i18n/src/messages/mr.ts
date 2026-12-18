@@ -83,7 +83,7 @@ export const mr: MessageTree = {
     stepPassword: "पासवर्ड",
     enterFullName: "तुमचे पूर्ण नाव लिहा.",
     enterValidEmail: "योग्य ईमेल लिहा.",
-    enterValidPhone: "Enter a valid phone (at least 8 digits), or leave it blank.",
+    enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "नोंदणी अयशस्वी.",
     phoneOptional: "फोन (ऐच्छिक)",
     continueGoogle: "Google ने सुरू ठेवा",

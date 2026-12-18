@@ -2,15 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import {
+  clampIndianMobileInput,
+  isValidIndianMobile,
+  toE164IndianMobile,
+} from "@docbook/validation";
 import { fetchRoleHome, safeCallbackPath } from "@/lib/role-home";
-
-/** Local 10-digit Indian mobile number from whatever the user typed or pasted. */
-function localDigits(raw: string): string {
-  let digits = raw.replace(/\D/g, "");
-  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
-  if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
-  return digits.slice(0, 10);
-}
 
 export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
   const router = useRouter();
@@ -21,12 +18,17 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const local = localDigits(phone);
-  const e164 = `+91${local}`;
+  const local = clampIndianMobileInput(phone);
+  const e164 = toE164IndianMobile(local);
+  const phoneOk = isValidIndianMobile(local);
 
   function requestOtp() {
     startTransition(async () => {
       setError(null);
+      if (!e164) {
+        setError("Enter a valid 10-digit Indian mobile number.");
+        return;
+      }
       const res = await fetch("/api/v1/auth/otp/request", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -45,6 +47,10 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
   function verify() {
     startTransition(async () => {
       setError(null);
+      if (!e164) {
+        setError("Enter a valid 10-digit Indian mobile number.");
+        return;
+      }
       const res = await fetch("/api/v1/auth/verify-otp", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -81,15 +87,16 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
             className="min-w-0 flex-1 bg-transparent px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground"
             placeholder="98765 43210"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => setPhone(clampIndianMobileInput(e.target.value))}
             disabled={pending || sent}
-            inputMode="tel"
+            inputMode="numeric"
+            maxLength={10}
             autoComplete="tel-national"
             aria-describedby="otp-phone-hint"
           />
         </div>
         <p id="otp-phone-hint" className="text-xs text-muted-foreground">
-          10-digit Indian mobile number. We&apos;ll text you a code.
+          10-digit Indian mobile (starts with 6–9). We&apos;ll text you a code.
         </p>
       </div>
       {sent ? (
@@ -103,9 +110,12 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
               className="uv-field"
               placeholder="6-digit code"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) =>
+                setCode(e.target.value.replace(/\D/g, "").slice(0, 8))
+              }
               disabled={pending}
               inputMode="numeric"
+              maxLength={8}
               autoComplete="one-time-code"
             />
           </div>
@@ -140,7 +150,7 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
           type="button"
           className="uv-btn-ghost h-10"
           onClick={requestOtp}
-          disabled={pending || local.length !== 10}
+          disabled={pending || !phoneOk}
         >
           Send OTP
         </button>

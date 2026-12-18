@@ -4,6 +4,7 @@ import {
   doctorConsultationSchema,
   weeklySlotSchema,
 } from "./doctor";
+import { optionalPhoneSchema } from "./phone";
 
 export const adminDoctorCreateSchema = z.object({
   user: z.union([
@@ -11,7 +12,7 @@ export const adminDoctorCreateSchema = z.object({
     z.object({
       email: z.string().email(),
       name: z.string().trim().min(2).max(120),
-      phone: z.string().trim().min(8).max(20).optional(),
+      phone: optionalPhoneSchema,
     }),
   ]),
   professional: doctorProfessionalSchema.partial({

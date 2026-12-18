@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { mapsLocationSchema } from "./maps";
+import { optionalPhoneSchema } from "./phone";
 
 const pinCodeSchema = z.string().trim().regex(/^\d{6}$/, "PIN must be 6 digits");
 
@@ -30,7 +31,7 @@ export const clinicOrganizationSchema = z.object({
   gstin: optionalGstin,
   registrationNumber: z.string().trim().min(2).max(80).optional(),
   contactEmail: z.string().trim().email().max(200).optional(),
-  contactPhone: z.string().trim().min(8).max(20).optional(),
+  contactPhone: optionalPhoneSchema,
   websiteUrl: optionalUrl,
   /** Departments offered by the clinic (shared admin catalogue). Required in UI. */
   departmentIds: z.array(z.string().min(1)).min(1).max(40).optional(),
@@ -44,7 +45,7 @@ export const clinicBranchInputSchema = z.object({
   state: z.string().trim().min(2).max(100),
   pinCode: pinCodeSchema,
   ...mapsLocationSchema.shape,
-  contactPhone: z.string().trim().min(8).max(20).optional(),
+  contactPhone: optionalPhoneSchema,
   isPrimary: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });

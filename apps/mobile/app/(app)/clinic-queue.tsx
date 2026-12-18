@@ -13,6 +13,10 @@ import type {
 } from "@docbook/api-client";
 import { ApiClientError } from "@docbook/api-client";
 import {
+  clampIndianMobileInput,
+  isValidIndianMobile,
+} from "@docbook/validation";
+import {
   Button,
   ErrorText,
   Field,
@@ -140,6 +144,10 @@ export default function ClinicQueueScreen() {
       setError("Pick a doctor and enter patient name + phone.");
       return;
     }
+    if (!isValidIndianMobile(walkPhone)) {
+      setError("Enter a valid 10-digit Indian mobile (starts with 6–9).");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -226,10 +234,11 @@ export default function ClinicQueueScreen() {
             onChangeText={setWalkName}
           />
           <Field
-            placeholder="Phone"
+            placeholder="10-digit mobile"
             value={walkPhone}
-            onChangeText={setWalkPhone}
+            onChangeText={(v) => setWalkPhone(clampIndianMobileInput(v))}
             keyboardType="phone-pad"
+            maxLength={16}
           />
           <Button
             label="Add walk-in"
