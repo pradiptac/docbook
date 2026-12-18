@@ -5,6 +5,11 @@ import Link from "next/link";
 import { Building2, MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { RatingInline } from "@/components/profile/profile-parts";
+import {
+  EMPTY_DOCTOR_FILTERS,
+  type Available,
+  type DoctorFilters,
+} from "./doctor-filters";
 
 type DoctorResult = {
   id: string;
@@ -40,7 +45,50 @@ type Filters = {
   q: string;
   city: string;
   speciality: string;
-};
+} & DoctorFilters;
+
+const AVAILABLE_OPTIONS: Array<{ value: Available; label: string }> = [
+  { value: "", label: "Any time" },
+  { value: "today", label: "Today" },
+  { value: "tomorrow", label: "By tomorrow" },
+  { value: "week", label: "This week" },
+];
+
+const FEE_OPTIONS = [
+  { value: "", label: "Any fee" },
+  { value: "0", label: "Free only" },
+  { value: "30000", label: "Up to ₹300" },
+  { value: "50000", label: "Up to ₹500" },
+  { value: "100000", label: "Up to ₹1,000" },
+];
+
+const RATING_OPTIONS = [
+  { value: "", label: "Any rating" },
+  { value: "4", label: "4★ and up" },
+  { value: "3", label: "3★ and up" },
+];
+
+function setDoctorParams(params: URLSearchParams, f: Filters) {
+  if (f.tab !== "doctors") return;
+  if (f.speciality) params.set("speciality", f.speciality);
+  if (f.available) params.set("available", f.available);
+  if (f.maxFeePaise) params.set("maxFeePaise", f.maxFeePaise);
+  if (f.minRating) params.set("minRating", f.minRating);
+  if (f.gender) params.set("gender", f.gender);
+  if (f.language) params.set("language", f.language);
+  if (f.video) params.set("video", "1");
+}
+
+function doctorFilterCount(f: Filters): number {
+  return (
+    (f.available ? 1 : 0) +
+    (f.maxFeePaise ? 1 : 0) +
+    (f.minRating ? 1 : 0) +
+    (f.gender ? 1 : 0) +
+    (f.language ? 1 : 0) +
+    (f.video ? 1 : 0)
+  );
+}
 
 const DOCTOR_SORT_OPTIONS: Array<{ value: Sort; label: string }> = [
   { value: "relevance", label: "Recommended" },
@@ -59,9 +107,7 @@ function syncUrl(filters: Filters) {
   if (filters.tab === "clinics") params.set("tab", "clinics");
   if (filters.q.trim()) params.set("q", filters.q.trim());
   if (filters.city.trim()) params.set("city", filters.city.trim());
-  if (filters.tab === "doctors" && filters.speciality) {
-    params.set("speciality", filters.speciality);
-  }
+  setDoctorParams(params, filters);
   const qs = params.toString();
   window.history.replaceState(null, "", `/search${qs ? `?${qs}` : ""}`);
 }
@@ -113,6 +159,8 @@ export function SearchClient({
   initialCity = "",
   initialSpeciality = "",
   pinCode = null,
+  languages = [],
+  initialDoctorFilters = EMPTY_DOCTOR_FILTERS,
 }: {
   specialities: Speciality[];
   initialTab?: Tab;
@@ -121,12 +169,15 @@ export function SearchClient({
   initialSpeciality?: string;
   /** Set when the city came from a PIN lookup. */
   pinCode?: string | null;
+  languages?: string[];
+  initialDoctorFilters?: DoctorFilters;
 }) {
   const [filters, setFilters] = useState<Filters>({
     tab: initialTab,
     q: initialQuery,
     city: initialCity,
     speciality: initialSpeciality,
+    ...initialDoctorFilters,
   });
   const [sort, setSort] = useState<Sort>("relevance");
   const [doctors, setDoctors] = useState<DoctorResult[] | null>(null);
@@ -144,9 +195,7 @@ export function SearchClient({
     const params = new URLSearchParams();
     if (next.q.trim()) params.set("q", next.q.trim());
     if (next.city.trim()) params.set("city", next.city.trim());
-    if (next.tab === "doctors" && next.speciality) {
-      params.set("speciality", next.speciality);
-    }
+    setDoctorParams(params, next);
     try {
       const res = await fetch(
         `/api/v1/${next.tab === "doctors" ? "doctors" : "clinics"}?${params}`,
@@ -201,7 +250,7 @@ export function SearchClient({
   function clearFilters() {
     setSort("relevance");
     setPinNote(null);
-    apply({ q: "", city: "", speciality: "" });
+    apply({ q: "", city: "", speciality: "", ...EMPTY_DOCTOR_FILTERS });
   }
 
   const sortedDoctors = useMemo(
@@ -215,7 +264,9 @@ export function SearchClient({
 
   const specialityName =
     specialities.find((s) => s.slug === filters.speciality)?.name ?? null;
-  const hasFilters = Boolean(filters.q || filters.city || filters.speciality);
+  const hasFilters = Boolean(
+    filters.q || filters.city || filters.speciality || doctorFilterCount(filters),
+  );
   const noun = filters.tab === "doctors" ? "doctor" : "clinic";
   const summary =
     total == null
@@ -229,6 +280,7 @@ export function SearchClient({
           .join(" ");
   const activeFilterCount =
     (filters.speciality && filters.tab === "doctors" ? 1 : 0) +
+    (filters.tab === "doctors" ? doctorFilterCount(filters) : 0) +
     (sort !== "relevance" ? 1 : 0) +
     (filters.tab === "clinics" ? 1 : 0);
 
@@ -244,6 +296,8 @@ export function SearchClient({
         apply({ tab });
       }}
       onSpeciality={(speciality) => apply({ speciality })}
+      languages={languages}
+      onDoctorFilters={(patch) => apply(patch)}
       onSort={setSort}
       onClear={clearFilters}
       canClear={hasFilters || sort !== "relevance"}
@@ -345,6 +399,13 @@ export function SearchClient({
             ) : null}
           </div>
 
+          {filters.tab === "doctors" ? (
+            <AvailabilityChips
+              value={filters.available}
+              onChange={(available) => apply({ available })}
+            />
+          ) : null}
+
           {error ? (
             <p
               className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
@@ -444,6 +505,8 @@ function FilterPanel({
   specialities,
   onTab,
   onSpeciality,
+  languages,
+  onDoctorFilters,
   onSort,
   onClear,
   canClear,
@@ -453,6 +516,8 @@ function FilterPanel({
   specialities: Speciality[];
   onTab: (tab: Tab) => void;
   onSpeciality: (slug: string) => void;
+  languages: string[];
+  onDoctorFilters: (patch: Partial<DoctorFilters>) => void;
   onSort: (sort: Sort) => void;
   onClear: () => void;
   canClear: boolean;
@@ -496,6 +561,55 @@ function FilterPanel({
             ))}
           </select>
         </label>
+      ) : null}
+
+      {filters.tab === "doctors" ? (
+        <>
+          <FilterSelect
+            label="Fee"
+            value={filters.maxFeePaise}
+            options={FEE_OPTIONS}
+            onChange={(maxFeePaise) => onDoctorFilters({ maxFeePaise })}
+          />
+          <FilterSelect
+            label="Rating"
+            value={filters.minRating}
+            options={RATING_OPTIONS}
+            onChange={(minRating) => onDoctorFilters({ minRating })}
+          />
+          <FilterSelect
+            label="Doctor"
+            value={filters.gender}
+            options={[
+              { value: "", label: "Any gender" },
+              { value: "FEMALE", label: "Female doctor" },
+              { value: "MALE", label: "Male doctor" },
+            ]}
+            onChange={(gender) =>
+              onDoctorFilters({ gender: gender as DoctorFilters["gender"] })
+            }
+          />
+          {languages.length ? (
+            <FilterSelect
+              label="Speaks"
+              value={filters.language}
+              options={[
+                { value: "", label: "Any language" },
+                ...languages.map((l) => ({ value: l, label: l })),
+              ]}
+              onChange={(language) => onDoctorFilters({ language })}
+            />
+          ) : null}
+          <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-neutral-800 hover:bg-neutral-50">
+            <input
+              type="checkbox"
+              checked={filters.video}
+              onChange={(e) => onDoctorFilters({ video: e.target.checked })}
+              className="size-4 shrink-0 accent-neutral-950"
+            />
+            Offers video consult
+          </label>
+        </>
       ) : null}
 
       <fieldset className="flex flex-col gap-1">
@@ -546,6 +660,67 @@ function FilterPanel({
       >
         Clear filters
       </button>
+    </div>
+  );
+}
+
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex flex-col gap-2 text-sm font-semibold text-neutral-950">
+      {label}
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-[15px] font-normal text-neutral-950 focus-visible:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950/15"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** "Next available" chips shown above doctor results. */
+function AvailabilityChips({
+  value,
+  onChange,
+}: {
+  value: Available;
+  onChange: (value: Available) => void;
+}) {
+  return (
+    <div role="group" aria-label="Next available" className="flex flex-wrap gap-2">
+      {AVAILABLE_OPTIONS.map((opt) => {
+        const selected = value === opt.value;
+        return (
+          <button
+            key={opt.value || "any"}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(opt.value)}
+            className={`db-press inline-flex h-9 items-center rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${
+              selected
+                ? "border-neutral-950 bg-neutral-950 text-white"
+                : "border-black/15 bg-white text-neutral-800 hover:border-black/30"
+            }`}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

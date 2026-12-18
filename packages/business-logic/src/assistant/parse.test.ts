@@ -48,4 +48,19 @@ describe("specialitySlugsForText", () => {
     expect(specialitySlugsForText("Mukherjee")).toEqual([]);
     expect(specialitySlugsForText("entire clinic")).toEqual([]);
   });
+
+  it("tolerates common typos", () => {
+    expect(specialitySlugsForText("dermatolgist")).toEqual(["dermatology"]);
+    expect(specialitySlugsForText("cardiologyst")).toEqual(["cardiology"]);
+    expect(specialitySlugsForText("dentsit")).toEqual(["dentistry"]);
+    expect(specialitySlugsForText("pediatrican")).toEqual(["pediatrics"]);
+    expect(specialitySlugsForText("neurologst")).toEqual(["neurology"]);
+  });
+
+  it("does not fuzz short words or doctor names", () => {
+    expect(specialitySlugsForText("rental")).toEqual([]);
+    expect(specialitySlugsForText("Banerjee")).toEqual([]);
+    expect(specialitySlugsForText("Chatterjee")).toEqual([]);
+    expect(specialitySlugsForText("Mukherjee")).toEqual([]);
+  });
 });
