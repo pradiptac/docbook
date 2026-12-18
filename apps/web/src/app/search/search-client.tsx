@@ -155,6 +155,7 @@ export function SearchClient({
   function runSearch(next: Filters) {
     setLoading(true);
     setError(null);
+    // Keep prior results visible at reduced opacity while refetching.
     return fetchResults(next);
   }
 
@@ -311,7 +312,7 @@ export function SearchClient({
             </p>
           ) : null}
 
-          {loading ? <SearchResultsSkeleton bare /> : null}
+          {loading && results == null ? <SearchResultsSkeleton bare /> : null}
 
           {showEmpty ? (
             <EmptyState
@@ -330,7 +331,7 @@ export function SearchClient({
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="inline-flex h-10 items-center rounded-full bg-neutral-950 px-5 text-sm font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+                    className="db-press inline-flex h-10 items-center rounded-full bg-neutral-950 px-5 text-sm font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
                   >
                     Clear filters
                   </button>
@@ -339,16 +340,20 @@ export function SearchClient({
             />
           ) : null}
 
-          {!loading && filters.tab === "doctors" && sortedDoctors && sortedDoctors.length > 0 ? (
-            <ul className="uv-stagger flex flex-col gap-3">
+          {filters.tab === "doctors" && sortedDoctors && sortedDoctors.length > 0 ? (
+            <ul
+              className={`uv-stagger flex flex-col gap-3 ${loading ? "db-loading-hold" : "db-fade-in"}`}
+            >
               {sortedDoctors.map((d) => (
                 <DoctorCard key={d.id} doctor={d} />
               ))}
             </ul>
           ) : null}
 
-          {!loading && filters.tab === "clinics" && clinics && clinics.length > 0 ? (
-            <ul className="uv-stagger flex flex-col gap-3">
+          {filters.tab === "clinics" && clinics && clinics.length > 0 ? (
+            <ul
+              className={`uv-stagger flex flex-col gap-3 ${loading ? "db-loading-hold" : "db-fade-in"}`}
+            >
               {clinics.map((c) => (
                 <ClinicCard key={c.id} clinic={c} />
               ))}
@@ -363,7 +368,7 @@ export function SearchClient({
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white p-0 text-neutral-950 shadow-2xl backdrop:bg-black/40 lg:hidden"
+        className="db-sheet-bottom fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border-0 bg-white p-0 text-neutral-950 shadow-2xl lg:hidden"
       >
         <div className="flex flex-col gap-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between">
@@ -421,7 +426,7 @@ function FilterPanel({
               type="button"
               aria-pressed={filters.tab === tab}
               onClick={() => onTab(tab)}
-              className={`h-9 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-neutral-950 ${
+              className={`db-press h-9 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-neutral-950 ${
                 filters.tab === tab
                   ? "bg-white text-neutral-950 shadow-sm"
                   : "text-neutral-600 hover:text-neutral-950"
@@ -614,11 +619,11 @@ export function SearchResultsSkeleton({ bare = false }: { bare?: boolean }) {
     <ul className="flex flex-col gap-3" aria-hidden>
       {Array.from({ length: 3 }, (_, i) => (
         <li key={i} className="flex gap-4 rounded-xl border border-black/5 bg-white p-4">
-          <span className="size-16 shrink-0 animate-pulse rounded-full bg-neutral-100" />
+          <span className="db-shimmer size-16 shrink-0 rounded-full" />
           <span className="flex flex-1 flex-col gap-2 pt-1">
-            <span className="h-4 w-1/2 animate-pulse rounded bg-neutral-100" />
-            <span className="h-3 w-1/3 animate-pulse rounded bg-neutral-100" />
-            <span className="h-3 w-2/5 animate-pulse rounded bg-neutral-100" />
+            <span className="db-shimmer h-4 w-1/2 rounded" />
+            <span className="db-shimmer h-3 w-1/3 rounded" />
+            <span className="db-shimmer h-3 w-2/5 rounded" />
           </span>
         </li>
       ))}
@@ -627,8 +632,8 @@ export function SearchResultsSkeleton({ bare = false }: { bare?: boolean }) {
   if (bare) return cards;
   return (
     <div className="flex flex-col gap-6">
-      <span className="h-9 w-56 animate-pulse rounded-lg bg-neutral-200/70" />
-      <span className="h-14 w-full animate-pulse rounded-2xl bg-white" />
+      <span className="db-shimmer h-9 w-56 rounded-lg" />
+      <span className="db-shimmer h-14 w-full rounded-2xl" />
       {cards}
     </div>
   );

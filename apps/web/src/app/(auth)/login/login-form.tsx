@@ -102,7 +102,7 @@ export function LoginForm({ nextPath }: { nextPath?: string | null }) {
         />
       </label>
       {error ? (
-        <p className={authErrorClass} role="alert">
+        <p className={`${authErrorClass} db-shake`} role="alert">
           {error}
         </p>
       ) : null}

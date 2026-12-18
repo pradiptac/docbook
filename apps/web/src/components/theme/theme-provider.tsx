@@ -68,7 +68,12 @@ export function ThemeProvider({
 
   const setTheme = useCallback((next: ThemeId) => {
     if (!isThemeId(next)) return;
+    const root = document.documentElement;
+    root.classList.add("db-theme-tween");
     persistTheme(next);
+    window.setTimeout(() => {
+      root.classList.remove("db-theme-tween");
+    }, 200);
   }, []);
 
   const value = useMemo<ThemeContextValue>(

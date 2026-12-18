@@ -95,7 +95,7 @@ async function PopularSpecialityTiles() {
         <li key={id}>
           <Link
             href={`/search?speciality=${encodeURIComponent(slug)}`}
-            className="group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 rounded-2xl bg-[#E6F0FF] p-4 text-neutral-950 transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-[#D9E8FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="db-press group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 rounded-2xl bg-[#E6F0FF] p-4 text-neutral-950 hover:bg-[#D9E8FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
           >
             <span className="inline-flex size-10 items-center justify-center rounded-full bg-white text-[#1F4FB8]">
               <Icon className="size-5" aria-hidden />
@@ -112,7 +112,7 @@ function SpecialityTilesSkeleton() {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-hidden>
       {Array.from({ length: 10 }, (_, i) => (
-        <li key={i} className="min-h-[6.5rem] animate-pulse rounded-2xl bg-[#E6F0FF]/70" />
+        <li key={i} className="db-shimmer min-h-[6.5rem] rounded-2xl" />
       ))}
     </ul>
   );
@@ -156,16 +156,16 @@ export default function HomePage() {
           </div>
 
           <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-5 px-4 pb-20 pt-14 text-center sm:gap-6 sm:px-6 sm:pb-24 sm:pt-20">
-            <p className="uv-fade-up font-sans text-[3.25rem] font-semibold leading-none tracking-[-0.045em] text-neutral-950 sm:text-7xl">
+            <p className="db-hero-in font-sans text-[3.25rem] font-semibold leading-none tracking-[-0.045em] text-neutral-950 sm:text-7xl">
               <Translated id="common.brand" />
             </p>
-            <h1 className="uv-fade-up-delay max-w-2xl font-sans text-[32px] font-normal leading-[1.15] tracking-[-0.025em] text-balance text-neutral-900 sm:text-[42px]">
+            <h1 className="db-hero-in-d1 max-w-2xl font-sans text-[32px] font-normal leading-[1.15] tracking-[-0.025em] text-balance text-neutral-900 sm:text-[42px]">
               <TranslatedEmphasis id="home.heroTitle" strongClassName="font-semibold text-neutral-950" />
             </h1>
-            <p className="uv-fade-up-delay max-w-xl text-base text-pretty text-neutral-600 sm:text-lg">
+            <p className="db-hero-in-d1 max-w-xl text-base text-pretty text-neutral-600 sm:text-lg">
               <Translated id="home.support" />
             </p>
-            <div className="uv-fade-up-delay-2 mt-2 w-full">
+            <div className="db-hero-in-d2 mt-2 w-full">
               <Suspense fallback={<HomeSearchBar specialities={[]} />}>
                 <HeroSearch />
               </Suspense>

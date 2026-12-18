@@ -146,7 +146,7 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
         </button>
       )}
       {error ? (
-        <p className="text-destructive" role="alert">
+        <p className="db-shake text-destructive" role="alert">
           {error}
         </p>
       ) : null}

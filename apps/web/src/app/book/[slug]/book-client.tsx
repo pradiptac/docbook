@@ -626,7 +626,7 @@ export function BookClient({
                         type="button"
                         aria-pressed={modality === value}
                         onClick={() => setModality(value)}
-                        className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-neutral-950 ${
+                        className={`db-press inline-flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-neutral-950 ${
                           modality === value
                             ? "bg-white text-neutral-950 shadow-sm"
                             : "text-neutral-600 hover:text-neutral-950"
@@ -691,7 +691,7 @@ export function BookClient({
             <div
               role="listbox"
               aria-label="Appointment date"
-              className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6"
+              className="-mx-5 flex snap-x snap-proximity gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6"
             >
               {days.map((d, i) => {
                 const active = d === date;
@@ -706,7 +706,7 @@ export function BookClient({
                     aria-label={`${formatIstDay(anchor)}${empty ? ", no open slots" : ""}`}
                     onClick={() => pickDate(d)}
                     disabled={probing}
-                    className={`flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-xl border text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:cursor-wait ${
+                    className={`db-press flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-xl border text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:cursor-wait ${
                       active
                         ? "border-neutral-950 bg-neutral-950 text-white"
                         : empty
@@ -826,7 +826,7 @@ export function BookClient({
       </div>
 
       {selectedSlot ? (
-        <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 border-t border-black/10 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.15)] backdrop-blur-md md:bottom-0 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="db-confirm-bar fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 border-t border-black/10 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.15)] backdrop-blur-md md:bottom-0 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 sm:px-2">
             <div className="min-w-0">
               <p className="truncate text-[15px] font-semibold text-neutral-950">
@@ -851,7 +851,7 @@ export function BookClient({
             {!isAuthed ? (
               <Link
                 href={`/login?next=${encodeURIComponent(loginNext)}`}
-                className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+                className="db-press inline-flex h-12 w-[10.5rem] shrink-0 items-center justify-center rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
               >
                 Sign in to book
               </Link>
@@ -862,9 +862,19 @@ export function BookClient({
                 onClick={() =>
                   hold ? void confirmHold() : void createHold({ andConfirm: true })
                 }
-                className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:opacity-60"
+                className="db-press inline-flex h-12 w-[10.5rem] shrink-0 items-center justify-center rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:opacity-60"
               >
-                {pending ? "Booking…" : "Confirm booking"}
+                {pending ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                      aria-hidden
+                    />
+                    Booking…
+                  </span>
+                ) : (
+                  "Confirm booking"
+                )}
               </button>
             )}
           </div>
@@ -888,7 +898,7 @@ function SlotGroup({
   onSelect: (startsAt: string) => void;
 }) {
   return (
-    <fieldset className="flex flex-col gap-2.5">
+    <fieldset className="db-fade-in flex flex-col gap-2.5">
       <legend className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-neutral-800">
         <Icon className="size-4 text-neutral-500" aria-hidden />
         {label}
@@ -903,9 +913,9 @@ function SlotGroup({
               type="button"
               aria-pressed={active}
               onClick={() => onSelect(slot.startsAt)}
-              className={`h-11 rounded-lg border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${
+              className={`db-press h-11 rounded-lg border text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${
                 active
-                  ? "border-neutral-950 bg-neutral-950 text-white"
+                  ? "border-brand bg-brand text-white"
                   : "border-black/15 bg-white text-neutral-950 hover:border-neutral-950"
               }`}
             >
@@ -924,7 +934,7 @@ function SlotSkeleton({ label }: { label: string }) {
       <p className="text-sm text-neutral-600">{label}</p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6" aria-hidden>
         {Array.from({ length: 12 }, (_, i) => (
-          <span key={i} className="h-11 animate-pulse rounded-lg bg-neutral-100" />
+          <span key={i} className="db-shimmer h-11 rounded-lg" />
         ))}
       </div>
     </div>
@@ -934,12 +944,12 @@ function SlotSkeleton({ label }: { label: string }) {
 export function BookSkeleton() {
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8" aria-hidden>
-      <div className="h-40 animate-pulse rounded-2xl bg-white lg:h-64" />
+      <div className="db-shimmer h-40 rounded-2xl lg:h-64" />
       <div className="flex flex-col gap-4 rounded-2xl bg-white p-6">
-        <span className="h-5 w-32 animate-pulse rounded bg-neutral-100" />
+        <span className="db-shimmer h-5 w-32 rounded" />
         <div className="flex gap-2">
           {Array.from({ length: 7 }, (_, i) => (
-            <span key={i} className="h-16 w-14 animate-pulse rounded-xl bg-neutral-100" />
+            <span key={i} className="db-shimmer h-16 w-14 rounded-xl" />
           ))}
         </div>
         <SlotSkeleton label="Loading times…" />

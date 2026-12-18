@@ -13,7 +13,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
       <Popover.Trigger
         aria-label="Change theme"
         className={cn(
-          "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-black/6 hover:text-foreground data-[popup-open]:bg-black/6 data-[popup-open]:text-foreground",
+          "db-press inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-black/6 hover:text-foreground data-[popup-open]:bg-black/6 data-[popup-open]:text-foreground",
           className,
         )}
       >
@@ -21,7 +21,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
-          <Popover.Popup className="w-72 origin-[var(--transform-origin)] rounded-[12px] border border-border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-med)] outline-none transition-[opacity,transform] duration-150 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0">
+          <Popover.Popup className="db-popover w-72 origin-[var(--transform-origin)] rounded-[12px] border border-border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-med)] outline-none">
             <Popover.Title className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
               Theme
             </Popover.Title>
@@ -36,7 +36,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                       aria-checked={selected}
                       onClick={() => setTheme(option.id)}
                       className={cn(
-                        "flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-sm transition-colors hover:bg-black/6",
+                        "db-press flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-sm hover:bg-black/6",
                         selected && "bg-black/6",
                       )}
                     >
@@ -54,7 +54,11 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                         </span>
                       </span>
                       {selected ? (
-                        <Check className="size-4 shrink-0 text-foreground" aria-hidden />
+                        <Check
+                          className="size-4 shrink-0 scale-100 text-foreground transition-transform duration-150 ease-[var(--ease-entrance)]"
+                          aria-hidden
+                          style={{ animation: "db-fade-in-rise 150ms var(--ease-entrance) both" }}
+                        />
                       ) : null}
                     </button>
                   </li>
