@@ -2,8 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { fetchRoleHome, safeCallbackPath } from "@/lib/role-home";
 
-export function OtpLoginForm({ nextPath }: { nextPath?: string }) {
+/** Local 10-digit Indian mobile number from whatever the user typed or pasted. */
+function localDigits(raw: string): string {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+  return digits.slice(0, 10);
+}
+
+export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -12,13 +21,16 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const local = localDigits(phone);
+  const e164 = `+91${local}`;
+
   function requestOtp() {
     startTransition(async () => {
       setError(null);
       const res = await fetch("/api/v1/auth/otp/request", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ phone, purpose: "login" }),
+        body: JSON.stringify({ phone: e164, purpose: "login" }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -36,7 +48,7 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string }) {
       const res = await fetch("/api/v1/auth/verify-otp", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ phone, code, purpose: "login" }),
+        body: JSON.stringify({ phone: e164, code, purpose: "login" }),
         credentials: "include",
       });
       const data = await res.json().catch(() => ({}));
@@ -44,46 +56,63 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string }) {
         setError(data.message ?? "OTP verification failed.");
         return;
       }
-      router.push(nextPath || "/patient");
+      const next = safeCallbackPath(nextPath, "");
+      router.push(next || (await fetchRoleHome()));
       router.refresh();
     });
   }
 
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className="font-medium" id="otp-login-heading">
-        Or continue with phone OTP
-      </p>
-      <label className="flex flex-col gap-1.5">
-        <span className="sr-only">Phone number</span>
-        <input
-          className="uv-input min-h-11"
-          placeholder="+91…"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          disabled={pending}
-          inputMode="tel"
-          autoComplete="tel"
-          aria-labelledby="otp-login-heading"
-        />
-      </label>
+      <p className="font-medium text-foreground">Or continue with phone OTP</p>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="otp-phone" className="text-sm font-medium">
+          Phone number
+        </label>
+        <div className="flex h-11 items-stretch overflow-hidden rounded-xl border border-border bg-white/70 transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20 dark:bg-background">
+          <span
+            aria-hidden
+            className="flex items-center border-r border-border bg-muted px-3 text-sm font-medium text-muted-foreground"
+          >
+            +91
+          </span>
+          <input
+            id="otp-phone"
+            className="min-w-0 flex-1 bg-transparent px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            placeholder="98765 43210"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            disabled={pending || sent}
+            inputMode="tel"
+            autoComplete="tel-national"
+            aria-describedby="otp-phone-hint"
+          />
+        </div>
+        <p id="otp-phone-hint" className="text-xs text-muted-foreground">
+          10-digit Indian mobile number. We&apos;ll text you a code.
+        </p>
+      </div>
       {sent ? (
         <>
-          <label className="flex flex-col gap-1.5">
-            <span className="sr-only">One-time password</span>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="otp-code" className="text-sm font-medium">
+              One-time password
+            </label>
             <input
-              className="uv-input min-h-11"
-              placeholder="6-digit OTP"
+              id="otp-code"
+              className="uv-field"
+              placeholder="6-digit code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               disabled={pending}
               inputMode="numeric"
               autoComplete="one-time-code"
-              aria-label="One-time password"
             />
-          </label>
+          </div>
           {debugCode ? (
-            <p className="text-xs text-muted-foreground">Dev OTP: {debugCode}</p>
+            <p className="text-xs text-muted-foreground">
+              Dev OTP: {debugCode}
+            </p>
           ) : null}
           <button
             type="button"
@@ -93,18 +122,34 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string }) {
           >
             Verify & sign in
           </button>
+          <button
+            type="button"
+            className="text-left text-xs text-muted-foreground underline-offset-4 hover:underline"
+            onClick={() => {
+              setSent(false);
+              setCode("");
+              setDebugCode(null);
+            }}
+            disabled={pending}
+          >
+            Use a different number
+          </button>
         </>
       ) : (
         <button
           type="button"
           className="uv-btn-ghost h-10"
           onClick={requestOtp}
-          disabled={pending || phone.trim().length < 8}
+          disabled={pending || local.length !== 10}
         >
           Send OTP
         </button>
       )}
-      {error ? <p className="text-destructive">{error}</p> : null}
+      {error ? (
+        <p className="text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

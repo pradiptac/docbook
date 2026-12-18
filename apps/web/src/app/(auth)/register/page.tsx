@@ -1,9 +1,25 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Translated } from "@/components/i18n/translated";
 import { PageShell } from "@/components/layout/page-shell";
+import { safeCallbackPath } from "@/lib/role-home";
 import { RegisterForm } from "./register-form";
 
-export default function RegisterPage() {
+async function RegisterFormWithNext({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const sp = await searchParams;
+  const raw = Array.isArray(sp.next) ? sp.next[0] : sp.next;
+  return <RegisterForm nextPath={safeCallbackPath(raw, "") || null} />;
+}
+
+export default function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
   return (
     <PageShell width="sm" chrome="auth">
       <div className="uv-fade-up flex flex-col gap-2">
@@ -18,7 +34,15 @@ export default function RegisterPage() {
         </p>
       </div>
       <div className="uv-fade-up-delay uv-panel p-6 sm:p-8">
-        <RegisterForm />
+        <Suspense
+          fallback={
+            <p className="text-sm text-muted-foreground">
+              <Translated id="common.loading" />
+            </p>
+          }
+        >
+          <RegisterFormWithNext searchParams={searchParams} />
+        </Suspense>
       </div>
       <p className="uv-fade-up-delay-2 text-sm text-muted-foreground">
         <Translated id="auth.alreadyRegistered" />{" "}

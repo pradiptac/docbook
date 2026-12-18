@@ -3,11 +3,12 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/i18n/locale-provider";
+import { fetchRoleHome, safeCallbackPath } from "@/lib/role-home";
 
 const STEPS = ["name", "contact", "password"] as const;
 type Step = (typeof STEPS)[number];
 
-export function RegisterForm() {
+export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
   const router = useRouter();
   const t = useT();
   const [step, setStep] = useState<Step>("name");
@@ -72,7 +73,8 @@ export function RegisterForm() {
         setError(body?.message ?? t("auth.registrationFailed"));
         return;
       }
-      router.push("/patient");
+      const next = safeCallbackPath(nextPath, "");
+      router.push(next || (await fetchRoleHome()));
       router.refresh();
     } finally {
       setPending(false);
