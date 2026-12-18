@@ -49,8 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const city = doctor.locations[0]?.city;
   const title = doctor.displayName ?? "Doctor";
   const description = [
-    specialities || "Doctor",
-    city ? `in ${city}` : null,
+    `${specialities || "Doctor"}${city ? ` in ${city}` : ""}`,
     doctor.yearsExperience != null
       ? `${doctor.yearsExperience} years experience`
       : null,
@@ -58,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       `Book an appointment on ${branding.platformName}`,
   ]
     .filter(Boolean)
-    .join(", ");
+    .join(". ");
   return {
     title,
     description,

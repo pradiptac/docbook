@@ -710,6 +710,22 @@ export function DoctorOnboardingWizard() {
           onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
+            const start = String(fd.get("start")).trim();
+            const end = String(fd.get("end")).trim();
+            if (/^\d{2}:\d{2}$/.test(start) && /^\d{2}:\d{2}$/.test(end)) {
+              if (end <= start) {
+                setError("End time must be after start time.");
+                return;
+              }
+              if (
+                (start < "06:00" || end > "23:00") &&
+                !window.confirm(
+                  `Patients will be able to book between ${start} and ${end}, which includes late-night hours. Save anyway?`,
+                )
+              ) {
+                return;
+              }
+            }
             void put("/api/v1/doctors/me/availability", {
               weeklyAvailability: [
                 {

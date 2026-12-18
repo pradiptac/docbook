@@ -382,7 +382,7 @@ export const en: MessageTree = {
     trustRealtime: "Live slots from the doctor's own schedule",
     trustPrivate: "Your health details stay private",
     ctaTitle: "Your next visit starts here",
-    ctaBody: "Book a doctor today, or bring your practice to Docbook on the free plan.",
+    ctaBody: "Book a doctor today, or bring your practice to {brand} on the free plan.",
     ctaFindDoctor: "Find a doctor",
     ctaRegisterClinic: "Register your clinic",
     footerTagline: "Doctor and clinic booking across India.",
@@ -401,7 +401,7 @@ export const en: MessageTree = {
     noAccount: "No account yet?",
     createOne: "Create one",
     patientAccount: "Patient account",
-    registerTitle: "Create your Docbook profile",
+    registerTitle: "Create your {brand} profile",
     registerSupport:
       "Always free for patients. Search and book after you create your account, or browse first and sign in only when you book.",
     alreadyRegistered: "Already registered?",
@@ -659,7 +659,7 @@ export const en: MessageTree = {
   },
   patient: {
     goodToSeeYou: "Good to see you",
-    homeSupport: "Book care in a few taps — same trusted Docbook account.",
+    homeSupport: "Book care in a few taps — same trusted {brand} account.",
     discover: "Discover",
     findCare: "Find care",
     findCareHint: "Doctors & clinics near you",

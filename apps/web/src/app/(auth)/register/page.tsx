@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Translated } from "@/components/i18n/translated";
+import { BrandedTranslated } from "@/components/i18n/branded-translated";
 import { safeCallbackPath } from "@/lib/role-home";
 import { AuthShell } from "../auth-shell";
 import { RegisterForm } from "./register-form";
@@ -22,7 +23,7 @@ export default function RegisterPage({
 }) {
   return (
     <AuthShell
-      title={<Translated id="auth.registerTitle" />}
+      title={<BrandedTranslated id="auth.registerTitle" />}
       support={<Translated id="auth.registerSupport" />}
       footer={
         <>

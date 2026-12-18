@@ -1,41 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isOriginAllowed, parseCorsOrigins } from "@/lib/cors";
+import { takeRateLimitAsync } from "@docbook/business-logic/rate-limit";
 import { clientIpFromHeaders } from "@/lib/client-ip";
-
-type Bucket = { count: number; resetAt: number };
-
-/** Edge-safe in-process limiter (Redis-backed limits apply in Node for API keys). */
-const buckets = new Map<string, Bucket>();
-
-function takeMemoryLimit(
-  key: string,
-  limit: number,
-  windowMs: number,
-): { allowed: boolean; remaining: number; retryAfterMs: number; resetAt: number } {
-  const now = Date.now();
-  const current = buckets.get(key);
-  if (!current || current.resetAt <= now) {
-    const resetAt = now + windowMs;
-    buckets.set(key, { count: 1, resetAt });
-    return { allowed: true, remaining: limit - 1, retryAfterMs: 0, resetAt };
-  }
-  if (current.count >= limit) {
-    return {
-      allowed: false,
-      remaining: 0,
-      retryAfterMs: Math.max(0, current.resetAt - now),
-      resetAt: current.resetAt,
-    };
-  }
-  current.count += 1;
-  return {
-    allowed: true,
-    remaining: limit - current.count,
-    retryAfterMs: 0,
-    resetAt: current.resetAt,
-  };
-}
 
 function envInt(name: string, fallback: number): number {
   const raw = process.env[name]?.trim();
@@ -57,6 +24,34 @@ function skipIpLimit(pathname: string): boolean {
     pathname.startsWith("/api/v1/notifications/whatsapp/inbound") ||
     pathname.includes("/promo/")
   );
+}
+
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/**
+ * Cookie-authenticated writes must come from this site or an allowlisted
+ * partner origin. Requests without an Origin (server-to-server, native apps)
+ * and bearer/API-key calls are unaffected; signed webhooks are skipped.
+ */
+function isCrossSiteWrite(request: NextRequest): boolean {
+  if (!UNSAFE_METHODS.has(request.method)) return false;
+  const origin = request.headers.get("origin");
+  if (!origin || origin === "null") return false;
+  if (request.headers.get("authorization")) return false;
+  if (!request.headers.get("cookie")) return false;
+  if (skipIpLimit(request.nextUrl.pathname)) return false;
+  if (isOriginAllowed(origin)) return false;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    return true;
+  }
+  const host =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host") ||
+    request.nextUrl.host;
+  return originHost !== host;
 }
 
 function catcherLimit(pathname: string): boolean {
@@ -83,7 +78,7 @@ function applyCors(request: NextRequest, response: NextResponse): NextResponse {
   return response;
 }
 
-export function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (request.method === "OPTIONS") {
@@ -100,6 +95,13 @@ export function middleware(request: NextRequest) {
     return new NextResponse(null, { status: 403 });
   }
 
+  if (isCrossSiteWrite(request)) {
+    return NextResponse.json(
+      { code: "FORBIDDEN_ORIGIN", message: "Cross-site request blocked." },
+      { status: 403, headers: { "cache-control": "no-store" } },
+    );
+  }
+
   let response = NextResponse.next();
 
   if (!skipIpLimit(pathname)) {
@@ -113,7 +115,12 @@ export function middleware(request: NextRequest) {
     const bucketKey = isCatcher
       ? `catcher:${clientIp(request)}`
       : `ip:${clientIp(request)}`;
-    const outcome = takeMemoryLimit(bucketKey, limit, windowMs);
+    // Shared across processes via Redis when REDIS_URL is set (M4).
+    const taken = await takeRateLimitAsync(bucketKey, limit, windowMs);
+    const outcome = {
+      ...taken,
+      resetAt: Date.now() + (taken.allowed ? windowMs : taken.retryAfterMs),
+    };
     response.headers.set("X-RateLimit-Limit", String(limit));
     response.headers.set(
       "X-RateLimit-Remaining",

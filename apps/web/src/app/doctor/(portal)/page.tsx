@@ -16,6 +16,10 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  OnboardingChecklist,
+  needsOnboardingChecklist,
+} from "@/components/doctor/onboarding-checklist";
 import { PendingAssociationInbox } from "@/components/associations/pending-association-inbox";
 import { humanizeEnum, fmtTime } from "@/lib/status";
 import { dayGreeting, todayLongLabel } from "@/lib/greeting";
@@ -118,6 +122,12 @@ async function Content() {
           />
         ) : null}
       </div>
+
+      {needsOnboardingChecklist(doctor) ? (
+        <div className="uv-fade-up-delay">
+          <OnboardingChecklist doctor={doctor} />
+        </div>
+      ) : null}
 
       <section className="uv-fade-up-delay grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <KpiCard label="Today's appointments" value={kpi.total} />

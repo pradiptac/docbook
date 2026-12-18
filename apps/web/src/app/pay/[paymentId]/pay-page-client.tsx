@@ -41,6 +41,12 @@ export function PayPageClient({ brandName }: { brandName: string }) {
         | (PaymentPayload & { message?: string })
         | null;
       if (cancelled) return;
+      if (res.status === 401) {
+        router.replace(
+          `/login?next=${encodeURIComponent(`/pay/${paymentId}`)}`,
+        );
+        return;
+      }
       if (!res.ok) {
         setError(body?.message ?? "Payment not found.");
         return;
@@ -53,7 +59,7 @@ export function PayPageClient({ brandName }: { brandName: string }) {
     return () => {
       cancelled = true;
     };
-  }, [paymentId, payments?.publicKey]);
+  }, [paymentId, payments?.publicKey, router]);
 
   async function openCheckout() {
     setError(null);
@@ -140,7 +146,7 @@ export function PayPageClient({ brandName }: { brandName: string }) {
               </p>
             ) : null}
           </div>
-        ) : (
+        ) : error ? null : (
           <p className="text-sm text-muted-foreground">Loading…</p>
         )}
       </div>

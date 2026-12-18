@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
   buildWaitlistBookPath,
@@ -30,18 +31,7 @@ export default function PatientWaitlistPage() {
 async function WaitlistContent() {
   await connection();
   const authed = await requireAuthedUser();
-  if (authed instanceof Response) {
-    return (
-      <PageShell>
-        <p className="text-sm text-muted-foreground">
-          <Link href="/login?next=/patient/waitlist" className="underline">
-            Sign in
-          </Link>{" "}
-          to join a waitlist.
-        </p>
-      </PageShell>
-    );
-  }
+  if (authed instanceof Response) redirect("/login?next=/patient/waitlist");
 
   const raw = await listMyWaitlist(prisma, authed.userId);
   const today = todayIstDateString();

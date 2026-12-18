@@ -34,9 +34,12 @@ function writeCookie(locale: Locale) {
 
 export function LocaleProvider({
   initialLocale,
+  persistInitial = true,
   children,
 }: {
   initialLocale: Locale;
+  /** False when the locale is only the default, so a later sign-in can still apply the profile's preference. */
+  persistInitial?: boolean;
   children: ReactNode;
 }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
@@ -45,8 +48,8 @@ export function LocaleProvider({
   // Persist the server-resolved locale (cookie or profile) so later tabs
   // and roles don't land on a different language without an explicit switch.
   useEffect(() => {
-    writeCookie(initialLocale);
-  }, [initialLocale]);
+    if (persistInitial) writeCookie(initialLocale);
+  }, [initialLocale, persistInitial]);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);

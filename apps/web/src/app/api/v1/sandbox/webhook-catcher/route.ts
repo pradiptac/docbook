@@ -6,7 +6,7 @@ import { recordSandboxCatcherEvent } from "@docbook/business-logic";
  * Public sandbox webhook catcher (D-051).
  * Partners point test endpoints here; payloads are listed in /admin/sandbox.
  * Production may require DOCBOOK_SANDBOX_CATCHER_SECRET via
- * x-docbook-sandbox-secret (or ?secret=). IP rate-limited in middleware.
+ * x-docbook-sandbox-secret (or ?secret=). IP rate-limited in proxy.ts.
  */
 export async function POST(request: Request) {
   await connection();

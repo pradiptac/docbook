@@ -45,6 +45,27 @@ export function takeRateLimit(
   return takeRateLimitMemory(key, limit, windowMs);
 }
 
+const REDIS_TIMEOUT_MS = 250;
+const REDIS_BACKOFF_MS = 10_000;
+/** After a Redis failure, use the in-process limiter until this time. */
+let redisDownUntil = 0;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("rate-limit: redis timeout")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 /** Redis INCR/PEXPIRE when REDIS_URL is set; otherwise in-process memory. */
 export async function takeRateLimitAsync(
   key: string,
@@ -52,15 +73,25 @@ export async function takeRateLimitAsync(
   windowMs: number,
 ): Promise<{ allowed: boolean; remaining: number; retryAfterMs: number }> {
   const redis = getRedisConnection();
-  if (!redis) return takeRateLimitMemory(key, limit, windowMs);
+  if (!redis || Date.now() < redisDownUntil || redis.status === "end") {
+    return takeRateLimitMemory(key, limit, windowMs);
+  }
 
   const redisKey = `rl:${key}`;
   try {
-    const count = await redis.incr(redisKey);
-    if (count === 1) {
-      await redis.pexpire(redisKey, windowMs);
+    // One round trip; fail open to the in-process limiter if Redis is slow or
+    // down so a Redis outage can never stall API traffic.
+    const result = await withTimeout(
+      redis.multi().incr(redisKey).pttl(redisKey).exec(),
+      REDIS_TIMEOUT_MS,
+    );
+    const count = Number(result?.[0]?.[1]);
+    let ttl = Number(result?.[1]?.[1]);
+    if (!Number.isFinite(count)) throw new Error("rate-limit: bad redis reply");
+    if (count === 1 || ttl < 0) {
+      void redis.pexpire(redisKey, windowMs).catch(() => {});
+      ttl = windowMs;
     }
-    const ttl = await redis.pttl(redisKey);
     if (count > limit) {
       return {
         allowed: false,
@@ -74,6 +105,7 @@ export async function takeRateLimitAsync(
       retryAfterMs: 0,
     };
   } catch {
+    redisDownUntil = Date.now() + REDIS_BACKOFF_MS;
     return takeRateLimitMemory(key, limit, windowMs);
   }
 }
@@ -81,4 +113,5 @@ export async function takeRateLimitAsync(
 /** Test helper */
 export function resetRateLimits(): void {
   buckets.clear();
+  redisDownUntil = 0;
 }

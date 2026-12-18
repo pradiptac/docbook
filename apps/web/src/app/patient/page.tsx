@@ -23,6 +23,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fmtDateTime } from "@/lib/status";
 import { dayGreeting } from "@/lib/greeting";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 
 async function PatientHomeContent() {
   const { t } = await getTranslator();
@@ -79,7 +80,9 @@ async function PatientHomeContent() {
       <PageHeader
         className="uv-fade-up"
         title={`${dayGreeting()}, ${firstName}`}
-        description={t("patient.homeSupport")}
+        description={t("patient.homeSupport", {
+          brand: (await loadPlatformBranding()).platformName?.trim() || "Docbook",
+        })}
         actions={
           <Link href="/search" className="uv-btn-primary h-10 max-md:min-h-11">
             {t("patient.findCare")}

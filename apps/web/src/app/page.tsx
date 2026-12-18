@@ -26,6 +26,7 @@ import {
 } from "@docbook/business-logic";
 import type { MessageKey } from "@docbook/i18n";
 import { Translated } from "@/components/i18n/translated";
+import { BrandedTranslated } from "@/components/i18n/branded-translated";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { TranslatedEmphasis } from "@/components/i18n/translated-emphasis";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -346,7 +347,7 @@ export default function HomePage() {
               <Translated id="home.ctaTitle" />
             </h2>
             <p className="mx-auto mt-3 max-w-lg text-base text-pretty text-neutral-700">
-              <Translated id="home.ctaBody" />
+              <BrandedTranslated id="home.ctaBody" />
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
