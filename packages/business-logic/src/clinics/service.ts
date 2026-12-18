@@ -10,6 +10,7 @@ import type {
   ClinicOrganizationInput,
 } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
+import { processImageUpload } from "../storage/images";
 import { getObjectStore } from "../storage/object-store";
 import {
   assertWithinLimit,
@@ -366,32 +367,56 @@ export async function uploadClinicDocument(
   const clinic = await requireOwnedClinic(db, userId);
   assertEditable(clinic.verificationStatus);
 
-  if (!ALLOWED_TYPES.has(input.contentType)) {
-    throw new AuthorizationError(
-      "INVALID_FILE_TYPE",
-      "Only JPEG, PNG, WebP, or PDF files are allowed.",
-      400,
-    );
-  }
-  if (input.body.byteLength === 0 || input.body.byteLength > MAX_UPLOAD_BYTES) {
-    throw new AuthorizationError(
-      "INVALID_FILE_SIZE",
-      "File must be between 1 byte and 5MB.",
-      400,
-    );
+  const isLogo = input.type === "LOGO";
+  const isImageAsset =
+    isLogo ||
+    input.type === "CLINIC_PHOTO" ||
+    input.contentType.startsWith("image/");
+
+  let uploadBody = input.body;
+  let uploadContentType = input.contentType;
+  let uploadFileName = input.fileName;
+
+  if (isImageAsset && input.contentType !== "application/pdf") {
+    const processed = await processImageUpload(input.body, {
+      maxEdge: isLogo ? 1024 : 2048,
+    });
+    uploadBody = processed.body;
+    uploadContentType = processed.contentType;
+    const ext =
+      processed.contentType === "image/png"
+        ? "png"
+        : processed.contentType === "image/webp"
+          ? "webp"
+          : "jpg";
+    uploadFileName = input.fileName.replace(/\.[^.]+$/, "") + `.${ext}`;
+  } else {
+    if (!ALLOWED_TYPES.has(input.contentType)) {
+      throw new AuthorizationError(
+        "INVALID_FILE_TYPE",
+        "Only JPEG, PNG, WebP, or PDF files are allowed.",
+        400,
+      );
+    }
+    if (input.body.byteLength === 0 || input.body.byteLength > MAX_UPLOAD_BYTES) {
+      throw new AuthorizationError(
+        "INVALID_FILE_SIZE",
+        "File must be between 1 byte and 5MB.",
+        400,
+      );
+    }
   }
 
   const store = getObjectStore();
+  const previousLogoKey = isLogo ? clinic.logoObjectKey : null;
   const stored = await store.put({
     folder: `clinics/${clinic.id}`,
-    fileName: input.fileName,
-    contentType: input.contentType,
-    body: input.body,
+    fileName: uploadFileName,
+    contentType: uploadContentType,
+    body: uploadBody,
   });
 
-  const isLogo = input.type === "LOGO";
-
-  return db.$transaction(async (tx) => {
+  const updated = await db.$transaction(async (tx) => {
     if (isLogo) {
       await tx.clinicDocument.deleteMany({
         where: { clinicId: clinic.id, type: "LOGO" },
@@ -402,7 +427,7 @@ export async function uploadClinicDocument(
       data: {
         clinicId: clinic.id,
         type: input.type,
-        fileName: input.fileName,
+        fileName: uploadFileName,
         contentType: stored.contentType,
         sizeBytes: stored.sizeBytes,
         objectKey: stored.objectKey,
@@ -424,6 +449,12 @@ export async function uploadClinicDocument(
       include: clinicInclude,
     });
   });
+
+  if (previousLogoKey && previousLogoKey !== stored.objectKey) {
+    await store.delete(previousLogoKey);
+  }
+
+  return updated;
 }
 
 export function canSubmitClinic(clinic: ClinicWithRelations): {

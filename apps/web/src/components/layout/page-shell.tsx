@@ -1,9 +1,10 @@
 import { Suspense, type ReactNode } from "react";
-import Link from "next/link";
+import { BrandMark } from "@/components/branding/brand-mark";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 import { AppHeader } from "./app-header";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { SiteHeader } from "./site-header";
-import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
 export function PageShell({
   children,
@@ -75,11 +76,15 @@ export function PageShell({
   );
 }
 
-function LinkBrand() {
+async function LinkBrand() {
+  const branding = await loadPlatformBranding();
   return (
-    <Link href="/" className="uv-brand-mark text-lg">
-      <span className="uv-brand-dot" aria-hidden />
-      Docbook
-    </Link>
+    <BrandMark
+      href="/"
+      name={branding.platformName}
+      logoUrl={branding.logoUrl}
+      logoDarkUrl={branding.logoDarkUrl}
+      className="text-lg"
+    />
   );
 }

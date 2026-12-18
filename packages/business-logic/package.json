@@ -19,6 +19,7 @@
     "@docbook/database": "workspace:*",
     "@docbook/queue": "workspace:*",
     "@docbook/shared-types": "workspace:*",
-    "@docbook/validation": "workspace:*"
+    "@docbook/validation": "workspace:*",
+    "sharp": "0.35.6"
   }
 }

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
   SETTINGS_DEFS,
+  getPlatformBranding,
   isSettingsCategory,
   listAdminPlans,
   listCatalog,
@@ -14,6 +15,7 @@ import {
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { BrandAssetsCard } from "@/components/branding/brand-assets-card";
 import { CatalogManager } from "@/components/admin/catalog-manager";
 import { PlanEditor } from "../plans/plan-editor";
 import { TemplateEditor } from "../templates/template-editor";
@@ -111,8 +113,20 @@ async function Content({
     const fields = await listSettingsByCategory(prisma, section, [
       ...SETTINGS_DEFS[section],
     ]);
+    const branding =
+      section === "general" ? await getPlatformBranding(prisma) : null;
     body = (
       <div className="flex flex-col gap-6">
+        {branding ? (
+          <BrandAssetsCard
+            initial={{
+              logoUrl: branding.logoUrl,
+              logoDarkUrl: branding.logoDarkUrl,
+              faviconUrl: branding.faviconUrl,
+              ogImageUrl: branding.ogImageUrl,
+            }}
+          />
+        ) : null}
         <SettingsForm
           key={section}
           category={section}

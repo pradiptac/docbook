@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { SettingFieldView } from "@docbook/business-logic";
 import {
+  BRANDING_ASSET_FIELD_KEYS,
   SETTINGS_FIELD_LABELS,
   SETTINGS_FIELD_PLACEHOLDERS,
 } from "./settings-meta";
@@ -51,22 +52,24 @@ export function SettingsForm({
     setError(null);
     setOk(null);
     const payload = {
-      fields: fields.map((f) => {
-        if (f.isSecret) {
-          const secretValue = drafts[f.key]?.trim() || undefined;
+      fields: fields
+        .filter((f) => !BRANDING_ASSET_FIELD_KEYS.has(f.key))
+        .map((f) => {
+          if (f.isSecret) {
+            const secretValue = drafts[f.key]?.trim() || undefined;
+            return {
+              key: f.key,
+              isSecret: true,
+              clearSecret: Boolean(clearSecrets[f.key]),
+              ...(secretValue ? { secretValue } : {}),
+            };
+          }
           return {
             key: f.key,
-            isSecret: true,
-            clearSecret: Boolean(clearSecrets[f.key]),
-            ...(secretValue ? { secretValue } : {}),
+            isSecret: false,
+            value: drafts[f.key] === "" ? null : drafts[f.key],
           };
-        }
-        return {
-          key: f.key,
-          isSecret: false,
-          value: drafts[f.key] === "" ? null : drafts[f.key],
-        };
-      }),
+        }),
     };
 
     const res = await fetch(`/api/v1/admin/settings/${category}`, {
@@ -123,10 +126,14 @@ export function SettingsForm({
     );
   }
 
+  const editableFields = fields.filter(
+    (f) => !BRANDING_ASSET_FIELD_KEYS.has(f.key),
+  );
+
   return (
     <div className="uv-panel flex flex-col gap-5 p-5 sm:p-6">
       <div className="flex flex-col gap-4">
-        {fields.map((f) => (
+        {editableFields.map((f) => (
           <label key={f.key} className="flex flex-col gap-1.5">
             <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
               {SETTINGS_FIELD_LABELS[f.key] ?? f.key}

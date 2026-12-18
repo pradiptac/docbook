@@ -6,7 +6,7 @@ import {
   getPublishedCmsPage,
   resolveCmsSeoFields,
 } from "@docbook/business-logic";
-import { SiteFooter } from "@/components/marketing/site-footer";
+import { SiteFooterServer } from "@/components/marketing/site-footer-server";
 import { SiteHeader } from "@/components/layout/site-header";
 import {
   cmsWebPageJsonLd,
@@ -65,7 +65,7 @@ export default async function PublicCmsPage({ params }: Props) {
           )}
         </article>
       </main>
-      <SiteFooter />
+      <SiteFooterServer />
     </div>
   );
 }

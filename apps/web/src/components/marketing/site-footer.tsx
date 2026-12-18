@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { MessageKey } from "@docbook/i18n";
+import { BrandMark } from "@/components/branding/brand-mark";
 import { useT } from "@/components/i18n/locale-provider";
 import { SoftwareNotice } from "@/components/layout/software-notice";
 
@@ -32,16 +33,28 @@ const COLUMNS: Array<{
   },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({
+  platformName,
+  logoUrl,
+  logoDarkUrl,
+}: {
+  platformName?: string;
+  logoUrl?: string | null;
+  logoDarkUrl?: string | null;
+} = {}) {
   const t = useT();
   return (
     <footer className="border-t border-black/10 bg-[var(--db-cream,#F8F4ED)]">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
         <div className="flex flex-col gap-3">
-          <Link href="/" className="uv-brand-mark w-fit font-sans text-xl">
-            <span className="uv-brand-dot" aria-hidden />
-            {t("common.brand")}
-          </Link>
+          <BrandMark
+            href="/"
+            name={platformName?.trim() || t("common.brand")}
+            logoUrl={logoUrl}
+            logoDarkUrl={logoDarkUrl}
+            className="w-fit font-sans text-xl"
+            size="lg"
+          />
           <p className="max-w-xs text-sm text-neutral-600">
             {t("home.footerTagline")}
           </p>
