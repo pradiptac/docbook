@@ -121,6 +121,7 @@ async function Content({
     body = (
       <div className="flex flex-col gap-6">
         <SettingsForm
+          key={section}
           category={section}
           initial={fields}
           showTest={["email", "sms", "whatsapp", "payments"].includes(section)}
@@ -133,7 +134,7 @@ async function Content({
               current={tab === "dlt-templates" || !tab ? "dlt-templates" : tab}
               tabs={[{ id: "dlt-templates", label: "DLT SMS templates" }]}
             />
-            <DltEmbed />
+            <DltEmbed key={`${section}:dlt`} />
           </>
         ) : null}
         {section === "security" ? (
@@ -191,6 +192,7 @@ async function Content({
           }))}
         />
         <CatalogManager
+          key={`${section}:${active.id}`}
           kind={active.id as "languages" | "states"}
           title={active.label}
           placeholder={active.placeholder}
@@ -212,6 +214,7 @@ async function Content({
           tabs={MASTER_CATALOGS.map((c) => ({ id: c.id, label: c.label }))}
         />
         <CatalogManager
+          key={`${section}:${active.id}`}
           kind={
             active.id as
               | "specialities"
@@ -238,7 +241,11 @@ async function Content({
             { id: "seo", label: "SEO pages" },
           ]}
         />
-        {activeTab === "seo" ? <SeoEmbed /> : <TemplatesEmbed />}
+        {activeTab === "seo" ? (
+          <SeoEmbed key="seo" />
+        ) : (
+          <TemplatesEmbed key="notifications" />
+        )}
       </div>
     );
   } else if (section === "landing") {
@@ -266,6 +273,7 @@ async function Content({
         />
         {activeTab === "frontpage" && frontpage ? (
           <FrontpageCmsEditor
+            key={activeTab}
             initialDraft={(frontpage.draftData as never) ?? {}}
             status={frontpage.status}
             version={frontpage.version}
@@ -273,6 +281,7 @@ async function Content({
           />
         ) : (
           <LandingTemplatesManager
+            key={activeTab === "clinic" ? "clinic" : "doctor"}
             targetType={activeTab === "clinic" ? "CLINIC" : "DOCTOR"}
             templates={templates.map((t) => ({
               id: t.id,
@@ -328,7 +337,7 @@ async function Content({
             </Link>
           </div>
         ) : (
-          <SandboxManager />
+          <SandboxManager key="sandbox" />
         )}
       </div>
     );
