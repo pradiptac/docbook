@@ -21,6 +21,21 @@
 | Appointments / Payments | Recent oversight lists |
 | Audit | Recent `audit_log` browser |
 
+## Demo / QA data
+
+Mark seed or test doctors and clinics as **demo** from the Doctors or Clinics
+table (row menu, or select rows and use the bulk action). Demo profiles are
+hidden from public search, clinic doctor lists and the sitemap; their pages
+stay reachable by direct link but are `noindex`. **Admin → Demo data** lists
+them and can purge them: type `PURGE` to delete every demo profile without
+paid payments (and its login account if that account has no other use —
+admins and accounts that booked care as patients are kept). Each mark,
+unmark and purge is written to the audit log.
+
+APIs: `GET /api/v1/admin/demo-data`, `POST /api/v1/admin/demo-data/flag`
+(`{kind, ids, isDemo}`), `POST /api/v1/admin/demo-data/purge`
+(`{"confirm":"PURGE"}`).
+
 ## APIs
 
 All under `/api/v1/admin/*` with `requireAuthedUser(["SUPER_ADMIN"])`:

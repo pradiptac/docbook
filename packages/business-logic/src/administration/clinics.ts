@@ -116,6 +116,7 @@ export async function listAdminClinics(
     facilityType: c.facilityType,
     verificationStatus: c.verificationStatus,
     isSandbox: c.isSandbox,
+    isDemo: c.isDemo,
     contactEmail: c.contactEmail,
     contactPhone: c.contactPhone,
     createdAt: c.createdAt,

@@ -62,6 +62,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/doctor/${slug}` },
+    // Demo/QA profiles stay reachable by link but are never indexed.
+    robots: doctor.isDemo ? { index: false, follow: false } : undefined,
     openGraph: {
       title,
       description,

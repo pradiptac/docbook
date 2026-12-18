@@ -119,3 +119,14 @@ export const adminSettingsTestSchema = z.object({
 });
 
 export type AdminSettingsTest = z.infer<typeof adminSettingsTestSchema>;
+
+export const adminDemoFlagSchema = z.object({
+  kind: z.enum(["doctors", "clinics"]),
+  ids: z.array(z.string().min(1).max(64)).min(1).max(500),
+  isDemo: z.boolean(),
+});
+
+/** Typed confirmation so a purge is never one stray click. */
+export const adminDemoPurgeSchema = z.object({
+  confirm: z.literal("PURGE"),
+});
