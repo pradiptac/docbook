@@ -12,6 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { BrandMark } from "@/components/branding/brand-mark";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { useT } from "@/components/i18n/locale-provider";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
@@ -26,6 +27,12 @@ export type HeaderUser = {
   image: string | null;
 };
 
+export type HeaderBranding = {
+  platformName: string;
+  logoUrl: string | null;
+  logoDarkUrl: string | null;
+};
+
 /**
  * `user === undefined` while the session is resolving: no auth actions are
  * rendered so signed-in users never see a flash of "Sign in".
@@ -36,23 +43,30 @@ export function SiteHeaderBar({
   variant = "marketing",
   area,
   clinicStaff = false,
+  branding,
 }: {
   user: HeaderUser | null | undefined;
   homeHref: string;
   variant?: "marketing" | "app";
   area?: NavArea;
   clinicStaff?: boolean;
+  branding?: HeaderBranding | null;
 }) {
   const t = useT();
   const brandHref = user && variant === "app" ? homeHref : "/";
+  const brandName = branding?.platformName?.trim() || t("common.brand");
 
   return (
     <header className="uv-chrome-in sticky top-0 z-40 h-[var(--header-h,3rem)] border-b border-border bg-background/85 backdrop-blur-md transition-[background-color,border-color,backdrop-filter] duration-[175ms] ease-[var(--ease-standard)]">
       <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href={brandHref} className="uv-brand-mark text-base">
-          <span className="uv-brand-dot" aria-hidden />
-          {t("common.brand")}
-        </Link>
+        <BrandMark
+          href={brandHref}
+          name={brandName}
+          logoUrl={branding?.logoUrl}
+          logoDarkUrl={branding?.logoDarkUrl}
+          className="text-base"
+          size="sm"
+        />
 
         <nav
           aria-label="Site"

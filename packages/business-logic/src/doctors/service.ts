@@ -12,6 +12,7 @@ import type {
   DoctorProfessionalInput,
 } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
+import { processImageUpload } from "../storage/images";
 import { getObjectStore } from "../storage/object-store";
 import { ensureFreeSubscription } from "../subscriptions/service";
 import { slugifyDoctorName, withSlugSuffix } from "./slug";
@@ -421,32 +422,54 @@ export async function uploadDoctorDocument(
   }
   assertEditable(doctor.verificationStatus);
 
-  if (!ALLOWED_TYPES.has(input.contentType)) {
-    throw new AuthorizationError(
-      "INVALID_FILE_TYPE",
-      "Only JPEG, PNG, WebP, or PDF files are allowed.",
-      400,
-    );
-  }
-  if (input.body.byteLength === 0 || input.body.byteLength > MAX_UPLOAD_BYTES) {
-    throw new AuthorizationError(
-      "INVALID_FILE_SIZE",
-      "File must be between 1 byte and 5MB.",
-      400,
-    );
+  const isPhoto = input.type === "PROFILE_PHOTO";
+  const isImageAsset =
+    isPhoto || input.contentType.startsWith("image/");
+
+  let uploadBody = input.body;
+  let uploadContentType = input.contentType;
+  let uploadFileName = input.fileName;
+
+  if (isImageAsset && input.contentType !== "application/pdf") {
+    const processed = await processImageUpload(input.body, {
+      maxEdge: isPhoto ? 1024 : 2048,
+    });
+    uploadBody = processed.body;
+    uploadContentType = processed.contentType;
+    const ext =
+      processed.contentType === "image/png"
+        ? "png"
+        : processed.contentType === "image/webp"
+          ? "webp"
+          : "jpg";
+    uploadFileName = input.fileName.replace(/\.[^.]+$/, "") + `.${ext}`;
+  } else {
+    if (!ALLOWED_TYPES.has(input.contentType)) {
+      throw new AuthorizationError(
+        "INVALID_FILE_TYPE",
+        "Only JPEG, PNG, WebP, or PDF files are allowed.",
+        400,
+      );
+    }
+    if (input.body.byteLength === 0 || input.body.byteLength > MAX_UPLOAD_BYTES) {
+      throw new AuthorizationError(
+        "INVALID_FILE_SIZE",
+        "File must be between 1 byte and 5MB.",
+        400,
+      );
+    }
   }
 
   const store = getObjectStore();
+  const previousPhotoKey = isPhoto ? doctor.photoObjectKey : null;
   const stored = await store.put({
     folder: `doctors/${doctor.id}`,
-    fileName: input.fileName,
-    contentType: input.contentType,
-    body: input.body,
+    fileName: uploadFileName,
+    contentType: uploadContentType,
+    body: uploadBody,
   });
 
-  const isPhoto = input.type === "PROFILE_PHOTO";
-
-  return db.$transaction(async (tx) => {
+  const updated = await db.$transaction(async (tx) => {
     if (isPhoto) {
       await tx.doctorDocument.deleteMany({
         where: { doctorProfileId: doctor.id, type: "PROFILE_PHOTO" },
@@ -457,7 +480,7 @@ export async function uploadDoctorDocument(
       data: {
         doctorProfileId: doctor.id,
         type: input.type,
-        fileName: input.fileName,
+        fileName: uploadFileName,
         contentType: stored.contentType,
         sizeBytes: stored.sizeBytes,
         objectKey: stored.objectKey,
@@ -479,6 +502,12 @@ export async function uploadDoctorDocument(
       include: doctorInclude,
     });
   });
+
+  if (previousPhotoKey && previousPhotoKey !== stored.objectKey) {
+    await store.delete(previousPhotoKey);
+  }
+
+  return updated;
 }
 
 export function canSubmitDoctor(doctor: DoctorWithRelations): {

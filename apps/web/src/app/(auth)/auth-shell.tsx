@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { BrandMark } from "@/components/branding/brand-mark";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { Translated } from "@/components/i18n/translated";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 
 /** Centred ~400px card on the canvas ground for sign-in and sign-up. */
-export function AuthShell({
+export async function AuthShell({
   title,
   support,
   children,
@@ -15,14 +15,18 @@ export function AuthShell({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const branding = await loadPlatformBranding();
   return (
     <div className="flex min-h-full flex-1 flex-col bg-canvas text-foreground">
       <header className="px-5 py-4">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
-          <Link href="/" className="uv-brand-mark font-sans text-lg">
-            <span className="uv-brand-dot" aria-hidden />
-            <Translated id="common.brand" />
-          </Link>
+          <BrandMark
+            href="/"
+            name={branding.platformName}
+            logoUrl={branding.logoUrl}
+            logoDarkUrl={branding.logoDarkUrl}
+            className="font-sans text-lg"
+          />
           <LanguageSwitcher compact />
         </div>
       </header>

@@ -29,7 +29,7 @@ import { Translated } from "@/components/i18n/translated";
 import { TranslatedEmphasis } from "@/components/i18n/translated-emphasis";
 import { SiteHeader } from "@/components/layout/site-header";
 import { HomeSearchBar } from "@/components/marketing/home-search-bar";
-import { SiteFooter } from "@/components/marketing/site-footer";
+import { SiteFooterServer } from "@/components/marketing/site-footer-server";
 import {
   cmsWebPageJsonLd,
   metadataFromCmsPage,
@@ -330,7 +330,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooterServer />
     </div>
   );
 }

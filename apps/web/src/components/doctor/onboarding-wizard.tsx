@@ -6,6 +6,7 @@ import {
   MapsLocationFields,
   type MapsLocationValue,
 } from "@/components/location/maps-location-fields";
+import { ImageCropUpload } from "@/components/media/image-crop-upload";
 import {
   WizardActions,
   WizardShell,
@@ -799,18 +800,25 @@ export function DoctorOnboardingWizard() {
               }}
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            {t("portal.wizard.doctor.profilePhotoOptional")}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
+          <div className="flex flex-col gap-1 text-sm">
+            <span>{t("portal.wizard.doctor.profilePhotoOptional")}</span>
+            <ImageCropUpload
+              label={t("portal.wizard.doctor.profilePhotoOptional")}
               disabled={pending}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void upload("PROFILE_PHOTO", file);
+              defaultAspectId="1:1"
+              aspectPresets={[
+                { id: "1:1", label: "1:1", aspect: 1 },
+                { id: "4:3", label: "4:3", aspect: 4 / 3 },
+                { id: "free", label: "Free", aspect: null },
+              ]}
+              onCropped={async (blob, fileName) => {
+                const file = new File([blob], fileName, {
+                  type: blob.type || "image/png",
+                });
+                await upload("PROFILE_PHOTO", file);
               }}
             />
-          </label>
+          </div>
           <ul className="text-sm text-muted-foreground">
             {doctor.documents.map((d) => (
               <li key={d.id}>

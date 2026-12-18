@@ -6,8 +6,9 @@ import {
   listDoctorReviews,
 } from "@docbook/business-logic";
 import { renderDoctorPromoJsx } from "@/lib/doctor-promo-image";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 
-export const alt = "Doctor on Docbook";
+export const alt = "Doctor profile";
 export const size = { width: 1200, height: 627 };
 export const contentType = "image/png";
 
@@ -15,6 +16,8 @@ type Props = { params: Promise<{ slug: string }> };
 
 export default async function Image({ params }: Props) {
   const { slug } = await params;
+  const branding = await loadPlatformBranding();
+  const brandName = branding.platformName || "Docbook";
   const doctor = await getPublicDoctorBySlug(prisma, slug);
   if (!doctor) {
     return new ImageResponse(
@@ -32,7 +35,7 @@ export default async function Image({ params }: Props) {
             fontFamily: "Georgia, serif",
           }}
         >
-          Docbook
+          {brandName}
         </div>
       ),
       size,
@@ -65,7 +68,7 @@ export default async function Image({ params }: Props) {
   });
 
   return new ImageResponse(
-    renderDoctorPromoJsx("t10", payload, size),
+    renderDoctorPromoJsx("t10", payload, size, brandName),
     size,
   );
 }

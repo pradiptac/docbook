@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/branding/brand-mark";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 
-export function AppHeader({
+export async function AppHeader({
   title,
   backHref,
 }: {
   title?: string;
   backHref?: string;
 }) {
+  const branding = await loadPlatformBranding();
   return (
     <header className="uv-app-header uv-chrome-in md:hidden">
       <div className="flex items-center gap-3">
@@ -31,10 +34,14 @@ export function AppHeader({
             </svg>
           </Link>
         ) : (
-          <Link href="/patient" className="uv-brand-mark text-lg">
-            <span className="uv-brand-dot" aria-hidden />
-            Docbook
-          </Link>
+          <BrandMark
+            href="/patient"
+            name={branding.platformName}
+            logoUrl={branding.logoUrl}
+            logoDarkUrl={branding.logoDarkUrl}
+            className="text-lg"
+            size="sm"
+          />
         )}
         {title && backHref ? (
           <p className="font-heading text-lg font-semibold tracking-tight">

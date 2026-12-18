@@ -10,6 +10,7 @@ import {
   listClinicReviews,
 } from "@docbook/business-logic";
 import { renderClinicPromoJsx } from "@/lib/clinic-promo-image";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 
 type Params = { params: Promise<{ slug: string; templateId: string }> };
 
@@ -69,11 +70,17 @@ export async function GET(request: Request, { params }: Params) {
     appOrigin: appOrigin(request),
   });
 
+  const branding = await loadPlatformBranding();
   return new ImageResponse(
-    renderClinicPromoJsx(templateId, payload, {
-      width: def.width,
-      height: def.height,
-    }),
+    renderClinicPromoJsx(
+      templateId,
+      payload,
+      {
+        width: def.width,
+        height: def.height,
+      },
+      branding.platformName,
+    ),
     {
       width: def.width,
       height: def.height,

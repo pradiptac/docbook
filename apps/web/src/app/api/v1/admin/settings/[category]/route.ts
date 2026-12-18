@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@docbook/database";
 import {
   SETTINGS_DEFS,
@@ -90,6 +91,10 @@ export async function PATCH(request: Request, ctx: Ctx) {
         isSecret,
         actorId: authz.userId,
       });
+    }
+
+    if (category === "general") {
+      revalidatePath("/", "layout");
     }
 
     const fields = await listSettingsByCategory(prisma, category, [

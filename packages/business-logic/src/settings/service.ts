@@ -223,6 +223,10 @@ export const SETTINGS_DEFS = {
     { key: "general.default_theme" },
     { key: "general.maintenance_mode" },
     { key: "general.maintenance_banner" },
+    { key: "general.logo_url" },
+    { key: "general.logo_dark_url" },
+    { key: "general.favicon_url" },
+    { key: "general.og_image_url" },
   ],
   email: [
     { key: "email.from", envFallback: "EMAIL_FROM" },

@@ -6,6 +6,7 @@ import {
   MapsLocationFields,
   type MapsLocationValue,
 } from "@/components/location/maps-location-fields";
+import { ImageCropUpload } from "@/components/media/image-crop-upload";
 import {
   WizardActions,
   WizardShell,
@@ -711,17 +712,39 @@ export function ClinicOnboardingWizard() {
               <option value="OTHER">{t("portal.wizard.clinic.docOther")}</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            {t("portal.wizard.clinic.uploadFileHint")}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void upload(file);
-              }}
-            />
-          </label>
+          {docType === "LOGO" ? (
+            <div className="flex flex-col gap-1 text-sm">
+              <span>{t("portal.wizard.clinic.uploadFileHint")}</span>
+              <ImageCropUpload
+                label={t("portal.wizard.clinic.docLogo")}
+                disabled={pending}
+                defaultAspectId="1:1"
+                aspectPresets={[
+                  { id: "free", label: "Free", aspect: null },
+                  { id: "1:1", label: "1:1", aspect: 1 },
+                  { id: "3:1", label: "3:1", aspect: 3 },
+                ]}
+                onCropped={async (blob, fileName) => {
+                  const file = new File([blob], fileName, {
+                    type: blob.type || "image/png",
+                  });
+                  await upload(file);
+                }}
+              />
+            </div>
+          ) : (
+            <label className="flex flex-col gap-1 text-sm">
+              {t("portal.wizard.clinic.uploadFileHint")}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void upload(file);
+                }}
+              />
+            </label>
+          )}
           <ul className="text-sm text-muted-foreground">
             {clinic.documents.map((d) => (
               <li key={d.id}>

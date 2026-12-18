@@ -14,6 +14,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { initialsOf } from "@/lib/format-ist";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 import { AppHeader } from "@/components/layout/app-header";
 import { SiteHeader } from "@/components/layout/site-header";
 import {
@@ -32,6 +33,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const branding = await loadPlatformBranding();
   const clinic = await getPublicClinicBySlug(prisma, slug);
   if (!clinic) {
     return { title: "Clinic not found", robots: { index: false, follow: false } };
@@ -41,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = [
     primary ? `${primary.city}, ${primary.state}` : null,
     clinic.description?.slice(0, 120) ||
-      `View ${clinic.name} on Docbook — branches and bookable doctors.`,
+      `View ${clinic.name} on ${branding.platformName} — branches and bookable doctors.`,
   ]
     .filter(Boolean)
     .join(", ");
@@ -67,7 +69,10 @@ const smallBookClass =
 async function Content({ params }: Props) {
   await connection();
   const { slug } = await params;
-  const clinic = await getPublicClinicBySlug(prisma, slug);
+  const [clinic, branding] = await Promise.all([
+    getPublicClinicBySlug(prisma, slug),
+    loadPlatformBranding(),
+  ]);
   if (!clinic) notFound();
 
   const bookable = await listClinicBookableDoctors(prisma, slug);
@@ -334,6 +339,7 @@ async function Content({ params }: Props) {
               <PromoGallery
                 slug={clinic.slug}
                 titleName={clinic.name}
+                brandName={branding.platformName}
                 templates={PROMO_TEMPLATES}
                 isOwner
                 profilePath={`/clinic/${clinic.slug}`}

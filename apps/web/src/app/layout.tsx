@@ -8,6 +8,7 @@ import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { DocumentLang } from "@/components/i18n/document-lang";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { getRequestLocale } from "@/lib/i18n/get-locale";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 import {
   DEFAULT_THEME_ID,
   THEME_COOKIE,
@@ -32,38 +33,56 @@ const siteUrl =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
   "http://localhost:3000";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: "Docbook",
-    template: "%s — Docbook",
-  },
-  description:
-    "Discover approved doctors and clinics across India. Book appointments with clear availability — one Docbook identity.",
-  applicationName: "Docbook",
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
-    siteName: "Docbook",
-    title: "Docbook",
-    description:
-      "Discover approved doctors and clinics across India. Book appointments with clear availability.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Docbook",
-    description:
-      "Discover approved doctors and clinics across India. Book appointments with clear availability.",
-  },
-  appleWebApp: {
-    capable: true,
-    title: "Docbook",
-    statusBarStyle: "default",
-  },
-  formatDetection: {
-    telephone: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = await loadPlatformBranding();
+  const name = branding.platformName || "Docbook";
+  const description =
+    branding.tagline?.trim() ||
+    `Discover approved doctors and clinics across India. Book appointments with clear availability — one ${name} identity.`;
+  const icons = branding.faviconUrl
+    ? {
+        icon: [{ url: branding.faviconUrl }],
+        shortcut: [branding.faviconUrl],
+        apple: [{ url: branding.faviconUrl }],
+      }
+    : undefined;
+  const ogImages = branding.ogImageUrl
+    ? [{ url: branding.ogImageUrl }]
+    : undefined;
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: name,
+      template: `%s — ${name}`,
+    },
+    description,
+    applicationName: name,
+    icons,
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      siteName: name,
+      title: name,
+      description,
+      images: ogImages,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: name,
+      description,
+      images: branding.ogImageUrl ? [branding.ogImageUrl] : undefined,
+    },
+    appleWebApp: {
+      capable: true,
+      title: name,
+      statusBarStyle: "default",
+    },
+    formatDetection: {
+      telephone: false,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

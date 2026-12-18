@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 import { homePathForRoles } from "@/lib/role-home";
 import type { NavArea } from "./nav-config";
-import { SiteHeaderBar } from "./site-header-bar";
+import { SiteHeaderBar, type HeaderBranding } from "./site-header-bar";
 
 type SiteHeaderProps = {
   /** @deprecated Header is always 48px; kept for existing call sites. */
@@ -11,6 +12,16 @@ type SiteHeaderProps = {
   /** Portal area whose nav groups appear in the mobile menu sheet. */
   area?: NavArea;
 };
+
+function toHeaderBranding(
+  branding: Awaited<ReturnType<typeof loadPlatformBranding>>,
+): HeaderBranding {
+  return {
+    platformName: branding.platformName,
+    logoUrl: branding.logoUrl,
+    logoDarkUrl: branding.logoDarkUrl,
+  };
+}
 
 export function SiteHeader({ variant = "marketing", area }: SiteHeaderProps) {
   return (
@@ -34,7 +45,11 @@ async function SiteHeaderWithSession({
   variant,
   area,
 }: Omit<SiteHeaderProps, "compact">) {
-  const ctx = await getCurrentUserContext();
+  const [ctx, branding] = await Promise.all([
+    getCurrentUserContext(),
+    loadPlatformBranding(),
+  ]);
+  const headerBranding = toHeaderBranding(branding);
   if (!ctx) {
     return (
       <SiteHeaderBar
@@ -42,6 +57,7 @@ async function SiteHeaderWithSession({
         homeHref="/patient"
         variant={variant}
         area={area}
+        branding={headerBranding}
       />
     );
   }
@@ -56,6 +72,7 @@ async function SiteHeaderWithSession({
       variant={variant}
       area={area}
       clinicStaff={isClinicStaffOnly(ctx.roles)}
+      branding={headerBranding}
     />
   );
 }

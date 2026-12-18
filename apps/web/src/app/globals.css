@@ -611,6 +611,14 @@
     background: var(--db-brand);
   }
 
+  /* Swap to dark logo when Midnight Dark is active and a dark asset exists. */
+  [data-theme="docbook-dark"] .db-brand-has-dark .db-brand-logo-light {
+    opacity: 0;
+  }
+  [data-theme="docbook-dark"] .db-brand-has-dark .db-brand-logo-dark {
+    opacity: 1;
+  }
+
   /* Mobile app chrome */
   .uv-app-header {
     @apply sticky top-0 z-40 flex items-center border-b border-border bg-background/90 px-4 py-2 backdrop-blur-md;

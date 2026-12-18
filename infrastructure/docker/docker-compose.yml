@@ -50,6 +50,9 @@ services:
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       DOCBOOK_SANDBOX_CATCHER_SECRET: ${DOCBOOK_SANDBOX_CATCHER_SECRET:-}
       DOCBOOK_SUPER_ADMIN_EMAIL: ${DOCBOOK_SUPER_ADMIN_EMAIL:-}
+      DOCBOOK_UPLOAD_DIR: /data/uploads
+    volumes:
+      - docbook_uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -95,3 +98,4 @@ services:
 
 volumes:
   docbook_pgdata:
+  docbook_uploads:

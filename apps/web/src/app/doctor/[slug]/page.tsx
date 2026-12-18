@@ -15,6 +15,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { formatFeePaise, formatIstDateTime, initialsOf } from "@/lib/format-ist";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 import { AppHeader } from "@/components/layout/app-header";
 import { SiteHeader } from "@/components/layout/site-header";
 import {
@@ -36,6 +37,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const branding = await loadPlatformBranding();
   const doctor = await getPublicDoctorBySlug(prisma, slug);
   if (!doctor) {
     return { title: "Doctor not found", robots: { index: false, follow: false } };
@@ -52,7 +54,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     doctor.yearsExperience != null
       ? `${doctor.yearsExperience} years experience`
       : null,
-    doctor.bio?.slice(0, 120) || "Book an appointment on Docbook",
+    doctor.bio?.slice(0, 120) ||
+      `Book an appointment on ${branding.platformName}`,
   ]
     .filter(Boolean)
     .join(", ");
@@ -77,7 +80,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function Content({ params, searchParams }: Props) {
   await connection();
   const { slug } = await params;
-  const doctor = await getPublicDoctorBySlug(prisma, slug);
+  const [doctor, branding] = await Promise.all([
+    getPublicDoctorBySlug(prisma, slug),
+    loadPlatformBranding(),
+  ]);
   if (!doctor) notFound();
   const reviews = await listDoctorReviews(prisma, slug);
   const ctx = await getCurrentUserContext();
@@ -226,7 +232,7 @@ async function Content({ params, searchParams }: Props) {
           <ProfileSection title="About">
             <p className="text-pretty text-[15px] leading-relaxed text-neutral-700">
               {doctor.bio?.trim() ||
-                `${name} practises ${specialityLabel.toLowerCase()} and accepts bookings through Docbook.`}
+                `${name} practises ${specialityLabel.toLowerCase()} and accepts bookings through ${branding.platformName}.`}
             </p>
             {doctor.languages.length > 0 ? (
               <p className="mt-4 flex items-center gap-2 text-sm text-neutral-700">
@@ -305,6 +311,7 @@ async function Content({ params, searchParams }: Props) {
               <PromoGallery
                 slug={doctor.slug}
                 titleName={name}
+                brandName={branding.platformName}
                 templates={PROMO_TEMPLATES}
                 isOwner
                 profilePath={`/doctor/${doctor.slug}`}

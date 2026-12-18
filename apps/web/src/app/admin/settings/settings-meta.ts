@@ -2,7 +2,8 @@ export const SETTINGS_SECTIONS = [
   {
     id: "general",
     label: "General & Branding",
-    description: "Platform name, support contacts, locale, and maintenance.",
+    description:
+      "Platform name, brand assets, support contacts, locale, and maintenance.",
   },
   {
     id: "email",
@@ -74,6 +75,10 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "general.default_theme": "Default theme",
   "general.maintenance_mode": "Maintenance mode (true/false)",
   "general.maintenance_banner": "Maintenance banner",
+  "general.logo_url": "Light logo URL",
+  "general.logo_dark_url": "Dark logo URL",
+  "general.favicon_url": "Favicon URL",
+  "general.og_image_url": "Open Graph image URL",
   "email.from": "From address",
   "email.reply_to": "Reply-To",
   "email.resend_api_key": "Resend API key",
@@ -97,6 +102,14 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "security.api_rate_window_ms": "API rate window (ms)",
   "security.oauth_access_token_ttl_sec": "OAuth access token TTL (sec)",
 };
+
+/** Branding asset keys are managed via Brand assets upload, not text fields. */
+export const BRANDING_ASSET_FIELD_KEYS = new Set([
+  "general.logo_url",
+  "general.logo_dark_url",
+  "general.favicon_url",
+  "general.og_image_url",
+]);
 
 /** Shown as input placeholders. Keep aligned with OPENAI_DEFAULT_* in business-logic. */
 export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {

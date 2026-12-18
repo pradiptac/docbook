@@ -2,7 +2,11 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { homePathForRoles } from "@/lib/role-home";
-import { SiteHeaderBar, type HeaderUser } from "./site-header-bar";
+import {
+  SiteHeaderBar,
+  type HeaderBranding,
+  type HeaderUser,
+} from "./site-header-bar";
 
 type ClientSession = { user: HeaderUser | null; homeHref: string };
 
@@ -18,6 +22,7 @@ export function ClientDeskShell({
   width?: "sm" | "md" | "lg" | "xl";
 }) {
   const [session, setSession] = useState<ClientSession | undefined>();
+  const [branding, setBranding] = useState<HeaderBranding | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,6 +46,20 @@ export function ClientDeskShell({
       .then((next) => {
         if (!cancelled) setSession(next);
       });
+    fetch("/api/v1/branding", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const body = (await res.json()) as HeaderBranding;
+        return {
+          platformName: body.platformName,
+          logoUrl: body.logoUrl ?? null,
+          logoDarkUrl: body.logoDarkUrl ?? null,
+        };
+      })
+      .catch(() => null)
+      .then((next) => {
+        if (!cancelled) setBranding(next);
+      });
     return () => {
       cancelled = true;
     };
@@ -60,6 +79,7 @@ export function ClientDeskShell({
       <SiteHeaderBar
         user={session?.user}
         homeHref={session?.homeHref ?? "/patient"}
+        branding={branding}
       />
       <main
         className={`uv-page mx-auto flex w-full ${max} flex-1 flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-10 md:py-12`}
