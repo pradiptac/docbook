@@ -672,9 +672,31 @@ async function main() {
     ],
   };
 
+  const homeClassicConfig = {
+    heroStyle: "classic",
+    density: "comfortable",
+    sections: [
+      { id: "hero", enabled: true },
+      { id: "specialities", enabled: true },
+      { id: "cities", enabled: true },
+      { id: "howItWorks", enabled: true },
+      { id: "cta", enabled: true },
+      { id: "body", enabled: true },
+    ],
+  };
+  const generalClassicConfig = {
+    heroStyle: "classic",
+    density: "comfortable",
+    sections: [
+      { id: "hero", enabled: true },
+      { id: "body", enabled: true },
+      { id: "cta", enabled: false },
+    ],
+  };
+
   const landingTemplates: Array<{
     key: string;
-    targetType: "DOCTOR" | "CLINIC";
+    targetType: "DOCTOR" | "CLINIC" | "HOME" | "GENERAL";
     name: string;
     description: string;
     isDefault: boolean;
@@ -761,6 +783,76 @@ async function main() {
         density: "compact",
       },
     },
+    {
+      key: "home-classic",
+      targetType: "HOME",
+      name: "Home Classic",
+      description: "Default public homepage with hero, discovery, and CTA.",
+      isDefault: true,
+      sortOrder: 0,
+      config: homeClassicConfig,
+    },
+    {
+      key: "home-editorial",
+      targetType: "HOME",
+      name: "Home Editorial",
+      description: "Warm editorial homepage with rich body content.",
+      isDefault: false,
+      sortOrder: 1,
+      config: { ...homeClassicConfig, heroStyle: "editorial" },
+    },
+    {
+      key: "home-minimal",
+      targetType: "HOME",
+      name: "Home Minimal",
+      description: "Compact homepage focused on search and booking CTA.",
+      isDefault: false,
+      sortOrder: 2,
+      config: {
+        ...homeClassicConfig,
+        heroStyle: "compact",
+        density: "compact",
+      },
+    },
+    {
+      key: "general-article",
+      targetType: "GENERAL",
+      name: "General Article",
+      description: "Single-column article layout with Summernote body.",
+      isDefault: true,
+      sortOrder: 0,
+      config: generalClassicConfig,
+    },
+    {
+      key: "general-landing",
+      targetType: "GENERAL",
+      name: "General Landing",
+      description: "Marketing landing with hero, body, and optional CTA.",
+      isDefault: false,
+      sortOrder: 1,
+      config: {
+        ...generalClassicConfig,
+        heroStyle: "split",
+        sections: [
+          { id: "hero", enabled: true },
+          { id: "body", enabled: true },
+          { id: "cta", enabled: true },
+        ],
+      },
+    },
+    {
+      key: "general-blank",
+      targetType: "GENERAL",
+      name: "General Blank",
+      description: "Minimal shell for free-form Summernote content.",
+      isDefault: false,
+      sortOrder: 2,
+      config: {
+        heroStyle: "classic",
+        density: "comfortable",
+        sections: [{ id: "body", enabled: true }],
+      },
+    },
   ];
 
   for (const t of landingTemplates) {
@@ -773,10 +865,47 @@ async function main() {
         isDefault: t.isDefault,
         sortOrder: t.sortOrder,
         config: t.config,
+        targetType: t.targetType,
       },
     });
   }
   console.log(`seed: ${landingTemplates.length} landing templates`);
+
+  await prisma.cmsPage.upsert({
+    where: { slug: "frontpage" },
+    create: {
+      slug: "frontpage",
+      title: "Frontpage",
+      category: "home",
+      status: "DRAFT",
+      seoTitle: "Docbook",
+      seoDescription:
+        "Discover approved doctors and clinics across India. Book appointments with clear availability.",
+      draftData: {
+        blocks: [
+          { id: "hero", enabled: true, order: 0 },
+          { id: "specialities", enabled: true, order: 1 },
+          { id: "cities", enabled: true, order: 2 },
+          { id: "howItWorks", enabled: true, order: 3 },
+          { id: "cta", enabled: true, order: 4 },
+        ],
+        hero: {
+          eyebrow: { en: "" },
+          headline: { en: "" },
+          subheadline: { en: "" },
+        },
+        bodyHtml: "",
+      },
+      bodyHtml: "",
+    },
+    update: {
+      category: "home",
+      seoTitle: "Docbook",
+      seoDescription:
+        "Discover approved doctors and clinics across India. Book appointments with clear availability.",
+    },
+  });
+  console.log("seed: frontpage CMS page");
 
   await prisma.schemaMeta.upsert({
     where: { id: "singleton" },

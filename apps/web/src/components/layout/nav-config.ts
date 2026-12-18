@@ -214,7 +214,10 @@ const ADMIN_NAV: NavGroup[] = [
   },
   {
     label: "Platform",
-    items: [{ href: "/admin/settings", label: "Settings", icon: Settings }],
+    items: [
+      { href: "/admin/cms", label: "CMS Pages", icon: FileText },
+      { href: "/admin/settings", label: "Settings", icon: Settings },
+    ],
   },
 ];
 

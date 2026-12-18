@@ -8,8 +8,6 @@ import {
   listAdminPlans,
   listCatalog,
   listDltSmsTemplates,
-  getFrontpageCms,
-  listLandingTemplates,
   listNotificationTemplates,
   listSeoPages,
   listSettingsByCategory,
@@ -25,12 +23,10 @@ import { SandboxManager } from "../sandbox/sandbox-manager";
 import { SettingsShell } from "./settings-shell";
 import { SettingsForm } from "./settings-form";
 import { CatalogTabs } from "./catalog-tabs";
-import { FrontpageCmsEditor } from "./frontpage-cms-editor";
-import { LandingTemplatesManager } from "./landing-templates-manager";
 import {
   FORM_SECTIONS,
   parseSection,
-  resolveLandingRedirect,
+  resolveCmsRedirect,
 } from "./settings-meta";
 
 const MASTER_CATALOGS = [
@@ -99,18 +95,15 @@ async function Content({
   }
 
   const sp = await searchParams;
-  let section = parseSection(sp.section);
+  const sectionRaw = typeof sp.section === "string" ? sp.section : "general";
   const catalog =
     typeof sp.catalog === "string" ? sp.catalog : undefined;
   let tab = typeof sp.tab === "string" ? sp.tab : undefined;
 
-  const legacyLanding = resolveLandingRedirect(section, tab);
-  if (legacyLanding) {
-    const params = new URLSearchParams();
-    params.set("section", legacyLanding.section);
-    if (legacyLanding.tab) params.set("tab", legacyLanding.tab);
-    redirect(`/admin/settings?${params.toString()}`);
-  }
+  const cmsRedirect = resolveCmsRedirect(sectionRaw, tab);
+  if (cmsRedirect) redirect(cmsRedirect);
+
+  let section = parseSection(sp.section);
 
   let body: ReactNode = null;
 
@@ -239,57 +232,6 @@ async function Content({
           ]}
         />
         {activeTab === "seo" ? <SeoEmbed /> : <TemplatesEmbed />}
-      </div>
-    );
-  } else if (section === "landing") {
-    const activeTab = tab ?? "doctor";
-    const templates =
-      activeTab === "frontpage"
-        ? []
-        : await listLandingTemplates(
-            prisma,
-            activeTab === "clinic" ? "CLINIC" : "DOCTOR",
-          );
-    const frontpage =
-      activeTab === "frontpage" ? await getFrontpageCms(prisma) : null;
-    body = (
-      <div className="flex flex-col gap-4">
-        <CatalogTabs
-          section="landing"
-          param="tab"
-          current={activeTab}
-          tabs={[
-            { id: "doctor", label: "Doctor templates" },
-            { id: "clinic", label: "Clinic templates" },
-            { id: "frontpage", label: "Frontpage CMS" },
-          ]}
-        />
-        {activeTab === "frontpage" && frontpage ? (
-          <FrontpageCmsEditor
-            initialDraft={(frontpage.draftData as never) ?? {}}
-            status={frontpage.status}
-            version={frontpage.version}
-            publishedAt={frontpage.publishedAt}
-          />
-        ) : (
-          <LandingTemplatesManager
-            targetType={activeTab === "clinic" ? "CLINIC" : "DOCTOR"}
-            templates={templates.map((t) => ({
-              id: t.id,
-              key: t.key,
-              name: t.name,
-              description: t.description,
-              isEnabled: t.isEnabled,
-              isDefault: t.isDefault,
-              sortOrder: t.sortOrder,
-              targetType: t.targetType,
-              usageCount:
-                t.targetType === "DOCTOR"
-                  ? t._count.doctors
-                  : t._count.clinics,
-            }))}
-          />
-        )}
       </div>
     );
   } else if (section === "integrations") {

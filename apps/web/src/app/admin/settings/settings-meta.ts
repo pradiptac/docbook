@@ -45,11 +45,6 @@ export const SETTINGS_SECTIONS = [
     description: "Email, SMS, and push notification templates plus SEO pages.",
   },
   {
-    id: "landing",
-    label: "Landing Pages & Frontpage",
-    description: "Doctor/clinic landing templates and the public homepage CMS.",
-  },
-  {
     id: "integrations",
     label: "Integrations & Sandbox",
     description: "Sandbox tenants and read-only integration env status.",
@@ -112,13 +107,21 @@ export function parseSection(
   ) as SettingsSectionId;
 }
 
-/** Map legacy templates tab deep-links onto the landing section. */
-export function resolveLandingRedirect(
-  section: SettingsSectionId,
+/** Legacy settings deep-links that moved to /admin/cms. */
+export function resolveCmsRedirect(
+  section: string,
   tab: string | undefined,
-): { section: SettingsSectionId; tab?: string } | null {
-  if (section !== "templates") return null;
-  if (tab === "frontpage") return { section: "landing", tab: "frontpage" };
-  if (tab === "landing") return { section: "landing", tab: "doctor" };
+): string | null {
+  if (section === "landing") {
+    if (tab === "frontpage") return "/admin/cms?category=home&tab=content";
+    if (tab === "clinic") return "/admin/cms?category=landing&tab=clinic";
+    return "/admin/cms?category=landing&tab=doctor";
+  }
+  if (section === "templates" && tab === "frontpage") {
+    return "/admin/cms?category=home&tab=content";
+  }
+  if (section === "templates" && tab === "landing") {
+    return "/admin/cms?category=landing&tab=doctor";
+  }
   return null;
 }

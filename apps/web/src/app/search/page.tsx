@@ -1,10 +1,27 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { listSpecialities } from "@docbook/business-logic";
+import { getSeoPageByPath, listSpecialities } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
 import { cityFromPin, matchSpeciality } from "@/lib/search-query";
 import { SearchClient, SearchResultsSkeleton } from "./search-client";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSeoPageByPath(prisma, "/search").catch(() => null);
+  const title = seo?.title ?? "Find care";
+  const description =
+    seo?.description ??
+    "Search approved doctors and clinics across India on Docbook.";
+  return {
+    title,
+    description,
+    alternates: { canonical: "/search" },
+    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    openGraph: { title, description, type: "website", url: "/search" },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
 type SearchParams = Promise<{
   tab?: string;

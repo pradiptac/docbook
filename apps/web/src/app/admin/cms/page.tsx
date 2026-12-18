@@ -1,0 +1,242 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { prisma } from "@docbook/database";
+import {
+  getFrontpageCms,
+  listCmsPages,
+  listLandingTemplates,
+  requireRoles,
+} from "@docbook/business-logic";
+import { getCurrentUserContext } from "@/lib/session";
+import { CmsSubTabs, CmsTabs } from "./cms-tabs";
+import { FrontpageCmsEditor } from "./frontpage-cms-editor";
+import { GeneralPagesManager } from "./general-pages-manager";
+import { LandingTemplatesManager } from "./landing-templates-manager";
+
+const CATEGORIES = [
+  { id: "landing", label: "Landing" },
+  { id: "home", label: "Home" },
+  { id: "general", label: "General" },
+] as const;
+
+type CategoryId = (typeof CATEGORIES)[number]["id"];
+
+function parseCategory(raw: string | string[] | undefined): CategoryId {
+  const v = typeof raw === "string" ? raw : "landing";
+  return CATEGORIES.find((c) => c.id === v)?.id ?? "landing";
+}
+
+function usageCount(
+  targetType: "DOCTOR" | "CLINIC" | "HOME" | "GENERAL",
+  counts: { doctors: number; clinics: number; cmsPages: number },
+): number {
+  if (targetType === "DOCTOR") return counts.doctors;
+  if (targetType === "CLINIC") return counts.clinics;
+  return counts.cmsPages;
+}
+
+async function Content({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const ctx = await getCurrentUserContext();
+  if (!ctx) redirect("/login?next=/admin/cms");
+  try {
+    requireRoles(ctx.roles, ["SUPER_ADMIN"]);
+  } catch {
+    redirect("/forbidden?reason=admin");
+  }
+
+  const sp = await searchParams;
+  const category = parseCategory(sp.category);
+  const tab =
+    typeof sp.tab === "string"
+      ? sp.tab
+      : category === "landing"
+        ? "doctor"
+        : category === "home"
+          ? "content"
+          : "pages";
+
+  let body: React.ReactNode = null;
+
+  if (category === "landing") {
+    const landingTab = tab === "clinic" ? "clinic" : "doctor";
+    const targetType = landingTab === "clinic" ? "CLINIC" : "DOCTOR";
+    const templates = await listLandingTemplates(prisma, targetType);
+    body = (
+      <div className="flex flex-col gap-4">
+        <CmsSubTabs
+          category="landing"
+          current={landingTab}
+          tabs={[
+            { id: "doctor", label: "Doctor templates" },
+            { id: "clinic", label: "Clinic templates" },
+          ]}
+        />
+        <LandingTemplatesManager
+          targetType={targetType}
+          templates={templates.map((t) => ({
+            id: t.id,
+            key: t.key,
+            name: t.name,
+            description: t.description,
+            isEnabled: t.isEnabled,
+            isDefault: t.isDefault,
+            sortOrder: t.sortOrder,
+            targetType: t.targetType,
+            usageCount: usageCount(t.targetType, t._count),
+          }))}
+        />
+      </div>
+    );
+  } else if (category === "home") {
+    const homeTab = tab === "templates" ? "templates" : "content";
+    const templates = await listLandingTemplates(prisma, "HOME");
+    const frontpage =
+      homeTab === "content" ? await getFrontpageCms(prisma) : null;
+    body = (
+      <div className="flex flex-col gap-4">
+        <CmsSubTabs
+          category="home"
+          current={homeTab}
+          tabs={[
+            { id: "content", label: "Homepage CMS" },
+            { id: "templates", label: "Home templates" },
+          ]}
+        />
+        {homeTab === "content" && frontpage ? (
+          <FrontpageCmsEditor
+            initialDraft={(frontpage.draftData as never) ?? {}}
+            initialBodyHtml={frontpage.bodyHtml}
+            initialTemplateId={frontpage.landingTemplateId}
+            initialSeoTitle={frontpage.seoTitle}
+            initialSeoDescription={frontpage.seoDescription}
+            initialOgImageUrl={frontpage.ogImageUrl}
+            templates={templates
+              .filter((t) => t.isEnabled)
+              .map((t) => ({
+                id: t.id,
+                key: t.key,
+                name: t.name,
+                isDefault: t.isDefault,
+              }))}
+            status={frontpage.status}
+            version={frontpage.version}
+            publishedAt={frontpage.publishedAt}
+          />
+        ) : (
+          <LandingTemplatesManager
+            targetType="HOME"
+            templates={templates.map((t) => ({
+              id: t.id,
+              key: t.key,
+              name: t.name,
+              description: t.description,
+              isEnabled: t.isEnabled,
+              isDefault: t.isDefault,
+              sortOrder: t.sortOrder,
+              targetType: t.targetType,
+              usageCount: usageCount(t.targetType, t._count),
+            }))}
+          />
+        )}
+      </div>
+    );
+  } else {
+    const generalTab = tab === "templates" ? "templates" : "pages";
+    const templates = await listLandingTemplates(prisma, "GENERAL");
+    const pages =
+      generalTab === "pages" ? await listCmsPages(prisma, "general") : [];
+    body = (
+      <div className="flex flex-col gap-4">
+        <CmsSubTabs
+          category="general"
+          current={generalTab}
+          tabs={[
+            { id: "pages", label: "Pages" },
+            { id: "templates", label: "General templates" },
+          ]}
+        />
+        {generalTab === "pages" ? (
+          <GeneralPagesManager
+            pages={pages.map((p) => ({
+              id: p.id,
+              slug: p.slug,
+              title: p.title,
+              category: p.category,
+              status: p.status,
+              version: p.version,
+              bodyHtml: p.bodyHtml,
+              landingTemplateId: p.landingTemplateId,
+              seoTitle: p.seoTitle,
+              seoDescription: p.seoDescription,
+              ogImageUrl: p.ogImageUrl,
+              publishedAt: p.publishedAt,
+              draftData: p.draftData,
+            }))}
+            templates={templates
+              .filter((t) => t.isEnabled)
+              .map((t) => ({
+                id: t.id,
+                key: t.key,
+                name: t.name,
+                isDefault: t.isDefault,
+              }))}
+          />
+        ) : (
+          <LandingTemplatesManager
+            targetType="GENERAL"
+            templates={templates.map((t) => ({
+              id: t.id,
+              key: t.key,
+              name: t.name,
+              description: t.description,
+              isEnabled: t.isEnabled,
+              isDefault: t.isDefault,
+              sortOrder: t.sortOrder,
+              targetType: t.targetType,
+              usageCount: usageCount(t.targetType, t._count),
+            }))}
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="uv-fade-up flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <p className="uv-label">Super Admin</p>
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
+          CMS Pages
+        </h1>
+        <p className="max-w-2xl text-muted-foreground">
+          Landing, home, and general page templates plus rich content editing.
+        </p>
+      </div>
+
+      <CmsTabs current={category} tabs={[...CATEGORIES]} />
+      {body}
+    </div>
+  );
+}
+
+export default function AdminCmsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="uv-fade-up p-6 text-sm text-muted-foreground">
+          Loading CMS…
+        </div>
+      }
+    >
+      <Content searchParams={searchParams} />
+    </Suspense>
+  );
+}

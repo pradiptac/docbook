@@ -11,8 +11,30 @@ export type LandingTemplateRow = {
   isEnabled: boolean;
   isDefault: boolean;
   sortOrder: number;
-  targetType: "DOCTOR" | "CLINIC";
+  targetType: "DOCTOR" | "CLINIC" | "HOME" | "GENERAL";
   usageCount: number;
+};
+
+const TARGET_COPY: Record<
+  LandingTemplateRow["targetType"],
+  { context: string; usage: string }
+> = {
+  DOCTOR: {
+    context: "Layouts for public doctor pages (/doctor/[slug]).",
+    usage: "doctors",
+  },
+  CLINIC: {
+    context: "Layouts for public clinic pages (/clinic/[slug]).",
+    usage: "clinics",
+  },
+  HOME: {
+    context: "Layouts for the public homepage and home CMS surfaces.",
+    usage: "pages",
+  },
+  GENERAL: {
+    context: "Layouts for general marketing and content pages.",
+    usage: "pages",
+  },
 };
 
 export function LandingTemplatesManager({
@@ -20,11 +42,12 @@ export function LandingTemplatesManager({
   targetType,
 }: {
   templates: LandingTemplateRow[];
-  targetType: "DOCTOR" | "CLINIC";
+  targetType: LandingTemplateRow["targetType"];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const copy = TARGET_COPY[targetType];
 
   async function toggleEnabled(id: string, isEnabled: boolean) {
     setError(null);
@@ -60,11 +83,7 @@ export function LandingTemplatesManager({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        {targetType === "DOCTOR"
-          ? "Layouts for public doctor pages (/doctor/[slug])."
-          : "Layouts for public clinic pages (/clinic/[slug])."}
-      </p>
+      <p className="text-sm text-muted-foreground">{copy.context}</p>
       {error ? (
         <p className="text-sm text-red-700" role="alert">
           {error}
@@ -72,10 +91,7 @@ export function LandingTemplatesManager({
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         {templates.map((t) => (
-          <article
-            key={t.id}
-            className="uv-panel flex flex-col gap-3 p-4"
-          >
+          <article key={t.id} className="uv-panel flex flex-col gap-3 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="font-heading text-lg font-semibold tracking-tight">
@@ -93,8 +109,7 @@ export function LandingTemplatesManager({
               {t.description ?? "—"}
             </p>
             <p className="text-xs text-muted-foreground">
-              Used by {t.usageCount}{" "}
-              {targetType === "DOCTOR" ? "doctors" : "clinics"}
+              Used by {t.usageCount} {copy.usage}
             </p>
             <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
               <label className="flex items-center gap-2 text-sm">

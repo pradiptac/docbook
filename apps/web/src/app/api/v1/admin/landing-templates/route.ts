@@ -13,7 +13,10 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const target = url.searchParams.get("target");
     const targetType =
-      target === "DOCTOR" || target === "CLINIC"
+      target === "DOCTOR" ||
+      target === "CLINIC" ||
+      target === "HOME" ||
+      target === "GENERAL"
         ? (target as LandingTargetType)
         : undefined;
     const templates = await listLandingTemplates(prisma, targetType);
