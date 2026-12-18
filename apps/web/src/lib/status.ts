@@ -14,21 +14,28 @@ export type StatusMeta = {
 };
 
 /**
- * Display metadata for every status enum value the UI renders (appointment,
- * payment, verification, association, subscription, invitation). Keys are the
- * Prisma enum values; enums that share a value share one entry.
+ * Display metadata for status enums the UI renders. Keys are Prisma / domain
+ * enum values; shared names share one entry. Tones follow the Astryx redesign
+ * map (brand ≈ teal accent; purple maps to info until a purple badge tone lands).
  */
 export const STATUS = {
   // Appointment
   HELD: { label: "Held", tone: "muted" },
+  BOOKED: { label: "Booked", tone: "info" },
   PENDING_CONFIRMATION: { label: "Awaiting confirmation", tone: "warning" },
-  CONFIRMED: { label: "Confirmed", tone: "brand" },
-  CHECKED_IN: { label: "Checked in", tone: "info" },
+  CONFIRMED: { label: "Confirmed", tone: "info" },
+  CHECKED_IN: { label: "Checked in", tone: "brand" },
   IN_CONSULTATION: { label: "In consultation", tone: "info" },
   COMPLETED: { label: "Completed", tone: "success" },
-  NO_SHOW: { label: "No-show", tone: "danger" },
-  CANCELLED: { label: "Cancelled", tone: "muted" },
-  EXPIRED: { label: "Expired", tone: "muted" },
+  NO_SHOW: { label: "No show", tone: "danger" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+  EXPIRED: { label: "Expired", tone: "neutral" },
+
+  // Tickets / generic workflow
+  IN_PROGRESS: { label: "In progress", tone: "info" },
+  RESOLVED: { label: "Resolved", tone: "success" },
+  CLOSED: { label: "Closed", tone: "neutral" },
+  SUBMITTED: { label: "Submitted", tone: "info" },
 
   // Payment / refund
   NOT_REQUIRED: { label: "Not required", tone: "muted" },
@@ -79,4 +86,45 @@ export function getStatusMeta(value: string): StatusMeta {
     .replace(/_/g, " ")
     .replace(/^\w/, (c) => c.toUpperCase());
   return { label, tone: "neutral" };
+}
+
+const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
+const timeFmt = new Intl.DateTimeFormat("en-IN", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+export function fmtDateTime(d: Date | string | number): string {
+  return dateTimeFmt.format(d instanceof Date ? d : new Date(d));
+}
+
+export function fmtDate(d: Date | string | number): string {
+  return dateFmt.format(d instanceof Date ? d : new Date(d));
+}
+
+export function fmtTime(d: Date | string | number): string {
+  return timeFmt.format(d instanceof Date ? d : new Date(d));
+}
+
+/** `max_monthly_bookings` → "Monthly bookings" */
+export function humanizeMeterKey(key: string): string {
+  return key
+    .replace(/^max_/i, "")
+    .replace(/_/g, " ")
+    .replace(/^\w/, (c) => c.toUpperCase());
 }
