@@ -38,8 +38,8 @@ async function Content() {
           Family members
         </h1>
         <p className="text-sm text-muted-foreground sm:text-base">
-          Book for yourself or a family member. No medical history collected in
-          MVP.
+          Book for yourself or a family member. We don&apos;t store medical
+          history here.
         </p>
       </div>
 
