@@ -1,11 +1,58 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import type {
+  AppointmentPaymentStatus,
+  AppointmentStatus,
+} from "@docbook/database";
 import { prisma } from "@docbook/database";
-import { listAdminAppointments, requireRoles } from "@docbook/business-logic";
+import {
+  listAdminAppointments,
+  requireRoles,
+  type AdminAppointmentView,
+} from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { AdminAppointmentsTable } from "./appointments-table";
 
-async function Content() {
+const VIEWS = new Set<AdminAppointmentView>([
+  "upcoming",
+  "completed",
+  "cancelled",
+  "noshow",
+]);
+
+const STATUSES = new Set<AppointmentStatus>([
+  "HELD",
+  "PENDING_CONFIRMATION",
+  "CONFIRMED",
+  "CHECKED_IN",
+  "IN_CONSULTATION",
+  "CANCELLED",
+  "EXPIRED",
+  "COMPLETED",
+  "NO_SHOW",
+]);
+
+const PAYMENTS = new Set<AppointmentPaymentStatus>([
+  "NOT_REQUIRED",
+  "PENDING",
+  "PAID",
+  "FAILED",
+  "REFUND_PENDING",
+  "PARTIALLY_REFUNDED",
+  "REFUNDED",
+]);
+
+function parseDate(value: string | undefined): Date | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+async function Content({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/admin/appointments");
   try {
@@ -14,7 +61,67 @@ async function Content() {
     redirect("/forbidden?reason=admin");
   }
 
-  const appointments = await listAdminAppointments(prisma, { take: 200 });
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q : undefined;
+  const doctorId = typeof sp.doctorId === "string" ? sp.doctorId : undefined;
+  const clinicId = typeof sp.clinicId === "string" ? sp.clinicId : undefined;
+  const branchId = typeof sp.branchId === "string" ? sp.branchId : undefined;
+  const statusParam = typeof sp.status === "string" ? sp.status : undefined;
+  const status =
+    statusParam && STATUSES.has(statusParam as AppointmentStatus)
+      ? (statusParam as AppointmentStatus)
+      : undefined;
+  const viewParam = typeof sp.view === "string" ? sp.view : undefined;
+  const view =
+    viewParam && VIEWS.has(viewParam as AdminAppointmentView)
+      ? (viewParam as AdminAppointmentView)
+      : undefined;
+  const paymentParam = typeof sp.payment === "string" ? sp.payment : undefined;
+  const payment =
+    paymentParam && PAYMENTS.has(paymentParam as AppointmentPaymentStatus)
+      ? (paymentParam as AppointmentPaymentStatus)
+      : undefined;
+  const from = parseDate(typeof sp.from === "string" ? sp.from : undefined);
+  const to = parseDate(typeof sp.to === "string" ? sp.to : undefined);
+  const sortParam = typeof sp.sort === "string" ? sp.sort : undefined;
+  const sort =
+    sortParam === "startsAt" ||
+    sortParam === "createdAt" ||
+    sortParam === "status"
+      ? sortParam
+      : undefined;
+  const dirParam = typeof sp.dir === "string" ? sp.dir : undefined;
+  const dir = dirParam === "asc" || dirParam === "desc" ? dirParam : undefined;
+  const pageRaw = Number(typeof sp.page === "string" ? sp.page : "1");
+  const pageSizeRaw = Number(
+    typeof sp.pageSize === "string" ? sp.pageSize : "25",
+  );
+  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
+  const pageSize = [10, 25, 50, 100].includes(pageSizeRaw) ? pageSizeRaw : 25;
+
+  const [result, doctor] = await Promise.all([
+    listAdminAppointments(prisma, {
+      q,
+      doctorId,
+      clinicId,
+      branchId,
+      status,
+      view,
+      payment,
+      from,
+      to,
+      sort,
+      dir,
+      take: pageSize,
+      skip: (page - 1) * pageSize,
+    }),
+    doctorId
+      ? prisma.doctorProfile.findUnique({
+          where: { id: doctorId },
+          select: { id: true, displayName: true, slug: true },
+        })
+      : Promise.resolve(null),
+  ]);
 
   return (
     <>
@@ -27,9 +134,18 @@ async function Content() {
           Recent bookings across doctors for support lookup.
         </p>
       </div>
+      {doctor ? (
+        <div className="uv-fade-up rounded-[12px] border border-border bg-[var(--db-brand-soft)] px-4 py-3 text-sm text-[var(--db-brand-ink)]">
+          Filtered by doctor{" "}
+          <span className="font-medium">
+            {doctor.displayName ?? doctor.slug}
+          </span>
+          <span className="text-muted-foreground"> /{doctor.slug}</span>
+        </div>
+      ) : null}
       <section className="uv-fade-up-delay">
         <AdminAppointmentsTable
-          rows={appointments.map((a) => ({
+          rows={result.appointments.map((a) => ({
             id: a.id,
             status: a.status,
             paymentStatus: a.paymentStatus,
@@ -39,13 +155,22 @@ async function Content() {
             patientName: a.patient.name,
             patientEmail: a.patient.email,
           }))}
+          total={result.total}
+          page={page}
+          pageSize={pageSize}
+          doctorId={doctorId}
+          viewCounts={result.viewCounts}
         />
       </section>
     </>
   );
 }
 
-export default function AdminAppointmentsPage() {
+export default function AdminAppointmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <Suspense
       fallback={
@@ -54,7 +179,7 @@ export default function AdminAppointmentsPage() {
         </p>
       }
     >
-      <Content />
+      <Content searchParams={searchParams} />
     </Suspense>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -18,6 +19,7 @@ export type AdminUserRow = {
   phone: string | null;
   createdAt: string | Date;
   roles: string[];
+  doctorProfileId?: string | null;
 };
 
 export function AdminUsersTable({
@@ -31,6 +33,7 @@ export function AdminUsersTable({
   page: number;
   pageSize: number;
 }) {
+  const router = useRouter();
   const [manageId, setManageId] = useState<string | null>(null);
   const managing = users.find((u) => u.id === manageId) ?? null;
 
@@ -102,19 +105,7 @@ export function AdminUsersTable({
         filteredEmptyTitle="No users match"
         selectable
         enableExport
-        filters={[
-          {
-            id: "role",
-            label: "Role",
-            options: [
-              { value: "PATIENT", label: "Patient" },
-              { value: "DOCTOR", label: "Doctor" },
-              { value: "CLINIC_OWNER", label: "Clinic owner" },
-              { value: "CLINIC_STAFF", label: "Clinic staff" },
-              { value: "SUPER_ADMIN", label: "Super admin" },
-            ],
-          },
-        ]}
+        filters={[]}
         rowActions={(r) => (
           <Menu.Root>
             <Menu.Trigger
@@ -132,6 +123,16 @@ export function AdminUsersTable({
                   >
                     Manage roles
                   </Menu.Item>
+                  {r.doctorProfileId ? (
+                    <Menu.Item
+                      className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-black/[.06]"
+                      onClick={() =>
+                        router.push(`/admin/doctors/${r.doctorProfileId}`)
+                      }
+                    >
+                      Open doctor profile
+                    </Menu.Item>
+                  ) : null}
                 </Menu.Popup>
               </Menu.Positioner>
             </Menu.Portal>

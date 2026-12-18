@@ -1,6 +1,7 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
   BarChart3,
+  Building2,
   CalendarDays,
   CalendarX2,
   CreditCard,
@@ -181,6 +182,13 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/reviews", label: "Reviews", icon: Star },
       { href: "/admin/tickets", label: "Support tickets", icon: Ticket },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
+    ],
+  },
+  {
+    label: "Directory",
+    items: [
+      { href: "/admin/doctors", label: "Doctors", icon: Stethoscope },
+      { href: "/admin/clinics", label: "Clinics", icon: Building2 },
     ],
   },
   {

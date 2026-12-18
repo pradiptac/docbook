@@ -282,6 +282,18 @@ export type MessageTree = {
     previousPage: string;
     nextPage: string;
   };
+  admin: {
+    users: {
+      tabAll: string;
+      tabPatients: string;
+      tabDoctors: string;
+      tabClinicOwners: string;
+      tabClinicStaff: string;
+      tabSuperAdmins: string;
+      typeTabs: string;
+      multiRoleHint: string;
+    };
+  };
   patient: {
     goodToSeeYou: string;
     homeSupport: string;
@@ -616,6 +628,19 @@ export const en: MessageTree = {
     emptyBody: "Try a different search or clear filters.",
     previousPage: "Previous page",
     nextPage: "Next page",
+  },
+  admin: {
+    users: {
+      tabAll: "All",
+      tabPatients: "Patients",
+      tabDoctors: "Doctors",
+      tabClinicOwners: "Clinic owners",
+      tabClinicStaff: "Clinic staff",
+      tabSuperAdmins: "Super admins",
+      typeTabs: "User types",
+      multiRoleHint:
+        "Users with multiple roles appear in each matching tab; counts can overlap.",
+    },
   },
   patient: {
     goodToSeeYou: "Good to see you",

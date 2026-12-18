@@ -1,5 +1,8 @@
 import type {
+  AppointmentPaymentStatus,
+  AppointmentStatus,
   PlanAudience,
+  Prisma,
   PrismaClient,
   UserRoleName,
   VerificationStatus,
@@ -1084,39 +1087,175 @@ export async function listAdminPayments(
   }));
 }
 
+export type AdminAppointmentView =
+  | "upcoming"
+  | "completed"
+  | "cancelled"
+  | "noshow";
+
+const UPCOMING_STATUSES: AppointmentStatus[] = [
+  "HELD",
+  "PENDING_CONFIRMATION",
+  "CONFIRMED",
+  "CHECKED_IN",
+  "IN_CONSULTATION",
+];
+
+function appointmentViewWhere(
+  view: AdminAppointmentView | undefined,
+  now: Date,
+): Prisma.AppointmentWhereInput {
+  if (view === "completed") return { status: "COMPLETED" };
+  if (view === "cancelled") return { status: { in: ["CANCELLED", "EXPIRED"] } };
+  if (view === "noshow") return { status: "NO_SHOW" };
+  if (view === "upcoming") {
+    return {
+      status: { in: UPCOMING_STATUSES },
+      startsAt: { gte: now },
+    };
+  }
+  return {};
+}
+
+function appointmentBaseWhere(opts: {
+  doctorId?: string;
+  clinicId?: string;
+  branchId?: string;
+  status?: AppointmentStatus;
+  payment?: AppointmentPaymentStatus;
+  from?: Date;
+  to?: Date;
+  q?: string;
+}): Prisma.AppointmentWhereInput {
+  const q = opts.q?.trim();
+  const parts: Prisma.AppointmentWhereInput[] = [];
+  if (opts.doctorId) parts.push({ doctorProfileId: opts.doctorId });
+  if (opts.branchId) parts.push({ clinicBranchId: opts.branchId });
+  if (opts.clinicId) {
+    parts.push({
+      OR: [
+        { association: { clinicId: opts.clinicId } },
+        { clinicBranch: { clinicId: opts.clinicId } },
+      ],
+    });
+  }
+  if (opts.status) parts.push({ status: opts.status });
+  if (opts.payment) parts.push({ paymentStatus: opts.payment });
+  if (opts.from || opts.to) {
+    parts.push({
+      startsAt: {
+        ...(opts.from ? { gte: opts.from } : {}),
+        ...(opts.to ? { lte: opts.to } : {}),
+      },
+    });
+  }
+  if (q) {
+    parts.push({
+      OR: [
+        { id: q },
+        {
+          doctor: {
+            displayName: { contains: q, mode: "insensitive" as const },
+          },
+        },
+        { doctor: { slug: { contains: q, mode: "insensitive" as const } } },
+        {
+          patient: { name: { contains: q, mode: "insensitive" as const } },
+        },
+        {
+          patient: { email: { contains: q, mode: "insensitive" as const } },
+        },
+      ],
+    });
+  }
+  return parts.length === 0 ? {} : { AND: parts };
+}
+
 export async function listAdminAppointments(
   db: PrismaClient,
-  opts?: { take?: number; q?: string },
+  opts?: {
+    doctorId?: string;
+    clinicId?: string;
+    branchId?: string;
+    status?: AppointmentStatus;
+    view?: AdminAppointmentView;
+    payment?: AppointmentPaymentStatus;
+    from?: Date;
+    to?: Date;
+    q?: string;
+    sort?: "startsAt" | "createdAt" | "status";
+    dir?: "asc" | "desc";
+    take?: number;
+    skip?: number;
+  },
 ) {
-  const q = opts?.q?.trim();
-  const rows = await db.appointment.findMany({
-    where: q
-      ? {
-          OR: [
-            { id: q },
-            { doctor: { displayName: { contains: q, mode: "insensitive" } } },
-            { doctor: { slug: { contains: q, mode: "insensitive" } } },
-          ],
-        }
-      : undefined,
-    include: {
-      doctor: { select: { id: true, displayName: true, slug: true } },
-      patient: {
-        select: { id: true, name: true, email: true },
-      },
-    },
-    orderBy: { startsAt: "desc" },
-    take: opts?.take ?? 50,
+  const take = opts?.take ?? 50;
+  const skip = opts?.skip ?? 0;
+  const now = new Date();
+  const base = appointmentBaseWhere({
+    doctorId: opts?.doctorId,
+    clinicId: opts?.clinicId,
+    branchId: opts?.branchId,
+    status: opts?.status,
+    payment: opts?.payment,
+    from: opts?.from,
+    to: opts?.to,
+    q: opts?.q,
+  });
+  const where: Prisma.AppointmentWhereInput = {
+    AND: [base, appointmentViewWhere(opts?.view, now)],
+  };
+
+  const dir = opts?.dir === "asc" ? "asc" : "desc";
+  let orderBy: Prisma.AppointmentOrderByWithRelationInput = {
+    startsAt: dir,
+  };
+  if (opts?.sort === "createdAt") orderBy = { createdAt: dir };
+  else if (opts?.sort === "status") orderBy = { status: dir };
+  else if (opts?.sort === "startsAt") orderBy = { startsAt: dir };
+
+  const viewCountWhere = (view: AdminAppointmentView) => ({
+    AND: [base, appointmentViewWhere(view, now)],
   });
 
-  return rows.map((a) => ({
-    id: a.id,
-    status: a.status,
-    paymentStatus: a.paymentStatus,
-    startsAt: a.startsAt,
-    endsAt: a.endsAt,
-    feePaise: a.feePaise,
-    doctor: a.doctor,
-    patient: a.patient,
-  }));
+  const [rows, total, upcoming, completed, cancelled, noshow] =
+    await Promise.all([
+      db.appointment.findMany({
+        where,
+        include: {
+          doctor: { select: { id: true, displayName: true, slug: true } },
+          patient: {
+            select: { id: true, name: true, email: true },
+          },
+        },
+        orderBy,
+        take,
+        skip,
+      }),
+      db.appointment.count({ where }),
+      db.appointment.count({ where: viewCountWhere("upcoming") }),
+      db.appointment.count({ where: viewCountWhere("completed") }),
+      db.appointment.count({ where: viewCountWhere("cancelled") }),
+      db.appointment.count({ where: viewCountWhere("noshow") }),
+    ]);
+
+  return {
+    total,
+    viewCounts: {
+      upcoming,
+      completed,
+      cancelled,
+      noshow,
+    },
+    appointments: rows.map((a) => ({
+      id: a.id,
+      status: a.status,
+      paymentStatus: a.paymentStatus,
+      startsAt: a.startsAt,
+      endsAt: a.endsAt,
+      feePaise: a.feePaise,
+      doctor: a.doctor,
+      patient: a.patient,
+    })),
+  };
 }

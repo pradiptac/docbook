@@ -2,9 +2,14 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { UserRoleName } from "@docbook/database";
 import { prisma } from "@docbook/database";
-import { listAdminUsers, requireRoles } from "@docbook/business-logic";
+import {
+  countAdminUsersByRole,
+  listAdminUsers,
+  requireRoles,
+} from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { AdminUsersTable } from "./users-table";
+import { UserTypeTabs } from "./user-type-tabs";
 
 const ROLES = new Set([
   "PATIENT",
@@ -41,12 +46,15 @@ async function Content({
   const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
   const pageSize = [10, 25, 50, 100].includes(pageSizeRaw) ? pageSizeRaw : 25;
 
-  const { users, total } = await listAdminUsers(prisma, {
-    q,
-    role,
-    take: pageSize,
-    skip: (page - 1) * pageSize,
-  });
+  const [{ users, total }, roleCounts] = await Promise.all([
+    listAdminUsers(prisma, {
+      q,
+      role,
+      take: pageSize,
+      skip: (page - 1) * pageSize,
+    }),
+    countAdminUsersByRole(prisma, q),
+  ]);
 
   return (
     <>
@@ -60,19 +68,23 @@ async function Content({
         </p>
       </div>
       <section className="uv-fade-up-delay">
-        <AdminUsersTable
-          users={users.map((u) => ({
-            id: u.id,
-            name: u.name,
-            email: u.email,
-            phone: u.phone,
-            createdAt: u.createdAt,
-            roles: u.roles,
-          }))}
-          total={total}
-          page={page}
-          pageSize={pageSize}
-        />
+        <UserTypeTabs counts={roleCounts} />
+        <div role="tabpanel" id="admin-users-panel">
+          <AdminUsersTable
+            users={users.map((u) => ({
+              id: u.id,
+              name: u.name,
+              email: u.email,
+              phone: u.phone,
+              createdAt: u.createdAt,
+              roles: u.roles,
+              doctorProfileId: u.doctorProfile?.id ?? null,
+            }))}
+            total={total}
+            page={page}
+            pageSize={pageSize}
+          />
+        </div>
       </section>
     </>
   );
@@ -85,9 +97,9 @@ export default function AdminUsersPage({
 }) {
   return (
     <Suspense
-        fallback={<p className="text-muted-foreground">Loading users…</p>}
-      >
-        <Content searchParams={searchParams} />
-      </Suspense>
+      fallback={<p className="text-muted-foreground">Loading users…</p>}
+    >
+      <Content searchParams={searchParams} />
+    </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   DataTable,
@@ -20,37 +20,51 @@ export type AdminAppointmentRow = {
   patientEmail: string;
 };
 
+export type AppointmentViewCounts = {
+  upcoming: number;
+  completed: number;
+  cancelled: number;
+  noshow: number;
+};
+
+const VIEW_TABS: {
+  id: "" | "upcoming" | "completed" | "cancelled" | "noshow";
+  label: string;
+  countKey?: keyof AppointmentViewCounts;
+}[] = [
+  { id: "", label: "All" },
+  { id: "upcoming", label: "Upcoming", countKey: "upcoming" },
+  { id: "completed", label: "Completed", countKey: "completed" },
+  { id: "cancelled", label: "Cancelled", countKey: "cancelled" },
+  { id: "noshow", label: "No-show", countKey: "noshow" },
+];
+
 export function AdminAppointmentsTable({
   rows,
+  total,
+  page,
+  pageSize,
+  doctorId,
+  viewCounts,
 }: {
   rows: AdminAppointmentRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  doctorId?: string;
+  viewCounts: AppointmentViewCounts;
 }) {
   const searchParams = useSearchParams();
-  const q = (searchParams.get("q") ?? "").trim().toLowerCase();
-  const statusFilter = searchParams.get("status");
-  const paymentFilter = searchParams.get("payment");
-  const pageRaw = Number(searchParams.get("page") ?? "1");
-  const pageSizeRaw = Number(searchParams.get("pageSize") ?? "25");
-  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
-  const pageSize = [10, 25, 50, 100].includes(pageSizeRaw) ? pageSizeRaw : 25;
+  const activeView = searchParams.get("view") ?? "";
 
-  const filtered = useMemo(() => {
-    return rows.filter((r) => {
-      if (statusFilter && r.status !== statusFilter) return false;
-      if (paymentFilter && r.paymentStatus !== paymentFilter) return false;
-      if (!q) return true;
-      return (
-        r.doctorName.toLowerCase().includes(q) ||
-        r.doctorSlug.toLowerCase().includes(q) ||
-        r.patientName.toLowerCase().includes(q) ||
-        r.patientEmail.toLowerCase().includes(q) ||
-        r.id.toLowerCase().includes(q)
-      );
-    });
-  }, [rows, q, statusFilter, paymentFilter]);
-
-  const total = filtered.length;
-  const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
+  function hrefForView(view: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (view) params.set("view", view);
+    else params.delete("view");
+    params.set("page", "1");
+    const qs = params.toString();
+    return qs ? `/admin/appointments?${qs}` : "/admin/appointments";
+  }
 
   const columns: DataTableColumn<AdminAppointmentRow>[] = [
     {
@@ -61,23 +75,29 @@ export function AdminAppointmentsTable({
       cell: (r) => (
         <div className="min-w-0">
           <p className="truncate font-medium">{fmtDateTime(r.startsAt)}</p>
-          <p className="truncate text-xs text-muted-foreground md:hidden">
-            {r.doctorName}
-          </p>
+          {!doctorId ? (
+            <p className="truncate text-xs text-muted-foreground md:hidden">
+              {r.doctorName}
+            </p>
+          ) : null}
         </div>
       ),
     },
-    {
-      id: "doctor",
-      header: "Doctor",
-      sortValue: (r) => r.doctorName,
-      cell: (r) => (
-        <span>
-          {r.doctorName}{" "}
-          <span className="text-muted-foreground">/{r.doctorSlug}</span>
-        </span>
-      ),
-    },
+    ...(doctorId
+      ? []
+      : [
+          {
+            id: "doctor",
+            header: "Doctor",
+            sortValue: (r: AdminAppointmentRow) => r.doctorName,
+            cell: (r: AdminAppointmentRow) => (
+              <span>
+                {r.doctorName}{" "}
+                <span className="text-muted-foreground">/{r.doctorSlug}</span>
+              </span>
+            ),
+          } satisfies DataTableColumn<AdminAppointmentRow>,
+        ]),
     {
       id: "patient",
       header: "Patient",
@@ -111,44 +131,86 @@ export function AdminAppointmentsTable({
   ];
 
   return (
-    <DataTable
-      tableId="admin.appointments"
-      columns={columns}
-      rows={pageRows}
-      total={total}
-      page={page}
-      pageSize={pageSize}
-      rowKey={(r) => r.id}
-      searchPlaceholder="Search doctor, patient, or id"
-      emptyTitle="No appointments yet"
-      filteredEmptyTitle="No appointments match"
-      enableExport
-      filters={[
-        {
-          id: "status",
-          label: "Status",
-          options: [
-            { value: "PENDING", label: "Pending" },
-            { value: "CONFIRMED", label: "Confirmed" },
-            { value: "CHECKED_IN", label: "Checked in" },
-            { value: "IN_CONSULTATION", label: "In consultation" },
-            { value: "COMPLETED", label: "Completed" },
-            { value: "CANCELLED", label: "Cancelled" },
-            { value: "NO_SHOW", label: "No-show" },
-          ],
-        },
-        {
-          id: "payment",
-          label: "Payment",
-          options: [
-            { value: "UNPAID", label: "Unpaid" },
-            { value: "PENDING", label: "Pending" },
-            { value: "PAID", label: "Paid" },
-            { value: "REFUNDED", label: "Refunded" },
-            { value: "FAILED", label: "Failed" },
-          ],
-        },
-      ]}
-    />
+    <div className="flex flex-col gap-3">
+      <div
+        role="tablist"
+        aria-label="Appointment views"
+        className="flex gap-1 overflow-x-auto border-b border-border"
+      >
+        {VIEW_TABS.map((tab) => {
+          const selected = activeView === tab.id;
+          const count =
+            tab.countKey != null ? viewCounts[tab.countKey] : total;
+          return (
+            <Link
+              key={tab.id || "all"}
+              role="tab"
+              aria-selected={selected}
+              href={hrefForView(tab.id)}
+              className={`shrink-0 border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors ${
+                selected
+                  ? "border-[var(--db-brand)] font-medium text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+              {tab.countKey != null ? (
+                <span
+                  className={`ml-2 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
+                    selected
+                      ? "bg-[var(--db-brand-soft)] text-[var(--db-brand-ink)]"
+                      : "bg-black/[.06] text-muted-foreground"
+                  }`}
+                >
+                  {count}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
+      </div>
+
+      <div role="tabpanel" id="admin-appointments-panel">
+        <DataTable
+          tableId="admin.appointments"
+          columns={columns}
+          rows={rows}
+          total={total}
+          page={page}
+          pageSize={pageSize}
+          rowKey={(r) => r.id}
+          searchPlaceholder="Search doctor, patient, or id"
+          emptyTitle="No appointments yet"
+          filteredEmptyTitle="No appointments match"
+          enableExport
+          filters={[
+            {
+              id: "status",
+              label: "Status",
+              options: [
+                { value: "PENDING_CONFIRMATION", label: "Pending" },
+                { value: "CONFIRMED", label: "Confirmed" },
+                { value: "CHECKED_IN", label: "Checked in" },
+                { value: "IN_CONSULTATION", label: "In consultation" },
+                { value: "COMPLETED", label: "Completed" },
+                { value: "CANCELLED", label: "Cancelled" },
+                { value: "NO_SHOW", label: "No-show" },
+              ],
+            },
+            {
+              id: "payment",
+              label: "Payment",
+              options: [
+                { value: "NOT_REQUIRED", label: "Not required" },
+                { value: "PENDING", label: "Pending" },
+                { value: "PAID", label: "Paid" },
+                { value: "REFUNDED", label: "Refunded" },
+                { value: "FAILED", label: "Failed" },
+              ],
+            },
+          ]}
+        />
+      </div>
+    </div>
   );
 }

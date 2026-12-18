@@ -285,6 +285,19 @@ export const ml: MessageTree = {
     previousPage: "Previous page",
     nextPage: "Next page",
   },
+  admin: {
+    users: {
+      tabAll: "All",
+      tabPatients: "Patients",
+      tabDoctors: "Doctors",
+      tabClinicOwners: "Clinic owners",
+      tabClinicStaff: "Clinic staff",
+      tabSuperAdmins: "Super admins",
+      typeTabs: "User types",
+      multiRoleHint:
+        "Users with multiple roles appear in each matching tab; counts can overlap.",
+    },
+  },
   patient: {
     goodToSeeYou: "നിങ്ങളെ കണ്ടതിൽ സന്തോഷം",
     homeSupport: "കുറച്ച് ടാപ്പുകളിൽ കെയർ ബുക്ക് ചെയ്യുക — അതേ വിശ്വസനീയ Docbook അക്കൗണ്ട്.",
