@@ -2,7 +2,7 @@
  * Prefer X-Real-IP (set by our nginx to $remote_addr). When only
  * X-Forwarded-For is present, use the rightmost hop (closest to us) so
  * client-spoofed left-hand values cannot bypass rate limits.
- * Edge-safe (no Node APIs) — shared by middleware and API route helpers.
+ * Edge-safe (no Node APIs) — shared by proxy.ts and API route helpers.
  */
 export function clientIpFromHeaders(
   headerGet: (name: string) => string | null,
