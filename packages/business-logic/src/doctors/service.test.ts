@@ -41,6 +41,8 @@ describe("canSubmitDoctor", () => {
       noShowDepositPaise: null,
       cancellationFeePaise: null,
       bufferMin: 0,
+      averageRating: null,
+      reviewCount: 0,
       landingTemplateId: null,
       landingTemplateOverrides: null,
       landingTemplate: null,

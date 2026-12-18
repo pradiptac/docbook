@@ -32,7 +32,7 @@ export async function runBookingAssistant(
   db: PrismaClient,
   input: BookingAssistantInput,
 ): Promise<BookingAssistantReply> {
-  const intent = await parseBookingIntentWithLlm(input.message);
+  const intent = await parseBookingIntentWithLlm(db, input.message);
   const city = input.city?.trim() || intent.cityHint || undefined;
   const speciality = intent.specialityHint || undefined;
   const q = intent.queryHint || undefined;

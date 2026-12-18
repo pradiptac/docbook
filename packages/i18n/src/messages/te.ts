@@ -83,6 +83,7 @@ export const te: MessageTree = {
     stepPassword: "పాస్‌వర్డ్",
     enterFullName: "మీ పూర్తి పేరు నమోదు చేయండి.",
     enterValidEmail: "సరైన ఇమెయిల్ నమోదు చేయండి.",
+    enterValidPhone: "Enter a valid phone (at least 8 digits), or leave it blank.",
     registrationFailed: "నమోదు విఫలమైంది.",
     phoneOptional: "ఫోన్ (ఐచ్ఛికం)",
     continueGoogle: "Googleతో కొనసాగించు",

@@ -85,7 +85,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                         <Check
                           className="size-4 shrink-0 scale-100 text-foreground transition-transform duration-150 ease-[var(--ease-entrance)]"
                           aria-hidden
-                          style={{ animation: "db-fade-in-rise 150ms var(--ease-entrance) both" }}
+                          style={{ animation: "db-fade-in-rise 150ms var(--ease-entrance) backwards" }}
                         />
                       ) : null}
                     </button>

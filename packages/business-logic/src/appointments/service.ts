@@ -779,18 +779,6 @@ export async function cancelAppointment(
   return updated;
 }
 
-export async function listPatientAppointments(
-  db: PrismaClient,
-  patientUserId: string,
-) {
-  await expireStaleHolds(db);
-  return db.appointment.findMany({
-    where: { patientUserId },
-    include: appointmentInclude,
-    orderBy: { startsAt: "asc" },
-  });
-}
-
 export async function getAppointmentForPatient(
   db: PrismaClient,
   patientUserId: string,
@@ -862,6 +850,7 @@ export async function rescheduleAppointment(
 export async function listDoctorAppointments(
   db: PrismaClient,
   doctorUserId: string,
+  opts: { modality?: "IN_PERSON" | "TELEMEDICINE"; take?: number } = {},
 ) {
   const doctor = await db.doctorProfile.findUnique({
     where: { userId: doctorUserId },
@@ -875,9 +864,65 @@ export async function listDoctorAppointments(
   }
   await expireStaleHolds(db, doctor.id);
   return db.appointment.findMany({
-    where: { doctorProfileId: doctor.id },
+    where: {
+      doctorProfileId: doctor.id,
+      ...(opts.modality ? { modality: opts.modality } : {}),
+    },
     include: appointmentInclude,
-    orderBy: { startsAt: "asc" },
+    orderBy: { startsAt: opts.modality ? "desc" : "asc" },
+    ...(opts.take != null ? { take: opts.take } : {}),
+  });
+}
+
+/** Clinic-scoped telemedicine bookings across all branches the member can see. */
+export async function listClinicTelemedicineAppointments(
+  db: PrismaClient,
+  clinicUserId: string,
+  opts: { take?: number } = {},
+) {
+  const membership = await db.clinicMembership.findFirst({
+    where: { userId: clinicUserId },
+    orderBy: { createdAt: "asc" },
+  });
+  if (!membership) {
+    throw new AuthorizationError(
+      "CLINIC_NOT_FOUND",
+      "Clinic membership not found.",
+      404,
+    );
+  }
+  const branches = await db.clinicBranch.findMany({
+    where: { clinicId: membership.clinicId },
+    select: { id: true },
+  });
+  if (branches.length === 0) return [];
+
+  await expireStaleHolds(db);
+  return db.appointment.findMany({
+    where: {
+      modality: "TELEMEDICINE",
+      clinicBranchId: { in: branches.map((b) => b.id) },
+    },
+    include: appointmentInclude,
+    orderBy: { startsAt: "desc" },
+    take: opts.take ?? 100,
+  });
+}
+
+export async function listPatientAppointments(
+  db: PrismaClient,
+  patientUserId: string,
+  opts: { modality?: "IN_PERSON" | "TELEMEDICINE"; take?: number } = {},
+) {
+  await expireStaleHolds(db);
+  return db.appointment.findMany({
+    where: {
+      patientUserId,
+      ...(opts.modality ? { modality: opts.modality } : {}),
+    },
+    include: appointmentInclude,
+    orderBy: { startsAt: opts.modality ? "desc" : "asc" },
+    ...(opts.take != null ? { take: opts.take } : {}),
   });
 }
 

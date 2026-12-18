@@ -9,6 +9,10 @@ import {
   toQueueAppointmentDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import {
+  clinicPortalGate,
+  isMissingClinicBranch,
+} from "@/lib/clinic-portal";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { QueueBoard } from "./queue-board";
 
@@ -38,19 +42,13 @@ async function Content({
     },
     orderBy: { createdAt: "asc" },
   });
-  if (!membership) {
-    redirect(
-      ctx.roles.includes("CLINIC_OWNER") || ctx.roles.includes("SUPER_ADMIN")
-        ? "/register/clinic"
-        : "/forbidden",
-    );
-  }
-
-  const sp = await searchParams;
-  const date = sp.date ?? todayIstDateString();
-  const branchId = sp.branchId;
-
-  if (membership.clinic.branches.length === 0) {
+  const gate = clinicPortalGate({
+    roles: ctx.roles,
+    hasClinic: membership != null,
+    branchCount: membership?.clinic.branches.length ?? 0,
+  });
+  if (gate.action === "redirect") redirect(gate.href);
+  if (!membership || gate.action === "empty") {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
@@ -76,10 +74,48 @@ async function Content({
     );
   }
 
-  const rows = await listClinicDayQueue(prisma, ctx.me.user.id, {
-    date,
-    branchId,
-  });
+  const sp = await searchParams;
+  const date = sp.date ?? todayIstDateString();
+  const branchId = sp.branchId;
+
+  let rows: Awaited<ReturnType<typeof listClinicDayQueue>>;
+  try {
+    rows = await listClinicDayQueue(prisma, ctx.me.user.id, {
+      date,
+      branchId,
+    });
+  } catch (error) {
+    if (!isMissingClinicBranch(error)) throw error;
+    if (error.code === "CLINIC_NOT_FOUND") {
+      const fallback = clinicPortalGate({
+        roles: ctx.roles,
+        hasClinic: false,
+        branchCount: 0,
+      });
+      if (fallback.action === "redirect") redirect(fallback.href);
+      redirect("/forbidden");
+    }
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">
+          {t("portal.opdQueue")}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          That branch was not found. Choose another branch, or view every
+          branch on the queue.
+        </p>
+        <Link
+          href="/clinic/appointments"
+          className="uv-btn-primary h-11 w-fit touch-manipulation"
+        >
+          {t("portal.allBranches")}
+        </Link>
+        <Link href="/clinic" className="text-sm underline underline-offset-4">
+          {t("portal.backToClinicDashboard")}
+        </Link>
+      </div>
+    );
+  }
   const initial = rows.map(toQueueAppointmentDto);
 
   const associations = await prisma.clinicDoctorAssociation.findMany({

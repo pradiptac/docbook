@@ -80,6 +80,7 @@ export type MessageTree = {
     stepPassword: string;
     enterFullName: string;
     enterValidEmail: string;
+    enterValidPhone: string;
     registrationFailed: string;
     phoneOptional: string;
     continueGoogle: string;
@@ -417,6 +418,7 @@ export const en: MessageTree = {
     stepPassword: "password",
     enterFullName: "Enter your full name.",
     enterValidEmail: "Enter a valid email.",
+    enterValidPhone: "Enter a valid phone (at least 8 digits), or leave it blank.",
     registrationFailed: "Registration failed.",
     phoneOptional: "Phone (optional)",
     continueGoogle: "Continue with Google",

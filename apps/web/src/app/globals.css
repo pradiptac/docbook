@@ -502,21 +502,22 @@
     background: var(--secondary);
   }
 
+  /* Fill mode is `backwards`, not `both` — see @keyframes uv-fade-up. */
   .uv-fade-up {
-    animation: uv-fade-up 0.32s var(--ease-out) both;
+    animation: uv-fade-up 0.32s var(--ease-out) backwards;
   }
   .uv-fade-up-delay {
-    animation: uv-fade-up 0.32s var(--ease-out) 0.06s both;
+    animation: uv-fade-up 0.32s var(--ease-out) 0.06s backwards;
   }
   .uv-fade-up-delay-2 {
-    animation: uv-fade-up 0.32s var(--ease-out) 0.12s both;
+    animation: uv-fade-up 0.32s var(--ease-out) 0.12s backwards;
   }
   .uv-fade-up-delay-3 {
-    animation: uv-fade-up 0.32s var(--ease-out) 0.18s both;
+    animation: uv-fade-up 0.32s var(--ease-out) 0.18s backwards;
   }
 
   .uv-chrome-in {
-    animation: uv-chrome-in var(--dur-long) var(--ease-out) both;
+    animation: uv-chrome-in var(--dur-long) var(--ease-out) backwards;
   }
 
   .uv-nav-link {
@@ -541,7 +542,7 @@
     animation: db-fade-in var(--duration-fast) var(--ease-entrance) both;
   }
   .uv-page-stagger > * {
-    animation: uv-fade-up 0.3s var(--ease-out) both;
+    animation: uv-fade-up 0.3s var(--ease-out) backwards;
   }
   .uv-page-stagger > *:nth-child(1) {
     animation-delay: 0ms;
@@ -566,7 +567,7 @@
   }
 
   .uv-stagger > * {
-    animation: uv-fade-up 0.28s var(--ease-out) both;
+    animation: uv-fade-up 0.28s var(--ease-out) backwards;
   }
   .uv-stagger > *:nth-child(1) {
     animation-delay: 0ms;
@@ -631,7 +632,7 @@
     border-top: 1px solid var(--border);
     background: color-mix(in srgb, var(--background) 94%, transparent);
     backdrop-filter: blur(12px);
-    animation: uv-rise-in var(--dur-long) var(--ease-out) both;
+    animation: uv-rise-in var(--dur-long) var(--ease-out) backwards;
   }
   .uv-tab-bar[data-cols="5"] {
     grid-template-columns: repeat(5, 1fr);
@@ -722,7 +723,15 @@
   transform: none;
 }
 
-/* End at transform:none so position:fixed descendants stay viewport-anchored. */
+/*
+ * Rise + fade. Callers must use animation-fill-mode `backwards`, not `both`
+ * or `forwards`. A finished transform animation kept by forwards/both still
+ * computes as an identity matrix — even when this keyframe ends at
+ * `transform: none` — and that matrix is the containing block for
+ * position:fixed descendants, so a modal inside the animated section is
+ * pinned to the section instead of the viewport. `backwards` applies the
+ * from-keyframe during the delay, then drops the effect.
+ */
 @keyframes uv-fade-up {
   from {
     opacity: 0;
@@ -734,6 +743,7 @@
   }
 }
 
+/* Same fill-mode rule as uv-fade-up: `backwards`, so the transform does not linger. */
 @keyframes uv-chrome-in {
   from {
     opacity: 0;
@@ -745,6 +755,7 @@
   }
 }
 
+/* Same fill-mode rule as uv-fade-up: `backwards`, so the transform does not linger. */
 @keyframes uv-rise-in {
   from {
     opacity: 0;
@@ -986,7 +997,7 @@
   background: color-mix(in srgb, var(--background) 94%, transparent);
   border-top: 1px solid var(--border);
   backdrop-filter: blur(16px);
-    animation: uv-rise-in var(--dur-long) var(--ease-out) 0.15s both;
+    animation: uv-rise-in var(--dur-long) var(--ease-out) 0.15s backwards;
 }
 
 /* Promo kit — snap carousel on phones */

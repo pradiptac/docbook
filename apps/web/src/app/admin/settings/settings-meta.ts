@@ -25,6 +25,12 @@ export const SETTINGS_SECTIONS = [
     description: "Gateway keys, platform fee, and invoice seller block.",
   },
   {
+    id: "ai",
+    label: "AI Assistant",
+    description:
+      "OpenAI-compatible API key, base URL, and model for booking intent.",
+  },
+  {
     id: "plans",
     label: "Plans & Subscriptions",
     description: "Plan catalogue. Live subscription grants stay under Operations.",
@@ -89,9 +95,18 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "payments.platform_fee_bps": "Platform fee (basis points)",
   "payments.invoice_seller_name": "Invoice seller name",
   "payments.invoice_seller_gstin": "Invoice seller GSTIN",
+  "ai.openai_api_key": "OpenAI API key",
+  "ai.openai_base_url": "OpenAI base URL",
+  "ai.openai_model": "OpenAI model",
   "security.api_rate_limit": "API rate limit",
   "security.api_rate_window_ms": "API rate window (ms)",
   "security.oauth_access_token_ttl_sec": "OAuth access token TTL (sec)",
+};
+
+/** Shown as input placeholders. Keep aligned with OPENAI_DEFAULT_* in business-logic. */
+export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
+  "ai.openai_base_url": "https://api.openai.com/v1",
+  "ai.openai_model": "gpt-4o-mini",
 };
 
 export const FORM_SECTIONS = new Set([
@@ -100,6 +115,7 @@ export const FORM_SECTIONS = new Set([
   "sms",
   "whatsapp",
   "payments",
+  "ai",
   "security",
 ]);
 

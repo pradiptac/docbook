@@ -83,6 +83,7 @@ export const kn: MessageTree = {
     stepPassword: "ಪಾಸ್‌ವರ್ಡ್",
     enterFullName: "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ.",
     enterValidEmail: "ಸರಿಯಾದ ಇಮೇಲ್ ನಮೂದಿಸಿ.",
+    enterValidPhone: "Enter a valid phone (at least 8 digits), or leave it blank.",
     registrationFailed: "ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ.",
     phoneOptional: "ಫೋನ್ (ಐಚ್ಛಿಕ)",
     continueGoogle: "Google ನೊಂದಿಗೆ ಮುಂದುವರಿಸಿ",

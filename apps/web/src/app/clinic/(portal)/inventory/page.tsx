@@ -8,6 +8,11 @@ import {
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { clinicPortalGate } from "@/lib/clinic-portal";
+import {
+  redirectIfClinicPortalBlocked,
+  redirectOnMissingClinicBranch,
+} from "@/lib/clinic-portal-redirect";
 import { InventoryClient } from "./inventory-client";
 
 async function Content() {
@@ -25,9 +30,20 @@ async function Content() {
   }
 
   const clinic = await getOwnedClinic(prisma, ctx.me.user.id);
-  if (!clinic) redirect("/register/clinic");
+  const gate = clinicPortalGate({
+    roles: ctx.roles,
+    hasClinic: clinic != null,
+    branchCount: clinic?.branches.length ?? 0,
+  });
+  redirectIfClinicPortalBlocked(gate);
+  if (!clinic) redirect("/forbidden");
 
-  const items = await listInventoryItems(prisma, ctx.me.user.id);
+  let items: Awaited<ReturnType<typeof listInventoryItems>>;
+  try {
+    items = await listInventoryItems(prisma, ctx.me.user.id);
+  } catch (error) {
+    redirectOnMissingClinicBranch(ctx.roles, error);
+  }
 
   return (
     <>

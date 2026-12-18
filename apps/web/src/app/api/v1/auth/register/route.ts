@@ -69,11 +69,17 @@ export async function POST(request: Request) {
 
   const parsed = registerBodySchema.safeParse(json);
   if (!parsed.success) {
+    const flat = parsed.error.flatten();
+    const firstFieldError = Object.values(flat.fieldErrors).flat()[0];
+    const message =
+      (typeof firstFieldError === "string" && firstFieldError) ||
+      flat.formErrors[0] ||
+      "Invalid registration payload.";
     return Response.json(
       {
         code: "VALIDATION_ERROR",
-        message: "Invalid registration payload.",
-        details: parsed.error.flatten(),
+        message,
+        details: flat,
       },
       { status: 400 },
     );

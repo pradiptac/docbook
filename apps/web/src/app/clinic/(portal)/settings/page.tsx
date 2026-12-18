@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getOwnedClinic, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { clinicPortalGate } from "@/lib/clinic-portal";
+import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { SectionSelect } from "@/components/settings/section-select";
 import { ApiKeysManager } from "../api-keys/api-keys-manager";
@@ -65,7 +67,13 @@ async function Content({
   }
 
   const clinic = await getOwnedClinic(prisma, ctx.me.user.id);
-  if (!clinic) redirect("/register/clinic");
+  const gate = clinicPortalGate({
+    roles: ctx.roles,
+    hasClinic: clinic != null,
+    branchCount: clinic?.branches.length ?? 0,
+  });
+  redirectIfClinicPortalBlocked(gate);
+  if (!clinic) redirect("/forbidden");
 
   const sp = await searchParams;
   const section = parseSection(sp.section);

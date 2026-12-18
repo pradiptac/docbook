@@ -58,16 +58,28 @@ export function ProfileBadge({
 export function RatingInline({
   average,
   count,
+  compact = false,
 }: {
   average: number | null;
   count: number;
+  /** Smaller chip for search/list cards. */
+  compact?: boolean;
 }) {
   if (!count || average == null) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-sm text-neutral-700">
-      <Star className="size-4 fill-amber-400 text-amber-400" aria-hidden />
-      <span className="font-semibold text-neutral-950">{average.toFixed(1)}</span>
-      <span>
+    <span
+      className={`inline-flex items-center gap-1 text-neutral-700 ${
+        compact ? "text-xs" : "text-sm"
+      }`}
+    >
+      <Star
+        className={`${compact ? "size-3.5" : "size-4"} fill-amber-400 text-amber-400`}
+        aria-hidden
+      />
+      <span className="font-semibold text-neutral-950">
+        {average.toFixed(1)}
+      </span>
+      <span className={compact ? "text-neutral-600" : undefined}>
         ({count} review{count === 1 ? "" : "s"})
       </span>
     </span>
