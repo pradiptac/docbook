@@ -10,6 +10,7 @@ import {
   listDoctorReviews,
 } from "@docbook/business-logic";
 import { renderDoctorPromoJsx } from "@/lib/doctor-promo-image";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 
 type Params = { params: Promise<{ slug: string; templateId: string }> };
 
@@ -74,10 +75,16 @@ export async function GET(request: Request, { params }: Params) {
     appOrigin: appOrigin(request),
   });
 
-  const jsx = renderDoctorPromoJsx(templateId, payload, {
-    width: def.width,
-    height: def.height,
-  });
+  const branding = await loadPlatformBranding();
+  const jsx = renderDoctorPromoJsx(
+    templateId,
+    payload,
+    {
+      width: def.width,
+      height: def.height,
+    },
+    branding.platformName,
+  );
 
   return new ImageResponse(jsx, {
     width: def.width,

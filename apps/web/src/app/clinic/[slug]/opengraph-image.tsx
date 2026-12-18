@@ -7,8 +7,9 @@ import {
   listClinicReviews,
 } from "@docbook/business-logic";
 import { renderClinicPromoJsx } from "@/lib/clinic-promo-image";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 
-export const alt = "Clinic on Docbook";
+export const alt = "Clinic profile";
 export const size = { width: 1200, height: 627 };
 export const contentType = "image/png";
 
@@ -16,6 +17,8 @@ type Props = { params: Promise<{ slug: string }> };
 
 export default async function Image({ params }: Props) {
   const { slug } = await params;
+  const branding = await loadPlatformBranding();
+  const brandName = branding.platformName || "Docbook";
   const clinic = await getPublicClinicBySlug(prisma, slug);
   if (!clinic) {
     return new ImageResponse(
@@ -33,7 +36,7 @@ export default async function Image({ params }: Props) {
             fontFamily: "Georgia, serif",
           }}
         >
-          Docbook
+          {brandName}
         </div>
       ),
       size,
@@ -67,5 +70,8 @@ export default async function Image({ params }: Props) {
     appOrigin: origin,
   });
 
-  return new ImageResponse(renderClinicPromoJsx("t10", payload, size), size);
+  return new ImageResponse(
+    renderClinicPromoJsx("t10", payload, size, brandName),
+    size,
+  );
 }

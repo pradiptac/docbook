@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { getSeoPageByPath, searchDoctors } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 
 type Params = { params: Promise<{ city: string; speciality: string }> };
 
@@ -19,13 +20,14 @@ function titleCase(slug: string) {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { city, speciality } = await params;
   const path = `/doctors/${city}/${speciality}`;
+  const branding = await loadPlatformBranding();
   const seo = await getSeoPageByPath(prisma, path).catch(() => null);
   const cityLabel = titleCase(city);
   const specialityLabel = titleCase(speciality);
   const title = seo?.title ?? `${specialityLabel} doctors in ${cityLabel}`;
   const description =
     seo?.description ??
-    `Book approved ${specialityLabel} doctors in ${cityLabel} on Docbook.`;
+    `Book approved ${specialityLabel} doctors in ${cityLabel} on ${branding.platformName}.`;
   return {
     title,
     description,

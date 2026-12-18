@@ -1,15 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 import { AssistantChat } from "./assistant-chat";
 
-function Content() {
+async function Content() {
+  const branding = await loadPlatformBranding();
   return (
     <div className="flex flex-col gap-8">
       <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Docbook
-        </p>
+        <p className="uv-label">{branding.platformName}</p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
           Booking assistant
         </h1>

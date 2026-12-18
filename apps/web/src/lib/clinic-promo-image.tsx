@@ -21,6 +21,7 @@ export function renderClinicPromoJsx(
   templateId: PromoTemplateId,
   clinic: ClinicPromoPayload,
   size: { width: number; height: number },
+  brandName = "Docbook",
 ) {
   const place = clinic.state ? `${clinic.city}, ${clinic.state}` : clinic.city;
   const rating =
@@ -37,7 +38,7 @@ export function renderClinicPromoJsx(
     case "t01":
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right="Clinic" />
+          <BrandRow brandName={brandName} right="Clinic" />
           <div style={{ display: "flex", gap: 36, alignItems: "flex-end" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
               <SoftLabel>Outpatient care</SoftLabel>
@@ -55,7 +56,7 @@ export function renderClinicPromoJsx(
     case "t02":
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right="Doctors" />
+          <BrandRow brandName={brandName} right="Doctors" />
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <SoftLabel>This week</SoftLabel>
             <DisplayName size={54}>{clinic.name}</DisplayName>
@@ -89,7 +90,7 @@ export function renderClinicPromoJsx(
               >
                 {clinic.doctorCount > 0
                   ? `${clinic.doctorsLabel} available across our branches`
-                  : "Book care at our clinic on Docbook"}
+                  : `Book care at our clinic on ${brandName}`}
               </div>
             </div>
           </div>
@@ -100,14 +101,14 @@ export function renderClinicPromoJsx(
     case "t03":
       return (
         <Canvas width={size.width} height={size.height} tone="paper">
-          <BrandRow light={false} right="Care" />
+          <BrandRow brandName={brandName} light={false} right="Care" />
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <SoftLabel light={false}>Multi-specialty clinic</SoftLabel>
             <DisplayName size={60} light={false}>
               {clinic.name}
             </DisplayName>
             <MetaLine light={false}>
-              Coordinated outpatient care in {clinic.city}. Book on Docbook.
+              Coordinated outpatient care in {clinic.city}. Book on {brandName}.
             </MetaLine>
           </div>
           <FooterBar cta="Book now" url={clinic.profileUrl} light={false} />
@@ -117,7 +118,7 @@ export function renderClinicPromoJsx(
     case "t04":
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right="Network" />
+          <BrandRow brandName={brandName} right="Network" />
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <SoftLabel>Locations</SoftLabel>
             <DisplayName size={50}>{clinic.name}</DisplayName>
@@ -140,7 +141,7 @@ export function renderClinicPromoJsx(
     case "t05":
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right="OPD" />
+          <BrandRow brandName={brandName} right="OPD" />
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <SoftLabel>Walk-ins and appointments</SoftLabel>
             <DisplayName size={66}>Care when you need it</DisplayName>
@@ -155,7 +156,7 @@ export function renderClinicPromoJsx(
     case "t06":
       return (
         <Canvas width={size.width} height={size.height} tone="light">
-          <BrandRow light={false} right="Visit" />
+          <BrandRow brandName={brandName} light={false} right="Visit" />
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <SoftLabel light={false}>Primary branch</SoftLabel>
             <DisplayName size={48} light={false}>
@@ -204,7 +205,7 @@ export function renderClinicPromoJsx(
     case "t07":
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right="Reviews" />
+          <BrandRow brandName={brandName} right="Reviews" />
           <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
             <SoftLabel>Patient trust</SoftLabel>
             <DisplayName size={58}>
@@ -221,7 +222,7 @@ export function renderClinicPromoJsx(
     case "t08":
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right="Season" />
+          <BrandRow brandName={brandName} right="Season" />
           <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
             <SoftLabel>Family health</SoftLabel>
             <DisplayName size={64}>
@@ -238,7 +239,7 @@ export function renderClinicPromoJsx(
     case "t09":
       return (
         <Canvas width={size.width} height={size.height} tone="paper">
-          <BrandRow light={false} right="Check-up" />
+          <BrandRow brandName={brandName} light={false} right="Check-up" />
           <div style={{ display: "flex", gap: 28, alignItems: "center" }}>
             <Monogram initials={mono} light={false} />
             <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
@@ -259,7 +260,7 @@ export function renderClinicPromoJsx(
     default:
       return (
         <Canvas width={size.width} height={size.height}>
-          <BrandRow right={clinic.doctorsLabel} />
+          <BrandRow brandName={brandName} right={clinic.doctorsLabel} />
           <div
             style={{
               display: "flex",
@@ -271,7 +272,7 @@ export function renderClinicPromoJsx(
             <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
               <SoftLabel>Clinic</SoftLabel>
               <DisplayName size={48}>{clinic.name}</DisplayName>
-              <MetaLine>{place}. Book confirmed visits on Docbook.</MetaLine>
+              <MetaLine>{place}. Book confirmed visits on {brandName}.</MetaLine>
             </div>
             <Monogram initials={mono} />
           </div>

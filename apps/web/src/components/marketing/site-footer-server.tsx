@@ -7,6 +7,7 @@ export async function SiteFooterServer() {
   return (
     <SiteFooter
       platformName={branding.platformName}
+      tagline={branding.tagline}
       logoUrl={branding.logoUrl}
       logoDarkUrl={branding.logoDarkUrl}
     />

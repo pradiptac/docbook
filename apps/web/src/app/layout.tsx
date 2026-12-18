@@ -38,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const name = branding.platformName || "Docbook";
   const description =
     branding.tagline?.trim() ||
-    "Discover approved doctors and clinics across India. Book appointments with clear availability — one Docbook identity.";
+    `Discover approved doctors and clinics across India. Book appointments with clear availability — one ${name} identity.`;
   const icons = branding.faviconUrl
     ? {
         icon: [{ url: branding.faviconUrl }],

@@ -6,6 +6,8 @@ import type { PromoTemplateDef } from "@docbook/business-logic";
 type Props = {
   slug: string;
   titleName: string;
+  /** Admin platform name for share copy. */
+  brandName?: string;
   templates: PromoTemplateDef[];
   isOwner: boolean;
   profilePath: string;
@@ -30,6 +32,7 @@ const MOBILE_ORDER = [
 export function PromoGallery({
   slug,
   titleName,
+  brandName = "Docbook",
   templates,
   isOwner,
   profilePath,
@@ -38,6 +41,7 @@ export function PromoGallery({
 }: Props) {
   const [copied, setCopied] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string>(MOBILE_ORDER[0]);
+  const shareText = `Book with ${titleName} on ${brandName}`;
 
   const ordered = useMemo(() => {
     const rank = new Map(MOBILE_ORDER.map((id, i) => [id, i]));
@@ -72,7 +76,7 @@ export function PromoGallery({
       try {
         await navigator.share({
           title: titleName,
-          text: `Book with ${titleName} on Docbook`,
+          text: shareText,
           url,
         });
         return;
@@ -89,9 +93,7 @@ export function PromoGallery({
     const url = templateId
       ? campaignUrl(templateId)
       : `${shareUrl}?utm_source=whatsapp`;
-    const text = encodeURIComponent(
-      `Book with ${titleName} on Docbook\n${url}`,
-    );
+    const text = encodeURIComponent(`${shareText}\n${url}`);
     window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
   }
 
@@ -109,7 +111,7 @@ export function PromoGallery({
           await navigator.share({
             files: [file],
             title: titleName,
-            text: `Book with ${titleName} on Docbook`,
+            text: shareText,
             url,
           });
           return;

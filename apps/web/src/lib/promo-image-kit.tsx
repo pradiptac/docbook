@@ -76,9 +76,11 @@ export function Canvas({
 export function BrandRow({
   light = true,
   right,
+  brandName = "Docbook",
 }: {
   light?: boolean;
   right?: string;
+  brandName?: string;
 }) {
   return (
     <div
@@ -98,7 +100,7 @@ export function BrandRow({
           color: light ? PROMO.white : PROMO.teal,
         }}
       >
-        Docbook
+        {brandName}
       </div>
       {right ? (
         <div

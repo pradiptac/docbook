@@ -4,15 +4,18 @@ import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { getSeoPageByPath, listSpecialities } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 import { cityFromPin, matchSpeciality } from "@/lib/search-query";
 import { SearchClient, SearchResultsSkeleton } from "./search-client";
 
 export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const branding = await loadPlatformBranding();
   const seo = await getSeoPageByPath(prisma, "/search").catch(() => null);
   const title = seo?.title ?? "Find care";
   const description =
     seo?.description ??
-    "Search approved doctors and clinics across India on Docbook.";
+    `Search approved doctors and clinics across India on ${branding.platformName}.`;
   return {
     title,
     description,
