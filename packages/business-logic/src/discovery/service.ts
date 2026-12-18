@@ -56,6 +56,8 @@ export type DoctorSearchResult = {
   yearsExperience: number | null;
   consultationFeePaise: number | null;
   verificationStatus: string;
+  averageRating: number | null;
+  reviewCount: number;
   specialities: Array<{ id: string; name: string; slug: string }>;
   primaryLocation: {
     id: string;
@@ -145,6 +147,8 @@ export async function searchDoctors(
       yearsExperience: doctor.yearsExperience,
       consultationFeePaise: doctor.consultationFeePaise,
       verificationStatus: doctor.verificationStatus,
+      averageRating: doctor.averageRating,
+      reviewCount: doctor.reviewCount,
       isFeatured: promotedActive,
       promoteRank: doctor.promoteRank,
       specialities: doctor.specialities.map((s) => ({
@@ -178,6 +182,8 @@ export type ClinicSearchResult = {
   name: string;
   description: string | null;
   verificationStatus: string;
+  averageRating: number | null;
+  reviewCount: number;
   primaryBranch: {
     id: string;
     name: string;
@@ -240,6 +246,8 @@ export async function searchClinics(
       name: clinic.name,
       description: clinic.description,
       verificationStatus: clinic.verificationStatus,
+      averageRating: clinic.averageRating,
+      reviewCount: clinic.reviewCount,
       primaryBranch: primary
         ? {
             id: primary.id,
@@ -303,6 +311,8 @@ export async function listClinicBookableDoctors(
       slug: a.doctor.slug,
       displayName: a.doctor.displayName,
       consultationFeePaise: a.doctor.consultationFeePaise,
+      averageRating: a.doctor.averageRating,
+      reviewCount: a.doctor.reviewCount,
       specialities: a.doctor.specialities.map((s) => ({
         id: s.speciality.id,
         name: s.speciality.name,

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from "next/link";
 import { Building2, MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { formatFeePaise, formatIstDateTime, initialsOf } from "@/lib/format-ist";
+import { RatingInline } from "@/components/profile/profile-parts";
 
 type DoctorResult = {
   id: string;
@@ -11,6 +12,8 @@ type DoctorResult = {
   displayName: string | null;
   yearsExperience: number | null;
   consultationFeePaise: number | null;
+  averageRating: number | null;
+  reviewCount: number;
   specialities: Array<{ id: string; name: string; slug: string }>;
   primaryLocation: { id: string; name: string; city: string; state: string } | null;
   nextAvailableAt: string | null;
@@ -21,6 +24,8 @@ type ClinicResult = {
   slug: string;
   name: string;
   description: string | null;
+  averageRating: number | null;
+  reviewCount: number;
   primaryBranch: { id: string; name: string; city: string; state: string } | null;
   branchCount: number;
 };
@@ -531,6 +536,11 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
           {speciality}
           {d.yearsExperience != null ? `, ${d.yearsExperience} yrs experience` : ""}
         </p>
+        <RatingInline
+          average={d.averageRating}
+          count={d.reviewCount}
+          compact
+        />
         {location ? (
           <p className="flex items-center gap-1.5 text-sm text-neutral-600">
             <MapPin className="size-3.5 shrink-0" aria-hidden />
@@ -570,6 +580,11 @@ function ClinicCard({ clinic: c }: { clinic: ClinicResult }) {
             {c.name}
           </Link>
         </h2>
+        <RatingInline
+          average={c.averageRating}
+          count={c.reviewCount}
+          compact
+        />
         <p className="flex items-center gap-1.5 text-sm text-neutral-600">
           <MapPin className="size-3.5 shrink-0" aria-hidden />
           {c.primaryBranch

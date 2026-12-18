@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@docbook/database";
+import type { Prisma, PrismaClient } from "@docbook/database";
 import type {
   CreateReviewInput,
   CreateReviewTargetInput,
@@ -14,6 +14,47 @@ const clinicReviewInclude = {
   patient: { select: { id: true, name: true } },
   clinic: { select: { id: true, slug: true, name: true } },
 } as const;
+
+type DbClient = PrismaClient | Prisma.TransactionClient;
+
+/** Recompute denormalized averageRating / reviewCount from visible reviews. */
+export async function refreshDoctorRatingAggregate(
+  db: DbClient,
+  doctorProfileId: string,
+) {
+  const agg = await db.doctorReview.aggregate({
+    where: { doctorProfileId, hidden: false },
+    _avg: { rating: true },
+    _count: { _all: true },
+  });
+  const count = agg._count._all;
+  await db.doctorProfile.update({
+    where: { id: doctorProfileId },
+    data: {
+      averageRating: count > 0 ? (agg._avg.rating ?? null) : null,
+      reviewCount: count,
+    },
+  });
+}
+
+export async function refreshClinicRatingAggregate(
+  db: DbClient,
+  clinicId: string,
+) {
+  const agg = await db.clinicReview.aggregate({
+    where: { clinicId, hidden: false },
+    _avg: { rating: true },
+    _count: { _all: true },
+  });
+  const count = agg._count._all;
+  await db.clinic.update({
+    where: { id: clinicId },
+    data: {
+      averageRating: count > 0 ? (agg._avg.rating ?? null) : null,
+      reviewCount: count,
+    },
+  });
+}
 
 export async function createDoctorReview(
   db: PrismaClient,
@@ -57,6 +98,7 @@ export async function createDoctorReview(
       },
       include: doctorReviewInclude,
     });
+    await refreshDoctorRatingAggregate(tx, appointment.doctorProfileId);
     await tx.auditLog.create({
       data: {
         actorId: patientUserId,
@@ -145,6 +187,7 @@ export async function createClinicReview(
       },
       include: clinicReviewInclude,
     });
+    await refreshClinicRatingAggregate(tx, clinicId);
     await tx.auditLog.create({
       data: {
         actorId: patientUserId,
@@ -292,25 +335,29 @@ export async function moderateReview(
     if (!existing) {
       throw new AuthorizationError("NOT_FOUND", "Review not found.", 404);
     }
-    const row = await db.clinicReview.update({
-      where: { id: reviewId },
-      data: {
-        hidden: input.hidden ?? existing.hidden,
-        flagged: input.flagged ?? existing.flagged,
-        moderationNote: input.moderationNote ?? existing.moderationNote,
-        moderatedAt: new Date(),
-        moderatedById: actorId,
-      },
-      include: clinicReviewInclude,
-    });
-    await db.auditLog.create({
-      data: {
-        actorId,
-        action: "clinic_review.moderated",
-        entityType: "clinic_review",
-        entityId: reviewId,
-        metadata: { hidden: row.hidden, flagged: row.flagged },
-      },
+    const row = await db.$transaction(async (tx) => {
+      const updated = await tx.clinicReview.update({
+        where: { id: reviewId },
+        data: {
+          hidden: input.hidden ?? existing.hidden,
+          flagged: input.flagged ?? existing.flagged,
+          moderationNote: input.moderationNote ?? existing.moderationNote,
+          moderatedAt: new Date(),
+          moderatedById: actorId,
+        },
+        include: clinicReviewInclude,
+      });
+      await refreshClinicRatingAggregate(tx, existing.clinicId);
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: "clinic_review.moderated",
+          entityType: "clinic_review",
+          entityId: reviewId,
+          metadata: { hidden: updated.hidden, flagged: updated.flagged },
+        },
+      });
+      return updated;
     });
     return { kind: "clinic" as const, row };
   }
@@ -321,25 +368,29 @@ export async function moderateReview(
   if (!existing) {
     throw new AuthorizationError("NOT_FOUND", "Review not found.", 404);
   }
-  const row = await db.doctorReview.update({
-    where: { id: reviewId },
-    data: {
-      hidden: input.hidden ?? existing.hidden,
-      flagged: input.flagged ?? existing.flagged,
-      moderationNote: input.moderationNote ?? existing.moderationNote,
-      moderatedAt: new Date(),
-      moderatedById: actorId,
-    },
-    include: doctorReviewInclude,
-  });
-  await db.auditLog.create({
-    data: {
-      actorId,
-      action: "review.moderated",
-      entityType: "doctor_review",
-      entityId: reviewId,
-      metadata: { hidden: row.hidden, flagged: row.flagged },
-    },
+  const row = await db.$transaction(async (tx) => {
+    const updated = await tx.doctorReview.update({
+      where: { id: reviewId },
+      data: {
+        hidden: input.hidden ?? existing.hidden,
+        flagged: input.flagged ?? existing.flagged,
+        moderationNote: input.moderationNote ?? existing.moderationNote,
+        moderatedAt: new Date(),
+        moderatedById: actorId,
+      },
+      include: doctorReviewInclude,
+    });
+    await refreshDoctorRatingAggregate(tx, existing.doctorProfileId);
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "review.moderated",
+        entityType: "doctor_review",
+        entityId: reviewId,
+        metadata: { hidden: updated.hidden, flagged: updated.flagged },
+      },
+    });
+    return updated;
   });
   return { kind: "doctor" as const, row };
 }

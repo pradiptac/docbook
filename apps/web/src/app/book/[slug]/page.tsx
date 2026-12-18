@@ -60,6 +60,8 @@ async function Content({ params, searchParams }: Props) {
         photoUrl: profile?.photoObjectKey
           ? `/api/v1/doctors/${encodeURIComponent(contexts.doctor.slug)}/photo`
           : null,
+        averageRating: profile?.averageRating ?? null,
+        reviewCount: profile?.reviewCount ?? 0,
       }}
       offersTelemedicine={contexts.doctor.offersTelemedicine}
       contexts={{
