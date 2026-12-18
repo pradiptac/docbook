@@ -649,12 +649,141 @@ async function main() {
   });
   console.log("seed: SEO pages");
 
+  const doctorClassicConfig = {
+    heroStyle: "classic",
+    density: "comfortable",
+    sections: [
+      { id: "about", enabled: true },
+      { id: "qualifications", enabled: true },
+      { id: "locations", enabled: true },
+      { id: "reviews", enabled: true },
+      { id: "promo", enabled: true },
+    ],
+  };
+  const clinicClassicConfig = {
+    heroStyle: "classic",
+    density: "comfortable",
+    sections: [
+      { id: "about", enabled: true },
+      { id: "doctors", enabled: true },
+      { id: "branches", enabled: true },
+      { id: "reviews", enabled: true },
+      { id: "promo", enabled: true },
+    ],
+  };
+
+  const landingTemplates: Array<{
+    key: string;
+    targetType: "DOCTOR" | "CLINIC";
+    name: string;
+    description: string;
+    isDefault: boolean;
+    sortOrder: number;
+    config: object;
+  }> = [
+    {
+      key: "doctor-classic",
+      targetType: "DOCTOR",
+      name: "Astryx Classic",
+      description: "Current doctor profile layout with sticky booking card.",
+      isDefault: true,
+      sortOrder: 0,
+      config: doctorClassicConfig,
+    },
+    {
+      key: "doctor-split",
+      targetType: "DOCTOR",
+      name: "Clinical Split",
+      description: "Two-column hero with next-available slot and Book CTA.",
+      isDefault: false,
+      sortOrder: 1,
+      config: { ...doctorClassicConfig, heroStyle: "split" },
+    },
+    {
+      key: "doctor-editorial",
+      targetType: "DOCTOR",
+      name: "Warm Editorial",
+      description: "Warm hero with stats bar and clinic location cards.",
+      isDefault: false,
+      sortOrder: 2,
+      config: { ...doctorClassicConfig, heroStyle: "editorial" },
+    },
+    {
+      key: "doctor-compact",
+      targetType: "DOCTOR",
+      name: "Compact Booking-First",
+      description: "Minimal header with prominent slot picker for mobile.",
+      isDefault: false,
+      sortOrder: 3,
+      config: {
+        ...doctorClassicConfig,
+        heroStyle: "compact",
+        density: "compact",
+      },
+    },
+    {
+      key: "clinic-classic",
+      targetType: "CLINIC",
+      name: "Astryx Classic",
+      description: "Current clinic layout with doctors and branches.",
+      isDefault: true,
+      sortOrder: 0,
+      config: clinicClassicConfig,
+    },
+    {
+      key: "clinic-directory",
+      targetType: "CLINIC",
+      name: "Doctor Directory",
+      description: "Doctors grid under the hero with speciality chips.",
+      isDefault: false,
+      sortOrder: 1,
+      config: { ...clinicClassicConfig, heroStyle: "split" },
+    },
+    {
+      key: "clinic-editorial",
+      targetType: "CLINIC",
+      name: "Warm Editorial",
+      description: "Cover-style hero with facilities and branch cards.",
+      isDefault: false,
+      sortOrder: 2,
+      config: { ...clinicClassicConfig, heroStyle: "editorial" },
+    },
+    {
+      key: "clinic-compact",
+      targetType: "CLINIC",
+      name: "Compact Booking-First",
+      description: "Branch selector and doctor list optimised for mobile.",
+      isDefault: false,
+      sortOrder: 3,
+      config: {
+        ...clinicClassicConfig,
+        heroStyle: "compact",
+        density: "compact",
+      },
+    },
+  ];
+
+  for (const t of landingTemplates) {
+    await prisma.landingTemplate.upsert({
+      where: { key: t.key },
+      create: t,
+      update: {
+        name: t.name,
+        description: t.description,
+        isDefault: t.isDefault,
+        sortOrder: t.sortOrder,
+        config: t.config,
+      },
+    });
+  }
+  console.log(`seed: ${landingTemplates.length} landing templates`);
+
   await prisma.schemaMeta.upsert({
     where: { id: "singleton" },
-    create: { id: "singleton", phase: "13" },
-    update: { phase: "13" },
+    create: { id: "singleton", phase: "14" },
+    update: { phase: "14" },
   });
-  console.log("seed: schema phase=13");
+  console.log("seed: schema phase=14");
 }
 
 main()

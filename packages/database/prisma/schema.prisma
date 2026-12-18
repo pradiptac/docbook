@@ -258,6 +258,11 @@ model DoctorProfile {
   noShowDepositPaise   Int?
   /// Cancellation fee within policy window (paise).
   cancellationFeePaise Int?
+  /// Minutes of buffer between own-practice slots.
+  bufferMin            Int                  @default(0)
+  /// Public landing page template (falls back to default when null/disabled).
+  landingTemplateId    String?
+  landingTemplateOverrides Json?
   onboardingStep       DoctorOnboardingStep @default(PROFESSIONAL)
   verificationStatus   VerificationStatus   @default(DRAFT)
   rejectionReason      String?
@@ -268,6 +273,7 @@ model DoctorProfile {
 
   user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   department      Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  landingTemplate LandingTemplate?          @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
   specialities    DoctorSpeciality[]
   qualifications  DoctorQualification[]
   locations       DoctorPracticeLocation[]
@@ -289,6 +295,7 @@ model DoctorProfile {
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
   @@index([departmentId])
+  @@index([landingTemplateId])
   @@map("doctor_profile")
 }
 
@@ -329,6 +336,7 @@ model Department {
   createdAt DateTime          @default(now())
   doctors   DoctorProfile[]
   clinics   ClinicDepartment[]
+  clinicDoctorAssociations ClinicDoctorAssociation[]
 
   @@index([isActive, sortOrder])
   @@map("department")
@@ -472,12 +480,21 @@ enum ClinicDocumentType {
   OTHER
 }
 
+enum FacilityType {
+  CLINIC
+  HOSPITAL
+  DIAGNOSTIC_CENTRE
+  POLYCLINIC
+  OTHER
+}
+
 model Clinic {
   id                 String               @id @default(cuid())
   name               String
   slug               String               @unique
   legalName          String?
   description        String?
+  facilityType       FacilityType         @default(CLINIC)
   gstin              String?
   registrationNumber String?
   contactEmail       String?
@@ -503,6 +520,9 @@ model Clinic {
   additionalGstins   Json?
   /// Invoice/settlement currency (default INR).
   currency           String               @default("INR")
+  /// Public landing page template (falls back to default when null/disabled).
+  landingTemplateId  String?
+  landingTemplateOverrides Json?
   onboardingStep     ClinicOnboardingStep @default(ORGANIZATION)
   verificationStatus VerificationStatus   @default(DRAFT)
   rejectionReason    String?
@@ -528,9 +548,12 @@ model Clinic {
   opdCounters   OpdCounter[]
   inventoryItems InventoryItem[]
   labOrders     LabOrder[]
+  landingTemplate LandingTemplate? @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
 
   @@index([verificationStatus])
   @@index([isSandbox, sandboxExpiresAt])
+  @@index([facilityType])
+  @@index([landingTemplateId])
   @@map("clinic")
 }
 
@@ -704,6 +727,8 @@ model ClinicBranch {
   /// Canonical Google Maps link for this branch (required at onboarding).
   googleMapsUrl String?
   contactPhone String?
+  /// Display operating hours: [{day:0-6,start:"09:00",end:"13:00"}]
+  operatingHours Json?
   isPrimary    Boolean  @default(false)
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
@@ -791,12 +816,19 @@ model ClinicDoctorAssociation {
   respondedAt     DateTime?
   activatedAt     DateTime?
   endedAt         DateTime?
+  /// Department the doctor sits in at this clinic branch (admin catalogue).
+  departmentId    String?
+  /// Room / floor / OPD label shown to patients.
+  roomLabel       String?
+  /// Per-clinic consultation fee override (paise). Null = use DoctorProfile.consultationFeePaise.
+  feeOverridePaise Int?
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
   clinic       Clinic                 @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   branch       ClinicBranch           @relation(fields: [clinicBranchId], references: [id], onDelete: Cascade)
   doctor       DoctorProfile          @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  department   Department?            @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   invitedBy    User?                  @relation("AssociationInviter", fields: [invitedByUserId], references: [id], onDelete: SetNull)
   requestedBy  User?                  @relation("AssociationRequester", fields: [requestedByUserId], references: [id], onDelete: SetNull)
   permissions  AssociationPermission?
@@ -807,6 +839,7 @@ model ClinicDoctorAssociation {
   @@index([clinicId, status])
   @@index([doctorProfileId, status])
   @@index([clinicBranchId, status])
+  @@index([departmentId])
   @@index([expiresAt])
   @@map("clinic_doctor_association")
 }
@@ -834,6 +867,8 @@ model ClinicDoctorSchedule {
   slotDurationMin    Int                     @default(30)
   bookingNoticeHours Int                     @default(2)
   advanceBookingDays Int                     @default(30)
+  /// Minutes of buffer between association slots.
+  bufferMin          Int                     @default(0)
   isActive           Boolean                 @default(true)
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
@@ -1514,6 +1549,53 @@ model SystemSetting {
 
   @@index([category])
   @@map("system_setting")
+}
+
+enum LandingTargetType {
+  DOCTOR
+  CLINIC
+}
+
+/// Public landing page layout templates for doctors and clinics.
+model LandingTemplate {
+  id           String            @id @default(cuid())
+  key          String            @unique
+  targetType   LandingTargetType
+  name         String
+  description  String?
+  previewImage String?
+  isEnabled    Boolean           @default(true)
+  isDefault    Boolean           @default(false)
+  sortOrder    Int               @default(0)
+  config       Json
+  updatedById  String?
+  updatedAt    DateTime          @updatedAt
+  createdAt    DateTime          @default(now())
+  doctors      DoctorProfile[]
+  clinics      Clinic[]
+
+  @@index([targetType, isEnabled])
+  @@map("landing_template")
+}
+
+/// Editable CMS pages (frontpage, …). Draft vs published payloads.
+model CmsPage {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  title          String
+  status         String    @default("DRAFT")
+  draftData      Json
+  publishedData  Json?
+  seoTitle       String?
+  seoDescription String?
+  ogImageUrl     String?
+  version        Int       @default(1)
+  publishedAt    DateTime?
+  updatedById    String?
+  updatedAt      DateTime  @updatedAt
+  createdAt      DateTime  @default(now())
+
+  @@map("cms_page")
 }
 
 /// ABDM HIU/HIP inbound callback ledger (D-049).
