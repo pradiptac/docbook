@@ -55,7 +55,7 @@ export function SummernoteEditor({
         const link = document.createElement("link");
         link.id = "summernote-css";
         link.rel = "stylesheet";
-        link.href = "/vendor/summernote/summernote.min.css";
+        link.href = "/vendor/summernote/summernote-lite.min.css";
         document.head.appendChild(link);
       }
 
@@ -66,7 +66,7 @@ export function SummernoteEditor({
       window.jQuery = $;
       window.$ = $;
 
-      await import("summernote/dist/summernote.min.js");
+      await import("summernote/dist/summernote-lite.min.js");
       if (cancelled || !textareaRef.current) return;
 
       const $el = $(textareaRef.current);
