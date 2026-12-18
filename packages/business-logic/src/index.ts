@@ -99,3 +99,4 @@ export * from "./invoices/pdf";
 export * from "./invoices/seller";
 export * from "./invoices/service";
 export * from "./invoices/einvoice";
+export * from "./settings/service";

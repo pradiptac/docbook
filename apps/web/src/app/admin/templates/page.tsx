@@ -1,50 +1,6 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { prisma } from "@docbook/database";
-import {
-  listNotificationTemplates,
-  requireRoles,
-} from "@docbook/business-logic";
-import { getCurrentUserContext } from "@/lib/session";
-import { AppShell } from "@/components/layout/app-shell";
-import { TemplateEditor } from "./template-editor";
 
-async function Content() {
-  const ctx = await getCurrentUserContext();
-  if (!ctx) redirect("/login?next=/admin/templates");
-  try {
-    requireRoles(ctx.roles, ["SUPER_ADMIN"]);
-  } catch {
-    redirect("/forbidden?reason=admin");
-  }
-
-  const rows = await listNotificationTemplates(prisma);
-
-  return (
-    <>
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Super Admin
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Notification templates
-        </h1>
-        <p className="text-muted-foreground">
-          Override code defaults for booking emails. Empty DB falls back to
-          built-in copy.
-        </p>
-      </div>
-      <TemplateEditor initial={rows} />
-    </>
-  );
-}
-
-export default function AdminTemplatesPage() {
-  return (
-    <AppShell area="admin">
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <Content />
-      </Suspense>
-    </AppShell>
-  );
+/** Consolidated into Settings hub. */
+export default function AdminTemplatesRedirect() {
+  redirect("/admin/settings?section=templates&tab=notifications");
 }

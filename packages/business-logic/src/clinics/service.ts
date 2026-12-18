@@ -57,7 +57,9 @@ async function uniqueClinicSlug(
 ) {
   const base = slugifyClinicName(name);
   const existing = await db.clinic.findUnique({ where: { slug: base } });
-  if (!existing || existing.id === clinicId) return base;
+  if ((!existing || existing.id === clinicId) && base !== "settings") {
+    return base;
+  }
   const suffix = (clinicId ?? name).slice(-6).toLowerCase().replace(/\W/g, "");
   return withSlugSuffix(base, suffix || "org");
 }

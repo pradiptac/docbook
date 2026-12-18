@@ -51,6 +51,7 @@ model User {
   oauthClientsCreated OauthClient[]    @relation("OauthClientCreator")
   webhookEndpointsCreated WebhookEndpoint[] @relation("WebhookEndpointCreator")
   auditLogs         AuditLog[]         @relation("AuditActor")
+  systemSettingsUpdated SystemSetting[] @relation("SystemSettingUpdater")
 
   @@unique([email])
   @@unique([phone])
@@ -1495,6 +1496,24 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_log")
+}
+
+/// Platform configuration editable by Super Admins. Secrets live in secretValue
+/// (AES-GCM via DOCBOOK_DATA_KEY). Resolver: Redis → DB → process.env.
+model SystemSetting {
+  id          String   @id @default(cuid())
+  category    String
+  key         String   @unique
+  value       String?
+  secretValue String?
+  isSecret    Boolean  @default(false)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+  updatedBy   User?    @relation("SystemSettingUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@map("system_setting")
 }
 
 /// ABDM HIU/HIP inbound callback ledger (D-049).

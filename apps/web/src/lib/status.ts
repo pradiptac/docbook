@@ -60,6 +60,7 @@ export const STATUS = {
   INVITED: { label: "Invited", tone: "info" },
   REQUESTED: { label: "Requested", tone: "warning" },
   ACTIVE: { label: "Active", tone: "success" },
+  INACTIVE: { label: "Inactive", tone: "muted" },
   ACCEPTED: { label: "Accepted", tone: "success" },
   ENDED: { label: "Ended", tone: "muted" },
   REVOKED: { label: "Revoked", tone: "muted" },

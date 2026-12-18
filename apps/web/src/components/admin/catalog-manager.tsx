@@ -1,7 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { MoreHorizontal } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@/components/ui/data-table/DataTable";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 export type CatalogRow = {
   id: string;
@@ -26,9 +33,32 @@ type Props = {
 
 export function CatalogManager({ kind, title, placeholder, initial }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  const q = (searchParams.get("q") ?? "").trim().toLowerCase();
+  const statusFilter = searchParams.get("status");
+  const pageRaw = Number(searchParams.get("page") ?? "1");
+  const pageSizeRaw = Number(searchParams.get("pageSize") ?? "25");
+  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
+  const pageSize = [10, 25, 50, 100].includes(pageSizeRaw) ? pageSizeRaw : 25;
+
+  const filtered = useMemo(() => {
+    return initial.filter((row) => {
+      if (statusFilter === "active" && row.isActive === false) return false;
+      if (statusFilter === "inactive" && row.isActive !== false) return false;
+      if (!q) return true;
+      return (
+        row.name.toLowerCase().includes(q) ||
+        row.slug.toLowerCase().includes(q)
+      );
+    });
+  }, [initial, q, statusFilter]);
+
+  const total = filtered.length;
+  const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   async function create() {
     setError(null);
@@ -50,11 +80,14 @@ export function CatalogManager({ kind, title, placeholder, initial }: Props) {
 
   async function toggleActive(row: CatalogRow) {
     setError(null);
-    const res = await fetch(`/api/v1/admin/${kind}/${encodeURIComponent(row.id)}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ isActive: !(row.isActive ?? true) }),
-    });
+    const res = await fetch(
+      `/api/v1/admin/${kind}/${encodeURIComponent(row.id)}`,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ isActive: !(row.isActive ?? true) }),
+      },
+    );
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as {
         message?: string;
@@ -80,66 +113,123 @@ export function CatalogManager({ kind, title, placeholder, initial }: Props) {
     startTransition(() => router.refresh());
   }
 
+  const columns: DataTableColumn<CatalogRow>[] = [
+    {
+      id: "name",
+      header: "Name",
+      primary: true,
+      sortValue: (r) => r.name,
+      cell: (r) => (
+        <div className="min-w-0">
+          <p className="truncate font-medium">{r.name}</p>
+          <p className="truncate text-xs text-muted-foreground md:hidden">
+            /{r.slug}
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "slug",
+      header: "Slug",
+      sortValue: (r) => r.slug,
+      cell: (r) => (
+        <span className="text-muted-foreground">/{r.slug}</span>
+      ),
+    },
+    {
+      id: "status",
+      header: "Status",
+      sortValue: (r) => (r.isActive === false ? 0 : 1),
+      cell: (r) => (
+        <StatusBadge
+          status={r.isActive === false ? "INACTIVE" : "ACTIVE"}
+          label={r.isActive === false ? "Inactive" : "Active"}
+          dot={false}
+        />
+      ),
+    },
+    {
+      id: "sort",
+      header: "Order",
+      sortValue: (r) => r.sortOrder ?? 0,
+      cell: (r) => r.sortOrder ?? 0,
+      hiddenByDefault: true,
+    },
+  ];
+
   return (
-    <section className="uv-fade-up-delay flex flex-col gap-4">
-      <div className="uv-panel flex flex-wrap items-end gap-2 p-5">
-        <label className="flex flex-col gap-1 text-sm">
-          Name
-          <input
-            className="uv-field h-10 min-w-[14rem]"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={placeholder}
-          />
-        </label>
-        <button
-          type="button"
-          className="uv-btn-primary h-10"
-          disabled={pending || name.trim().length < 2}
-          onClick={() => void create()}
-        >
-          Add {title.toLowerCase().replace(/ies$/, "y").replace(/s$/, "")}
-        </button>
-      </div>
+    <section className="flex flex-col gap-3">
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {initial.map((row) => (
-          <li
-            key={row.id}
-            className="uv-panel flex items-center justify-between gap-3 p-4 text-sm"
-          >
-            <div>
-              <p className="font-medium">
-                {row.name}
-                {row.isActive === false ? (
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    (inactive)
-                  </span>
-                ) : null}
-              </p>
-              <p className="text-muted-foreground">/{row.slug}</p>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="uv-btn-secondary h-9 px-3 text-xs"
-                disabled={pending}
-                onClick={() => void toggleActive(row)}
-              >
-                {row.isActive === false ? "Activate" : "Deactivate"}
-              </button>
-              <button
-                type="button"
-                className="uv-btn-secondary h-9 px-3 text-xs"
-                disabled={pending}
-                onClick={() => void remove(row.id)}
-              >
-                Delete
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <DataTable
+        tableId={`admin.catalog.${kind}`}
+        columns={columns}
+        rows={pageRows}
+        total={total}
+        page={page}
+        pageSize={pageSize}
+        rowKey={(r) => r.id}
+        searchPlaceholder={`Search ${title.toLowerCase()}…`}
+        emptyTitle={`No ${title.toLowerCase()} yet`}
+        filteredEmptyTitle="No matches"
+        enableExport
+        filters={[
+          {
+            id: "status",
+            label: "Status",
+            options: [
+              { value: "active", label: "Active" },
+              { value: "inactive", label: "Inactive" },
+            ],
+          },
+        ]}
+        primaryAction={
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              className="uv-input h-9 min-w-[12rem] text-sm"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={placeholder}
+              aria-label={`New ${title}`}
+            />
+            <button
+              type="button"
+              className="uv-btn-primary h-9 px-3 text-sm"
+              disabled={pending || name.trim().length < 2}
+              onClick={() => void create()}
+            >
+              + New
+            </button>
+          </div>
+        }
+        rowActions={(r) => (
+          <Menu.Root>
+            <Menu.Trigger
+              aria-label={`Actions for ${r.name}`}
+              className="db-press inline-flex size-9 items-center justify-center rounded-[8px] hover:bg-black/[.06]"
+            >
+              <MoreHorizontal className="size-4" aria-hidden />
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Positioner align="end" sideOffset={4} className="z-50">
+                <Menu.Popup className="db-popover min-w-40 rounded-[12px] border border-border bg-popover p-1 shadow-med outline-none">
+                  <Menu.Item
+                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-black/[.06]"
+                    onClick={() => void toggleActive(r)}
+                  >
+                    {r.isActive === false ? "Activate" : "Deactivate"}
+                  </Menu.Item>
+                  <Menu.Item
+                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm text-destructive outline-none data-[highlighted]:bg-black/[.06]"
+                    onClick={() => void remove(r.id)}
+                  >
+                    Delete
+                  </Menu.Item>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
+        )}
+      />
     </section>
   );
 }

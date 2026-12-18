@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listSupportTickets, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { AppShell } from "@/components/layout/app-shell";
-import { TicketBoard } from "./ticket-board";
+import { TicketsTable } from "./tickets-table";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -39,17 +38,21 @@ async function Content() {
           Triage tickets submitted from `/support`.
         </p>
       </div>
-      <TicketBoard initial={initial} />
+      <section className="uv-fade-up-delay">
+        <TicketsTable initial={initial} />
+      </section>
     </>
   );
 }
 
 export default function AdminTicketsPage() {
   return (
-    <AppShell area="admin">
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <Content />
-      </Suspense>
-    </AppShell>
+    <Suspense
+      fallback={
+        <p className="min-h-[60vh] text-muted-foreground">Loading tickets…</p>
+      }
+    >
+      <Content />
+    </Suspense>
   );
 }

@@ -1,3 +1,20 @@
+/** Portal route segments that must never become a public clinic slug. */
+export const RESERVED_CLINIC_SLUGS = new Set([
+  "settings",
+  "appointments",
+  "analytics",
+  "api-keys",
+  "oauth-clients",
+  "webhooks",
+  "subscription",
+  "staff",
+  "associations",
+  "inventory",
+  "lab-orders",
+  "opd-counters",
+  "register",
+]);
+
 export function slugifyClinicName(name: string): string {
   const base = name
     .toLowerCase()
@@ -6,7 +23,8 @@ export function slugifyClinicName(name: string): string {
     .trim()
     .replace(/[\s_-]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return base || "clinic";
+  if (!base || RESERVED_CLINIC_SLUGS.has(base)) return "clinic";
+  return base;
 }
 
 export function withSlugSuffix(base: string, suffix: string): string {

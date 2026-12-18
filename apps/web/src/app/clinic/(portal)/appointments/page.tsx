@@ -1,0 +1,186 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { prisma } from "@docbook/database";
+import {
+  listClinicDayQueue,
+  requireRoles,
+  todayIstDateString,
+  toQueueAppointmentDto,
+} from "@docbook/business-logic";
+import { getCurrentUserContext } from "@/lib/session";
+import { getTranslator } from "@/lib/i18n/server-t";
+import { QueueBoard } from "./queue-board";
+
+async function Content({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string; branchId?: string }>;
+}) {
+  const { t } = await getTranslator();
+  const ctx = await getCurrentUserContext();
+  if (!ctx) redirect("/login?next=/clinic/appointments");
+
+  try {
+    requireRoles(ctx.roles, ["CLINIC_OWNER", "CLINIC_STAFF", "SUPER_ADMIN"]);
+  } catch {
+    redirect("/forbidden");
+  }
+
+  const membership = await prisma.clinicMembership.findFirst({
+    where: { userId: ctx.me.user.id },
+    include: {
+      clinic: {
+        include: {
+          branches: { orderBy: [{ isPrimary: "desc" }, { name: "asc" }] },
+        },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  if (!membership) {
+    redirect(
+      ctx.roles.includes("CLINIC_OWNER") || ctx.roles.includes("SUPER_ADMIN")
+        ? "/register/clinic"
+        : "/forbidden",
+    );
+  }
+
+  const sp = await searchParams;
+  const date = sp.date ?? todayIstDateString();
+  const branchId = sp.branchId;
+
+  if (membership.clinic.branches.length === 0) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">
+          {t("portal.opdQueue")}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Add at least one branch with a Google Maps location before running the
+          OPD queue.
+        </p>
+        <Link
+          href="/register/clinic"
+          className="uv-btn-primary h-11 w-fit touch-manipulation"
+        >
+          Continue clinic onboarding
+        </Link>
+        <Link
+          href="/clinic"
+          className="text-sm underline underline-offset-4"
+        >
+          {t("portal.backToClinicDashboard")}
+        </Link>
+      </div>
+    );
+  }
+
+  const rows = await listClinicDayQueue(prisma, ctx.me.user.id, {
+    date,
+    branchId,
+  });
+  const initial = rows.map(toQueueAppointmentDto);
+
+  const associations = await prisma.clinicDoctorAssociation.findMany({
+    where: {
+      clinicId: membership.clinicId,
+      status: "ACTIVE",
+      ...(branchId ? { clinicBranchId: branchId } : {}),
+    },
+    include: {
+      doctor: { select: { id: true, displayName: true, slug: true } },
+      branch: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const walkInTargets = associations.map((a) => ({
+    kind: "association" as const,
+    id: a.id,
+    doctorProfileId: a.doctorProfileId,
+    label: `${a.doctor.displayName ?? a.doctor.slug}, ${a.branch.name}`,
+  }));
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="uv-fade-up flex flex-col gap-2">
+        <p className="uv-label">
+          {membership.clinic.name}
+        </p>
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">
+          {t("portal.opdQueue")}
+        </h1>
+        <p className="text-muted-foreground">
+          {t("portal.opdQueueSupport")}
+        </p>
+      </div>
+
+      <form className="flex flex-wrap items-end gap-3 text-sm">
+        <label className="flex flex-col gap-1">
+          {t("portal.dateIst")}
+          <input
+            className="uv-input h-10"
+            type="date"
+            name="date"
+            defaultValue={date}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          {t("portal.branch")}
+          <select
+            className="uv-input h-10"
+            name="branchId"
+            defaultValue={branchId ?? ""}
+          >
+            <option value="">{t("portal.allBranches")}</option>
+            {membership.clinic.branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className="uv-btn-secondary h-10">
+          {t("portal.apply")}
+        </button>
+      </form>
+
+      <QueueBoard
+        initial={initial}
+        date={date}
+        walkInTargets={walkInTargets}
+        mode="clinic"
+      />
+
+      <div className="flex flex-wrap gap-3">
+        {membership.clinic.branches.map((b) => (
+          <Link
+            key={b.id}
+            href={`/lobby/${membership.clinic.slug}/${b.slug}`}
+            className="uv-btn-secondary h-10"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("portal.lobby", { name: b.name })}
+          </Link>
+        ))}
+        <Link href="/clinic" className="uv-btn-ghost h-10 w-fit">
+          {t("portal.backToClinicDashboard")}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export default function ClinicAppointmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string; branchId?: string }>;
+}) {
+  return (
+    <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+        <Content searchParams={searchParams} />
+      </Suspense>
+  );
+}

@@ -190,6 +190,9 @@
   html {
     @apply font-sans scroll-smooth;
     overflow-x: clip;
+    /* Reserve classic-scrollbar width so sidebar nav doesn't shift content. */
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
     scroll-padding-top: calc(var(--header-h) + 8px);
   }
   body {
@@ -347,8 +350,10 @@
     background: var(--secondary);
   }
 
+  /* Opacity-only: translateY on <main> overflowed the viewport and toggled
+   * classic scrollbars (left-right content jump on sidebar clicks). */
   .uv-page {
-    animation: uv-fade-up 0.28s var(--ease-out) both;
+    animation: db-fade-in var(--duration-fast) var(--ease-entrance) both;
   }
   .uv-page-stagger > * {
     animation: uv-fade-up 0.3s var(--ease-out) both;

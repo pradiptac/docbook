@@ -1,0 +1,394 @@
+import type { PrismaClient } from "@docbook/database";
+import {
+  decryptWebhookSecret,
+  encryptWebhookSecret,
+} from "../webhooks/crypto";
+
+export type SettingSource = "database" | "environment" | "unset";
+
+export type SettingFieldView = {
+  key: string;
+  category: string;
+  value: string | null;
+  /** Masked secret preview like ••••••••a9f2, or null when unset. */
+  secretPreview: string | null;
+  isSecret: boolean;
+  source: SettingSource;
+  envFallback: string | null;
+};
+
+const cache = new Map<string, { at: number; value: string | null }>();
+const CACHE_TTL_MS = 60_000;
+
+function maskSecret(raw: string): string {
+  if (raw.length <= 4) return "••••••••";
+  return `••••••••${raw.slice(-4)}`;
+}
+
+export function bustSettingCache(key?: string) {
+  if (!key) {
+    cache.clear();
+    return;
+  }
+  cache.delete(key);
+}
+
+export async function getSystemSetting(
+  db: PrismaClient,
+  key: string,
+  fallbackEnvVar?: string,
+): Promise<{ value: string | null; source: SettingSource }> {
+  const cached = cache.get(key);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+    return {
+      value: cached.value,
+      source: cached.value != null ? "database" : "unset",
+    };
+  }
+
+  const row = await db.systemSetting.findUnique({ where: { key } });
+  if (row) {
+    const value = row.isSecret
+      ? row.secretValue
+        ? decryptWebhookSecret(row.secretValue)
+        : null
+      : row.value;
+    cache.set(key, { at: Date.now(), value });
+    return { value, source: value != null ? "database" : "unset" };
+  }
+
+  if (fallbackEnvVar) {
+    const env = process.env[fallbackEnvVar]?.trim() || null;
+    if (env) return { value: env, source: "environment" };
+  }
+  return { value: null, source: "unset" };
+}
+
+export async function listSettingsByCategory(
+  db: PrismaClient,
+  category: string,
+  defs: {
+    key: string;
+    envFallback?: string;
+    isSecret?: boolean;
+  }[],
+): Promise<SettingFieldView[]> {
+  const rows = await db.systemSetting.findMany({ where: { category } });
+  const byKey = new Map(rows.map((r) => [r.key, r]));
+
+  return defs.map((def) => {
+    const row = byKey.get(def.key);
+    const env = def.envFallback
+      ? process.env[def.envFallback]?.trim() || null
+      : null;
+    if (row) {
+      if (row.isSecret || def.isSecret) {
+        let preview: string | null = null;
+        if (row.secretValue) {
+          try {
+            preview = maskSecret(decryptWebhookSecret(row.secretValue));
+          } catch {
+            preview = "••••••••";
+          }
+        }
+        return {
+          key: def.key,
+          category,
+          value: null,
+          secretPreview: preview,
+          isSecret: true,
+          source: preview ? "database" : env ? "environment" : "unset",
+          envFallback: def.envFallback ?? null,
+        };
+      }
+      return {
+        key: def.key,
+        category,
+        value: row.value,
+        secretPreview: null,
+        isSecret: false,
+        source: row.value != null ? "database" : env ? "environment" : "unset",
+        envFallback: def.envFallback ?? null,
+      };
+    }
+    if (def.isSecret) {
+      return {
+        key: def.key,
+        category,
+        value: null,
+        secretPreview: env ? maskSecret(env) : null,
+        isSecret: true,
+        source: env ? "environment" : "unset",
+        envFallback: def.envFallback ?? null,
+      };
+    }
+    return {
+      key: def.key,
+      category,
+      value: env,
+      secretPreview: null,
+      isSecret: false,
+      source: env ? "environment" : "unset",
+      envFallback: def.envFallback ?? null,
+    };
+  });
+}
+
+export async function upsertSystemSetting(
+  db: PrismaClient,
+  input: {
+    category: string;
+    key: string;
+    value?: string | null;
+    /** Pass null to clear; omit/undefined to keep existing secret. */
+    secretValue?: string | null | undefined;
+    isSecret?: boolean;
+    clearSecret?: boolean;
+    actorId: string;
+  },
+) {
+  const isSecret = Boolean(input.isSecret);
+  const existing = await db.systemSetting.findUnique({
+    where: { key: input.key },
+  });
+
+  let secretValue = existing?.secretValue ?? null;
+  if (isSecret) {
+    if (input.clearSecret) secretValue = null;
+    else if (typeof input.secretValue === "string" && input.secretValue.length > 0) {
+      secretValue = encryptWebhookSecret(input.secretValue);
+    }
+  }
+
+  const row = await db.systemSetting.upsert({
+    where: { key: input.key },
+    create: {
+      category: input.category,
+      key: input.key,
+      value: isSecret ? null : (input.value ?? null),
+      secretValue: isSecret ? secretValue : null,
+      isSecret,
+      updatedById: input.actorId,
+    },
+    update: {
+      category: input.category,
+      value: isSecret ? null : (input.value ?? null),
+      secretValue: isSecret ? secretValue : null,
+      isSecret,
+      updatedById: input.actorId,
+    },
+  });
+
+  await db.auditLog.create({
+    data: {
+      actorId: input.actorId,
+      action: "admin.system_setting_upserted",
+      entityType: "system_setting",
+      entityId: row.id,
+      metadata: {
+        key: input.key,
+        category: input.category,
+        isSecret,
+        cleared: Boolean(input.clearSecret),
+      },
+    },
+  });
+
+  bustSettingCache(input.key);
+  return row;
+}
+
+/** Field definitions for the Settings hub (env fallbacks named only). */
+export const SETTINGS_DEFS = {
+  general: [
+    { key: "general.platform_name" },
+    { key: "general.tagline" },
+    { key: "general.support_email" },
+    { key: "general.support_phone" },
+    { key: "general.timezone" },
+    { key: "general.default_locale" },
+    { key: "general.default_theme" },
+    { key: "general.maintenance_mode" },
+    { key: "general.maintenance_banner" },
+  ],
+  email: [
+    { key: "email.from", envFallback: "EMAIL_FROM" },
+    { key: "email.reply_to" },
+    {
+      key: "email.resend_api_key",
+      envFallback: "RESEND_API_KEY",
+      isSecret: true,
+    },
+  ],
+  sms: [
+    {
+      key: "sms.twilio_account_sid",
+      envFallback: "TWILIO_ACCOUNT_SID",
+      isSecret: true,
+    },
+    {
+      key: "sms.twilio_auth_token",
+      envFallback: "TWILIO_AUTH_TOKEN",
+      isSecret: true,
+    },
+    { key: "sms.twilio_from", envFallback: "TWILIO_FROM" },
+    { key: "sms.dlt_entity_id", envFallback: "DLT_ENTITY_ID" },
+    { key: "sms.dlt_api_key", envFallback: "DLT_API_KEY", isSecret: true },
+  ],
+  whatsapp: [
+    { key: "whatsapp.from", envFallback: "TWILIO_WHATSAPP_FROM" },
+    { key: "whatsapp.channel", envFallback: "SMS_CHANNEL" },
+  ],
+  payments: [
+    { key: "payments.razorpay_key_id", envFallback: "RAZORPAY_KEY_ID" },
+    {
+      key: "payments.razorpay_key_secret",
+      envFallback: "RAZORPAY_KEY_SECRET",
+      isSecret: true,
+    },
+    {
+      key: "payments.razorpay_webhook_secret",
+      envFallback: "RAZORPAY_WEBHOOK_SECRET",
+      isSecret: true,
+    },
+    { key: "payments.platform_fee_bps", envFallback: "PLATFORM_FEE_BPS" },
+    { key: "payments.invoice_seller_name", envFallback: "INVOICE_SELLER_NAME" },
+    {
+      key: "payments.invoice_seller_gstin",
+      envFallback: "INVOICE_SELLER_GSTIN",
+    },
+  ],
+  security: [
+    { key: "security.api_rate_limit", envFallback: "API_RATE_LIMIT" },
+    { key: "security.api_rate_window_ms", envFallback: "API_RATE_WINDOW_MS" },
+    {
+      key: "security.oauth_access_token_ttl_sec",
+      envFallback: "OAUTH_ACCESS_TOKEN_TTL_SEC",
+    },
+  ],
+} as const;
+
+export type SettingsCategory = keyof typeof SETTINGS_DEFS;
+
+export function isSettingsCategory(v: string): v is SettingsCategory {
+  return Object.prototype.hasOwnProperty.call(SETTINGS_DEFS, v);
+}
+
+export type SettingsTestResult = {
+  ok: boolean;
+  latencyMs: number;
+  providerMessage: string;
+};
+
+/** Connectivity / config check for a settings category (no secret values returned). */
+export async function testSettingsCategory(
+  db: PrismaClient,
+  category: SettingsCategory,
+  input?: { to?: string },
+): Promise<SettingsTestResult> {
+  const started = Date.now();
+  const fields = await listSettingsByCategory(
+    db,
+    category,
+    [...SETTINGS_DEFS[category]],
+  );
+
+  if (category === "email") {
+    const from =
+      fields.find((f) => f.key === "email.from")?.value ||
+      process.env.EMAIL_FROM?.trim() ||
+      null;
+    const hasKey =
+      fields.find((f) => f.key === "email.resend_api_key")?.source !== "unset" ||
+      Boolean(process.env.RESEND_API_KEY?.trim());
+    if (!from) {
+      return {
+        ok: false,
+        latencyMs: Date.now() - started,
+        providerMessage: "EMAIL_FROM / email.from is not set.",
+      };
+    }
+    if (!hasKey) {
+      return {
+        ok: true,
+        latencyMs: Date.now() - started,
+        providerMessage: `Console provider ready (from=${from}). Set Resend API key for live send.`,
+      };
+    }
+    if (input?.to) {
+      const { getEmailProvider } = await import("../notifications/provider");
+      // Prefer DB-resolved values by temporarily not overriding env; provider still reads env.
+      // Hub saves to DB; live send still uses getEmailProvider until providers are wired to SystemSetting.
+      try {
+        const provider = getEmailProvider();
+        await provider.send({
+          to: input.to,
+          subject: "Docbook settings test",
+          text: "This is a test email from Docbook admin settings.",
+        });
+        return {
+          ok: true,
+          latencyMs: Date.now() - started,
+          providerMessage: `Sent via ${provider.name} to ${input.to}.`,
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          latencyMs: Date.now() - started,
+          providerMessage:
+            err instanceof Error ? err.message : "Email send failed.",
+        };
+      }
+    }
+    return {
+      ok: true,
+      latencyMs: Date.now() - started,
+      providerMessage: `Email credentials present (from=${from}).`,
+    };
+  }
+
+  if (category === "sms" || category === "whatsapp") {
+    const required =
+      category === "sms"
+        ? ["sms.twilio_account_sid", "sms.twilio_auth_token", "sms.twilio_from"]
+        : ["whatsapp.from"];
+    const missing = required.filter(
+      (k) => fields.find((f) => f.key === k)?.source === "unset",
+    );
+    if (missing.length) {
+      return {
+        ok: false,
+        latencyMs: Date.now() - started,
+        providerMessage: `Missing: ${missing.join(", ")}.`,
+      };
+    }
+    return {
+      ok: true,
+      latencyMs: Date.now() - started,
+      providerMessage: `${category} credentials look configured (dry check).`,
+    };
+  }
+
+  if (category === "payments") {
+    const keyId = fields.find((f) => f.key === "payments.razorpay_key_id");
+    const secret = fields.find((f) => f.key === "payments.razorpay_key_secret");
+    if (keyId?.source === "unset" || secret?.source === "unset") {
+      return {
+        ok: false,
+        latencyMs: Date.now() - started,
+        providerMessage: "Razorpay key id/secret not set.",
+      };
+    }
+    return {
+      ok: true,
+      latencyMs: Date.now() - started,
+      providerMessage: "Razorpay credentials present (dry check).",
+    };
+  }
+
+  return {
+    ok: true,
+    latencyMs: Date.now() - started,
+    providerMessage: `${category} settings readable.`,
+  };
+}

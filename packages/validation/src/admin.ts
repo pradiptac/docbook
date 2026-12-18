@@ -88,3 +88,33 @@ export const adminGrantPlanSchema = z.object({
 });
 
 export type AdminGrantPlanInput = z.infer<typeof adminGrantPlanSchema>;
+
+export const adminSettingsCategorySchema = z.enum([
+  "general",
+  "email",
+  "sms",
+  "whatsapp",
+  "payments",
+  "security",
+]);
+
+export const adminSettingsFieldPatchSchema = z.object({
+  key: z.string().trim().min(1).max(120),
+  value: z.string().max(4000).nullable().optional(),
+  /** Omit or empty string keeps existing secret; null clears when clearSecret. */
+  secretValue: z.string().max(4000).nullable().optional(),
+  clearSecret: z.boolean().optional(),
+  isSecret: z.boolean().optional(),
+});
+
+export const adminSettingsPatchSchema = z.object({
+  fields: z.array(adminSettingsFieldPatchSchema).min(1).max(40),
+});
+
+export type AdminSettingsPatch = z.infer<typeof adminSettingsPatchSchema>;
+
+export const adminSettingsTestSchema = z.object({
+  to: z.string().trim().email().optional(),
+});
+
+export type AdminSettingsTest = z.infer<typeof adminSettingsTestSchema>;

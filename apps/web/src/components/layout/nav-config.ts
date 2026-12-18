@@ -1,37 +1,24 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
   BarChart3,
-  Boxes,
-  Building2,
   CalendarDays,
   CalendarX2,
   CreditCard,
   FileText,
   FlaskConical,
-  GraduationCap,
   Hash,
-  KeyRound,
-  Landmark,
-  Languages,
   LayoutDashboard,
   Link2,
-  Mail,
-  Map,
-  MessageSquare,
   Package,
-  Receipt,
   ScrollText,
-  Search,
   Server,
   Settings,
   ShieldCheck,
   Star,
   Stethoscope,
   Ticket,
-  UserRound,
   Users,
   Wallet,
-  Webhook,
   type LucideIcon,
 } from "lucide-react";
 
@@ -97,39 +84,9 @@ const DOCTOR_NAV: NavGroup[] = [
     label: "Account",
     items: [
       {
-        href: "/register/doctor",
-        label: "Profile & onboarding",
-        labelKey: "portal.editOnboarding",
-        icon: UserRound,
-      },
-      {
-        href: "/doctor/subscription",
-        label: "Billing",
-        labelKey: "portal.subscription",
-        icon: CreditCard,
-      },
-    ],
-  },
-  {
-    label: "Developers",
-    items: [
-      {
-        href: "/doctor/api-keys",
-        label: "API keys",
-        labelKey: "portal.apiKeys",
-        icon: KeyRound,
-      },
-      {
-        href: "/doctor/oauth-clients",
-        label: "OAuth clients",
-        labelKey: "portal.oauthClients",
-        icon: ShieldCheck,
-      },
-      {
-        href: "/doctor/webhooks",
-        label: "Webhooks",
-        labelKey: "portal.webhooks",
-        icon: Webhook,
+        href: "/doctor/settings",
+        label: "Settings",
+        icon: Settings,
       },
     ],
   },
@@ -195,45 +152,15 @@ const CLINIC_NAV: NavGroup[] = [
     ownerOnly: true,
     items: [
       {
-        href: "/register/clinic",
-        label: "Clinic profile",
-        labelKey: "portal.editOnboarding",
-        icon: Building2,
-      },
-      {
-        href: "/clinic/subscription",
-        label: "Billing",
-        labelKey: "portal.subscription",
-        icon: CreditCard,
-      },
-    ],
-  },
-  {
-    label: "Developers",
-    ownerOnly: true,
-    items: [
-      {
-        href: "/clinic/api-keys",
-        label: "API keys",
-        labelKey: "portal.apiKeys",
-        icon: KeyRound,
-      },
-      {
-        href: "/clinic/oauth-clients",
-        label: "OAuth clients",
-        labelKey: "portal.oauthClients",
-        icon: ShieldCheck,
-      },
-      {
-        href: "/clinic/webhooks",
-        label: "Webhooks",
-        labelKey: "portal.webhooks",
-        icon: Webhook,
+        href: "/clinic/settings",
+        label: "Settings",
+        icon: Settings,
       },
     ],
   },
 ];
 
+/** Trimmed after Settings hub consolidation (§3.4): 12 items. */
 const ADMIN_NAV: NavGroup[] = [
   {
     label: "Overview",
@@ -265,48 +192,17 @@ const ADMIN_NAV: NavGroup[] = [
         icon: CalendarDays,
       },
       { href: "/admin/payments", label: "Payments", icon: Wallet },
-      { href: "/admin/plans", label: "Plans", icon: Receipt },
       {
         href: "/admin/subscriptions",
         label: "Subscriptions",
         icon: CreditCard,
       },
-    ],
-  },
-  {
-    label: "Catalog",
-    items: [
-      {
-        href: "/admin/specialities",
-        label: "Specializations",
-        icon: Stethoscope,
-      },
-      {
-        href: "/admin/qualifications",
-        label: "Qualifications",
-        icon: GraduationCap,
-      },
-      { href: "/admin/departments", label: "Departments", icon: Building2 },
-      { href: "/admin/councils", label: "Councils", icon: Landmark },
-      { href: "/admin/languages", label: "Languages", icon: Languages },
-      { href: "/admin/states", label: "States", icon: Map },
-    ],
-  },
-  {
-    label: "Messaging & SEO",
-    items: [
-      { href: "/admin/templates", label: "Templates", icon: Mail },
-      { href: "/admin/dlt", label: "DLT SMS", icon: MessageSquare },
-      { href: "/admin/seo", label: "SEO", icon: Search },
+      { href: "/admin/jobs", label: "Jobs", icon: Server },
     ],
   },
   {
     label: "Platform",
-    items: [
-      { href: "/admin/settings", label: "Settings", icon: Settings },
-      { href: "/admin/jobs", label: "Jobs", icon: Server },
-      { href: "/admin/sandbox", label: "Sandbox", icon: Boxes },
-    ],
+    items: [{ href: "/admin/settings", label: "Settings", icon: Settings }],
   },
 ];
 
