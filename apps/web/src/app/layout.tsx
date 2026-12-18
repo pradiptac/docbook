@@ -99,20 +99,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans overscroll-none">
-        {/* Page content stays visible in English while the locale cookie
-            resolves. This fallback is the static shell, so children must not
-            read cookies, headers, or uncached IO except inside their own
-            Suspense boundary. */}
-        <Suspense
-          fallback={
-            <LocaleProvider initialLocale="en">
-              <ThemeProvider>
-                <JsMotion />
-                {children}
-              </ThemeProvider>
-            </LocaleProvider>
-          }
-        >
+        {/* Locale and theme cookies resolve in LocaleTree. This fallback is
+            the prerendered shell, so it must not render {children}: a page
+            that reads params, cookies, or uncached data would be pulled into
+            the shell and fail the production build. */}
+        <Suspense fallback={null}>
           <LocaleTree>{children}</LocaleTree>
         </Suspense>
       </body>
