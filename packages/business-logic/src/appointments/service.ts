@@ -285,18 +285,26 @@ export async function listAvailableSlots(
   });
 
   const { year, month, day } = parseIsoDate(input.date);
+  const dayDate = new Date(Date.UTC(year, month - 1, day));
+  // Doctor-wide leave (null location + association) blocks every context;
+  // location/association-specific rows still apply when present.
   const exception = await db.scheduleException.findFirst({
     where: {
       doctorProfileId: doctor.id,
-      date: new Date(Date.UTC(year, month - 1, day)),
-      ...(schedule.practiceLocationId
-        ? { practiceLocationId: schedule.practiceLocationId }
-        : schedule.associationId
-          ? { associationId: schedule.associationId }
-          : {}),
+      date: dayDate,
+      isClosed: true,
+      OR: [
+        { practiceLocationId: null, associationId: null },
+        ...(schedule.practiceLocationId
+          ? [{ practiceLocationId: schedule.practiceLocationId }]
+          : []),
+        ...(schedule.associationId
+          ? [{ associationId: schedule.associationId }]
+          : []),
+      ],
     },
   });
-  if (exception?.isClosed) {
+  if (exception) {
     return {
       timezone: schedule.timezone,
       durationMin: schedule.durationMin,

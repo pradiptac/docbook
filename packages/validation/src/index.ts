@@ -27,10 +27,13 @@ export * from "./openapi";
 /** Shared Zod schemas. */
 
 export const healthQuerySchema = z.object({
+  // Preserve undefined when omitted so callers can default to a deep probe.
   deep: z
     .enum(["0", "1", "true", "false"])
     .optional()
-    .transform((v) => v === "1" || v === "true"),
+    .transform((v) =>
+      v === undefined ? undefined : v === "1" || v === "true",
+    ),
 });
 
 export type HealthQuery = z.infer<typeof healthQuerySchema>;

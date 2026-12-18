@@ -8,6 +8,10 @@ import {
 
 const SECRET_PREFIX_LEN = 12;
 
+function keyFromRaw(raw: string): Buffer {
+  return createHash("sha256").update(raw).digest();
+}
+
 function encryptionKey(): Buffer {
   const raw =
     process.env.DOCBOOK_DATA_KEY?.trim() ||
@@ -21,7 +25,24 @@ function encryptionKey(): Buffer {
     }
     return createHash("sha256").update("docbook-dev-webhook-secret-key").digest();
   }
-  return createHash("sha256").update(raw).digest();
+  return keyFromRaw(raw);
+}
+
+function decryptWithKey(payload: string, key: Buffer): string {
+  const [ivHex, tagHex, cipherHex] = payload.split(":");
+  if (!ivHex || !tagHex || !cipherHex) {
+    throw new Error("Invalid encrypted webhook secret format.");
+  }
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    key,
+    Buffer.from(ivHex, "hex"),
+  );
+  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(cipherHex, "hex")),
+    decipher.final(),
+  ]).toString("utf8");
 }
 
 /** Encrypt signing secret for DB storage (aes-256-gcm). Format: ivHex:tagHex:cipherHex */
@@ -36,21 +57,28 @@ export function encryptWebhookSecret(plaintext: string): string {
   return `${iv.toString("hex")}:${tag.toString("hex")}:${enc.toString("hex")}`;
 }
 
+/**
+ * Decrypt webhook secrets. Tries the primary key (DOCBOOK_DATA_KEY, else
+ * BETTER_AUTH_SECRET), then falls back to BETTER_AUTH_SECRET when DATA_KEY
+ * is set — so rows encrypted before DATA_KEY was configured still decrypt.
+ */
 export function decryptWebhookSecret(payload: string): string {
-  const [ivHex, tagHex, cipherHex] = payload.split(":");
-  if (!ivHex || !tagHex || !cipherHex) {
-    throw new Error("Invalid encrypted webhook secret format.");
+  try {
+    return decryptWithKey(payload, encryptionKey());
+  } catch (primaryError) {
+    const dataKey = process.env.DOCBOOK_DATA_KEY?.trim();
+    const authSecret = process.env.BETTER_AUTH_SECRET?.trim();
+    if (dataKey && authSecret) {
+      try {
+        return decryptWithKey(payload, keyFromRaw(authSecret));
+      } catch {
+        // fall through
+      }
+    }
+    throw primaryError instanceof Error
+      ? primaryError
+      : new Error("Unable to decrypt webhook secret.");
   }
-  const decipher = createDecipheriv(
-    "aes-256-gcm",
-    encryptionKey(),
-    Buffer.from(ivHex, "hex"),
-  );
-  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
-  return Buffer.concat([
-    decipher.update(Buffer.from(cipherHex, "hex")),
-    decipher.final(),
-  ]).toString("utf8");
 }
 
 export function mintWebhookSigningSecret(): {
