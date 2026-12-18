@@ -151,3 +151,53 @@ One-off: `/register/doctor` took 16 s on one load as admin. Three repeat loads t
 4. M3 — speciality-aware search.
 5. H4 and M6 — decide whether this host is staging or production, then configure integrations and clean the data.
 6. Then a second pass with patient, doctor and clinic test accounts for booking, payment, clinic portal and telemedicine.
+
+---
+
+## Suggested features
+
+These come from what the audit saw on the live site and from the scope in `docs/PRODUCT_REQUIREMENTS.md` and `docs/DECISIONS.md`. Features that already exist (waitlist, family members, reviews, prescriptions, OPD queue, lobby, lab orders, inventory, invoices, partner API, branding) aren't repeated. Effort is a rough guide: S = days, M = 1–3 weeks, L = a month or more.
+
+### 1. Quick wins (build on what exists)
+
+| Feature | Why | Effort |
+| --- | --- | --- |
+| **Smarter search:** speciality and symptom synonyms ("skin" → dermatology, "heart" → cardiology), typo tolerance, Hindi/Bengali terms | Fixes M3. The assistant's intent parser can be reused. Most patients search by problem, not by speciality name | S |
+| **More search filters:** fee range, "available today", video consult, language spoken, gender, rating | Seeded doctors already store fee, languages and telemedicine; the search UI only exposes a few filters | S |
+| **Post-deploy smoke test:** a Playwright script that logs in, opens the CMS editor, `/api-docs`, a doctor page and the booking calendar, and checks robots.txt | Would have caught H1, H2 and M1 before users did. The crawl from this audit can be the starting point | S |
+| **Alerts on failed jobs:** email or Slack the admin when a queue's failed count rises | H3 (56 failed webhooks) went unnoticed for a day | S |
+| **"View as" for Super Admin:** open a clinic or doctor portal read-only as that tenant, with an audit-log entry | Support can't see what a clinic sees today; SUPER_ADMIN is redirected out of `/clinic` | M |
+| **Calendar invite (.ics) and "Add to Google Calendar"** on confirmation and in emails | Cuts no-shows; small change on `/book/confirmed` | S |
+| **Doctors reply to reviews** | Reviews are one-way; doctors flagged a 1★ "late by an hour" review they can't answer | S |
+| **Seed/QA data flag:** mark tenants as demo, hide them from public search, one-click purge | Fixes M6 without manual SQL | S |
+
+### 2. Next quarter (growth and revenue)
+
+| Feature | Why | Effort |
+| --- | --- | --- |
+| **WhatsApp booking confirmations, reminders and running-late alerts** (Meta Cloud API or a BSP) | WhatsApp beats SMS in India; the provider interface and DLT templates already exist. Add "Doctor is running 20 min late" and "You are 3 tokens away" from the OPD queue | M |
+| **No-show protection:** optional booking deposit by UPI, per-doctor cancellation window, automatic refund on doctor cancellation | Clinics' biggest pain; uses the Razorpay checkout and refund already built | M |
+| **Doctor and clinic payouts** (Razorpay Route): split payment, platform fee kept, settlement reports | The marketplace take-rate (`PLATFORM_FEE_BPS`) exists, but there's no payout flow | M |
+| **Follow-up and recall scheduling:** doctor sets "review in 7 days" in the visit note; patient gets a reminder with a one-tap rebook link | Repeat visits are most of OPD revenue; builds on visit notes and reminders | M |
+| **Patient health records:** upload reports and photos, share them with a doctor for a visit, view prescriptions and lab results in one timeline | Patients bring paper today; links naturally to ABHA later | M |
+| **e-Prescription upgrade:** drug database autocomplete, dosage templates, signed PDF with a QR verify link, send by WhatsApp | Prescriptions exist but are basic; this is what doctors switch software for | M |
+| **Push notifications in the Expo app** for confirmations, reminders and queue position | The mobile app has booking and appointments but no push | S–M |
+| **Promo codes and referrals:** clinic-level discount codes; "invite a doctor" credit on paid plans | Growth lever for both sides of the marketplace | S–M |
+| **Analytics:** booking funnel (profile view → slot pick → confirm), no-show rate, revenue per doctor and branch | Cohorts and funnels were deferred (D-030s); clinics on paid plans will expect them | M |
+
+### 3. Longer term (differentiation)
+
+| Feature | Why | Effort |
+| --- | --- | --- |
+| **Live video consults** (Twilio, 100ms or Agora) with waiting room and in-call prescription | Telemedicine is mock rooms only today; the data model and plan feature are ready | L |
+| **Full ABDM integration:** HIP/HIU registration, care-context linking, consent-based record exchange | ABHA storage is shipped and the providers are stubbed; needed for government and hospital tie-ups | L |
+| **Lab and diagnostics marketplace:** patients book tests and home sample collection; results go to the health record | Lab orders exist clinic-side; opening them to patients adds a revenue line | L |
+| **Clinic billing and POS:** procedures, packages, GST invoices for more than consultations, daily cash report | Makes the clinic SaaS the system of record, not just a booking tool | L |
+| **Insurance and corporate plans:** cashless OPD for employer tie-ups, claim documents | High-value B2B channel in Indian outpatient care | L |
+| **Voice and regional-language booking:** IVR or a WhatsApp voice note in Hindi or Bengali, parsed by the assistant (LLM when the OpenAI key is set) | Reaches patients who don't type; the assistant and language catalogue exist | M–L |
+| **Medicine reminders and refill orders** from the e-prescription | Keeps patients in the app between visits | M |
+
+### Suggested next three
+1. Smarter search plus the post-deploy smoke test: they close the audit's M3, H1 and H2 class of issues and protect every future release.
+2. WhatsApp notifications with running-late and queue alerts: the most visible upgrade for patients in India.
+3. No-show protection with payouts: turns on the revenue model that's already half-built.
