@@ -83,6 +83,7 @@ export const ml: MessageTree = {
     stepPassword: "പാസ്‌വേഡ്",
     enterFullName: "നിങ്ങളുടെ പൂർണ്ണ നാമം നൽകുക.",
     enterValidEmail: "ശരിയായ ഇമെയിൽ നൽകുക.",
+    enterValidPhone: "Enter a valid phone (at least 8 digits), or leave it blank.",
     registrationFailed: "രജിസ്ട്രേഷൻ പരാജയപ്പെട്ടു.",
     phoneOptional: "ഫോൺ (ഓപ്ഷണൽ)",
     continueGoogle: "Google ഉപയോഗിച്ച് തുടരുക",
