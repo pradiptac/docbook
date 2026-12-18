@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useTransition,
   type ReactNode,
@@ -146,6 +147,10 @@ export function DataTable<T>({
   const [pending, startTransition] = useTransition();
   const qFromUrl = searchParams.get("q") ?? "";
   const [q, setQ] = useState(qFromUrl);
+  const lastWrittenQ = useRef(qFromUrl.trim());
+  const composingRef = useRef(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const debounceRef = useRef<number | null>(null);
   const [sortId, setSortId] = useState<string | null>(
     searchParams.get("sort") || null,
   );
@@ -169,36 +174,82 @@ export function DataTable<T>({
     if (prefs.density) setDensity(prefs.density);
   }, [tableId]);
 
+  // Sync local q from URL only for external navigation (Back/Forward/Clear),
+  // not when the URL is an echo of a value this component just wrote.
   useEffect(() => {
+    if (qFromUrl.trim() === lastWrittenQ.current) return;
     setQ(qFromUrl);
+    lastWrittenQ.current = qFromUrl.trim();
   }, [qFromUrl]);
 
+  const filterSig = useMemo(
+    () =>
+      filters.map((f) => `${f.id}:${searchParams.get(f.id) ?? ""}`).join("|"),
+    [filters, searchParams],
+  );
+
+  // Clear selection when page / pageSize / filters change visible rows —
+  // not on search-only URL echoes or unrelated searchParams identity churn.
   useEffect(() => {
     setSelected(new Set());
-  }, [page, pageSize, qFromUrl, searchParams]);
+  }, [page, pageSize, filterSig]);
 
-  const pushParams = useCallback(
+  const replaceParams = useCallback(
     (patch: Record<string, string | null>) => {
-      const next = new URLSearchParams(searchParams.toString());
+      const live =
+        typeof window !== "undefined"
+          ? window.location.search
+          : searchParams.toString();
+      const next = new URLSearchParams(live);
       for (const [k, v] of Object.entries(patch)) {
         if (v == null || v === "") next.delete(k);
         else next.set(k, v);
       }
       const qs = next.toString();
       startTransition(() => {
-        router.push(qs ? `${pathname}?${qs}` : pathname);
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
       });
     },
     [pathname, router, searchParams],
   );
 
+  const commitSearch = useCallback(
+    (raw: string) => {
+      const trimmed = raw.trim();
+      if (trimmed === lastWrittenQ.current && trimmed === qFromUrl) return;
+      lastWrittenQ.current = trimmed;
+      replaceParams({ q: trimmed || null, page: "1" });
+    },
+    [qFromUrl, replaceParams],
+  );
+
+  const clearSearch = useCallback(() => {
+    if (debounceRef.current != null) {
+      window.clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    setQ("");
+    lastWrittenQ.current = "";
+    replaceParams({ q: null, page: "1" });
+    searchInputRef.current?.focus();
+  }, [replaceParams]);
+
   useEffect(() => {
-    const handle = window.setTimeout(() => {
-      if (q === qFromUrl) return;
-      pushParams({ q: q.trim() || null, page: "1" });
+    if (composingRef.current) return;
+    if (q.trim() === qFromUrl) return;
+    if (debounceRef.current != null) window.clearTimeout(debounceRef.current);
+    debounceRef.current = window.setTimeout(() => {
+      debounceRef.current = null;
+      if (composingRef.current) return;
+      commitSearch(q);
     }, 250);
-    return () => window.clearTimeout(handle);
-  }, [q, qFromUrl, pushParams]);
+    return () => {
+      if (debounceRef.current != null) {
+        window.clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+    };
+  }, [q, qFromUrl, commitSearch]);
 
   const visibleColumns = useMemo(
     () => columns.filter((c) => !hidden.has(c.id)),
@@ -256,17 +307,17 @@ export function DataTable<T>({
     if (sortId !== id) {
       setSortId(id);
       setSortDir("asc");
-      pushParams({ sort: id, dir: "asc" });
+      replaceParams({ sort: id, dir: "asc" });
       return;
     }
     if (sortDir === "asc") {
       setSortDir("desc");
-      pushParams({ sort: id, dir: "desc" });
+      replaceParams({ sort: id, dir: "desc" });
       return;
     }
     setSortId(null);
     setSortDir("asc");
-    pushParams({ sort: null, dir: null });
+    replaceParams({ sort: null, dir: null });
   }
 
   function toggleHidden(id: string) {
@@ -307,14 +358,8 @@ export function DataTable<T>({
   }
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3",
-        pending && "db-loading-hold",
-        className,
-      )}
-    >
-      {/* Toolbar */}
+    <div className={cn("flex flex-col gap-3", className)}>
+      {/* Toolbar — stays interactive while results refresh */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <label className="relative flex min-h-10 min-w-[12rem] flex-1 items-center sm:max-w-xs">
@@ -323,13 +368,46 @@ export function DataTable<T>({
               aria-hidden
             />
             <input
+              ref={searchInputRef}
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              onCompositionStart={() => {
+                composingRef.current = true;
+              }}
+              onCompositionEnd={(e) => {
+                composingRef.current = false;
+                setQ(e.currentTarget.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (debounceRef.current != null) {
+                    window.clearTimeout(debounceRef.current);
+                    debounceRef.current = null;
+                  }
+                  commitSearch(q);
+                  return;
+                }
+                if (e.key === "Escape" && q !== "") {
+                  e.preventDefault();
+                  clearSearch();
+                }
+              }}
               placeholder={searchPlaceholder}
-              className="uv-field h-10 min-h-10 w-full pl-9 text-sm max-md:min-h-11"
+              className="db-datatable-search uv-field h-10 min-h-10 w-full pl-9 pr-9 text-sm max-md:min-h-11"
               aria-label={searchPlaceholder}
             />
+            {q !== "" ? (
+              <button
+                type="button"
+                className="absolute right-2 inline-flex size-7 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-foreground/[.06] hover:text-foreground"
+                aria-label="Clear search"
+                onClick={clearSearch}
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            ) : null}
           </label>
 
           {filters.length > 0 ? (
@@ -359,7 +437,7 @@ export function DataTable<T>({
                           className="uv-field h-10 text-sm"
                           value={searchParams.get(f.id) ?? ""}
                           onChange={(e) =>
-                            pushParams({
+                            replaceParams({
                               [f.id]: e.target.value || null,
                               page: "1",
                             })
@@ -383,7 +461,7 @@ export function DataTable<T>({
                           page: "1",
                         };
                         for (const f of filters) clear[f.id] = null;
-                        pushParams(clear);
+                        replaceParams(clear);
                         setFiltersOpen(false);
                       }}
                     >
@@ -502,7 +580,7 @@ export function DataTable<T>({
               key={chip.id}
               type="button"
               className="db-press inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-border bg-card px-2.5 text-xs"
-              onClick={() => pushParams({ [chip.id]: null, page: "1" })}
+              onClick={() => replaceParams({ [chip.id]: null, page: "1" })}
             >
               {chip.label}: {chip.valueLabel}
               <X className="size-3.5" aria-hidden />
@@ -514,7 +592,7 @@ export function DataTable<T>({
             onClick={() => {
               const clear: Record<string, string | null> = { page: "1" };
               for (const f of filters) clear[f.id] = null;
-              pushParams(clear);
+              replaceParams(clear);
             }}
           >
             Clear all
@@ -547,7 +625,12 @@ export function DataTable<T>({
         </div>
       ) : null}
 
-      <div className="overflow-hidden rounded-[12px] border border-border bg-card">
+      <div
+        className={cn(
+          "overflow-hidden rounded-[12px] border border-border bg-card",
+          pending && "db-loading-hold-results",
+        )}
+      >
         {total === 0 ? (
           <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
             <p className="text-base font-medium text-foreground">
@@ -569,8 +652,9 @@ export function DataTable<T>({
                     page: "1",
                   };
                   for (const f of filters) clear[f.id] = null;
-                  pushParams(clear);
+                  lastWrittenQ.current = "";
                   setQ("");
+                  replaceParams(clear);
                 }}
               >
                 Clear filters
@@ -779,7 +863,7 @@ export function DataTable<T>({
                     density,
                     pageSize: next,
                   });
-                  pushParams({ pageSize: String(next), page: "1" });
+                  replaceParams({ pageSize: String(next), page: "1" });
                 }}
               >
                 {PAGE_SIZES.map((n) => (
@@ -795,7 +879,7 @@ export function DataTable<T>({
                 className="db-press inline-flex size-10 items-center justify-center rounded-[10px] border border-border disabled:opacity-40 max-md:size-11"
                 disabled={page <= 1}
                 aria-label="Previous page"
-                onClick={() => pushParams({ page: String(page - 1) })}
+                onClick={() => replaceParams({ page: String(page - 1) })}
               >
                 <ChevronLeft className="size-4" aria-hidden />
               </button>
@@ -807,7 +891,7 @@ export function DataTable<T>({
                 className="db-press inline-flex size-10 items-center justify-center rounded-[10px] border border-border disabled:opacity-40 max-md:size-11"
                 disabled={page >= pageCount}
                 aria-label="Next page"
-                onClick={() => pushParams({ page: String(page + 1) })}
+                onClick={() => replaceParams({ page: String(page + 1) })}
               >
                 <ChevronRight className="size-4" aria-hidden />
               </button>
