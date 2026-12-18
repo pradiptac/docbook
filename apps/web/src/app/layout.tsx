@@ -1,25 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
-import { Fraunces, Geist_Mono, Manrope, Noto_Sans } from "next/font/google";
+import { cookies } from "next/headers";
+import { Figtree, Noto_Sans } from "next/font/google";
 import { JsMotion } from "@/components/motion/js-motion";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { DocumentLang } from "@/components/i18n/document-lang";
+import { ThemeProvider } from "@/components/theme/theme-provider";
 import { getRequestLocale } from "@/lib/i18n/get-locale";
+import {
+  DEFAULT_THEME_ID,
+  THEME_COOKIE,
+  THEME_INIT_SCRIPT,
+  resolveThemeId,
+} from "@/lib/themes";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
-});
-
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const notoSans = Noto_Sans({
@@ -69,16 +68,19 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#e8f3f0",
+  themeColor: "#FFFFFF",
 };
 
 async function LocaleTree({ children }: { children: ReactNode }) {
-  const locale = await getRequestLocale();
+  const [locale, jar] = await Promise.all([getRequestLocale(), cookies()]);
+  const theme = resolveThemeId(jar.get(THEME_COOKIE)?.value);
   return (
     <LocaleProvider initialLocale={locale}>
-      <DocumentLang />
-      <JsMotion />
-      {children}
+      <ThemeProvider initialTheme={theme}>
+        <DocumentLang />
+        <JsMotion />
+        {children}
+      </ThemeProvider>
     </LocaleProvider>
   );
 }
@@ -87,9 +89,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en-IN"
+      data-theme={DEFAULT_THEME_ID}
       suppressHydrationWarning
-      className={`${fraunces.variable} ${manrope.variable} ${geistMono.variable} ${notoSans.variable} h-full antialiased`}
+      className={`${figtree.variable} ${notoSans.variable} h-full antialiased`}
     >
+      <head>
+        {/* The <html> shell is static (cacheComponents), so the theme cookie
+            is applied pre-paint here; LocaleTree re-reads it for state. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans overscroll-none">
         {/* Page content stays visible in English while the locale cookie
             resolves. This fallback is the static shell, so children must not
@@ -98,8 +106,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense
           fallback={
             <LocaleProvider initialLocale="en">
-              <JsMotion />
-              {children}
+              <ThemeProvider>
+                <JsMotion />
+                {children}
+              </ThemeProvider>
             </LocaleProvider>
           }
         >

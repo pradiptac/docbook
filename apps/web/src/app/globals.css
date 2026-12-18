@@ -1,7 +1,6 @@
-/* Hallmark · shape: kept · genre: editorial · theme: Dose (deal 1/3) · redesign: polish · scope: site+app
- * hero: Settled (/), Stage (/doctor,/clinic) · imagery: product photo (/) · signature: Docbook wordmark + seafoam
- * critique: P3 H2 E2 S2 R2 V2 · weakest: thin motion, expanded · dose: white · brand: Docbook · motion: dose-paced · v2.0.0
- * built: the project · redesign: polish · waived layout 44a/58/77 at polish depth
+/* Docbook × Astryx · flat neutral surfaces, near-black actions, brand via --db-brand
+ * themes: docbook-teal (default), astryx-mono — registry in src/lib/themes.ts
+ * type: Figtree + Noto Sans Indic · radius 10px controls · hairline borders · no button lift
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -10,104 +9,165 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: var(--font-figtree), var(--font-indic), "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-figtree), var(--font-indic), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "SF Mono", Monaco, Consolas, monospace;
+
+  --color-brand: var(--db-brand);
+  --color-brand-hover: var(--db-brand-hover);
+  --color-brand-soft: var(--db-brand-soft);
+  --color-brand-ink: var(--db-brand-ink);
+  --color-canvas: var(--db-canvas);
+  --color-cream: var(--db-cream);
+  --color-sidebar-bg: var(--db-sidebar);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-manrope), var(--font-indic), "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-fraunces), ui-serif, Georgia, serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
   --color-ink-soft: var(--ink-soft);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
+  --radius-4xl: 40px;
+
+  --shadow-low: 0 1px 1px rgb(0 0 0 / .10), 0 2px 8px rgb(0 0 0 / .10);
+  --shadow-med: 0 1px 2px rgb(0 0 0 / .10), 0 2px 12px rgb(0 0 0 / .10);
+  --shadow-high: 0 2px 2px rgb(0 0 0 / .10), 0 8px 24px rgb(0 0 0 / .10);
 }
 
-:root {
-  /* Calm medical light — seafoam primary, soft mist ground (not purple / not cream+terracotta) */
-  --background: oklch(0.975 0.012 175);
-  --foreground: oklch(0.28 0.03 210);
-  --surface: oklch(0.99 0.008 175 / 0.72);
-  --surface-elevated: oklch(1 0.005 175 / 0.88);
-  --ink-soft: oklch(0.45 0.03 200);
-  --card: oklch(0.995 0.006 175);
-  --card-foreground: oklch(0.28 0.03 210);
-  --popover: oklch(0.995 0.006 175);
-  --popover-foreground: oklch(0.28 0.03 210);
-  --primary: oklch(0.42 0.09 185);
-  --primary-foreground: oklch(0.99 0.01 175);
-  --secondary: oklch(0.94 0.02 175);
-  --secondary-foreground: oklch(0.32 0.04 185);
-  --muted: oklch(0.945 0.015 175);
-  --muted-foreground: oklch(0.5 0.03 200);
-  --accent: oklch(0.93 0.035 95);
-  --accent-foreground: oklch(0.32 0.04 95);
-  --destructive: oklch(0.55 0.18 25);
-  --border: oklch(0.88 0.02 185);
-  --input: oklch(0.92 0.015 185);
-  --ring: oklch(0.55 0.08 185);
-  --chart-1: oklch(0.55 0.1 185);
-  --chart-2: oklch(0.7 0.08 145);
-  --chart-3: oklch(0.75 0.08 95);
-  --chart-4: oklch(0.6 0.06 220);
-  --chart-5: oklch(0.45 0.05 210);
-  --radius: 0.9rem;
-  --sidebar: oklch(0.98 0.01 175);
-  --sidebar-foreground: oklch(0.28 0.03 210);
-  --sidebar-primary: oklch(0.42 0.09 185);
-  --sidebar-primary-foreground: oklch(0.99 0.01 175);
-  --sidebar-accent: oklch(0.94 0.02 175);
-  --sidebar-accent-foreground: oklch(0.32 0.04 185);
-  --sidebar-border: oklch(0.88 0.02 185);
-  --sidebar-ring: oklch(0.55 0.08 185);
-  --shadow-soft: 0 1px 2px oklch(0.35 0.03 210 / 0.04),
-    0 12px 32px oklch(0.4 0.04 185 / 0.08);
-  --shadow-lift: 0 2px 4px oklch(0.35 0.03 210 / 0.05),
-    0 18px 40px oklch(0.4 0.05 185 / 0.12);
-  --landing-hero: oklch(0.36 0.07 185);
-  --landing-hero-deep: oklch(0.28 0.06 185);
-  --landing-hero-mid: oklch(0.4 0.06 190);
-  --landing-hero-ink: oklch(0.99 0.01 175);
-  --landing-hero-mist: oklch(0.96 0.02 95 / 0.9);
+/* Shared tokens. Also matched by any [data-theme] element so values derived
+ * from --db-brand re-resolve inside scoped previews (theme swatches). */
+:root,
+[data-theme] {
+  --db-cream: #F8F4ED;
+  --db-canvas: #F6F7F8;
+  --db-sidebar: #F1F1F1;
+
+  --background: #FFFFFF;
+  --foreground: #15110C;
+  --card: #FFFFFF;
+  --card-foreground: #15110C;
+  --popover: #FFFFFF;
+  --popover-foreground: #15110C;
+  --primary: #1B1B1B;
+  --primary-hover: #333333;
+  --primary-foreground: #FFFFFF;
+  --secondary: rgb(0 0 0 / .06);
+  --secondary-foreground: #15110C;
+  --muted: #F6F7F8;
+  --muted-foreground: #445564;
+  --accent: rgb(0 0 0 / .06);
+  --accent-foreground: #15110C;
+  --destructive: #C02F3A;
+  --destructive-soft: #FCE8EA;
+  --success: #1E6B34;
+  --success-soft: #E6F4EA;
+  --warning: #8A5A00;
+  --warning-soft: #FDF3DC;
+  --info: #1F4E8C;
+  --info-soft: #E8F0FB;
+  --border: rgb(5 54 89 / .10);
+  --input: #848484;
+  --ring: var(--db-brand);
+  --radius: 10px;
+
+  /* Legacy names still referenced by older screens. */
+  --surface: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --ink-soft: #445564;
+  --shadow-soft: 0 1px 1px rgb(0 0 0 / .10), 0 2px 8px rgb(0 0 0 / .10);
+  --shadow-lift: 0 1px 2px rgb(0 0 0 / .10), 0 2px 12px rgb(0 0 0 / .10);
+
+  --chart-1: var(--db-brand);
+  --chart-2: #445564;
+  --chart-3: #8A9AA8;
+  --chart-4: #C9A66B;
+  --chart-5: #15110C;
+
+  --sidebar: var(--db-sidebar);
+  --sidebar-foreground: #15110C;
+  --sidebar-primary: #1B1B1B;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: rgb(0 0 0 / .06);
+  --sidebar-accent-foreground: #15110C;
+  --sidebar-border: rgb(5 54 89 / .10);
+  --sidebar-ring: var(--db-brand);
+
+  --landing-hero: var(--db-brand);
+  --landing-hero-deep: color-mix(in srgb, var(--db-brand) 78%, black);
+  --landing-hero-mid: color-mix(in srgb, var(--db-brand) 88%, white);
+  --landing-hero-ink: #FFFFFF;
+  --landing-hero-mist: color-mix(in srgb, var(--db-cream) 90%, transparent);
+
+  --header-h: 48px;
+  --sidebar-w: 260px;
+  --bottom-nav-h: 64px;
+
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
   --dur-micro: 120ms;
-  --dur-short: 220ms;
-  --dur-long: 420ms;
+  --dur-short: 180ms;
+  --dur-long: 280ms;
+}
+
+/* --db-brand-ink is brand-tinted text for use on --db-brand-soft. */
+:root,
+[data-theme="docbook-teal"] {
+  --db-brand: #0F6E6A;
+  --db-brand-hover: #0B5956;
+  --db-brand-soft: #E7F1F0;
+  --db-brand-ink: #0A4F4C;
+}
+
+[data-theme="astryx-mono"] {
+  --db-brand: #15110C;
+  --db-brand-hover: #2B2620;
+  --db-brand-soft: rgb(21 17 12 / .06);
+  --db-brand-ink: #15110C;
 }
 
 @layer base {
@@ -117,40 +177,26 @@
   html {
     @apply font-sans scroll-smooth;
     overflow-x: clip;
+    scroll-padding-top: calc(var(--header-h) + 8px);
   }
   body {
     @apply bg-background text-foreground antialiased;
     overflow-x: clip;
-    background-image:
-      radial-gradient(
-        1200px 600px at 12% -10%,
-        oklch(0.92 0.05 175 / 0.7),
-        transparent 60%
-      ),
-      radial-gradient(
-        900px 500px at 90% 10%,
-        oklch(0.93 0.04 95 / 0.45),
-        transparent 55%
-      ),
-      radial-gradient(
-        oklch(0.7 0.02 185 / 0.12) 0.7px,
-        transparent 0.7px
-      );
-    background-size: auto, auto, 18px 18px;
-    background-attachment: fixed;
   }
   h1,
   h2,
   h3,
+  h4,
   .font-heading {
     font-family: var(--font-heading);
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: normal;
     overflow-wrap: break-word;
     min-width: 0;
   }
   :focus-visible {
     outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
   :focus:not(:focus-visible) {
     outline: none;
@@ -159,91 +205,107 @@
 
 @layer components {
   .uv-panel {
-    background: var(--surface-elevated);
-    border: 1px solid color-mix(in oklch, var(--border) 80%, white);
-    border-radius: calc(var(--radius) * 1.35);
-    box-shadow: var(--shadow-soft);
-    backdrop-filter: blur(14px);
-    transition: box-shadow var(--dur-short) var(--ease-out),
-      transform var(--dur-short) var(--ease-out);
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
 
   .uv-label {
     margin: 0;
     font-size: 0.8125rem;
+    line-height: 1.25rem;
     font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
-    color: var(--primary);
+    color: var(--foreground);
   }
 
-  .uv-field {
-    @apply h-11 w-full rounded-xl border border-border bg-white/70 px-3.5 text-sm text-foreground;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-    box-shadow: inset 0 1px 2px oklch(0.4 0.03 210 / 0.04);
+  .uv-field,
+  .uv-input {
+    @apply h-11 w-full px-3 text-sm text-foreground md:h-10;
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    background: var(--card);
+    transition: border-color var(--dur-micro) var(--ease-out);
   }
-  .uv-field:hover {
-    border-color: color-mix(in oklch, var(--primary) 35%, var(--border));
+  .uv-field::placeholder,
+  .uv-input::placeholder {
+    color: var(--muted-foreground);
   }
-  .uv-field:focus-visible {
-    @apply border-primary outline-none ring-4;
-    --tw-ring-color: color-mix(in oklch, var(--primary) 22%, transparent);
-    background: white;
+  .uv-field:hover,
+  .uv-input:hover {
+    border-color: var(--foreground);
+  }
+  .uv-field:focus-visible,
+  .uv-input:focus-visible {
+    border-color: var(--foreground);
+  }
+  .uv-field:disabled,
+  .uv-input:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  .uv-field[aria-invalid="true"],
+  .uv-input[aria-invalid="true"] {
+    border-color: var(--destructive);
+  }
+
+  .uv-btn-primary,
+  .uv-btn-secondary,
+  .uv-btn-ghost {
+    @apply inline-flex h-11 items-center justify-center gap-2 px-4 text-sm font-medium whitespace-nowrap select-none md:h-10;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    transition: background-color var(--dur-micro) var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out),
+      color var(--dur-micro) var(--ease-out);
+  }
+  .uv-btn-primary:disabled,
+  .uv-btn-secondary:disabled,
+  .uv-btn-ghost:disabled,
+  .uv-btn-primary[aria-disabled="true"],
+  .uv-btn-secondary[aria-disabled="true"],
+  .uv-btn-ghost[aria-disabled="true"] {
+    @apply pointer-events-none opacity-50;
   }
 
   .uv-btn-primary {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
-    box-shadow: 0 1px 0 oklch(1 0 0 / 0.25) inset,
-      0 8px 20px oklch(0.42 0.09 185 / 0.28);
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
   .uv-btn-primary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 1px 0 oklch(1 0 0 / 0.3) inset,
-      0 14px 28px oklch(0.42 0.09 185 / 0.34);
-    filter: brightness(1.05);
-  }
-  .uv-btn-primary:active {
-    transform: translateY(1px);
-    filter: brightness(0.98);
-  }
-  .uv-btn-primary:disabled {
-    @apply pointer-events-none opacity-50;
-  }
-  .uv-btn-primary:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    background: var(--primary-hover);
   }
 
+  .uv-btn-secondary {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  .uv-btn-secondary:hover {
+    background: rgb(0 0 0 / .10);
+  }
+
+  /* Ghost keeps a hairline so existing secondary actions stay legible. */
   .uv-btn-ghost {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white/55 px-5 text-sm font-semibold text-foreground;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-    box-shadow: var(--shadow-soft);
+    background: transparent;
+    color: var(--foreground);
+    border-color: var(--border);
   }
   .uv-btn-ghost:hover {
-    transform: translateY(-1px);
-    background: white;
-    box-shadow: var(--shadow-lift);
-  }
-  .uv-btn-ghost:active {
-    transform: translateY(1px);
-  }
-  .uv-btn-ghost:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    background: var(--secondary);
   }
 
   .uv-fade-up {
-    animation: uv-fade-up 0.65s var(--ease-out) both;
+    animation: uv-fade-up 0.32s var(--ease-out) both;
   }
   .uv-fade-up-delay {
-    animation: uv-fade-up 0.65s var(--ease-out) 0.1s both;
+    animation: uv-fade-up 0.32s var(--ease-out) 0.06s both;
   }
   .uv-fade-up-delay-2 {
-    animation: uv-fade-up 0.65s var(--ease-out) 0.2s both;
+    animation: uv-fade-up 0.32s var(--ease-out) 0.12s both;
   }
   .uv-fade-up-delay-3 {
-    animation: uv-fade-up 0.65s var(--ease-out) 0.3s both;
+    animation: uv-fade-up 0.32s var(--ease-out) 0.18s both;
   }
 
   .uv-chrome-in {
@@ -251,120 +313,99 @@
   }
 
   .uv-nav-link {
-    @apply relative inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-muted-foreground;
+    @apply relative inline-flex min-h-11 items-center px-3 py-1.5 text-sm font-medium text-muted-foreground md:min-h-8;
+    border-radius: var(--radius);
     transition: color var(--dur-micro) var(--ease-out),
-      background-color var(--dur-short) var(--ease-out);
+      background-color var(--dur-micro) var(--ease-out);
   }
-  .uv-nav-link::after {
-    content: "";
-    position: absolute;
-    left: 0.75rem;
-    right: 0.75rem;
-    bottom: 0.35rem;
-    height: 1.5px;
-    border-radius: 999px;
-    background: var(--primary);
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform var(--dur-short) var(--ease-out);
-  }
-  .uv-nav-link:hover,
-  .uv-nav-link:focus-visible {
+  .uv-nav-link:hover {
     color: var(--foreground);
-    background: color-mix(in oklch, var(--secondary) 70%, transparent);
+    background: var(--secondary);
   }
-  .uv-nav-link:hover::after,
-  .uv-nav-link:focus-visible::after {
-    transform: scaleX(1);
+  .uv-nav-link[aria-current="page"],
+  .uv-nav-link.is-active {
+    color: var(--foreground);
+    background: var(--secondary);
   }
 
   .uv-page {
-    animation: uv-fade-up 0.5s var(--ease-out) both;
+    animation: uv-fade-up 0.28s var(--ease-out) both;
   }
   .uv-page-stagger > * {
-    animation: uv-fade-up 0.55s var(--ease-out) both;
+    animation: uv-fade-up 0.3s var(--ease-out) both;
   }
   .uv-page-stagger > *:nth-child(1) {
     animation-delay: 0ms;
   }
   .uv-page-stagger > *:nth-child(2) {
-    animation-delay: 45ms;
+    animation-delay: 30ms;
   }
   .uv-page-stagger > *:nth-child(3) {
-    animation-delay: 90ms;
+    animation-delay: 60ms;
   }
   .uv-page-stagger > *:nth-child(4) {
-    animation-delay: 135ms;
+    animation-delay: 90ms;
   }
   .uv-page-stagger > *:nth-child(5) {
-    animation-delay: 180ms;
+    animation-delay: 120ms;
   }
   .uv-page-stagger > *:nth-child(6) {
-    animation-delay: 225ms;
+    animation-delay: 150ms;
   }
   .uv-page-stagger > *:nth-child(n + 7) {
-    animation-delay: 270ms;
+    animation-delay: 180ms;
   }
 
   .uv-stagger > * {
-    animation: uv-fade-up 0.5s var(--ease-out) both;
+    animation: uv-fade-up 0.28s var(--ease-out) both;
   }
   .uv-stagger > *:nth-child(1) {
     animation-delay: 0ms;
   }
   .uv-stagger > *:nth-child(2) {
-    animation-delay: 40ms;
+    animation-delay: 25ms;
   }
   .uv-stagger > *:nth-child(3) {
-    animation-delay: 80ms;
+    animation-delay: 50ms;
   }
   .uv-stagger > *:nth-child(4) {
-    animation-delay: 120ms;
+    animation-delay: 75ms;
   }
   .uv-stagger > *:nth-child(5) {
-    animation-delay: 160ms;
+    animation-delay: 100ms;
   }
   .uv-stagger > *:nth-child(6) {
-    animation-delay: 200ms;
+    animation-delay: 125ms;
   }
   .uv-stagger > *:nth-child(7) {
-    animation-delay: 240ms;
+    animation-delay: 150ms;
   }
   .uv-stagger > *:nth-child(8) {
-    animation-delay: 280ms;
+    animation-delay: 175ms;
   }
   .uv-stagger > *:nth-child(9) {
-    animation-delay: 320ms;
+    animation-delay: 200ms;
   }
   .uv-stagger > *:nth-child(10) {
-    animation-delay: 360ms;
+    animation-delay: 225ms;
   }
   .uv-stagger > *:nth-child(n + 11) {
-    animation-delay: 400ms;
+    animation-delay: 250ms;
   }
 
   .uv-brand-mark {
-    @apply inline-flex items-center gap-2 font-heading text-xl font-semibold tracking-tight text-foreground;
-    transition: transform var(--dur-micro) var(--ease-out);
-  }
-  .uv-brand-mark:hover {
-    transform: translateY(-1px);
+    @apply inline-flex items-center gap-2 font-heading text-lg font-semibold text-foreground;
   }
   .uv-brand-dot {
-    @apply size-2.5 rounded-sm bg-primary;
-    box-shadow: 0 0 0 4px color-mix(in oklch, var(--primary) 18%, transparent);
-    transition: box-shadow var(--dur-short) var(--ease-out),
-      transform var(--dur-micro) var(--ease-out);
-  }
-  .uv-brand-mark:hover .uv-brand-dot {
-    transform: scale(1.08);
-    box-shadow: 0 0 0 5px color-mix(in oklch, var(--primary) 24%, transparent);
+    @apply size-2.5 rounded-[3px];
+    background: var(--db-brand);
   }
 
   /* Mobile app chrome */
   .uv-app-header {
-    @apply sticky top-0 z-40 flex items-center border-b border-border/50 bg-background/85 px-4 py-2.5 backdrop-blur-md;
-    padding-top: max(0.625rem, env(safe-area-inset-top));
+    @apply sticky top-0 z-40 flex items-center border-b border-border bg-background/90 px-4 py-2 backdrop-blur-md;
+    min-height: var(--header-h);
+    padding-top: max(0.5rem, env(safe-area-inset-top));
   }
 
   .uv-tab-bar {
@@ -376,88 +417,84 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 0.25rem;
-    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
-    border-top: 1px solid color-mix(in oklch, var(--border) 85%, white);
-    background: color-mix(in oklch, var(--background) 88%, white);
-    backdrop-filter: blur(18px);
-    box-shadow: 0 -8px 28px oklch(0.4 0.04 185 / 0.08);
+    min-height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--background) 94%, transparent);
+    backdrop-filter: blur(12px);
     animation: uv-rise-in var(--dur-long) var(--ease-out) both;
   }
 
   .uv-tab-item {
-    @apply flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-medium text-muted-foreground;
-    transition: color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
-    min-height: 3.1rem;
+    @apply flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs font-medium text-muted-foreground;
+    border-radius: var(--radius);
+    min-height: 3rem;
+    transition: color var(--dur-micro) var(--ease-out),
+      background-color var(--dur-micro) var(--ease-out);
   }
-  .uv-tab-item:active {
-    transform: scale(0.96);
+  .uv-tab-item:hover {
+    color: var(--foreground);
   }
-  .uv-tab-item.is-active {
-    @apply text-primary;
-    background: color-mix(in oklch, var(--primary) 10%, transparent);
-  }
-  .uv-tab-item:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+  .uv-tab-item.is-active,
+  .uv-tab-item[aria-current="page"] {
+    color: var(--db-brand);
+    background: var(--db-brand-soft);
   }
 
   .uv-list-row {
-    @apply flex items-center gap-3 border-b border-border/60 px-1 py-3.5 last:border-b-0;
-    transition: background-color var(--dur-micro) var(--ease-out),
-      transform var(--dur-micro) var(--ease-out);
+    @apply flex items-center gap-3 border-b border-border px-1 py-3.5 last:border-b-0;
+    transition: background-color var(--dur-micro) var(--ease-out);
   }
   .uv-list-row:hover {
-    background: color-mix(in oklch, var(--muted) 55%, transparent);
+    background: var(--db-canvas);
   }
 
   .uv-tile {
-    @apply flex flex-col gap-1 rounded-2xl border border-border/70 bg-white/70 p-4 text-left;
-    transition: transform var(--dur-short) var(--ease-out),
-      box-shadow var(--dur-short) var(--ease-out),
-      border-color var(--dur-short) var(--ease-out);
-    box-shadow: var(--shadow-soft);
+    @apply flex flex-col gap-1 p-4 text-left;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     min-height: 5.5rem;
+    transition: background-color var(--dur-micro) var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out);
   }
   .uv-tile:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lift);
-    border-color: color-mix(in oklch, var(--primary) 28%, var(--border));
-  }
-  .uv-tile:active {
-    transform: scale(0.98);
-  }
-  .uv-tile:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    background: var(--db-canvas);
+    border-color: rgb(5 54 89 / .18);
   }
 
   .uv-chip {
-    @apply inline-flex h-9 items-center rounded-full border border-border bg-white/70 px-3.5 text-sm font-medium text-foreground;
-    transition: transform var(--dur-micro) var(--ease-out),
-      background-color var(--dur-short) var(--ease-out),
-      border-color var(--dur-short) var(--ease-out),
-      color var(--dur-short) var(--ease-out);
+    @apply inline-flex h-8 items-center gap-1.5 px-3 text-[13px] font-medium whitespace-nowrap text-foreground;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: background-color var(--dur-micro) var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out),
+      color var(--dur-micro) var(--ease-out);
   }
   .uv-chip:hover {
-    transform: translateY(-1px);
+    background: var(--secondary);
   }
-  .uv-chip.is-active {
-    @apply border-transparent bg-primary text-primary-foreground;
+  .uv-chip.is-active,
+  .uv-chip[aria-pressed="true"] {
+    background: var(--primary);
+    border-color: transparent;
+    color: var(--primary-foreground);
   }
 
   .uv-sticky-search {
-    @apply sticky top-[3.25rem] z-30 -mx-4 border-b border-border/40 bg-background/90 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none;
+    @apply sticky top-[3.25rem] z-30 -mx-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none;
   }
 }
 
 /* Scroll reveals — visible without .js (Floor 62) */
 .js [data-reveal] {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(6px);
   transition:
     opacity var(--dur-long) var(--ease-out),
     transform var(--dur-long) var(--ease-out);
-  transition-delay: calc(var(--reveal-i, 0) * 45ms);
+  transition-delay: calc(var(--reveal-i, 0) * 30ms);
 }
 .js [data-reveal].is-in {
   opacity: 1;
@@ -467,7 +504,7 @@
 @keyframes uv-fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -478,7 +515,7 @@
 @keyframes uv-chrome-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
@@ -489,7 +526,7 @@
 @keyframes uv-rise-in {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -525,15 +562,6 @@
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
-  }
-  .uv-btn-primary:hover,
-  .uv-btn-ghost:hover,
-  .uv-tile:hover,
-  .uv-chip:hover,
-  .uv-brand-mark:hover,
-  .uv-nav-link:hover::after,
-  .uv-nav-link:focus-visible::after {
-    transform: none;
   }
 }
 
@@ -617,7 +645,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 18px 40px oklch(0.2 0.02 185 / 0.28);
+  box-shadow: var(--shadow-high);
   animation: doctor-portrait-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -625,7 +653,7 @@
   font-family: var(--font-heading);
   font-size: clamp(2.75rem, 14vw, 4rem);
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: normal;
   color: color-mix(in oklch, var(--landing-hero-ink) 90%, transparent);
 }
 
@@ -644,7 +672,7 @@
   font-family: var(--font-heading);
   font-size: 1.15rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: normal;
   color: color-mix(in oklch, var(--landing-hero-mist) 92%, white);
 }
 
@@ -654,7 +682,7 @@
   font-size: clamp(2.35rem, 9.5vw, 3.4rem);
   font-weight: 600;
   line-height: 1.02;
-  letter-spacing: -0.03em;
+  letter-spacing: normal;
   overflow-wrap: break-word;
   min-width: 0;
 }
@@ -680,8 +708,8 @@
 }
 
 .doctor-landing-bookstrip {
-  border-bottom: 1px solid color-mix(in oklch, var(--border) 80%, white);
-  background: color-mix(in oklch, var(--surface-elevated) 92%, white);
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
 }
 
 .doctor-landing-bookstrip-inner {
@@ -699,7 +727,7 @@
 }
 
 .doctor-landing-section-alt {
-  background: color-mix(in oklch, var(--muted) 55%, transparent);
+  background: var(--db-canvas);
 }
 
 .doctor-landing-section-inner {
@@ -718,11 +746,10 @@
   display: flex;
   gap: 0.6rem;
   padding: 0.7rem 0.9rem calc(0.7rem + env(safe-area-inset-bottom));
-  background: color-mix(in oklch, var(--background) 90%, white);
-  border-top: 1px solid color-mix(in oklch, var(--border) 80%, white);
+  background: color-mix(in srgb, var(--background) 94%, transparent);
+  border-top: 1px solid var(--border);
   backdrop-filter: blur(16px);
-  box-shadow: 0 -10px 28px oklch(0.4 0.04 185 / 0.1);
-  animation: uv-rise-in var(--dur-long) var(--ease-out) 0.15s both;
+    animation: uv-rise-in var(--dur-long) var(--ease-out) 0.15s both;
 }
 
 /* Promo kit — snap carousel on phones */
@@ -748,9 +775,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 1.1rem;
-  border: 1px solid color-mix(in oklch, var(--border) 70%, white);
-  background: color-mix(in oklch, var(--surface-elevated) 92%, white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--card);
 }
 
 .doctor-promo-card.is-story {
@@ -778,8 +805,8 @@
   width: 0.4rem;
   height: 0.4rem;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--border) 80%, var(--primary));
-  opacity: 0.55;
+  background: var(--db-brand);
+  opacity: 0.25;
   transform: scaleX(1);
   transform-origin: center;
   transition: transform var(--dur-short) var(--ease-out),
@@ -789,7 +816,7 @@
 
 .doctor-promo-dot.is-active {
   opacity: 1;
-  background: var(--primary);
+  background: var(--db-brand);
   transform: scaleX(2.6);
 }
 

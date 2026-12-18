@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { useT } from "@/components/i18n/locale-provider";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 
 export function SiteHeader({
   compact = false,
@@ -29,6 +30,7 @@ export function SiteHeader({
         </Link>
         <nav className="flex items-center gap-1 text-sm sm:gap-2">
           <LanguageSwitcher compact />
+          <ThemeSwitcher />
           <Link
             href={variant === "marketing" ? "/#search" : "/search"}
             className="uv-nav-link"
