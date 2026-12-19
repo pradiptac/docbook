@@ -1,3 +1,4 @@
+import { API_CATALOG, type ApiCatalogEntry } from "./api-catalog.generated";
 import { z } from "zod";
 import {
   availabilityQuerySchema,
@@ -361,6 +362,55 @@ const errorResponses = {
   },
 };
 
+const CATALOG_SECURITY: Record<ApiCatalogEntry["kind"], unknown[]> = {
+  public: [],
+  session: [{ sessionCookie: [] }],
+  bearer: [{ sessionCookie: [] }, { bearerAuth: [] }, { oauth2ClientCredentials: [] }],
+  signature: [],
+  auth: [],
+  internal: [],
+};
+
+/**
+ * Adds every non-admin route from the generated catalogue (scripts/api-catalog.mjs)
+ * that the hand-written document does not describe yet, so the reference at
+ * /api-docs lists the whole public surface. Admin routes stay out (OPENAPI.md);
+ * they are listed in docs/API_REFERENCE.md.
+ */
+function withCatalog(doc: Record<string, unknown>): Record<string, unknown> {
+  const paths = doc.paths as Record<string, Record<string, unknown>>;
+  const tags = doc.tags as { name: string; description?: string }[];
+  for (const entry of API_CATALOG) {
+    if (entry.path.startsWith("/api/v1/admin") || !entry.path.startsWith("/api/v1/")) continue;
+    if (entry.method === "HEAD" || entry.method === "OPTIONS") continue;
+    const method = entry.method.toLowerCase();
+    const item = (paths[entry.path] ??= {});
+    if (item[method]) continue;
+    if (!tags.some((t) => t.name === entry.area)) tags.push({ name: entry.area });
+    const params = [...entry.path.matchAll(/\{(\w+)\}/g)].map((m) => ({
+      name: m[1],
+      in: "path",
+      required: true,
+      schema: { type: "string" },
+    }));
+    item[method] = {
+      tags: [entry.area],
+      summary: entry.summary,
+      description: `Access: ${entry.access}. Request and response bodies are JSON; see docs/API_REFERENCE.md.`,
+      security: CATALOG_SECURITY[entry.kind],
+      ...(params.length ? { parameters: params } : {}),
+      "x-docbook-access": entry.access,
+      ...(entry.roles.length ? { "x-docbook-roles": entry.roles } : {}),
+      responses: {
+        "200": { description: "Success (JSON)." },
+        ...(entry.kind === "public" ? {} : { "401": { description: "Sign-in required." }, "403": { description: "Role not allowed." } }),
+        "400": { description: "Validation error.", content: { "application/json": { schema: { $ref: "#/components/schemas/ErrorEnvelope" } } } },
+      },
+    };
+  }
+  return doc;
+}
+
 /**
  * OpenAPI 3.1 document generated from Zod request + response schemas (D-045).
  * Request bodies/queries stay in sync with runtime validation; core partner
@@ -371,11 +421,11 @@ export function buildOpenApiDocument(options?: {
 }): Record<string, unknown> {
   const serverUrl = options?.serverUrl ?? "/";
 
-  return {
+  return withCatalog({
     openapi: "3.1.0",
     info: {
       title: "Docbook API",
-      version: "1.3.0",
+      version: "1.4.0",
       description:
         "Multi-tenant doctor discovery, booking, clinic SaaS, partner integrations, and admin APIs. Schemas from `@docbook/validation` (D-025/D-045/D-053). See docs/INTEGRATIONS.md.",
     },
@@ -1763,7 +1813,7 @@ export function buildOpenApiDocument(options?: {
         },
       },
     },
-  };
+  });
 }
 
 export type OpenApiDocument = ReturnType<typeof buildOpenApiDocument>;
