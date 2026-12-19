@@ -111,3 +111,28 @@ describe("preview tokens", () => {
     expect(verifyPreviewToken("about", "garbage", "s3cret", now)).toBe(false);
   });
 });
+
+import { fillTemplateVars, sanitizeRichHtml } from "../page-builder-extras";
+import { cityTemplateDoc } from "./templates";
+
+describe("sanitizeRichHtml", () => {
+  it("removes scripts, handlers and javascript links but keeps formatting", () => {
+    const out = sanitizeRichHtml(
+      '<h2 onclick="x()">Hi</h2><script>alert(1)</script><a href="javascript:alert(1)">x</a><a href="/search" target="_blank">ok</a><img src="/api/v1/cms/images/a.webp" alt="a" onerror="x()"><img src="http://evil/x.png">',
+    );
+    expect(out).toContain("<h2>Hi</h2>");
+    expect(out).not.toMatch(/script|onclick|onerror|javascript|evil/);
+    expect(out).toContain('rel="noopener noreferrer"');
+    expect(out).toContain('src="/api/v1/cms/images/a.webp"');
+  });
+});
+
+describe("city template", () => {
+  it("fills {city} and {speciality} safely", () => {
+    const doc = fillTemplateVars(cityTemplateDoc(), { city: 'Pune "West"', speciality: "Dermatology" });
+    const json = JSON.stringify(doc);
+    expect(json).not.toContain("{city}");
+    expect(json).toContain("Dermatology");
+    expect(doc.sections[0]!.props.eyebrow).toEqual({ en: 'Dermatology in Pune "West"' });
+  });
+});

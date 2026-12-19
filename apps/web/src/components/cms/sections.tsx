@@ -49,6 +49,7 @@ import { ManualStats } from "./manual-stats";
 import { AnnouncementBar, VideoPlayer, type VideoSource } from "./cms-client";
 import { HeroCareArt, HeroSplitArt } from "./hero-art";
 import { SectionHeading, SectionShell, hasText, type RenderCtx } from "./section-shell";
+import { LeadFormSection, LogoWall, Pricing, Testimonials } from "./sections-extra";
 
 type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 type Item = Record<string, unknown>;
@@ -457,14 +458,15 @@ function Stats({ s, ctx }: { s: Section; ctx: RenderCtx }) {
 
 async function DoctorsInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   const source = str(s.props.source, "featured");
+  const fromPage = source === "context";
   const key = JSON.stringify({
     limit: num(s.props.limit, 12),
-    specialitySlug: source === "speciality" ? strings(s.props.speciality)[0] : undefined,
-    city: source === "city" ? strings(s.props.city)[0] : undefined,
+    specialitySlug: fromPage ? ctx.vars?.specialitySlug : source === "speciality" ? strings(s.props.speciality)[0] : undefined,
+    city: fromPage ? ctx.vars?.city : source === "city" ? strings(s.props.city)[0] : undefined,
     slugs: source === "manual" ? strings(s.props.doctors) : undefined,
   });
   const doctors = await loadDoctors(key);
-  if (doctors.length < 3) return null;
+  if (doctors.length < (fromPage ? 1 : 3)) return null;
   return (
     <SectionShell section={s} ctx={ctx}>
       <div className="-mb-12 max-w-[calc(100%-6.5rem)] text-left">
@@ -1004,6 +1006,10 @@ export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: Render
   divider: Divider,
   cta: Cta,
   appDownload: AppDownload,
+  testimonials: Testimonials,
+  pricing: Pricing,
+  leadForm: LeadFormSection,
+  logoWall: LogoWall,
 };
 
 export { videoSource };

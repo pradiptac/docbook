@@ -2,6 +2,13 @@ import { Prisma, type CmsPage, type PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { syncCmsPageToSeoTable, getFrontpageCms } from "../landing/service";
 import {
+  CITY_TEMPLATE_SLUG,
+  ensureCityTemplatePage,
+  pushSharedSections,
+  resolveSharedSections,
+  sanitizeDoc,
+} from "./page-builder-extras";
+import {
   checkDoc,
   defaultHomeDoc,
   normalizeDoc,
@@ -57,6 +64,7 @@ function sameDoc(a: PageDoc | null, b: PageDoc | null): boolean {
 
 async function loadPage(db: PrismaClient, slug: string): Promise<CmsPage> {
   if (slug === "frontpage") return getFrontpageCms(db);
+  if (slug === CITY_TEMPLATE_SLUG) return ensureCityTemplatePage(db);
   const page = await db.cmsPage.findUnique({ where: { slug } });
   if (!page) throw new AuthorizationError("CMS_PAGE_NOT_FOUND", "Page not found.", 404);
   return page;
@@ -118,7 +126,7 @@ export async function saveBuilderDraft(
       409,
     );
   }
-  const doc = normalizeDoc(input.doc);
+  const doc = sanitizeDoc(normalizeDoc(input.doc));
   const draft = { ...asObj(page.draftData), builder: doc };
   const updated = await db.cmsPage.update({
     where: { id: page.id },
@@ -156,7 +164,7 @@ export async function saveBuilderPageSettings(
       updatedById: input.actorId,
     },
   });
-  if (updated.publishedData) await syncCmsPageToSeoTable(db, updated);
+  if (updated.publishedData && updated.category !== "template") await syncCmsPageToSeoTable(db, updated);
   return toState(updated);
 }
 
@@ -206,6 +214,7 @@ async function publishDoc(
       },
     });
     await snapshot(tx, page.id, "publish", doc, actorId, note);
+    await pushSharedSections(tx, doc, actorId);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -217,7 +226,8 @@ async function publishDoc(
     });
     return u;
   });
-  await syncCmsPageToSeoTable(db, updated);
+  // Template pages have no address of their own.
+  if (updated.category !== "template") await syncCmsPageToSeoTable(db, updated);
   return updated;
 }
 
@@ -290,7 +300,7 @@ export async function getPublishedBuilderDoc(
   if (!page) return null;
   page = await applyDueSchedule(db, page);
   const doc = publishedDocOf(page);
-  return doc ? { page, doc } : null;
+  return doc ? { page, doc: await resolveSharedSections(db, doc) } : null;
 }
 
 export async function listPageRevisions(db: PrismaClient, slug: string) {
@@ -344,7 +354,7 @@ export async function createBuilderPage(
   input: { slug: string; title: string; category: "general" | "landing"; templateId: string; actorId: string },
 ): Promise<BuilderPageState> {
   const slug = input.slug.trim().toLowerCase();
-  if (!SLUG_RE.test(slug) || slug === "frontpage") {
+  if (!SLUG_RE.test(slug) || slug === "frontpage" || slug === "city-speciality-template") {
     throw new AuthorizationError("VALIDATION_ERROR", "Use lowercase letters, numbers and dashes for the address.", 400);
   }
   if (await db.cmsPage.findUnique({ where: { slug } })) {
@@ -380,8 +390,8 @@ export async function createBuilderPage(
 }
 
 export async function deleteBuilderPage(db: PrismaClient, input: { slug: string; actorId: string }) {
-  if (input.slug === "frontpage") {
-    throw new AuthorizationError("VALIDATION_ERROR", "The home page cannot be deleted.", 400);
+  if (input.slug === "frontpage" || input.slug === "city-speciality-template") {
+    throw new AuthorizationError("VALIDATION_ERROR", "This page cannot be deleted.", 400);
   }
   const page = await loadPage(db, input.slug);
   await db.cmsPage.delete({ where: { id: page.id } });

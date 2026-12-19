@@ -20,4 +20,8 @@ export const RENDERABLE_TYPES = [
   "divider",
   "cta",
   "appDownload",
+  "testimonials",
+  "pricing",
+  "leadForm",
+  "logoWall",
 ] as const;

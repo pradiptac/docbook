@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Copy,
   ImagePlus,
+  Images,
   Loader2,
   Plus,
   Search,
@@ -25,6 +26,7 @@ import {
 } from "@docbook/business-logic/page-builder";
 import { ImageCropUpload, type CropUploadControl } from "@/components/media/image-crop-upload";
 import { cn } from "@/lib/utils";
+import { MediaPickerDialog, type MediaItem } from "../media-library";
 
 const SummernoteEditor = dynamic(
   () => import("@/app/admin/cms/summernote-editor").then((m) => m.SummernoteEditor),
@@ -164,9 +166,11 @@ function LocalizedInput({
   );
 }
 
-async function uploadImage(blob: Blob, fileName: string): Promise<{ url: string; width: number; height: number }> {
+async function uploadImage(blob: Blob, fileName: string, meta: { alt?: string; folder?: string } = {}): Promise<{ url: string; width: number; height: number }> {
   const form = new FormData();
   form.append("file", blob, fileName);
+  if (meta.alt) form.append("alt", meta.alt);
+  if (meta.folder) form.append("folder", meta.folder);
   const res = await fetch("/api/v1/admin/cms/images", { method: "POST", body: form });
   const json = (await res.json().catch(() => ({}))) as { url?: string; width?: number; height?: number; message?: string };
   if (!res.ok || !json.url) throw new Error(json.message ?? "Upload failed.");
@@ -185,9 +189,16 @@ export function ImageField({
   const img = value && typeof value === "object" && "url" in (value as object) ? (value as CmsImageValue) : null;
   const control = useRef<CropUploadControl | null>(null);
   const [alt, setAlt] = useState("");
+  const [folder, setFolder] = useState("General");
+  const [library, setLibrary] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const altId = useId();
+  const folderId = useId();
+  const fromLibrary = (m: MediaItem) => {
+    onChange({ url: m.url, width: m.width, height: m.height, alt: m.alt || img?.alt || "", focalX: 50, focalY: 50 });
+    setLibrary(false);
+  };
   const presets =
     def.aspect === null || def.aspect === undefined
       ? undefined
@@ -233,6 +244,9 @@ export function ImageField({
               <button type="button" className="flex-1 rounded-lg border border-neutral-200 py-1.5 text-xs font-medium hover:bg-neutral-50" onClick={() => control.current?.pick()}>
                 Replace
               </button>
+              <button type="button" className="flex-1 rounded-lg border border-neutral-200 py-1.5 text-xs font-medium hover:bg-neutral-50" onClick={() => setLibrary(true)}>
+                Library
+              </button>
               <button type="button" className="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50" onClick={() => onChange(null)}>
                 Remove
               </button>
@@ -241,15 +255,21 @@ export function ImageField({
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => control.current?.pick()}
-          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50 py-6 text-xs font-medium text-neutral-600 transition hover:border-teal-500 hover:bg-teal-50/50 hover:text-teal-800"
-        >
-          {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <ImagePlus className="size-5" aria-hidden />}
-          {busy ? "Uploading…" : "Upload and crop an image"}
-        </button>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => control.current?.pick()}
+            className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50 py-6 text-xs font-medium text-neutral-600 transition hover:border-teal-500 hover:bg-teal-50/50 hover:text-teal-800"
+          >
+            {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <ImagePlus className="size-5" aria-hidden />}
+            {busy ? "Uploading…" : "Upload and crop an image"}
+          </button>
+          <button type="button" onClick={() => setLibrary(true)} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-neutral-200 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50">
+            <Images className="size-3.5" aria-hidden /> Choose from library
+          </button>
+        </div>
       )}
+      {library ? <MediaPickerDialog onClose={() => setLibrary(false)} onPick={fromLibrary} /> : null}
       {error ? <p className="mt-1 text-xs text-red-700">{error}</p> : null}
       <ImageCropUpload
         label={def.label}
@@ -262,13 +282,17 @@ export function ImageField({
           <div>
             <FieldLabel htmlFor={altId}>Alt text</FieldLabel>
             <input id={altId} className={inputCls} value={alt} maxLength={200} placeholder="e.g. Doctor talking with a patient" onChange={(e) => setAlt(e.target.value)} />
+            <div className="mt-3">
+              <FieldLabel htmlFor={folderId}>Library folder</FieldLabel>
+              <input id={folderId} className={inputCls} value={folder} maxLength={40} placeholder="General" onChange={(e) => setFolder(e.target.value)} />
+            </div>
           </div>
         }
         onCropped={async (blob, name) => {
           setError(null);
           setBusy(true);
           try {
-            const up = await uploadImage(blob, name);
+            const up = await uploadImage(blob, name, { alt: alt.trim(), folder: folder.trim() });
             onChange({ url: up.url, width: up.width, height: up.height, alt: alt.trim(), focalX: 50, focalY: 50 });
             setAlt("");
           } catch (e) {

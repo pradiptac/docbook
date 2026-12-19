@@ -40,6 +40,7 @@ export default async function HomePage() {
     <>
       <CmsPageRenderer
         doc={doc}
+        slug="frontpage"
         before={
           <>
             <SiteHeader />

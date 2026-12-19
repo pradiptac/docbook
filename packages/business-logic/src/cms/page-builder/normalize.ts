@@ -243,6 +243,10 @@ export function normalizeDoc(v: unknown): PageDoc {
       accent: oneOf(t.accent, ["teal", "blue", "violet", "green"] as const, DEFAULT_THEME.accent),
       radius: oneOf(t.radius, ["soft", "round", "sharp"] as const, DEFAULT_THEME.radius),
     },
+    seo: {
+      noindex: isObj(o.seo) && o.seo.noindex === true,
+      canonical: isObj(o.seo) ? safeHref(o.seo.canonical) : "",
+    },
     sections: normalizeSections(o.sections),
     experiment: exp
       ? {

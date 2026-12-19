@@ -31,6 +31,8 @@ export async function POST(request: Request) {
       fileName: file.name || "image",
       body: Buffer.from(await file.arrayBuffer()),
       actorId: authz.userId,
+      alt: typeof form?.get("alt") === "string" ? String(form?.get("alt")).slice(0, 200) : undefined,
+      folder: typeof form?.get("folder") === "string" ? String(form?.get("folder")) : undefined,
     });
     return Response.json(image, {
       status: 201,

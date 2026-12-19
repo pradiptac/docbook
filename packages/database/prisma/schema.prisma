@@ -1643,6 +1643,58 @@ model CmsPageRevision {
   @@map("cms_page_revision")
 }
 
+/// Image in the CMS media library (uploaded through the page builder or editor).
+model CmsMedia {
+  id          String   @id @default(cuid())
+  objectKey   String   @unique
+  url         String
+  fileName    String
+  width       Int
+  height      Int
+  sizeBytes   Int
+  alt         String   @default("")
+  folder      String   @default("General")
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([folder, createdAt])
+  @@map("cms_media")
+}
+
+/// Reusable section shared by several builder pages; publishing a page updates it.
+model CmsSharedSection {
+  id          String   @id @default(cuid())
+  name        String
+  type        String
+  data        Json
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("cms_shared_section")
+}
+
+/// Enquiry sent through a page-builder lead form.
+model CmsLead {
+  id        String   @id @default(cuid())
+  pageSlug  String
+  sectionId String
+  audience  String
+  name      String
+  phone     String
+  email     String?
+  city      String?
+  message   String?
+  /// new | contacted | closed
+  status    String   @default("new")
+  ipHash    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@map("cms_lead")
+}
+
 /// ABDM HIU/HIP inbound callback ledger (D-049).
 model AbdmCallbackEvent {
   id          String    @id @default(cuid())

@@ -216,3 +216,36 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     build: () => normalizeDoc({ sections: [] }),
   },
 ];
+
+/** Default layout for /doctors/[city]/[speciality]; {city} and {speciality} are filled in. */
+export function cityTemplateDoc(): PageDoc {
+  return normalizeDoc({
+    theme: { ...DEFAULT_THEME },
+    sections: [
+      make("hero", (s) => {
+        s.props.variant = "split";
+        s.props.showBrand = false;
+        s.props.eyebrow = en("{speciality} in {city}");
+        s.props.headline = en("Trusted *{speciality}* doctors in {city}");
+        s.props.subheadline = en("Compare verified doctors, see live slots and book in a minute. Patients never pay a booking fee.");
+      }),
+      make("trust"),
+      make("doctorCarousel", (s) => {
+        s.props.source = "context";
+        s.props.title = en("{speciality} doctors in {city}");
+      }),
+      make("steps", (s) => {
+        s.design.background = "white";
+      }),
+      make("faq", (s) => {
+        s.props.title = en("Questions about seeing a {speciality} doctor in {city}");
+        s.props.items = [
+          { _id: "q1", q: en("How do I book a {speciality} doctor in {city}?"), a: en("Pick a doctor above, choose an open slot and confirm. You only sign in when you book.") },
+          { _id: "q2", q: en("Is there a booking fee?"), a: en("No. Booking is always free for patients; you pay the doctor's consultation fee only.") },
+          { _id: "q3", q: en("Can I see a doctor by video?"), a: en("Many doctors offer video visits. Look for the video badge on their profile.") },
+        ];
+      }),
+      make("cta"),
+    ],
+  });
+}
