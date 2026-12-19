@@ -268,6 +268,12 @@ model DoctorProfile {
   /// "Running late" notice: minutes behind schedule, shown until runningLateUntil.
   runningLateMin           Int?
   runningLateUntil         DateTime?
+  /// After-visit questions from patients (X3). Off unless the doctor turns it on.
+  messagesEnabled          Boolean              @default(false)
+  /// Days after a completed visit during which the patient may write.
+  messageWindowDays        Int                  @default(7)
+  /// Free text shown to patients, e.g. "I reply between 6 and 8 pm".
+  messageHours             String?
   /// Optional no-show deposit required at hold (paise).
   noShowDepositPaise       Int?
   /// Cancellation fee within policy window (paise).
@@ -577,6 +583,9 @@ model Clinic {
   opdCounters      OpdCounter[]
   inventoryItems   InventoryItem[]
   labOrders        LabOrder[]
+  staffShifts      StaffShift[]
+  patientLinks     ClinicPatientLink[]
+  announcements    Announcement[]
   landingTemplate  LandingTemplate?          @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
 
   @@index([verificationStatus])
@@ -1018,6 +1027,7 @@ model Appointment {
   visitNote        VisitNote?
   intake           PreVisitIntake?
   feedback         VisitFeedback?
+  messages         VisitMessage[]
   review           DoctorReview?
   clinicReview     ClinicReview?
   abdmCareContext  AbdmCareContext?
@@ -2040,6 +2050,8 @@ model NotificationPreference {
   quietEndMin        Int?
   /// Weekly practice email (doctors) and closing-time summary (clinic owners).
   digestEmail        Boolean   @default(true)
+  /// News from clinics and doctors the patient has visited (health camps, timing changes).
+  announcements      Boolean   @default(true)
   lastDoctorDigestAt DateTime?
   lastClinicDigestAt DateTime?
   updatedAt          DateTime  @updatedAt
@@ -2250,4 +2262,119 @@ model VisitFeedback {
   @@index([clinicId, createdAt])
   @@index([doctorProfileId, createdAt])
   @@map("visit_feedback")
+}
+
+/// Every outbound WhatsApp (and future channel) message, for audit and support.
+model OutboundMessage {
+  id                String   @id @default(cuid())
+  userId            String?
+  channel           String
+  to                String
+  template          String
+  params            Json
+  provider          String
+  /// SENT | FAILED | SKIPPED
+  status            String
+  providerMessageId String?
+  error             String?
+  kind              String?
+  createdAt         DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@map("outbound_message")
+}
+
+/// A note from a clinic or doctor to their past patients (C8).
+model Announcement {
+  id              String   @id @default(cuid())
+  clinicId        String?
+  doctorProfileId String?
+  createdByUserId String
+  title           String
+  body            String
+  href            String?
+  /// all | recent | branch
+  audience        String
+  branchId        String?
+  months          Int?
+  recipients      Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  clinic Clinic? @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, createdAt])
+  @@index([doctorProfileId, createdAt])
+  @@map("announcement")
+}
+
+/// One row per vaccine per child/person once it is given or a reminder went out (P7).
+model VaccineDose {
+  id         String    @id @default(cuid())
+  userId     String
+  /// Family member id, or "self".
+  subjectKey String
+  vaccineKey String
+  givenOn    DateTime? @db.Date
+  note       String?
+  remindedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([userId, subjectKey, vaccineKey])
+  @@index([userId])
+  @@map("vaccine_dose")
+}
+
+/// Staff roster (C6).
+model StaffShift {
+  id        String   @id @default(cuid())
+  clinicId  String
+  userId    String
+  branchId  String?
+  counterId String?
+  date      DateTime @db.Date
+  startMin  Int
+  endMin    Int
+  note      String?
+  createdAt DateTime @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, date])
+  @@index([userId, date])
+  @@map("staff_shift")
+}
+
+/// Registry: treat aliasKey as the same person as primaryKey (non-destructive merge, C2).
+/// Keys are "<patientUserId>:<familyMemberId or empty>".
+model ClinicPatientLink {
+  id              String   @id @default(cuid())
+  clinicId        String
+  primaryKey      String
+  aliasKey        String
+  createdByUserId String
+  createdAt       DateTime @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, aliasKey])
+  @@index([clinicId, primaryKey])
+  @@map("clinic_patient_link")
+}
+
+/// After-visit question thread between patient and doctor (X3).
+model VisitMessage {
+  id            String    @id @default(cuid())
+  appointmentId String
+  senderUserId  String
+  fromDoctor    Boolean
+  body          String
+  readAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId, createdAt])
+  @@map("visit_message")
 }

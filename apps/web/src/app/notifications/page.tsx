@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getNotificationPrefs, listInbox } from "@docbook/business-logic";
+import { getNotificationPrefs, listInbox, whatsAppStatus } from "@docbook/business-logic";
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavArea } from "@/components/layout/nav-config";
 import { PageHeader } from "@/components/ui/page-header";
@@ -34,7 +34,7 @@ async function Content() {
       <PageHeader title={t("engage.notifications")} description={t("engage.inboxSupport")} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <InboxList initial={inbox.items} initialUnread={inbox.unread} />
-        <NotificationPrefsForm initial={prefs} />
+        <NotificationPrefsForm initial={prefs} whatsappAvailable={whatsAppStatus().enabled} />
       </div>
     </AppShell>
   );

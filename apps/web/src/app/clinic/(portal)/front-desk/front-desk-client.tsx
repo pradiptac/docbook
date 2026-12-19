@@ -87,6 +87,27 @@ export function FrontDeskClient({ initial }: { initial: FrontDeskBoard }) {
         </button>
       </div>
 
+      {board.onDuty.length ? (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-muted-foreground">On duty today:</span>
+          {board.onDuty.map((s) => (
+            <span
+              key={s.id}
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${
+                s.now ? "border-brand/40 bg-brand-soft text-brand" : "border-border text-muted-foreground"
+              }`}
+            >
+              {s.now ? <span className="size-1.5 rounded-full bg-brand" aria-hidden /> : null}
+              {s.name}
+              {s.counter ? ` · ${s.counter}` : ""}
+            </span>
+          ))}
+          <Link href="/clinic/roster" className="ml-1 text-brand hover:underline">
+            Roster
+          </Link>
+        </div>
+      ) : null}
+
       {msg ? (
         <p className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand" role="status">
           {msg}

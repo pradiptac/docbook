@@ -581,6 +581,44 @@ export type MessageTree = {
     fbPick: string;
     fbError: string;
     fbReviewCta: string;
+    vaccines: string;
+    vxTitle: string;
+    vxHint: string;
+    vxEmpty: string;
+    vxAddChild: string;
+    vxNeedDob: string;
+    vxBorn: string;
+    vxOverdue: string;
+    vxDue: string;
+    vxUpcoming: string;
+    vxGiven: string;
+    vxDueOn: string;
+    vxGivenOn: string;
+    vxMarkGiven: string;
+    vxUndo: string;
+    vxSave: string;
+    vxDate: string;
+    vxSummary: string;
+    vxRemind: string;
+    vxShowAll: string;
+    vxShowLess: string;
+    vxAgeBirth: string;
+    vxWeeks: string;
+    vxMonths: string;
+    vxYears: string;
+    msgTitle: string;
+    msgHint: string;
+    msgReplyHours: string;
+    msgPlaceholder: string;
+    msgSend: string;
+    msgClosed: string;
+    msgWaiting: string;
+    msgLimit: string;
+    msgOpenUntil: string;
+    msgYou: string;
+    msgError: string;
+    prefAnnouncements: string;
+    vxTileHint: string;
   };
 };
 
@@ -1188,5 +1226,43 @@ export const en: MessageTree = {
     fbPick: "Choose a score from 0 to 10.",
     fbError: "Could not send. Please try again.",
     fbReviewCta: "Write a public review",
+    vaccines: "Vaccines",
+    vxTitle: "Vaccination tracker",
+    vxHint: "Based on the Indian Academy of Pediatrics schedule. Your paediatrician may adjust it.",
+    vxEmpty: "Add a child with a date of birth to see their vaccine schedule.",
+    vxAddChild: "Add family member",
+    vxNeedDob: "Add a date of birth for {name} to see their schedule.",
+    vxBorn: "Born {date} · {age}",
+    vxOverdue: "Overdue",
+    vxDue: "Due now",
+    vxUpcoming: "Upcoming",
+    vxGiven: "Given",
+    vxDueOn: "Due {date}",
+    vxGivenOn: "Given on {date}",
+    vxMarkGiven: "Mark given",
+    vxUndo: "Undo",
+    vxSave: "Save",
+    vxDate: "Date given",
+    vxSummary: "{given} given · {due} due · {overdue} overdue",
+    vxRemind: "We'll remind you a few days before each dose.",
+    vxShowAll: "Show full schedule",
+    vxShowLess: "Show less",
+    vxAgeBirth: "At birth",
+    vxWeeks: "{n} weeks",
+    vxMonths: "{n} months",
+    vxYears: "{n} years",
+    msgTitle: "Questions for the doctor",
+    msgHint: "Ask about your treatment after this visit. In an emergency, call 108 or go to the nearest hospital.",
+    msgReplyHours: "Doctor's note: {hours}",
+    msgPlaceholder: "Type your question…",
+    msgSend: "Send",
+    msgClosed: "Messages for this visit are closed. Book a follow-up if you need more help.",
+    msgWaiting: "Waiting for the doctor's reply.",
+    msgLimit: "You've used all messages for this visit. Please book a follow-up.",
+    msgOpenUntil: "Open until {date} · {n} left",
+    msgYou: "You",
+    msgError: "Could not send. Please try again.",
+    prefAnnouncements: "News from my clinics",
+    vxTileHint: "Child vaccine schedule",
   },
 };

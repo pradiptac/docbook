@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { appLink } from "./whatsapp";
 import { getEmailProvider, type EmailProvider } from "../notifications/provider";
 import { channelEnabled, notifyUser } from "./inbox";
 import { istDateString, istMinuteOfDay } from "./dates";
@@ -44,7 +45,7 @@ export async function sendFeedbackRequests(db: PrismaClient, now = new Date()) {
         body: "Two taps: tell us how likely you are to recommend them.",
         href: `/patient/feedback/${a.id}`,
       },
-      { now },
+      { now, whatsapp: { template: "feedback_request", params: [place, appLink(`/patient/feedback/${a.id}`)] } },
     );
     sent += 1;
   }

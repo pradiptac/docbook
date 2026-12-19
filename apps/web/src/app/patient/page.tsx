@@ -7,7 +7,7 @@ import {
   HeartPulse,
   CalendarDays,
   FileText,
-  Receipt,
+  Syringe,
   Search,
   Users,
 } from "lucide-react";
@@ -94,10 +94,10 @@ async function PatientHomeContent() {
       icon: Users,
     },
     {
-      href: "/patient/invoices",
-      label: "Invoices",
-      hint: "Tax invoices & PDFs",
-      icon: Receipt,
+      href: "/patient/vaccines",
+      label: t("engage.vaccines"),
+      hint: t("engage.vxTileHint"),
+      icon: Syringe,
     },
   ] as const;
 

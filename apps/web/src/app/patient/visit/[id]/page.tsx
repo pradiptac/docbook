@@ -11,6 +11,7 @@ import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { RemindMeButton } from "@/components/engagement/remind-me-button";
 import { FeelingCheck } from "@/components/engagement/feeling-check";
+import { VisitMessages } from "@/components/engagement/visit-messages";
 
 const VITAL_LABELS: Record<string, string> = {
   bp: "BP",
@@ -147,6 +148,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       ) : null}
 
       {done ? <FeelingCheck appointmentId={v.id} initial={v.feeling} /> : null}
+      {done ? <VisitMessages appointmentId={v.id} /> : null}
 
       {done && !v.reviewed ? (
         <Link

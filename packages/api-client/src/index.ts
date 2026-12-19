@@ -544,7 +544,110 @@ export function createApiClient(options: ApiClientOptions) {
         body: JSON.stringify({ token }),
       });
     },
+
+    /* ---- Engagement (mobile parity) ---- */
+
+    async listInbox(input: { limit?: number; before?: string | null } = {}) {
+      const qs = new URLSearchParams();
+      if (input.limit) qs.set("limit", String(input.limit));
+      if (input.before) qs.set("before", input.before);
+      const q = qs.toString();
+      return request<{ items: InboxItem[]; unread: number }>(`/api/v1/me/notifications${q ? `?${q}` : ""}`);
+    },
+
+    async unreadInboxCount() {
+      return request<{ unread: number }>("/api/v1/me/notifications?count=1");
+    },
+
+    async markInboxRead(ids?: string[]) {
+      return request<{ marked: number }>("/api/v1/me/notifications", {
+        method: "PATCH",
+        body: JSON.stringify(ids ? { ids } : {}),
+      });
+    },
+
+    async listHealthRecords() {
+      return request<{
+        records: HealthRecordItem[];
+        usedBytes: number;
+        quotaBytes: number;
+        vitals: unknown[];
+      }>("/api/v1/me/health-records");
+    },
+
+    /** Absolute URL of a record file (open it in a signed-in browser session). */
+    healthRecordUrl(path: string) {
+      return `${baseUrl}${path}`;
+    },
+
+    async medicineDashboard() {
+      return request<{
+        reminders: { id: string; medicineName: string; dosage: string | null; times: string[]; active: boolean }[];
+        today: DoseSlotItem[];
+        adherence7d: number | null;
+      }>("/api/v1/me/medicines");
+    },
+
+    async logDose(input: { reminderId: string; slot: string; status: "taken" | "skipped" | "undo" }) {
+      return request<unknown>("/api/v1/me/medicines/dose", { method: "POST", body: JSON.stringify(input) });
+    },
+
+    async vaccinePlans() {
+      return request<{ subjects: VaccineSubject[]; needDob: { key: string; name: string }[] }>("/api/v1/me/vaccines");
+    },
+
+    async markVaccine(input: { subjectKey: string; vaccineKey: string; givenOn: string | null }) {
+      return request<{ subjects: VaccineSubject[] }>("/api/v1/me/vaccines", { method: "PUT", body: JSON.stringify(input) });
+    },
   };
 }
+
+export type InboxItem = {
+  id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  href: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
+export type HealthRecordItem = {
+  id: string;
+  kind: string;
+  title: string;
+  recordDate: string;
+  contentType: string;
+  sizeBytes: number;
+  source: string;
+  sharedWithDoctors: boolean;
+  familyMemberId: string | null;
+  url: string;
+};
+
+export type DoseSlotItem = {
+  reminderId: string;
+  medicineName: string;
+  dosage: string | null;
+  instructions: string | null;
+  time: string;
+  status: "taken" | "skipped" | "due" | "upcoming" | "missed";
+};
+
+export type VaccineSubject = {
+  key: string;
+  name: string;
+  dob: string;
+  age: string;
+  items: {
+    key: string;
+    label: string;
+    group: string;
+    dueOn: string;
+    givenOn: string | null;
+    state: "given" | "overdue" | "due" | "upcoming";
+  }[];
+  counts: { given: number; overdue: number; due: number; upcoming: number };
+};
 
 export type ApiClient = ReturnType<typeof createApiClient>;

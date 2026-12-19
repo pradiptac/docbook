@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Redirect, Tabs } from "expo-router";
 import {
   ActivityIndicator,
@@ -5,6 +6,7 @@ import {
   View,
   type ColorValue,
 } from "react-native";
+import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 
@@ -14,6 +16,24 @@ export default function AppLayout() {
   const isClinic =
     roles.includes("CLINIC_OWNER") || roles.includes("CLINIC_STAFF");
   const isAdmin = roles.includes("SUPER_ADMIN");
+  const [unread, setUnread] = useState(0);
+
+  // Light poll for the Inbox badge while the app is open.
+  useEffect(() => {
+    if (!me) return;
+    let live = true;
+    const tick = () =>
+      api
+        .unreadInboxCount()
+        .then((r) => live && setUnread(r.unread))
+        .catch(() => null);
+    void tick();
+    const id = setInterval(tick, 60_000);
+    return () => {
+      live = false;
+      clearInterval(id);
+    };
+  }, [me]);
 
   if (loading) {
     return (
@@ -88,6 +108,15 @@ export default function AppLayout() {
         }}
       />
       <Tabs.Screen
+        name="inbox"
+        options={{
+          title: "Inbox",
+          tabBarBadge: unread ? (unread > 99 ? "99+" : unread) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.primary },
+          tabBarIcon: ({ color }) => <TabGlyph label="I" color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="account"
         options={{
           title: "Account",
@@ -100,6 +129,9 @@ export default function AppLayout() {
       />
       <Tabs.Screen name="family" options={{ href: null, title: "Family" }} />
       <Tabs.Screen name="waitlist" options={{ href: null, title: "Waitlist" }} />
+      <Tabs.Screen name="health" options={{ href: null, title: "Health record" }} />
+      <Tabs.Screen name="medicines" options={{ href: null, title: "Medicines" }} />
+      <Tabs.Screen name="vaccines" options={{ href: null, title: "Vaccines" }} />
     </Tabs>
   );
 }

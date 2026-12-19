@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing, Mail, MessageCircle, MessageSquareText, Moon } from "lucide-react";
+import { BellRing, Mail, Megaphone, MessageCircle, MessageSquareText, Moon } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ type Prefs = {
   sms: boolean;
   push: boolean;
   whatsapp: boolean;
+  announcements: boolean;
   quietStartMin: number | null;
   quietEndMin: number | null;
 };
@@ -69,6 +70,7 @@ export function NotificationPrefsForm({
     ...(whatsappAvailable || initial.whatsapp
       ? [{ key: "whatsapp" as const, label: t("engage.chWhatsapp"), icon: MessageCircle }]
       : []),
+    { key: "announcements" as const, label: t("engage.prefAnnouncements"), icon: Megaphone },
   ];
   const quietOn = prefs.quietStartMin != null && prefs.quietEndMin != null;
 
