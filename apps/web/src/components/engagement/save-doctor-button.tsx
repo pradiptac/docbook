@@ -58,14 +58,14 @@ export function SaveDoctorButton({ slug }: { slug: string }) {
       className={cn(
         "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors",
         saved
-          ? "border-rose-200 bg-rose-50 text-rose-600"
-          : "border-black/10 bg-white text-neutral-700 hover:border-rose-200 hover:text-rose-600",
+          ? "border-brand/30 bg-brand-soft text-brand-ink"
+          : "border-border bg-card text-foreground/75 hover:border-brand/40 hover:text-brand",
       )}
     >
       <Heart
         key={pop}
         aria-hidden
-        className={cn("size-4", saved ? "db-heart-pop fill-rose-500 text-rose-500" : "")}
+        className={cn("size-4", saved ? "db-heart-pop fill-brand text-brand" : "")}
       />
       <span className="hidden sm:inline">{saved ? t("engage.doctorSaved") : t("engage.saveDoctor")}</span>
     </button>

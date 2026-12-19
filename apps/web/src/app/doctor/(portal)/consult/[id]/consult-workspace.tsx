@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { FollowUpPicker } from "@/components/engagement/follow-up-picker";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type RxLine = { medicineName: string; dosage: string; frequency: string; duration: string; instructions?: string | null };
 type Template = { id: string; name: string; notes: string | null; items: RxLine[] };
@@ -94,6 +95,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   const [flash, setFlash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const started = ws.status === "IN_CONSULTATION" || ws.status === "COMPLETED";
 
@@ -192,7 +194,13 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   }
 
   async function removeTemplate(id: string) {
-    if (!window.confirm("Delete this template?")) return;
+    const ok = await confirm({
+      title: "Delete this template?",
+      description: "Prescriptions already written with it are not affected.",
+      confirmLabel: "Delete template",
+      destructive: true,
+    });
+    if (!ok) return;
     await fetch(`/api/v1/me/rx-templates/${id}`, { method: "DELETE" });
     setTemplates((prev) => prev.filter((t) => t.id !== id));
   }
@@ -219,6 +227,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {confirmDialog}
       {/* Header */}
       <header className="uv-panel flex flex-col gap-3 p-4 print:hidden sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">

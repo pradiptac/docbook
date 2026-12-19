@@ -62,7 +62,7 @@ export function FeedbackForm({
         <div className="grid grid-cols-11 gap-1" role="radiogroup">
           {Array.from({ length: 11 }, (_, n) => {
             const on = score === n;
-            const tone = n >= 9 ? "bg-brand text-white border-brand" : n >= 7 ? "bg-brand/70 text-white border-brand/70" : "bg-amber-400 text-white border-amber-400";
+            const tone = n >= 9 ? "bg-brand text-on-brand border-brand" : n >= 7 ? "bg-brand-soft text-brand-ink border-brand" : "bg-info-soft text-info border-info/60";
             return (
               <button
                 key={n}

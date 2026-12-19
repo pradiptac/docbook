@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Clock, Pause, Pill, Play, Plus, SkipForward, Trash2, Undo2 } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type Reminder = {
   id: string;
@@ -87,6 +88,7 @@ export function MedicineBoard() {
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const load = useCallback(async () => {
     const next = await fetchDashboard();
@@ -167,7 +169,13 @@ export function MedicineBoard() {
   }
 
   async function remove(r: Reminder) {
-    if (!window.confirm(t("engage.mDeleteConfirm", { name: r.medicineName }))) return;
+    const sure = await confirm({
+      title: t("engage.mDeleteConfirm", { name: r.medicineName }),
+      confirmLabel: t("engage.delete"),
+      cancelLabel: t("common.cancel"),
+      destructive: true,
+    });
+    if (!sure) return;
     setActionError(null);
     const ok = await send(`/api/v1/me/medicines/${r.id}`, { method: "DELETE" });
     if (!ok) setActionError(t("engage.saveFailed"));
@@ -191,6 +199,7 @@ export function MedicineBoard() {
 
   return (
     <div className="flex flex-col gap-5">
+      {confirmDialog}
       {actionError ? (
         <p role="alert" className="text-sm text-destructive">
           {actionError}
@@ -223,7 +232,7 @@ export function MedicineBoard() {
                 >
                   <span className="flex w-16 shrink-0 flex-col text-xs font-medium tabular-nums text-muted-foreground">
                     {to12(s.time)}
-                    {s.status === "missed" ? <span className="text-[10px] font-normal text-amber-600">{t("engage.mMissed")}</span> : null}
+                    {s.status === "missed" ? <span className="text-[10px] font-normal text-warning">{t("engage.mMissed")}</span> : null}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-sm font-medium ${s.status === "taken" ? "line-through decoration-brand/60" : ""}`}>
@@ -266,7 +275,7 @@ export function MedicineBoard() {
                         className={`inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors ${
                           s.status === "upcoming"
                             ? "border-border text-foreground hover:border-brand/50"
-                            : "border-brand text-brand hover:bg-brand hover:text-white"
+                            : "border-brand text-brand hover:bg-brand hover:text-on-brand"
                         }`}
                       >
                         <Check className="size-3.5" aria-hidden />

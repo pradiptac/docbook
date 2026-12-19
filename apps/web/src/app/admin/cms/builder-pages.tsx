@@ -7,6 +7,7 @@ import { ExternalLink, FileText, Home, Loader2, MapPinned, Megaphone, PencilRule
 import { STARTER_TEMPLATES } from "@docbook/business-logic/page-builder";
 import { cn } from "@/lib/utils";
 import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 export type BuilderPageRow = {
   slug: string;
@@ -27,8 +28,10 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   return (
     <div className="flex flex-col gap-4">
+      {confirmDialog}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-teal-50 via-white to-sky-50 p-5 ring-1 ring-teal-700/10">
         <div>
           <h2 className="text-lg font-semibold">Visual page builder</h2>
@@ -82,7 +85,7 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
               ) : null}
               <p className="text-xs text-neutral-500">
                 {p.usesBuilder ? "Built with sections" : "Classic text page, opens as sections"} · edited {fmt(p.updatedAt)}
-                {p.scheduledAt ? <span className="text-amber-700"> · scheduled {fmt(p.scheduledAt)}</span> : null}
+                {p.scheduledAt ? <span className="text-info"> · scheduled {fmt(p.scheduledAt)}</span> : null}
               </p>
               <div className="mt-auto flex gap-2">
                 <Link href={`/cms-builder/${encodeURIComponent(p.slug)}`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
@@ -99,13 +102,19 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
                     aria-label={`Delete ${p.title}`}
                     disabled={busy === p.slug}
                     onClick={async () => {
-                      if (!window.confirm(`Delete “${p.title}”? Its address stops working and its history is removed.`)) return;
+                      const ok = await confirm({
+                        title: `Delete “${p.title}”?`,
+                        description: "Its address stops working and its history is removed.",
+                        confirmLabel: "Delete page",
+                        destructive: true,
+                      });
+                      if (!ok) return;
                       setBusy(p.slug);
                       await fetch(`/api/v1/admin/cms/builder/${encodeURIComponent(p.slug)}`, { method: "DELETE" });
                       setBusy(null);
                       router.refresh();
                     }}
-                    className="inline-flex items-center justify-center rounded-lg border border-neutral-200 px-3 text-red-700 hover:bg-red-50"
+                    className="inline-flex items-center justify-center rounded-lg border border-neutral-200 px-3 text-destructive hover:bg-destructive-soft"
                   >
                     {busy === p.slug ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
                   </button>
@@ -221,7 +230,7 @@ function NewPageDialog({ onClose }: { onClose: () => void }) {
             </select>
           </label>
         </div>
-        {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+        {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm hover:bg-neutral-100">
             Cancel

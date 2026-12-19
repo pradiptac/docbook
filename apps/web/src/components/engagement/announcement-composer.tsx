@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Megaphone, Send, Users } from "lucide-react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type Overview = {
   from: string;
@@ -40,11 +41,16 @@ export function AnnouncementComposer({ scope, data }: { scope: "clinic" | "docto
   const [href, setHref] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const count = options.find((o) => o.value === audience)?.count ?? 0;
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!window.confirm(`Send this to ${count} patient${count === 1 ? "" : "s"}?`)) return;
+    const ok = await confirm({
+      title: `Send to ${count} patient${count === 1 ? "" : "s"}?`,
+      confirmLabel: "Send announcement",
+    });
+    if (!ok) return;
     setBusy(true);
     setMsg(null);
     const [kind, arg] = audience.split(":");
@@ -76,6 +82,7 @@ export function AnnouncementComposer({ scope, data }: { scope: "clinic" | "docto
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+      {confirmDialog}
       <form onSubmit={(e) => void send(e)} className="uv-panel flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="inline-flex items-center gap-2 font-semibold">

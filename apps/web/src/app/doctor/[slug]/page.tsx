@@ -136,11 +136,11 @@ async function Content({ params, searchParams }: Props) {
     : null;
 
   const bookingCard = (
-    <div className="flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-5 sm:p-6">
+    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-neutral-600">Consultation fee</p>
-          <p className="text-2xl font-semibold tracking-[-0.02em] text-neutral-950">
+          <p className="text-sm text-muted-foreground">Consultation fee</p>
+          <p className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
             {fee ?? "On request"}
           </p>
         </div>
@@ -151,13 +151,13 @@ async function Content({ params, searchParams }: Props) {
           </ProfileBadge>
         ) : null}
       </div>
-      <div className="flex items-start gap-3 rounded-xl bg-[var(--db-brand-soft,#E7F1F0)] p-3.5">
-        <CalendarClock className="mt-0.5 size-5 shrink-0 text-[var(--db-brand,#0F6E6A)]" aria-hidden />
+      <div className="flex items-start gap-3 rounded-xl bg-brand-soft p-3.5">
+        <CalendarClock className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
         <div>
-          <p className="text-sm font-semibold text-[var(--db-brand-ink,#0A4F4C)]">
+          <p className="text-sm font-semibold text-brand-ink">
             {nextLabel ? "Next available" : "Availability"}
           </p>
-          <p className="text-sm text-neutral-800">
+          <p className="text-sm text-foreground/85">
             {nextLabel ?? "Pick a day to see open times"}
           </p>
         </div>
@@ -165,7 +165,7 @@ async function Content({ params, searchParams }: Props) {
       <Link href={bookHref} className={`${bookButtonClass} w-full`}>
         Book appointment
       </Link>
-      <p className="text-center text-xs text-neutral-500">
+      <p className="text-center text-xs text-muted-foreground">
         Free for patients. Times shown in IST.
       </p>
     </div>
@@ -186,7 +186,7 @@ async function Content({ params, searchParams }: Props) {
   return (
     <div
       className={`mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16 ${
-        heroStyle === "editorial" ? "rounded-3xl bg-[#F8F4ED] px-4 sm:px-6" : ""
+        heroStyle === "editorial" ? "rounded-3xl bg-cream px-4 sm:px-6" : ""
       } ${heroStyle === "compact" ? "max-w-3xl" : ""}`}
       data-landing-template={template?.key ?? "doctor-classic"}
     >
@@ -199,22 +199,22 @@ async function Content({ params, searchParams }: Props) {
         }`}
       >
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
-          <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-5 sm:flex-row sm:items-start sm:p-6">
+          <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-start sm:p-6">
             <ProfileAvatar initials={initialsOf(name)} photoUrl={photoUrl} />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex items-start justify-between gap-3">
-                <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-[29px]">
+                <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[29px]">
                   {name}
                 </h1>
                 {isOwner ? null : <SaveDoctorButton slug={doctor.slug} />}
               </div>
               {runningLate ? (
-                <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
+                <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-info-soft px-3 py-1 text-xs font-medium text-info ring-1 ring-info/20">
                   <Clock3 className="size-3.5" aria-hidden />
                   Running about {runningLate} min late today
                 </p>
               ) : null}
-              <p className="text-[15px] text-neutral-700">{specialityLabel}</p>
+              <p className="text-[15px] text-foreground/75">{specialityLabel}</p>
               <div className="flex flex-wrap gap-2">
                 <ProfileBadge tone="brand">
                   <BadgeCheck className="size-3.5" aria-hidden />
@@ -233,12 +233,12 @@ async function Content({ params, searchParams }: Props) {
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5">
                 <RatingInline average={reviews.averageRating} count={reviews.count} />
                 {fee ? (
-                  <span className="text-sm text-neutral-700">
-                    <span className="font-semibold text-neutral-950">{fee}</span>{fee === "Free" ? " consultation" : " fee"}
+                  <span className="text-sm text-foreground/75">
+                    <span className="font-semibold text-foreground">{fee}</span>{fee === "Free" ? " consultation" : " fee"}
                   </span>
                 ) : null}
                 {primary ? (
-                  <span className="inline-flex items-center gap-1 text-sm text-neutral-700">
+                  <span className="inline-flex items-center gap-1 text-sm text-foreground/75">
                     <MapPin className="size-3.5" aria-hidden />
                     {primary.city}
                   </span>
@@ -250,13 +250,13 @@ async function Content({ params, searchParams }: Props) {
           <div className="lg:hidden">{bookingCard}</div>
 
           <ProfileSection title="About">
-            <p className="text-pretty text-[15px] leading-relaxed text-neutral-700">
+            <p className="text-pretty text-[15px] leading-relaxed text-foreground/75">
               {doctor.bio?.trim() ||
                 `${name} practises ${specialityLabel.toLowerCase()} and accepts bookings through ${branding.platformName}.`}
             </p>
             {doctor.languages.length > 0 ? (
-              <p className="mt-4 flex items-center gap-2 text-sm text-neutral-700">
-                <Languages className="size-4 shrink-0 text-neutral-500" aria-hidden />
+              <p className="mt-4 flex items-center gap-2 text-sm text-foreground/75">
+                <Languages className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 Speaks {doctor.languages.join(", ")}
               </p>
             ) : null}
@@ -267,10 +267,10 @@ async function Content({ params, searchParams }: Props) {
               <ul className="flex flex-col gap-3">
                 {doctor.qualifications.map((q) => (
                   <li key={q.id} className="flex items-start gap-3">
-                    <GraduationCap className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
-                    <span className="text-[15px] text-neutral-800">
-                      <span className="font-semibold text-neutral-950">{q.degree}</span>
-                      <span className="block text-sm text-neutral-600">
+                    <GraduationCap className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="text-[15px] text-foreground/85">
+                      <span className="font-semibold text-foreground">{q.degree}</span>
+                      <span className="block text-sm text-muted-foreground">
                         {q.institution}
                         {q.year ? `, ${q.year}` : ""}
                       </span>
@@ -283,13 +283,13 @@ async function Content({ params, searchParams }: Props) {
 
           <ProfileSection title="Where to visit">
             {doctor.locations.length === 0 ? (
-              <p className="text-sm text-neutral-600">Location shared at booking.</p>
+              <p className="text-sm text-muted-foreground">Location shared at booking.</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-black/5">
+              <ul className="flex flex-col divide-y divide-border/60">
                 {doctor.locations.map((l) => (
                   <li key={l.id} className="py-4 first:pt-0 last:pb-0">
-                    <p className="text-[15px] font-semibold text-neutral-950">{l.name}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+                    <p className="text-[15px] font-semibold text-foreground">{l.name}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                       {l.addressLine1}
                       {l.addressLine2 ? `, ${l.addressLine2}` : ""}
                       <br />
@@ -303,7 +303,7 @@ async function Content({ params, searchParams }: Props) {
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-[var(--db-brand,#0F6E6A)] underline-offset-4 hover:underline"
+                        className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline"
                       >
                         Get directions
                       </a>
@@ -327,7 +327,7 @@ async function Content({ params, searchParams }: Props) {
           ) : null}
 
           {isOwner ? (
-            <div className="overflow-hidden rounded-2xl border border-black/10 bg-white">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
               <PromoGallery
                 slug={doctor.slug}
                 titleName={name}
@@ -377,7 +377,7 @@ export default async function PublicDoctorPage({
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-[var(--db-canvas,#F6F7F8)]">
+    <div className="flex min-h-full flex-1 flex-col bg-canvas">
       <AppHeader title="Doctor" backHref="/search" />
       <div className="hidden md:block">
         <SiteHeader compact variant="app" />
@@ -385,7 +385,7 @@ export default async function PublicDoctorPage({
       <main className="flex flex-1 flex-col">
         <Suspense
           fallback={
-            <p className="px-4 py-12 text-neutral-600">Loading doctor…</p>
+            <p className="px-4 py-12 text-muted-foreground">Loading doctor…</p>
           }
         >
           <Content params={params} searchParams={searchParams} />

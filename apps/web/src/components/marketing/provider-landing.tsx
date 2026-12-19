@@ -230,7 +230,7 @@ function DoctorPreview() {
         <span className="mt-5 flex h-11 items-center justify-center rounded-full bg-[#10302d] text-sm font-semibold text-white">Book 11:15</span>
       </div>
       <div className="absolute -right-3 -top-5 hidden rotate-2 items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm shadow-lg ring-1 ring-black/5 motion-safe:animate-[db-ill-float_6s_ease-in-out_infinite] sm:flex">
-        <span className="size-2 rounded-full bg-emerald-500" /> New booking · 11:15
+        <span className="size-2 rounded-full bg-success" /> New booking · 11:15
       </div>
       <div className="absolute -bottom-5 -left-4 hidden -rotate-2 items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm shadow-lg ring-1 ring-black/5 sm:flex">
         <BellRing aria-hidden className="size-4 text-[#0f766e]" /> Reminder sent
@@ -271,7 +271,7 @@ function ClinicPreview() {
             <li key={`${q.token}-${q.who}`} className="flex items-center gap-3 rounded-xl bg-[#f8fafc] px-3 py-2 text-sm ring-1 ring-black/[.04]">
               <span className="inline-flex size-8 items-center justify-center rounded-lg bg-white font-semibold text-[#1d4f86] ring-1 ring-black/5">{q.token}</span>
               <span className="flex-1 text-slate-600">{q.who}</span>
-              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", q.live ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500")}>{q.state}</span>
+              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", q.live ? "bg-emerald-50 text-success" : "bg-slate-100 text-slate-500")}>{q.state}</span>
             </li>
           ))}
         </ul>
@@ -300,7 +300,7 @@ export function ProviderLanding({ audience }: { audience: Audience }) {
   const HeroIcon = audience === "doctor" ? Stethoscope : Hospital;
   const signupFallback: ReactNode = <div className="db-shimmer h-72 rounded-2xl" aria-hidden />;
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-[#F6F7F8]">
+    <div className="flex min-h-full flex-1 flex-col bg-canvas">
       <SiteHeader />
       <main className="flex flex-1 flex-col">
         {/* Hero with the sign-up form beside the pitch */}

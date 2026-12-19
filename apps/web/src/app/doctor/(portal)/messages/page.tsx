@@ -48,7 +48,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ visit?: strin
                   <span className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate font-medium">{t.patient}</span>
                     {t.unread ? (
-                      <span className="rounded-full bg-brand px-1.5 text-[10px] font-semibold text-white">{t.unread}</span>
+                      <span className="rounded-full bg-brand px-1.5 text-[10px] font-semibold text-on-brand">{t.unread}</span>
                     ) : null}
                   </span>
                   {t.last ? (

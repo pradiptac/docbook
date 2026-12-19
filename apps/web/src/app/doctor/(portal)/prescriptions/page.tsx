@@ -10,6 +10,9 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { RxForm } from "./rx-form";
+import { Pill } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { getStatusMeta } from "@/lib/status";
 
 async function Content() {
   const { t } = await getTranslator();
@@ -64,7 +67,7 @@ async function Content() {
             id: a.id,
             label: `${a.patient.name}, ${a.startsAt.toLocaleString("en-IN", {
               timeZone: "Asia/Kolkata",
-            })}, ${a.status}`,
+            })}, ${getStatusMeta(a.status).label}`,
           }))}
         />
       </section>
@@ -72,7 +75,11 @@ async function Content() {
       <section className="uv-fade-up-delay-2 flex flex-col gap-3">
         <h2 className="font-heading text-xl font-medium">{t("portal.recent")}</h2>
         {prescriptions.length === 0 ? (
-          <p className="text-muted-foreground">No prescriptions yet.</p>
+          <EmptyState
+            icon={<Pill aria-hidden />}
+            title="No prescriptions yet"
+            description="Prescriptions you write after a completed visit appear here."
+          />
         ) : (
           <ul className="flex flex-col gap-3">
             {prescriptions.map((p) => (

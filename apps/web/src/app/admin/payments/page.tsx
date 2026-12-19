@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listAdminPayments, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { PageHeader } from "@/components/ui/page-header";
+import { PaymentsTable, type PaymentRow } from "./payments-table";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -15,38 +17,27 @@ async function Content() {
 
   const payments = await listAdminPayments(prisma);
 
+  const initial: PaymentRow[] = payments.map((p) => ({
+    id: p.id,
+    purpose: p.purpose,
+    status: p.status,
+    amountPaise: p.amountPaise,
+    provider: p.provider,
+    providerOrderId: p.providerOrderId,
+    refundCount: p.refundCount,
+    createdAt: p.createdAt.toISOString(),
+  }));
+
   return (
     <>
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Super Admin
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Payments
-        </h1>
-        <p className="text-muted-foreground">
-          Oversight for recent payment records and refunds.
-        </p>
-      </div>
-      <section className="uv-fade-up-delay flex flex-col gap-2">
-        {payments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No payments yet.</p>
-        ) : (
-          payments.map((p) => (
-            <article key={p.id} className="uv-panel p-4 text-sm">
-              <p className="font-medium">
-                {p.purpose}, {p.status}, ₹{(p.amountPaise / 100).toFixed(0)}
-              </p>
-              <p className="text-muted-foreground">
-                {p.provider}
-                {p.providerOrderId ? `, order ${p.providerOrderId}` : ""}
-                {p.refundCount ? `, refunds ${p.refundCount}` : ""}
-                {", "}
-                {new Date(p.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
-              </p>
-            </article>
-          ))
-        )}
+      <PageHeader
+        className="uv-fade-up"
+        eyebrow="Super Admin"
+        title="Payments"
+        description="Oversight for recent payment records and refunds."
+      />
+      <section className="uv-fade-up-delay">
+        <PaymentsTable initial={initial} />
       </section>
     </>
   );

@@ -229,7 +229,7 @@ async function Content() {
                     <span
                       className={
                         item.count > 0
-                          ? "inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800"
+                          ? "inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink"
                           : "inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
                       }
                     >
@@ -246,7 +246,7 @@ async function Content() {
                     <span
                       className={
                         item.count > 0
-                          ? "rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-semibold tabular-nums text-amber-900"
+                          ? "rounded-full bg-brand-soft px-2.5 py-0.5 text-sm font-semibold tabular-nums text-brand-ink"
                           : "px-2.5 text-sm tabular-nums text-muted-foreground"
                       }
                     >

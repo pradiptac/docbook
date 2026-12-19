@@ -17,6 +17,7 @@ import {
 } from "@/components/forms/phone-field";
 import { useT } from "@/components/i18n/locale-provider";
 import { lookupIndianPincode } from "@/lib/indian-pincode";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type CatalogItem = { id: string; name: string; slug: string };
 
@@ -109,6 +110,7 @@ export function DoctorOnboardingWizard() {
   const [practiceContactPhone, setPracticeContactPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
 
   const step = useMemo(() => {
     if (!doctor?.onboardingStep) return "PROFESSIONAL";
@@ -333,6 +335,7 @@ export function DoctorOnboardingWizard() {
       statusLabel={t("portal.statusLabel", { status: statusText })}
       error={error}
     >
+      {confirmDialog}
       {step === "PROFESSIONAL" ? (
         <form
           className="flex flex-col gap-3"
@@ -377,7 +380,7 @@ export function DoctorOnboardingWizard() {
             {t("portal.wizard.doctor.gender")}
             <select
               name="gender"
-              className="h-10 rounded-lg border border-border px-3"
+              className="uv-input min-h-12 text-base"
               defaultValue="UNSPECIFIED"
             >
               <option value="UNSPECIFIED">
@@ -397,7 +400,7 @@ export function DoctorOnboardingWizard() {
             <select
               name="specialityId"
               required
-              className="h-10 rounded-lg border border-border px-3"
+              className="uv-input min-h-12 text-base"
               defaultValue={doctor.specialities[0]?.id}
             >
               <option value="">
@@ -414,7 +417,7 @@ export function DoctorOnboardingWizard() {
             {t("portal.wizard.doctor.department")}
             <select
               name="departmentId"
-              className="h-10 rounded-lg border border-border px-3"
+              className="uv-input min-h-12 text-base"
               defaultValue={doctor.department?.id ?? ""}
             >
               <option value="">
@@ -432,7 +435,7 @@ export function DoctorOnboardingWizard() {
             <select
               name="qualificationId"
               required
-              className="h-10 rounded-lg border border-border px-3"
+              className="uv-input min-h-12 text-base"
               defaultValue={defaultQual}
             >
               <option value="">
@@ -463,7 +466,7 @@ export function DoctorOnboardingWizard() {
             <select
               name="registrationCouncil"
               required
-              className="h-10 rounded-lg border border-border px-3"
+              className="uv-input min-h-12 text-base"
               defaultValue={
                 doctor.registrationCouncil ||
                 councils.find((c) => c.slug === "nmc")?.name ||
@@ -510,11 +513,12 @@ export function DoctorOnboardingWizard() {
                   <button
                     key={lang.id}
                     type="button"
+                    aria-pressed={on}
                     onClick={() => toggleLanguage(lang.name)}
-                    className={`rounded-full border px-3 py-1 text-xs ${
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                       on
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border text-muted-foreground"
+                        ? "border-brand bg-brand-soft text-brand-ink"
+                        : "border-border text-muted-foreground hover:border-brand/40"
                     }`}
                   >
                     {lang.name}
@@ -528,7 +532,7 @@ export function DoctorOnboardingWizard() {
             <textarea
               name="bio"
               rows={3}
-              className="rounded-lg border border-border px-3 py-2"
+              className="uv-input h-auto min-h-24 py-2 text-base"
             />
           </label>
           <Submit
@@ -717,7 +721,7 @@ export function DoctorOnboardingWizard() {
       {step === "AVAILABILITY" ? (
         <form
           className="flex flex-col gap-3"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
             const start = String(fd.get("start")).trim();
@@ -729,9 +733,12 @@ export function DoctorOnboardingWizard() {
               }
               if (
                 (start < "06:00" || end > "23:00") &&
-                !window.confirm(
-                  `Patients will be able to book between ${start} and ${end}, which includes late-night hours. Save anyway?`,
-                )
+                !(await confirm({
+                  title: "Include late-night hours?",
+                  description: `Patients will be able to book between ${start} and ${end}, which includes late-night hours.`,
+                  confirmLabel: "Save hours",
+                  cancelLabel: "Go back",
+                }))
               ) {
                 return;
               }
@@ -754,7 +761,7 @@ export function DoctorOnboardingWizard() {
             {t("portal.wizard.doctor.day")}
             <select
               name="day"
-              className="h-10 rounded-lg border border-border px-3"
+              className="uv-input min-h-12 text-base"
               defaultValue="1"
             >
               {DAY_KEYS.map((key, idx) => (

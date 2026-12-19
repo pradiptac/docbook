@@ -68,7 +68,7 @@ async function Content() {
 
 export default function PatientTelemedicinePage() {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-[#F6F7F8]">
+    <div className="flex min-h-full flex-1 flex-col bg-canvas">
       <PageShell width="xl" chrome="app">
         <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
           <Content />

@@ -560,7 +560,7 @@ export function BookClient({
   return (
     <div className={`flex flex-col gap-6 ${selectedSlot ? "pb-28 md:pb-24" : ""}`}>
       <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
-        <aside className="uv-fade-up flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-5 lg:sticky lg:top-24">
+        <aside className="uv-fade-up flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-24">
           <div className="flex items-center gap-4 lg:flex-col lg:items-start">
             {doctorSummary?.photoUrl ? (
               <Image
@@ -574,20 +574,20 @@ export function BookClient({
             ) : (
               <span
                 aria-hidden
-                className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--info-soft,#E6F0FF)] text-lg font-semibold text-[var(--info,#1F4E8C)] lg:size-16"
+                className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-soft text-lg font-semibold text-brand-ink lg:size-16"
               >
                 {initialsOf(doctorName)}
               </span>
             )}
             <div className="min-w-0">
-              <p className="text-sm text-neutral-600">Booking with</p>
-              <h1 className="font-sans text-xl font-semibold leading-tight tracking-[-0.01em] text-neutral-950">
+              <p className="text-sm text-muted-foreground">Booking with</p>
+              <h1 className="font-sans text-xl font-semibold leading-tight tracking-[-0.01em] text-foreground">
                 <Link href={`/doctor/${slug}`} className="underline-offset-4 hover:underline">
                   {doctorName}
                 </Link>
               </h1>
               {doctorSummary?.specialities ? (
-                <p className="mt-0.5 text-sm text-neutral-600">
+                <p className="mt-0.5 text-sm text-muted-foreground">
                   {doctorSummary.specialities}
                   {doctorSummary.yearsExperience != null
                     ? `, ${doctorSummary.yearsExperience}+ yrs`
@@ -605,35 +605,35 @@ export function BookClient({
               ) : null}
             </div>
           </div>
-          <dl className="grid grid-cols-2 gap-3 border-t border-black/5 pt-4 text-sm lg:grid-cols-1">
+          <dl className="grid grid-cols-2 gap-3 border-t border-border/60 pt-4 text-sm lg:grid-cols-1">
             <div>
-              <dt className="text-neutral-600">Consultation fee</dt>
-              <dd className="font-semibold text-neutral-950">{feeLabel ?? "On request"}</dd>
+              <dt className="text-muted-foreground">Consultation fee</dt>
+              <dd className="font-semibold text-foreground">{feeLabel ?? "On request"}</dd>
             </div>
             {selectedContext ? (
               <div className="min-w-0">
-                <dt className="text-neutral-600">
+                <dt className="text-muted-foreground">
                   {modality === "TELEMEDICINE" ? "Billing location" : "Visit at"}
                 </dt>
-                <dd className="truncate font-semibold text-neutral-950">{selectedContext.label}</dd>
-                <dd className="truncate text-neutral-600">{selectedContext.sublabel}</dd>
+                <dd className="truncate font-semibold text-foreground">{selectedContext.label}</dd>
+                <dd className="truncate text-muted-foreground">{selectedContext.sublabel}</dd>
               </div>
             ) : null}
           </dl>
           {fromWaitlist ? (
-            <p className="rounded-lg bg-[var(--db-brand-soft,#E7F1F0)] px-3 py-2 text-sm text-[var(--db-brand-ink,#0A4F4C)]">
+            <p className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-ink">
               Waitlist offer: this slot opened after a cancellation. Book soon.
             </p>
           ) : null}
         </aside>
 
-        <section className="uv-fade-up-delay flex min-w-0 flex-col gap-6 rounded-2xl border border-black/10 bg-white p-5 sm:p-6">
+        <section className="uv-fade-up-delay flex min-w-0 flex-col gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
           {offersTelemedicine || contextCount > 1 || (isAuthed && familyMembers.length > 1) ? (
             <div className="flex flex-col gap-4">
               {offersTelemedicine ? (
                 <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-2 text-sm font-semibold text-neutral-950">Visit type</legend>
-                  <div className="grid max-w-sm grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+                  <legend className="mb-2 text-sm font-semibold text-foreground">Visit type</legend>
+                  <div className="grid max-w-sm grid-cols-2 gap-1 rounded-xl bg-muted p-1">
                     {(
                       [
                         ["IN_PERSON", "In person", MapPin],
@@ -645,10 +645,10 @@ export function BookClient({
                         type="button"
                         aria-pressed={modality === value}
                         onClick={() => setModality(value)}
-                        className={`db-press inline-flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-neutral-950 ${
+                        className={`db-press inline-flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring ${
                           modality === value
-                            ? "bg-white text-neutral-950 shadow-sm"
-                            : "text-neutral-600 hover:text-neutral-950"
+                            ? "bg-card text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
                         <Icon className="size-4" aria-hidden />
@@ -659,10 +659,10 @@ export function BookClient({
                 </fieldset>
               ) : null}
               {contextCount > 1 ? (
-                <label className="flex max-w-xl flex-col gap-2 text-sm font-semibold text-neutral-950">
+                <label className="flex max-w-xl flex-col gap-2 text-sm font-semibold text-foreground">
                   Location
                   <select
-                    className="h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-[15px] font-normal text-neutral-950 focus-visible:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950/10"
+                    className="h-11 w-full rounded-xl border border-border bg-card px-3 text-[15px] font-normal text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
                     value={contextKey}
                     onChange={(e) => {
                       userChangedContext.current = true;
@@ -684,10 +684,10 @@ export function BookClient({
                 </label>
               ) : null}
               {isAuthed && familyMembers.length > 1 ? (
-                <label className="flex max-w-xl flex-col gap-2 text-sm font-semibold text-neutral-950">
+                <label className="flex max-w-xl flex-col gap-2 text-sm font-semibold text-foreground">
                   Patient
                   <select
-                    className="h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-[15px] font-normal text-neutral-950 focus-visible:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950/10"
+                    className="h-11 w-full rounded-xl border border-border bg-card px-3 text-[15px] font-normal text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
                     value={familyMemberId}
                     onChange={(e) => setFamilyMemberId(e.target.value)}
                   >
@@ -704,8 +704,8 @@ export function BookClient({
 
           <div className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-sans text-base font-semibold text-neutral-950">Choose a day</h2>
-              <span className="text-sm text-neutral-600">{monthLabel}</span>
+              <h2 className="font-sans text-base font-semibold text-foreground">Choose a day</h2>
+              <span className="text-sm text-muted-foreground">{monthLabel}</span>
             </div>
             <div
               role="listbox"
@@ -725,15 +725,15 @@ export function BookClient({
                     aria-label={`${formatIstDay(anchor)}${empty ? ", no open slots" : ""}`}
                     onClick={() => pickDate(d)}
                     disabled={probing}
-                    className={`db-press flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-xl border text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:cursor-wait ${
+                    className={`db-press flex h-16 w-14 shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-xl border text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait ${
                       active
-                        ? "border-neutral-950 bg-neutral-950 text-white"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : empty
-                          ? "border-black/5 bg-neutral-50 text-neutral-400"
-                          : "border-black/10 bg-white text-neutral-950 hover:border-black/30"
+                          ? "border-border/60 bg-muted text-muted-foreground/80"
+                          : "border-border bg-card text-foreground hover:border-foreground/30"
                     }`}
                   >
-                    <span className={`text-xs ${active ? "text-white/80" : empty ? "" : "text-neutral-600"}`}>
+                    <span className={`text-xs ${active ? "text-primary-foreground/80" : empty ? "" : "text-muted-foreground"}`}>
                       {i === 0 ? "Today" : weekdayFmt.format(anchor)}
                     </span>
                     <span className={`text-lg font-semibold leading-none ${empty && !active ? "line-through decoration-1" : ""}`}>
@@ -746,7 +746,7 @@ export function BookClient({
           </div>
 
           {slotGone ? (
-            <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+            <p className="rounded-xl border border-info/15 bg-info-soft px-4 py-3 text-sm text-info" role="alert">
               That exact time is no longer open. Pick another slot below.
             </p>
           ) : null}
@@ -761,10 +761,10 @@ export function BookClient({
             {loading ? (
               <SlotSkeleton label={probing ? "Finding the next open day…" : "Loading times…"} />
             ) : noneInWindow ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/15 px-6 py-10 text-center">
-                <CalendarX className="size-6 text-neutral-500" aria-hidden />
-                <p className="font-semibold text-neutral-950">No open slots in the next two weeks</p>
-                <p className="max-w-sm text-sm text-neutral-600">
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center">
+                <CalendarX className="size-6 text-muted-foreground" aria-hidden />
+                <p className="font-semibold text-foreground">No open slots in the next two weeks</p>
+                <p className="max-w-sm text-sm text-muted-foreground">
                   {contextCount > 1
                     ? "Try another location, or check back later."
                     : "Check back later or explore other doctors."}
@@ -778,15 +778,15 @@ export function BookClient({
                   isAuthed={isAuthed}
                   loginNext={loginNext}
                 />
-                <Link href="/search" className="mt-2 text-sm font-semibold text-neutral-950 underline underline-offset-4">
+                <Link href="/search" className="mt-2 text-sm font-semibold text-foreground underline underline-offset-4">
                   Find another doctor
                 </Link>
               </div>
             ) : availability && slotCount === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/15 px-6 py-10 text-center">
-                <CalendarX className="size-6 text-neutral-500" aria-hidden />
-                <p className="font-semibold text-neutral-950">No open times on {formatIstDay(dayAnchor(date))}</p>
-                <p className="text-sm text-neutral-600">Pick another day above, or join the waitlist.</p>
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center">
+                <CalendarX className="size-6 text-muted-foreground" aria-hidden />
+                <p className="font-semibold text-foreground">No open times on {formatIstDay(dayAnchor(date))}</p>
+                <p className="text-sm text-muted-foreground">Pick another day above, or join the waitlist.</p>
                 <WaitlistJoin
                   key={date}
                   slug={slug}
@@ -801,10 +801,10 @@ export function BookClient({
             ) : availability ? (
               <>
                 <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="font-sans text-base font-semibold text-neutral-950">
+                  <h2 className="font-sans text-base font-semibold text-foreground">
                     {formatIstDay(dayAnchor(date))}
                   </h2>
-                  <span className="text-sm text-neutral-600">
+                  <span className="text-sm text-muted-foreground">
                     {availability.durationMin} min visits, IST
                   </span>
                 </div>
@@ -838,7 +838,7 @@ export function BookClient({
                     <button
                       type="button"
                       onClick={() => setShowLateNight(true)}
-                      className="inline-flex w-fit items-center gap-2 text-sm font-medium text-neutral-700 underline-offset-4 hover:underline"
+                      className="inline-flex w-fit items-center gap-2 text-sm font-medium text-foreground/75 underline-offset-4 hover:underline"
                     >
                       <Moon className="size-4" aria-hidden />
                       Show {grouped.lateNight.length} late-night time{grouped.lateNight.length === 1 ? "" : "s"}
@@ -851,7 +851,7 @@ export function BookClient({
 
           {needsPayment && !paymentsDown && payMode === "ONLINE_OR_IN_HAND" ? (
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm font-semibold text-neutral-900">How would you like to pay?</legend>
+              <legend className="mb-2 text-sm font-semibold text-foreground">How would you like to pay?</legend>
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
                 {([
                   { value: "online", label: "Pay online now", hint: "UPI, card or net banking. Refunds follow the cancellation policy.", icon: CreditCard },
@@ -866,13 +866,13 @@ export function BookClient({
                       aria-checked={on}
                       onClick={() => setPayChoice(o.value)}
                       className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${
-                        on ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-neutral-200 bg-white hover:border-neutral-400"
+                        on ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-border bg-card hover:border-foreground/30"
                       }`}
                     >
-                      <o.icon className={`mt-0.5 size-4 shrink-0 ${on ? "text-brand" : "text-neutral-500"}`} aria-hidden />
+                      <o.icon className={`mt-0.5 size-4 shrink-0 ${on ? "text-brand" : "text-muted-foreground"}`} aria-hidden />
                       <span>
-                        <span className="block text-sm font-semibold text-neutral-900">{o.label}</span>
-                        <span className="block text-xs text-neutral-600">{o.hint}</span>
+                        <span className="block text-sm font-semibold text-foreground">{o.label}</span>
+                        <span className="block text-xs text-muted-foreground">{o.hint}</span>
                       </span>
                     </button>
                   );
@@ -880,17 +880,17 @@ export function BookClient({
               </div>
             </fieldset>
           ) : needsPayment && !paymentsDown && payMode === "ONLINE" ? (
-            <p className="flex items-center gap-2 text-sm text-neutral-600">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <CreditCard className="size-4" aria-hidden /> This doctor takes the fee online when you book.
             </p>
           ) : needsPayment && payMode === "IN_HAND" ? (
-            <p className="flex items-center gap-2 text-sm text-neutral-600">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Banknote className="size-4" aria-hidden /> {inHandLabel} when you see the doctor.
             </p>
           ) : null}
 
           {needsPayment && paymentsDown && payMode !== "IN_HAND" ? (
-            <div className="flex items-start gap-3 rounded-xl border border-[var(--info,#1F4E8C)]/15 bg-[var(--info-soft,#E6F0FF)] px-4 py-3 text-sm text-[var(--info,#1F4E8C)]">
+            <div className="flex items-start gap-3 rounded-xl border border-info/15 bg-info-soft px-4 py-3 text-sm text-info">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
               <p>
                 Online payment is unavailable right now.{" "}
@@ -904,13 +904,13 @@ export function BookClient({
       </div>
 
       {selectedSlot ? (
-        <div className="db-confirm-bar fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 border-t border-black/10 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.15)] backdrop-blur-md md:bottom-0 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="db-confirm-bar fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-card/95 px-4 py-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.15)] backdrop-blur-md md:bottom-0 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 sm:px-2">
             <div className="min-w-0">
-              <p className="truncate text-[15px] font-semibold text-neutral-950">
+              <p className="truncate text-[15px] font-semibold text-foreground">
                 {formatIstDateTime(selectedSlot.startsAt)}
               </p>
-              <p className="truncate text-sm text-neutral-600">
+              <p className="truncate text-sm text-muted-foreground">
                 {[
                   formatPublicFee(selectedSlot.feePaise ?? availability?.feePaise ?? null),
                   modality === "TELEMEDICINE" ? "Video consult" : null,
@@ -923,7 +923,7 @@ export function BookClient({
             {!isAuthed ? (
               <Link
                 href={`/login?next=${encodeURIComponent(loginNext)}`}
-                className="db-press inline-flex h-12 w-[10.5rem] shrink-0 items-center justify-center rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+                className="uv-btn-primary db-press h-12 w-[10.5rem] shrink-0 rounded-xl px-6 text-[15px] font-semibold"
               >
                 Sign in to book
               </Link>
@@ -934,12 +934,12 @@ export function BookClient({
                 onClick={() =>
                   hold ? void confirmHold() : void createHold({ andConfirm: true })
                 }
-                className="db-press inline-flex h-12 w-[10.5rem] shrink-0 items-center justify-center rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:opacity-60"
+                className="uv-btn-primary db-press h-12 w-[10.5rem] shrink-0 rounded-xl px-6 text-[15px] font-semibold disabled:opacity-60"
               >
                 {pending ? (
                   <span className="inline-flex items-center gap-2">
                     <span
-                      className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                      className="size-4 animate-spin rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground"
                       aria-hidden
                     />
                     Booking…
@@ -1014,7 +1014,7 @@ function WaitlistJoin({
 
   if (state === "joined") {
     return (
-      <p className="mt-2 rounded-xl bg-teal-50 px-4 py-2 text-sm text-teal-900" role="status">
+      <p className="mt-2 rounded-xl bg-brand-soft px-4 py-2 text-sm text-brand-ink" role="status">
         You&apos;re on the waitlist for {formatIstDay(dayAnchor(preferredDate))}. We&apos;ll let you know
         if a time opens up.{" "}
         <Link href="/patient/waitlist" className="font-semibold underline underline-offset-4">
@@ -1051,7 +1051,7 @@ function WaitlistJoin({
           {state === "pending" ? "Joining…" : "Join waitlist"}
         </button>
       </div>
-      <p className="text-xs text-neutral-600">We&apos;ll notify you if a time opens up that day.</p>
+      <p className="text-xs text-muted-foreground">We&apos;ll notify you if a time opens up that day.</p>
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}
@@ -1076,10 +1076,10 @@ function SlotGroup({
 }) {
   return (
     <fieldset className="db-fade-in flex flex-col gap-2.5">
-      <legend className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-neutral-800">
-        <Icon className="size-4 text-neutral-500" aria-hidden />
+      <legend className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-foreground/85">
+        <Icon className="size-4 text-muted-foreground" aria-hidden />
         {label}
-        <span className="font-normal text-neutral-500">({slots.length})</span>
+        <span className="font-normal text-muted-foreground">({slots.length})</span>
       </legend>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
         {slots.map((slot) => {
@@ -1090,10 +1090,10 @@ function SlotGroup({
               type="button"
               aria-pressed={active}
               onClick={() => onSelect(slot.startsAt)}
-              className={`db-press h-11 rounded-lg border text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${
+              className={`db-press h-11 rounded-lg border text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 active
                   ? "border-brand bg-brand text-on-brand"
-                  : "border-black/15 bg-white text-neutral-950 hover:border-neutral-950"
+                  : "border-border bg-card text-foreground hover:border-foreground"
               }`}
             >
               {formatIstTime(slot.startsAt)}
@@ -1108,7 +1108,7 @@ function SlotGroup({
 function SlotSkeleton({ label }: { label: string }) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-neutral-600">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6" aria-hidden>
         {Array.from({ length: 12 }, (_, i) => (
           <span key={i} className="db-shimmer h-11 rounded-lg" />
@@ -1122,7 +1122,7 @@ export function BookSkeleton() {
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8" aria-hidden>
       <div className="db-shimmer h-40 rounded-2xl lg:h-64" />
-      <div className="flex flex-col gap-4 rounded-2xl bg-white p-6">
+      <div className="flex flex-col gap-4 rounded-2xl bg-card p-6">
         <span className="db-shimmer h-5 w-32 rounded" />
         <div className="flex gap-2">
           {Array.from({ length: 7 }, (_, i) => (

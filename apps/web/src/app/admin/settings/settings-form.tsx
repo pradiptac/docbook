@@ -231,7 +231,7 @@ export function SettingsForm({
       </div>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      {ok ? <p className="text-sm text-emerald-700">{ok}</p> : null}
+      {ok ? <p className="text-sm text-success">{ok}</p> : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <button

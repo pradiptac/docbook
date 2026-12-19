@@ -76,6 +76,7 @@ import { cn } from "@/lib/utils";
 import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import { RENDERABLE_TYPES } from "../renderable";
 import { FieldEditor, FieldLabel, Segmented, Toggle, inputCls } from "./field-editors";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 // ── types ───────────────────────────────────────────────────────────────
 
@@ -617,7 +618,7 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
                 <Icon className="size-4" aria-hidden />
                 {label}
                 {id === "checks" && issues.length ? (
-                  <span className={cn("absolute right-2 top-1 min-w-4 rounded-full px-1 text-[10px] leading-4 text-white", errors.length ? "bg-red-600" : "bg-amber-500")}>{issues.length}</span>
+                  <span className={cn("absolute right-2 top-1 min-w-4 rounded-full px-1 text-[10px] leading-4 text-white", errors.length ? "bg-destructive" : "bg-amber-500")}>{issues.length}</span>
                 ) : null}
               </button>
             ))}
@@ -816,7 +817,7 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
       ) : null}
 
       {toast ? (
-        <div role="status" className={cn("fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-sm text-white shadow-lg", toast.tone === "error" ? "bg-red-700" : "bg-neutral-900")}>
+        <div role="status" className={cn("fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-sm text-white shadow-lg", toast.tone === "error" ? "bg-destructive" : "bg-neutral-900")}>
           {toast.text}
         </div>
       ) : null}
@@ -835,20 +836,20 @@ function IconBtn({ label, onClick, disabled, children }: { label: string; onClic
 }
 
 function StatusDot({ published, changes }: { published: boolean; changes: boolean }) {
-  return <span aria-hidden className={cn("inline-block size-2 rounded-full", !published ? "bg-neutral-400" : changes ? "bg-amber-500" : "bg-emerald-500")} />;
+  return <span aria-hidden className={cn("inline-block size-2 rounded-full", !published ? "bg-neutral-400" : changes ? "bg-amber-500" : "bg-success")} />;
 }
 
 function SaveBadge({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
   if (state === "error" || state === "conflict")
     return (
-      <button type="button" onClick={state === "conflict" ? () => window.location.reload() : onRetry} className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800">
+      <button type="button" onClick={state === "conflict" ? () => window.location.reload() : onRetry} className="inline-flex items-center gap-1.5 rounded-full bg-destructive-soft px-2.5 py-1 text-xs font-medium text-destructive">
         <AlertTriangle className="size-3.5" aria-hidden />
         {state === "conflict" ? "Edited elsewhere · reload" : "Not saved · retry"}
       </button>
     );
   return (
     <span className="inline-flex items-center gap-1.5 px-2 text-xs text-neutral-500" aria-live="polite">
-      {state === "saving" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : state === "dirty" ? <Clock className="size-3.5" aria-hidden /> : <Check className="size-3.5 text-emerald-600" aria-hidden />}
+      {state === "saving" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : state === "dirty" ? <Clock className="size-3.5" aria-hidden /> : <Check className="size-3.5 text-success" aria-hidden />}
       {state === "saving" ? "Saving…" : state === "dirty" ? "Unsaved" : "Draft saved"}
     </span>
   );
@@ -918,7 +919,7 @@ function SectionRow({
           <button type="button" className="rounded p-1 text-neutral-500 hover:bg-neutral-200/60" aria-label="Duplicate" onClick={onDuplicate}>
             <Copy className="size-3.5" aria-hidden />
           </button>
-          <button type="button" className="rounded p-1 text-neutral-500 hover:bg-red-50 hover:text-red-700" aria-label="Delete" onClick={onRemove}>
+          <button type="button" className="rounded p-1 text-neutral-500 hover:bg-destructive-soft hover:text-destructive" aria-label="Delete" onClick={onRemove}>
             <Trash2 className="size-3.5" aria-hidden />
           </button>
         </div>
@@ -1188,7 +1189,7 @@ function Inspector({
           <FieldLabel htmlFor="share-name">Shared block name</FieldLabel>
           <input id="share-name" autoFocus className={inputCls} value={sharing.name} maxLength={80} onChange={(e) => setSharing({ ...sharing, name: e.target.value })} />
           <p className="text-[11px] text-neutral-600">Reuse it from “Add a section” on any page. Editing it anywhere and publishing updates it everywhere.</p>
-          {sharing.error ? <p className="text-xs text-red-700">{sharing.error}</p> : null}
+          {sharing.error ? <p className="text-xs text-destructive">{sharing.error}</p> : null}
           <div className="flex gap-2">
             <button type="submit" disabled={sharing.busy} className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-800 disabled:opacity-50">
               {sharing.busy ? "Saving…" : "Save block"}
@@ -1605,7 +1606,7 @@ function InsightsPanel({ base, doc, editingB }: { base: string; doc: PageDoc; ed
           { value: "90", label: "90 days" },
         ]}
       />
-      {failed ? <p className="text-sm text-red-700">Could not load insights.</p> : null}
+      {failed ? <p className="text-sm text-destructive">Could not load insights.</p> : null}
       {!data && !failed ? <Loader2 className="mx-auto size-5 animate-spin text-neutral-400" aria-hidden /> : null}
       {data && totals ? (
         <>
@@ -1717,6 +1718,7 @@ function HistoryPanel({ base, onSnapshot, onRestore }: { base: string; onSnapsho
   const [rows, setRows] = useState<Revision[] | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
   const load = useCallback(async () => {
     try {
       const json = await api<{ revisions: Revision[] }>(`${base}/revisions`);
@@ -1737,6 +1739,7 @@ function HistoryPanel({ base, onSnapshot, onRestore }: { base: string; onSnapsho
   const KIND: Record<string, string> = { publish: "Published", manual: "Saved version", restore: "Before restore", autosave: "Autosave" };
   return (
     <div className="flex flex-col gap-3 p-3">
+      {confirmDialog}
       <form
         className="flex gap-2"
         onSubmit={async (e) => {
@@ -1758,7 +1761,7 @@ function HistoryPanel({ base, onSnapshot, onRestore }: { base: string; onSnapsho
       <ol className="relative flex flex-col gap-1 border-l border-neutral-200 pl-3">
         {rows?.map((r) => (
           <li key={r.id} className="group relative rounded-lg p-2 hover:bg-neutral-50">
-            <span className={cn("absolute -left-[17px] top-3.5 size-2 rounded-full ring-2 ring-white", r.kind === "publish" ? "bg-emerald-500" : "bg-neutral-400")} />
+            <span className={cn("absolute -left-[17px] top-3.5 size-2 rounded-full ring-2 ring-white", r.kind === "publish" ? "bg-success" : "bg-neutral-400")} />
             <p className="text-[13px] font-medium">{r.note || KIND[r.kind] || r.kind}</p>
             <p className="text-[11px] text-neutral-500">
               {fmtTime(r.createdAt)} · {r.by} · {r.sections} sections
@@ -1767,7 +1770,12 @@ function HistoryPanel({ base, onSnapshot, onRestore }: { base: string; onSnapsho
               type="button"
               className="mt-1 text-xs font-medium text-teal-800 underline-offset-2 hover:underline"
               onClick={async () => {
-                if (!window.confirm("Replace the current draft with this version? The current draft is kept in history.")) return;
+                const ok = await confirm({
+                  title: "Restore this version?",
+                  description: "It replaces the current draft. The current draft stays in history.",
+                  confirmLabel: "Restore to draft",
+                });
+                if (!ok) return;
                 await onRestore(r.id);
                 await load();
               }}
@@ -1785,7 +1793,7 @@ function ChecksPanel({ issues, doc, onSelect }: { issues: DocIssue[]; doc: PageD
   if (!issues.length)
     return (
       <div className="flex flex-col items-center gap-2 p-8 text-center">
-        <CheckCircle2 className="size-8 text-emerald-600" aria-hidden />
+        <CheckCircle2 className="size-8 text-success" aria-hidden />
         <p className="text-sm font-semibold">All checks pass</p>
         <p className="text-xs text-neutral-500">Headings, alt text, schedules and links look good.</p>
       </div>
@@ -1797,7 +1805,7 @@ function ChecksPanel({ issues, doc, onSelect }: { issues: DocIssue[]; doc: PageD
         return (
           <li key={k}>
             <button type="button" disabled={!i.sectionId} onClick={() => i.sectionId && onSelect(i.sectionId)} className="flex w-full items-start gap-2 rounded-lg p-2 text-left hover:bg-neutral-50 disabled:pointer-events-none">
-              <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", i.level === "error" ? "text-red-600" : "text-amber-500")} aria-hidden />
+              <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", i.level === "error" ? "text-destructive" : "text-amber-500")} aria-hidden />
               <span>
                 <span className="block text-[13px]">{i.message}</span>
                 {s ? <span className="text-[11px] text-neutral-500">{getSectionDef(s.type)?.name}</span> : null}
@@ -1835,7 +1843,7 @@ function PublishDialog({ issues, onClose, onPublish, onSelectIssue }: { issues: 
   return (
     <Modal title="Publish this page" onClose={onClose}>
       {errors.length ? (
-        <div className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-900">
+        <div className="mb-3 rounded-xl bg-destructive-soft p-3 text-sm text-destructive">
           <p className="mb-1 font-semibold">Fix these first</p>
           <ul className="list-disc pl-5">
             {errors.map((e, i) => (
@@ -1896,10 +1904,10 @@ function ScheduleDialog({ current, hasErrors, onClose, onSave }: { current: stri
         Go live at
       </label>
       <input id="sched-at" type="datetime-local" className={inputCls} value={when} onChange={(e) => setWhen(e.target.value)} />
-      {hasErrors ? <p className="mt-2 text-xs text-red-700">Fix the page checks marked in red before scheduling.</p> : null}
+      {hasErrors ? <p className="mt-2 text-xs text-destructive">Fix the page checks marked in red before scheduling.</p> : null}
       <div className="mt-4 flex items-center justify-between gap-2">
         {current ? (
-          <button type="button" onClick={() => void onSave(null)} className="text-sm text-red-700 hover:underline">
+          <button type="button" onClick={() => void onSave(null)} className="text-sm text-destructive hover:underline">
             Cancel schedule
           </button>
         ) : (

@@ -6,6 +6,8 @@ import {
   PhoneField,
   phoneFieldError,
 } from "@/components/forms/phone-field";
+import { CatalogSelect, useCatalog } from "@/components/admin/catalog-fields";
+import { lookupIndianPincode } from "@/lib/indian-pincode";
 
 type OwnerMode = "userId" | "invite";
 
@@ -26,6 +28,16 @@ export function ClinicCreateForm() {
   const [state, setState] = useState("");
   const [pinCode, setPinCode] = useState("");
   const [branchPhone, setBranchPhone] = useState("");
+  const states = useCatalog("/api/v1/states");
+
+  function applyPin(raw: string) {
+    const digits = raw.replace(/\D/g, "").slice(0, 6);
+    setPinCode(digits);
+    const hit = lookupIndianPincode(digits, states ?? []);
+    if (!hit) return;
+    if (hit.city) setCity(hit.city);
+    setState(hit.state);
+  }
 
   const [ownerMode, setOwnerMode] = useState<OwnerMode>("userId");
   const [ownerUserId, setOwnerUserId] = useState("");
@@ -190,32 +202,37 @@ export function ClinicCreateForm() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">PIN code</span>
+            <input
+              className="uv-field h-10"
+              value={pinCode}
+              onChange={(e) => applyPin(e.target.value)}
+              required
+              inputMode="numeric"
+              pattern="\d{6}"
+              title="6-digit PIN"
+            />
+            <span className="text-xs text-muted-foreground">
+              Fills city and state automatically.
+            </span>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="uv-label">State</span>
+            <CatalogSelect
+              source="/api/v1/states"
+              value={state}
+              onChange={setState}
+              placeholder="Select a state"
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
             <span className="uv-label">City</span>
             <input
               className="uv-field h-10"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               required
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="uv-label">State</span>
-            <input
-              className="uv-field h-10"
-              value={state}
-              onChange={(e) => setState(e.target.value)}
-              required
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="uv-label">PIN code</span>
-            <input
-              className="uv-field h-10"
-              value={pinCode}
-              onChange={(e) => setPinCode(e.target.value)}
-              required
-              pattern="\d{6}"
-              title="6-digit PIN"
             />
           </label>
           <PhoneField

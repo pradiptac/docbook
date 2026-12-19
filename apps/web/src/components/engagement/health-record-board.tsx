@@ -17,6 +17,7 @@ import {
 import type { MessageKey } from "@docbook/i18n";
 import { useT } from "@/components/i18n/locale-provider";
 import { istDateKey } from "@/lib/format-ist";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type RecordRow = {
   id: string;
@@ -271,6 +272,7 @@ function Files({
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
   const today = istDateKey();
 
   async function upload(form: HTMLFormElement) {
@@ -307,7 +309,13 @@ function Files({
   }
 
   async function remove(id: string) {
-    if (!window.confirm(t("engage.hDeleteConfirm"))) return;
+    const sure = await confirm({
+      title: t("engage.hDeleteConfirm"),
+      confirmLabel: t("engage.delete"),
+      cancelLabel: t("common.cancel"),
+      destructive: true,
+    });
+    if (!sure) return;
     onError(null);
     const ok = await mutate(`/api/v1/me/health-records/${id}`, { method: "DELETE" });
     if (!ok) onError(t("engage.saveFailed"));
@@ -316,6 +324,7 @@ function Files({
 
   return (
     <div className="flex flex-col gap-3">
+      {confirmDialog}
       {open ? (
         <form
           className="uv-panel db-pop-in grid gap-3 p-4 sm:grid-cols-2"

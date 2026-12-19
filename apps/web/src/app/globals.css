@@ -8,7 +8,8 @@
 @import "shadcn/tailwind.css";
 @import "../styles/motion.css";
 
-@custom-variant dark (&:is(.dark *));
+/* `dark:` utilities follow the Midnight Dark theme (data-theme), not only a .dark class. */
+@custom-variant dark (&:is(.dark *, [data-theme="docbook-dark"] *));
 
 @theme inline {
   --font-sans: var(--font-figtree), var(--font-indic), "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
@@ -478,7 +479,8 @@
 
   .uv-btn-primary,
   .uv-btn-secondary,
-  .uv-btn-ghost {
+  .uv-btn-ghost,
+  .uv-btn-danger {
     @apply inline-flex h-11 items-center justify-center gap-2 px-4 text-sm font-medium whitespace-nowrap select-none md:h-10;
     border: 1px solid transparent;
     border-radius: var(--radius);
@@ -489,15 +491,18 @@
   }
   .uv-btn-primary:active:not(:disabled):not([aria-disabled="true"]),
   .uv-btn-secondary:active:not(:disabled):not([aria-disabled="true"]),
-  .uv-btn-ghost:active:not(:disabled):not([aria-disabled="true"]) {
+  .uv-btn-ghost:active:not(:disabled):not([aria-disabled="true"]),
+  .uv-btn-danger:active:not(:disabled):not([aria-disabled="true"]) {
     transform: scale(0.98);
   }
   .uv-btn-primary:disabled,
   .uv-btn-secondary:disabled,
   .uv-btn-ghost:disabled,
+  .uv-btn-danger:disabled,
   .uv-btn-primary[aria-disabled="true"],
   .uv-btn-secondary[aria-disabled="true"],
-  .uv-btn-ghost[aria-disabled="true"] {
+  .uv-btn-ghost[aria-disabled="true"],
+  .uv-btn-danger[aria-disabled="true"] {
     @apply pointer-events-none opacity-50;
   }
 
@@ -525,6 +530,16 @@
   }
   .uv-btn-ghost:hover {
     background: var(--secondary);
+  }
+
+  /* Calm destructive: soft tint + hairline, never a solid red block. */
+  .uv-btn-danger {
+    background: var(--destructive-soft);
+    color: var(--destructive);
+    border-color: color-mix(in oklab, var(--destructive) 18%, transparent);
+  }
+  .uv-btn-danger:hover {
+    background: color-mix(in oklab, var(--destructive) 14%, var(--destructive-soft));
   }
 
   /* Fill mode is `backwards`, not `both` — see @keyframes uv-fade-up. */
@@ -835,6 +850,7 @@
   .uv-btn-primary:active:not(:disabled):not([aria-disabled="true"]),
   .uv-btn-secondary:active:not(:disabled):not([aria-disabled="true"]),
   .uv-btn-ghost:active:not(:disabled):not([aria-disabled="true"]),
+  .uv-btn-danger:active:not(:disabled):not([aria-disabled="true"]),
   .uv-tab-item:active,
   .uv-chip:active:not(:disabled) {
     transform: none;

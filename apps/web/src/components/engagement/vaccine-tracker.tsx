@@ -28,8 +28,8 @@ const day = (iso: string) =>
 
 const TONE: Record<Item["state"], string> = {
   given: "bg-brand-soft text-brand",
-  due: "bg-brand text-white",
-  overdue: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
+  due: "bg-brand text-on-brand",
+  overdue: "bg-warning-soft text-warning",
   upcoming: "bg-muted text-muted-foreground",
 };
 
@@ -94,7 +94,7 @@ export function VaccineTracker({ initial }: { initial: Subject[] }) {
             >
               {x.name}
               {x.counts.overdue + x.counts.due ? (
-                <span className="ml-1.5 rounded-full bg-brand px-1.5 text-[10px] text-white">{x.counts.overdue + x.counts.due}</span>
+                <span className="ml-1.5 rounded-full bg-brand px-1.5 text-[10px] text-on-brand">{x.counts.overdue + x.counts.due}</span>
               ) : null}
             </button>
           ))}

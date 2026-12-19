@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Folder, Loader2, Search, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 export type MediaItem = {
   id: string;
@@ -41,6 +42,7 @@ export function MediaLibrary({ onPick, className }: { onPick?: (m: MediaItem) =>
   const [selected, setSelected] = useState<MediaItem | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const load = useCallback(
     async (more: string | null) => {
@@ -110,7 +112,14 @@ export function MediaLibrary({ onPick, className }: { onPick?: (m: MediaItem) =>
   }
 
   async function remove() {
-    if (!selected || !window.confirm("Delete this image for good?")) return;
+    if (!selected) return;
+    const ok = await confirm({
+      title: "Delete this image?",
+      description: "It will be removed from the library for good.",
+      confirmLabel: "Delete image",
+      destructive: true,
+    });
+    if (!ok) return;
     const res = await fetch(`/api/v1/admin/cms/media/${selected.id}`, { method: "DELETE" }).catch(() => null);
     if (!res) {
       setMsg("Could not delete.");
@@ -130,6 +139,7 @@ export function MediaLibrary({ onPick, className }: { onPick?: (m: MediaItem) =>
 
   return (
     <div className={cn("grid min-h-0 gap-4 md:grid-cols-[180px_1fr_260px]", className)}>
+      {confirmDialog}
       <nav aria-label="Folders" className="flex gap-1 overflow-x-auto md:flex-col">
         {[{ name: null as string | null, count: folders.reduce((a, f) => a + f.count, 0) }, ...folders].map((f) => (
           <button
@@ -244,7 +254,7 @@ export function MediaLibrary({ onPick, className }: { onPick?: (m: MediaItem) =>
                 onClick={() => void remove()}
                 disabled={usage === null || inUse > 0}
                 title={inUse ? "Remove it from those pages first" : "Delete image"}
-                className="inline-flex items-center justify-center gap-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-40"
+                className="uv-btn-danger h-9 gap-1 rounded-lg px-3 text-sm disabled:opacity-40"
               >
                 <Trash2 className="size-4" aria-hidden />
                 {onPick ? null : "Delete"}

@@ -2,6 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { CatalogSelect, LanguagePicker } from "@/components/admin/catalog-fields";
+import {
+  RupeeInput,
+  paiseToRupeesInput,
+  rupeesInputToPaise,
+} from "@/components/forms/rupee-input";
 
 export type DoctorProfileFormValues = {
   displayName: string;
@@ -31,6 +37,16 @@ export function DoctorProfileForm({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [form, setForm] = useState(initial);
+  const [languages, setLanguages] = useState<string[]>(() =>
+    initial.languages
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  const [fee, setFee] = useState(() => paiseToRupeesInput(initial.consultationFeePaise));
+  const [followUpFee, setFollowUpFee] = useState(() =>
+    paiseToRupeesInput(initial.followUpFeePaise),
+  );
 
   function set<K extends keyof DoctorProfileFormValues>(
     key: K,
@@ -44,10 +60,7 @@ export function DoctorProfileForm({
     setError(null);
     setMessage(null);
 
-    const langs = form.languages
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const langs = languages;
 
     const body: Record<string, unknown> = {
       displayName: form.displayName.trim(),
@@ -61,12 +74,10 @@ export function DoctorProfileForm({
       offersTelemedicine: form.offersTelemedicine,
       slug: form.slug.trim(),
     };
-    if (form.consultationFeePaise !== "") {
-      body.consultationFeePaise = Number(form.consultationFeePaise);
-    }
-    if (form.followUpFeePaise !== "") {
-      body.followUpFeePaise = Number(form.followUpFeePaise);
-    }
+    const feePaise = rupeesInputToPaise(fee);
+    if (feePaise != null) body.consultationFeePaise = feePaise;
+    const followUpPaise = rupeesInputToPaise(followUpFee);
+    if (followUpPaise != null) body.followUpFeePaise = followUpPaise;
     if (form.appointmentDurationMin !== "") {
       body.appointmentDurationMin = Number(form.appointmentDurationMin);
     }
@@ -135,10 +146,11 @@ export function DoctorProfileForm({
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="uv-label">Registration council</span>
-          <input
-            className="uv-field h-10"
+          <CatalogSelect
+            source="/api/v1/registration-councils"
             value={form.registrationCouncil}
-            onChange={(e) => set("registrationCouncil", e.target.value)}
+            onChange={(v) => set("registrationCouncil", v)}
+            placeholder="Select a council"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
@@ -167,30 +179,25 @@ export function DoctorProfileForm({
             onChange={(e) => set("yearsExperience", e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-          <span className="uv-label">Languages (comma-separated)</span>
-          <input
-            className="uv-field h-10"
-            value={form.languages}
-            onChange={(e) => set("languages", e.target.value)}
+        <LanguagePicker
+          className="sm:col-span-2"
+          value={languages}
+          onChange={setLanguages}
+        />
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="uv-label">Consultation fee</span>
+          <RupeeInput
+            value={fee}
+            onChange={(e) => setFee(e.target.value)}
+            placeholder="e.g. 500"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="uv-label">Consultation fee (paise)</span>
-          <input
-            type="number"
-            className="uv-field h-10"
-            value={form.consultationFeePaise}
-            onChange={(e) => set("consultationFeePaise", e.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="uv-label">Follow-up fee (paise)</span>
-          <input
-            type="number"
-            className="uv-field h-10"
-            value={form.followUpFeePaise}
-            onChange={(e) => set("followUpFeePaise", e.target.value)}
+          <span className="uv-label">Follow-up fee</span>
+          <RupeeInput
+            value={followUpFee}
+            onChange={(e) => setFollowUpFee(e.target.value)}
+            placeholder="e.g. 300"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
@@ -212,7 +219,7 @@ export function DoctorProfileForm({
         </label>
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      {message ? <p className="text-sm text-primary">{message}</p> : null}
+      {message ? <p className="text-sm text-success">{message}</p> : null}
       <button
         type="submit"
         className="uv-btn-primary h-10 w-fit px-4"

@@ -291,7 +291,7 @@ export function QueueBoard({
             {["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION", "COMPLETED"].includes(row.status) ? (
               <Link
                 href={`/doctor/consult/${row.id}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold text-white hover:opacity-90"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold text-on-brand hover:opacity-90"
               >
                 <Stethoscope className="size-3.5" aria-hidden />
                 {row.status === "COMPLETED" ? "View consult" : "Open workspace"}

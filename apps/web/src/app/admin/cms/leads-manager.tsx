@@ -79,7 +79,7 @@ export function LeadsManager({ initial, filter }: { initial: LeadRow[]; filter: 
           <Download className="size-4" aria-hidden /> Download CSV
         </a>
       </div>
-      {error ? <p className="text-sm text-red-700" role="alert">{error}</p> : null}
+      {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
       {rows.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-neutral-200 bg-white p-12 text-center">
           <Inbox className="size-8 text-neutral-400" aria-hidden />

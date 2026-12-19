@@ -70,7 +70,7 @@ export function DoctorCarousel({ doctors }: { doctors: HomeShowcaseDoctor[] }) {
 
   const animate = !reduced;
   const arrow =
-    "inline-flex size-10 items-center justify-center rounded-full border border-black/10 bg-white text-neutral-800 transition-colors hover:border-black/25 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950";
+    "inline-flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground/85 transition-colors hover:border-foreground/25 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -140,7 +140,7 @@ export function DoctorCarousel({ doctors }: { doctors: HomeShowcaseDoctor[] }) {
               e.stopPropagation();
             }
           }}
-          className={`db-stagger -mx-4 flex scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 sm:scroll-px-6 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden ${
+          className={`db-stagger -mx-4 flex scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 sm:scroll-px-6 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden ${
             dragging
               ? "cursor-grabbing select-none"
               : "snap-x snap-mandatory md:cursor-grab"
@@ -155,12 +155,12 @@ export function DoctorCarousel({ doctors }: { doctors: HomeShowcaseDoctor[] }) {
               <m.article
                 whileHover={animate ? { y: -4 } : undefined}
                 transition={{ type: "spring", stiffness: 400, damping: 28 }}
-                className="relative flex h-full flex-col gap-4 rounded-2xl border border-black/10 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow hover:shadow-[0_14px_30px_-14px_rgb(0_0_0/0.25)]"
+                className="relative flex h-full flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow hover:shadow-[0_14px_30px_-14px_rgb(0_0_0/0.25)]"
               >
                 <div className="flex items-start gap-3">
                   <DoctorAvatar doctor={d} />
                   <div className="flex min-w-0 flex-col">
-                    <h3 className="truncate text-[15px] font-semibold text-neutral-950">
+                    <h3 className="truncate text-[15px] font-semibold text-foreground">
                       <Link
                         href={`/doctor/${d.slug}`}
                         draggable={false}
@@ -170,22 +170,22 @@ export function DoctorCarousel({ doctors }: { doctors: HomeShowcaseDoctor[] }) {
                       </Link>
                     </h3>
                     {d.speciality ? (
-                      <p className="truncate text-sm text-neutral-600">
+                      <p className="truncate text-sm text-muted-foreground">
                         {d.speciality}
                       </p>
                     ) : null}
                     {d.isFeatured ? (
-                      <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-[var(--cms-accent-soft,#E6F0FF)] px-2 py-0.5 text-xs font-medium text-[var(--cms-accent,#1F4FB8)]">
+                      <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-[var(--cms-accent-soft,var(--db-brand-soft))] px-2 py-0.5 text-xs font-medium text-[var(--cms-accent,var(--db-brand-ink))]">
                         <BadgeCheck aria-hidden className="size-3.5" />{" "}
                         {t("home.featured")}
                       </span>
                     ) : null}
                   </div>
                 </div>
-                <ul className="flex flex-col gap-1.5 text-sm text-neutral-700">
+                <ul className="flex flex-col gap-1.5 text-sm text-foreground/75">
                   {d.city ? (
                     <li className="flex items-center gap-2">
-                      <MapPin aria-hidden className="size-4 text-neutral-400" />{" "}
+                      <MapPin aria-hidden className="size-4 text-muted-foreground/80" />{" "}
                       {d.city}
                     </li>
                   ) : null}
@@ -196,7 +196,7 @@ export function DoctorCarousel({ doctors }: { doctors: HomeShowcaseDoctor[] }) {
                         className="size-4 fill-amber-400 text-amber-400"
                       />
                       {d.averageRating.toFixed(1)}
-                      <span className="text-neutral-500">
+                      <span className="text-muted-foreground">
                         · {t("home.reviewsCount", { n: d.reviewCount })}
                       </span>
                     </li>
@@ -207,8 +207,8 @@ export function DoctorCarousel({ doctors }: { doctors: HomeShowcaseDoctor[] }) {
                     </li>
                   ) : null}
                 </ul>
-                <div className="mt-auto flex items-center justify-between gap-3 border-t border-black/5 pt-3">
-                  <span className="text-sm font-semibold text-neutral-950">
+                <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/60 pt-3">
+                  <span className="text-sm font-semibold text-foreground">
                     {d.consultationFeePaise != null &&
                     d.consultationFeePaise > 0
                       ? formatInr(d.consultationFeePaise, locale as Locale)
@@ -217,7 +217,7 @@ export function DoctorCarousel({ doctors }: { doctors: HomeShowcaseDoctor[] }) {
                   <Link
                     href={`/book/${d.slug}`}
                     draggable={false}
-                    className="relative z-10 inline-flex h-9 items-center rounded-full bg-neutral-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+                    className="uv-btn-primary relative z-10 h-9 rounded-full px-4 text-sm font-semibold"
                   >
                     {t("home.bookNow")}
                   </Link>
@@ -244,14 +244,14 @@ function DoctorAvatar({ doctor }: { doctor: HomeShowcaseDoctor }) {
         loading="lazy"
         draggable={false}
         onError={() => setFailed(true)}
-        className="size-14 shrink-0 rounded-full object-cover ring-1 ring-black/5"
+        className="size-14 shrink-0 rounded-full object-cover ring-1 ring-border"
       />
     );
   }
   return (
     <span
       aria-hidden
-      className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft,#E6F0FF)] text-base font-semibold text-[var(--cms-accent,#1F4FB8)]"
+      className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft,var(--db-brand-soft))] text-base font-semibold text-[var(--cms-accent,var(--db-brand-ink))]"
     >
       {initials(doctor.name)}
     </span>

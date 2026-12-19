@@ -44,7 +44,7 @@ export function MyDoctorsStrip({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={d.photoUrl} alt="" className="size-11 rounded-full object-cover ring-2 ring-brand/20" />
               ) : (
-                <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-brand-soft to-emerald-400/20 text-sm font-semibold text-brand">
+                <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-brand-soft to-brand/15 text-sm font-semibold text-brand">
                   {initials(d.name)}
                 </span>
               )}

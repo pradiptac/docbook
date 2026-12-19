@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 type Linkable = {
   id: string;
@@ -209,8 +210,12 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
         {contexts.length > 0 ? (
           <ul className="flex flex-col gap-2 pt-2">
             {contexts.map((c) => (
-              <li key={c.id} className="text-sm text-muted-foreground">
-                {c.referenceNumber}, {c.display}, {c.status}
+              <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <span className="min-w-0 flex-1">
+                  <span className="text-foreground">{c.display}</span>
+                  <span className="ml-1.5 font-mono text-xs">{c.referenceNumber}</span>
+                </span>
+                <StatusBadge status={c.status} />
               </li>
             ))}
           </ul>
@@ -252,8 +257,9 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
                 key={c.id}
                 className="uv-panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
               >
-                <span>
-                  {c.purpose}, {c.status}
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="truncate">{c.purpose}</span>
+                  <StatusBadge status={c.status} />
                 </span>
                 {c.status !== "REVOKED" ? (
                   <button

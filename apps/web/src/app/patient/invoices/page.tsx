@@ -5,6 +5,9 @@ import { prisma } from "@docbook/database";
 import { listInvoicesForUser } from "@docbook/business-logic";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { requireAuthedUser } from "@/lib/api-auth";
+import { ReceiptText } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { fmtDate, humanizeEnum } from "@/lib/status";
 
 function formatInr(paise: number) {
   return `₹${(paise / 100).toFixed(2)}`;
@@ -44,7 +47,11 @@ async function InvoicesContent() {
         </div>
 
         {invoices.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No invoices yet.</p>
+          <EmptyState
+            icon={<ReceiptText aria-hidden />}
+            title="No invoices yet"
+            description="Tax invoices appear here after you pay for a visit or a plan."
+          />
         ) : (
           <ul className="flex flex-col gap-3">
             {invoices.map((inv) => (
@@ -52,18 +59,18 @@ async function InvoicesContent() {
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="font-medium">{inv.invoiceNumber}</p>
                   <p className="text-sm text-muted-foreground">
-                    {inv.issuedAt.slice(0, 10)}
+                    {fmtDate(inv.issuedAt)}
                   </p>
                 </div>
                 <p className="text-sm">
                   {formatInr(inv.amountPaise)}, tax {formatInr(inv.taxPaise)} ·{" "}
-                  {inv.payment.purpose.toLowerCase()}
+                  {humanizeEnum(inv.payment.purpose)}
                 </p>
                 {inv.lines.length > 0 ? (
                   <ul className="text-xs text-muted-foreground">
                     {inv.lines.map((l) => (
                       <li key={l.id}>
-                        {l.kind}: {l.description} — {formatInr(l.amountPaise)}
+                        {humanizeEnum(l.kind)}: {l.description} — {formatInr(l.amountPaise)}
                       </li>
                     ))}
                   </ul>

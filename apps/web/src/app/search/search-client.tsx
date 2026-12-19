@@ -312,10 +312,10 @@ export function SearchClient({
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
       <header className="uv-fade-up flex flex-col gap-1">
-        <h1 className="font-sans text-[26px] font-semibold tracking-[-0.02em] text-neutral-950 sm:text-[32px]">
+        <h1 className="font-sans text-[26px] font-semibold tracking-[-0.02em] text-foreground sm:text-[32px]">
           {filters.tab === "doctors" ? "Find a doctor" : "Find a clinic"}
         </h1>
-        <p className="text-sm text-neutral-600 sm:text-[15px]" aria-live="polite">
+        <p className="text-sm text-muted-foreground sm:text-[15px]" aria-live="polite">
           {loading ? "Searching…" : summary}
           {pinNote && !loading ? ` (PIN ${pinNote})` : ""}
         </p>
@@ -323,14 +323,14 @@ export function SearchClient({
 
       <form
         role="search"
-        className="uv-fade-up-delay flex flex-col gap-2 rounded-2xl border border-black/10 bg-white p-2 sm:flex-row sm:items-center sm:gap-0"
+        className="uv-fade-up-delay flex flex-col gap-2 rounded-2xl border border-border bg-card p-2 sm:flex-row sm:items-center sm:gap-0"
         onSubmit={(e) => {
           e.preventDefault();
           apply({});
         }}
       >
-        <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 focus-within:bg-neutral-50">
-          <Search className="size-5 shrink-0 text-neutral-500" aria-hidden />
+        <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 focus-within:bg-muted">
+          <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />
           <span className="sr-only">
             {filters.tab === "doctors" ? "Doctor, speciality or symptom" : "Clinic name"}
           </span>
@@ -339,12 +339,12 @@ export function SearchClient({
             onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
             placeholder={filters.tab === "doctors" ? "Doctor, speciality or symptom" : "Clinic name"}
             enterKeyHint="search"
-            className="w-full bg-transparent text-[15px] text-neutral-950 placeholder:text-neutral-400 focus:outline-none"
+            className="w-full bg-transparent text-[15px] text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
         </label>
-        <span aria-hidden className="mx-1 hidden h-8 w-px bg-black/10 sm:block" />
-        <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 focus-within:bg-neutral-50 sm:max-w-[16rem]">
-          <MapPin className="size-5 shrink-0 text-neutral-500" aria-hidden />
+        <span aria-hidden className="mx-1 hidden h-8 w-px bg-border sm:block" />
+        <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 focus-within:bg-muted sm:max-w-[16rem]">
+          <MapPin className="size-5 shrink-0 text-muted-foreground" aria-hidden />
           <span className="sr-only">City</span>
           <input
             value={filters.city}
@@ -355,13 +355,13 @@ export function SearchClient({
             placeholder="City"
             autoComplete="address-level2"
             enterKeyHint="search"
-            className="w-full bg-transparent text-[15px] text-neutral-950 placeholder:text-neutral-400 focus:outline-none"
+            className="w-full bg-transparent text-[15px] text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
         </label>
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-neutral-950 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 disabled:opacity-60 sm:ml-1"
+          className="uv-btn-primary h-11 shrink-0 rounded-xl px-6 text-[15px] font-semibold disabled:opacity-60 sm:ml-1"
         >
           Search
         </button>
@@ -373,16 +373,16 @@ export function SearchClient({
         </aside>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="sticky top-[3.6rem] z-30 -mx-4 flex items-center justify-between gap-3 border-b border-black/5 bg-[#F6F7F8]/95 px-4 py-2.5 backdrop-blur-md md:top-[3.9rem] lg:hidden">
+          <div className="sticky top-[3.6rem] z-30 -mx-4 flex items-center justify-between gap-3 border-b border-border/60 bg-canvas/95 px-4 py-2.5 backdrop-blur-md md:top-[3.9rem] lg:hidden">
             <button
               type="button"
               onClick={() => sheetRef.current?.showModal()}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-black/15 bg-white px-4 text-sm font-semibold text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <SlidersHorizontal className="size-4" aria-hidden />
               Filters &amp; sort
               {activeFilterCount > 0 ? (
-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-neutral-950 text-[11px] text-white">
+                <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] text-primary-foreground">
                   {activeFilterCount}
                 </span>
               ) : null}
@@ -391,7 +391,7 @@ export function SearchClient({
               <button
                 type="button"
                 onClick={() => apply({ speciality: "" })}
-                className="inline-flex h-9 min-w-0 items-center gap-1.5 rounded-full bg-[#E6F0FF] px-3 text-sm font-medium text-[#1F4FB8]"
+                className="inline-flex h-9 min-w-0 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-medium text-brand-ink"
               >
                 <span className="truncate">{specialityName}</span>
                 <X className="size-3.5 shrink-0" aria-hidden />
@@ -435,7 +435,7 @@ export function SearchClient({
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="db-press inline-flex h-10 items-center rounded-full bg-neutral-950 px-5 text-sm font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+                    className="uv-btn-primary db-press h-10 rounded-full px-5 text-sm font-semibold"
                   >
                     Clear filters
                   </button>
@@ -472,7 +472,7 @@ export function SearchClient({
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
-        className="db-sheet-bottom fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border-0 bg-white p-0 text-neutral-950 shadow-2xl lg:hidden"
+        className="db-sheet-bottom fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border-0 bg-card p-0 text-foreground shadow-2xl lg:hidden"
       >
         <div className="flex flex-col gap-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between">
@@ -480,7 +480,7 @@ export function SearchClient({
             <button
               type="button"
               onClick={() => sheetRef.current?.close()}
-              className="inline-flex size-10 items-center justify-center rounded-full hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-neutral-950"
+              className="inline-flex size-10 items-center justify-center rounded-full hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring"
             >
               <X className="size-5" aria-hidden />
               <span className="sr-only">Close</span>
@@ -490,7 +490,7 @@ export function SearchClient({
           <button
             type="button"
             onClick={() => sheetRef.current?.close()}
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-neutral-950 text-[15px] font-semibold text-white"
+            className="uv-btn-primary h-12 rounded-xl text-[15px] font-semibold"
           >
             {loading ? "Searching…" : `Show ${summary ?? "results"}`}
           </button>
@@ -524,20 +524,20 @@ function FilterPanel({
   canClear: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-5">
+    <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5">
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-semibold text-neutral-950">Looking for</legend>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+        <legend className="mb-2 text-sm font-semibold text-foreground">Looking for</legend>
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
           {(["doctors", "clinics"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               aria-pressed={filters.tab === tab}
               onClick={() => onTab(tab)}
-              className={`db-press h-9 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-neutral-950 ${
+              className={`db-press h-9 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring ${
                 filters.tab === tab
-                  ? "bg-white text-neutral-950 shadow-sm"
-                  : "text-neutral-600 hover:text-neutral-950"
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {tab === "doctors" ? "Doctors" : "Clinics"}
@@ -547,12 +547,12 @@ function FilterPanel({
       </fieldset>
 
       {filters.tab === "doctors" ? (
-        <label className="flex flex-col gap-2 text-sm font-semibold text-neutral-950">
+        <label className="flex flex-col gap-2 text-sm font-semibold text-foreground">
           Speciality
           <select
             value={filters.speciality}
             onChange={(e) => onSpeciality(e.target.value)}
-            className="h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-[15px] font-normal text-neutral-950 focus-visible:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950/15"
+            className="h-11 w-full rounded-xl border border-border bg-card px-3 text-[15px] font-normal text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
           >
             <option value="">All specialities</option>
             {specialities.map((s) => (
@@ -601,12 +601,12 @@ function FilterPanel({
               onChange={(language) => onDoctorFilters({ language })}
             />
           ) : null}
-          <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-neutral-800 hover:bg-neutral-50">
+          <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-foreground/85 hover:bg-muted">
             <input
               type="checkbox"
               checked={filters.video}
               onChange={(e) => onDoctorFilters({ video: e.target.checked })}
-              className="size-4 shrink-0 accent-neutral-950"
+              className="size-4 shrink-0 accent-primary"
             />
             Offers video consult
           </label>
@@ -614,10 +614,10 @@ function FilterPanel({
       ) : null}
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-2 text-sm font-semibold text-neutral-950">
+        <legend className="mb-2 text-sm font-semibold text-foreground">
           Sort by
         </legend>
-        <p className="mb-1 px-2 text-xs font-normal text-neutral-500">
+        <p className="mb-1 px-2 text-xs font-normal text-muted-foreground">
           Default: Recommended
         </p>
         {(filters.tab === "doctors"
@@ -628,10 +628,10 @@ function FilterPanel({
           return (
             <label
               key={opt.value}
-              className={`flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] hover:bg-neutral-50 ${
+              className={`flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] hover:bg-muted ${
                 selected
-                  ? "bg-neutral-50 font-semibold text-neutral-950"
-                  : "font-normal text-neutral-800"
+                  ? "bg-muted font-semibold text-foreground"
+                  : "font-normal text-foreground/85"
               }`}
             >
               <input
@@ -640,11 +640,11 @@ function FilterPanel({
                 value={opt.value}
                 checked={selected}
                 onChange={() => onSort(opt.value)}
-                className="size-4 shrink-0 border border-neutral-400 text-neutral-950 accent-neutral-950"
+                className="size-4 shrink-0 border border-foreground/30 text-foreground accent-primary"
               />
               {opt.label}
               {opt.value === "relevance" ? (
-                <span className="text-xs font-normal text-neutral-500">
+                <span className="text-xs font-normal text-muted-foreground">
                   (default)
                 </span>
               ) : null}
@@ -657,7 +657,7 @@ function FilterPanel({
         type="button"
         onClick={onClear}
         disabled={!canClear}
-        className="h-10 rounded-xl border border-black/15 text-sm font-semibold text-neutral-950 transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-neutral-950 disabled:cursor-not-allowed disabled:opacity-40"
+        className="h-10 rounded-xl border border-border text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
       >
         Clear filters
       </button>
@@ -677,12 +677,12 @@ function FilterSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="flex flex-col gap-2 text-sm font-semibold text-neutral-950">
+    <label className="flex flex-col gap-2 text-sm font-semibold text-foreground">
       {label}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-[15px] font-normal text-neutral-950 focus-visible:border-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950/15"
+        className="h-11 w-full rounded-xl border border-border bg-card px-3 text-[15px] font-normal text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -712,10 +712,10 @@ function AvailabilityChips({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(opt.value)}
-            className={`db-press inline-flex h-9 items-center rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${
+            className={`db-press inline-flex h-9 items-center rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               selected
-                ? "border-neutral-950 bg-neutral-950 text-white"
-                : "border-black/15 bg-white text-neutral-800 hover:border-black/30"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-foreground/85 hover:border-foreground/30"
             }`}
           >
             {opt.label}
@@ -730,7 +730,7 @@ function Avatar({ label, square = false }: { label: string; square?: boolean }) 
   return (
     <span
       aria-hidden
-      className={`inline-flex size-16 shrink-0 items-center justify-center bg-[#E6F0FF] text-lg font-semibold text-[#1F4FB8] ${
+      className={`inline-flex size-16 shrink-0 items-center justify-center bg-brand-soft text-lg font-semibold text-brand-ink ${
         square ? "rounded-2xl" : "rounded-full"
       }`}
     >
@@ -740,13 +740,13 @@ function Avatar({ label, square = false }: { label: string; square?: boolean }) 
 }
 
 const cardClass =
-  "group relative flex flex-wrap gap-4 rounded-xl border border-black/10 bg-white p-4 transition-[border-color,box-shadow] duration-200 hover:border-black/20 hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.18)] focus-within:border-black/25 sm:flex-nowrap";
+  "group relative flex flex-wrap gap-4 rounded-xl border border-border bg-card p-4 transition-[border-color,box-shadow] duration-200 hover:border-foreground/20 hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.18)] focus-within:border-foreground/25 sm:flex-nowrap";
 const stretchedLink =
-  "after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-neutral-950";
+  "after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring";
 const ghostBtn =
-  "relative z-10 inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-black/15 bg-white px-4 text-sm font-semibold text-neutral-950 transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:flex-none";
+  "relative z-10 inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-none";
 const solidBtn =
-  "relative z-10 inline-flex h-10 flex-1 items-center justify-center rounded-lg bg-neutral-950 px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:flex-none";
+  "uv-btn-primary relative z-10 h-10 flex-1 rounded-lg px-5 text-sm font-semibold sm:flex-none";
 
 function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
   const fee = formatPublicFee(d.consultationFeePaise);
@@ -758,12 +758,12 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
     <li className={cardClass}>
       <Avatar label={initialsOf(d.displayName)} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 className="font-sans text-[17px] font-semibold leading-snug tracking-normal text-neutral-950">
+        <h2 className="font-sans text-[17px] font-semibold leading-snug tracking-normal text-foreground">
           <Link href={`/doctor/${d.slug}`} className={stretchedLink}>
             {d.displayName ?? d.slug}
           </Link>
         </h2>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted-foreground">
           {speciality}
           {d.yearsExperience != null ? `, ${d.yearsExperience} yrs experience` : ""}
         </p>
@@ -773,13 +773,13 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
           compact
         />
         {location ? (
-          <p className="flex items-center gap-1.5 text-sm text-neutral-600">
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <MapPin className="size-3.5 shrink-0" aria-hidden />
             <span className="truncate">{location}</span>
           </p>
         ) : null}
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-neutral-950">
+          <span className="text-sm font-semibold text-foreground">
             {fee ? (fee === "Free" ? "Free consultation" : `${fee} fee`) : "Fee on request"}
           </span>
           {d.nextAvailableAt ? (
@@ -806,7 +806,7 @@ function ClinicCard({ clinic: c }: { clinic: ClinicResult }) {
     <li className={cardClass}>
       <Avatar label={initialsOf(c.name, "Cl")} square />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 className="font-sans text-[17px] font-semibold leading-snug tracking-normal text-neutral-950">
+        <h2 className="font-sans text-[17px] font-semibold leading-snug tracking-normal text-foreground">
           <Link href={`/clinic/${c.slug}`} className={stretchedLink}>
             {c.name}
           </Link>
@@ -816,18 +816,18 @@ function ClinicCard({ clinic: c }: { clinic: ClinicResult }) {
           count={c.reviewCount}
           compact
         />
-        <p className="flex items-center gap-1.5 text-sm text-neutral-600">
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <MapPin className="size-3.5 shrink-0" aria-hidden />
           {c.primaryBranch
             ? `${c.primaryBranch.city}, ${c.primaryBranch.state}`
             : "Location on request"}
         </p>
-        <p className="flex items-center gap-1.5 text-sm text-neutral-600">
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Building2 className="size-3.5 shrink-0" aria-hidden />
           {`${c.branchCount} branch${c.branchCount === 1 ? "" : "es"}`}
         </p>
         {c.description ? (
-          <p className="mt-1 line-clamp-2 text-sm text-neutral-600">{c.description}</p>
+          <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{c.description}</p>
         ) : null}
       </div>
       <div className="flex w-full gap-2 sm:w-auto sm:flex-col sm:justify-center">
@@ -849,12 +849,12 @@ function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-black/15 bg-white px-6 py-12 text-center">
-      <span className="inline-flex size-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
+      <span className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <SearchX className="size-6" aria-hidden />
       </span>
-      <p className="text-lg font-semibold text-neutral-950">{title}</p>
-      <p className="max-w-sm text-sm text-neutral-600">{body}</p>
+      <p className="text-lg font-semibold text-foreground">{title}</p>
+      <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );
@@ -864,7 +864,7 @@ export function SearchResultsSkeleton({ bare = false }: { bare?: boolean }) {
   const cards = (
     <ul className="flex flex-col gap-3" aria-hidden>
       {Array.from({ length: 3 }, (_, i) => (
-        <li key={i} className="flex gap-4 rounded-xl border border-black/5 bg-white p-4">
+        <li key={i} className="flex gap-4 rounded-xl border border-border/60 bg-card p-4">
           <span className="db-shimmer size-16 shrink-0 rounded-full" />
           <span className="flex flex-1 flex-col gap-2 pt-1">
             <span className="db-shimmer h-4 w-1/2 rounded" />

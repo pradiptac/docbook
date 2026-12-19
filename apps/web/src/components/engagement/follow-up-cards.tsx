@@ -38,7 +38,7 @@ export function FollowUpCards({ initial }: { initial: FollowUpCard[] }) {
         {items.map((f) => (
           <li
             key={f.id}
-            className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-brand/25 bg-gradient-to-br from-brand-soft via-background to-emerald-400/[.06] p-4 sm:flex-row sm:items-center sm:p-5"
+            className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-brand/25 bg-gradient-to-br from-brand-soft via-background to-brand-soft/40 p-4 sm:flex-row sm:items-center sm:p-5"
           >
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
               <RotateCcw className="size-5" aria-hidden />
@@ -49,7 +49,7 @@ export function FollowUpCards({ initial }: { initial: FollowUpCard[] }) {
               </p>
               {f.note ? <p className="mt-0.5 text-sm text-muted-foreground">{f.note}</p> : null}
               {f.overdue ? (
-                <span className="mt-1.5 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
+                <span className="mt-1.5 inline-flex rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
                   {t("engage.overdue")}
                 </span>
               ) : null}

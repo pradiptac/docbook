@@ -66,6 +66,11 @@ export const STATUS = {
   REVOKED: { label: "Revoked", tone: "muted" },
   VISITING: { label: "Visiting", tone: "info" },
 
+  // ABDM care contexts / consent
+  LINKED: { label: "Linked", tone: "success" },
+  GRANTED: { label: "Granted", tone: "success" },
+  DENIED: { label: "Denied", tone: "muted" },
+
   // Roles / clinic membership
   PATIENT: { label: "Patient", tone: "muted" },
   DOCTOR: { label: "Doctor", tone: "brand" },

@@ -114,12 +114,12 @@ export function SlotPicker({
               }}
               className={cn(
                 "flex w-14 shrink-0 flex-col items-center rounded-xl border px-1 py-1.5 text-xs transition",
-                on ? "border-brand bg-brand text-white" : "border-border bg-background hover:border-brand/50",
+                on ? "border-brand bg-brand text-on-brand" : "border-border bg-background hover:border-brand/50",
               )}
             >
-              <span className={cn(on ? "text-white/80" : "text-muted-foreground")}>{l.wd}</span>
+              <span className={cn(on ? "text-on-brand/80" : "text-muted-foreground")}>{l.wd}</span>
               <span className="text-base font-semibold leading-tight">{l.day}</span>
-              <span className={cn(on ? "text-white/80" : "text-muted-foreground")}>{l.mon}</span>
+              <span className={cn(on ? "text-on-brand/80" : "text-muted-foreground")}>{l.mon}</span>
             </button>
           );
         })}
@@ -148,7 +148,7 @@ export function SlotPicker({
                       onClick={() => onChange(s)}
                       className={cn(
                         "h-8 rounded-full border px-3 text-xs font-medium transition",
-                        value === s ? "border-brand bg-brand text-white" : "border-border hover:border-brand hover:text-brand",
+                        value === s ? "border-brand bg-brand text-on-brand" : "border-border hover:border-brand hover:text-brand",
                       )}
                     >
                       {timeLabel(s, locale)}

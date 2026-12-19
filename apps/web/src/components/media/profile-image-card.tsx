@@ -8,6 +8,7 @@ import {
   type CropAspectPreset,
 } from "@/components/media/image-crop-upload";
 import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 const SQUARE_PRESETS: CropAspectPreset[] = [
   { id: "1:1", label: "1:1", aspect: 1 },
@@ -45,6 +46,7 @@ export function ProfileImageCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const rounded = shape === "circle" ? "rounded-full" : "rounded-2xl";
 
   async function readError(res: Response, fallback: string) {
@@ -77,7 +79,13 @@ export function ProfileImageCard({
   }
 
   async function remove() {
-    if (!window.confirm(`Remove the ${label.toLowerCase()}?`)) return;
+    const ok = await confirm({
+      title: `Remove the ${label.toLowerCase()}?`,
+      description: "You can upload a new one at any time.",
+      confirmLabel: "Remove",
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy(true);
     setError(null);
     setMessage(null);
@@ -98,6 +106,7 @@ export function ProfileImageCard({
 
   return (
     <div className={cn("flex flex-wrap items-center gap-5", className)}>
+      {confirmDialog}
       {hasImage ? (
         // eslint-disable-next-line @next/next/no-img-element -- private, uncached preview
         <img

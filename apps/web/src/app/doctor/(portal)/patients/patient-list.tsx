@@ -5,7 +5,7 @@ import { BellRing, Check, Phone } from "lucide-react";
 import type { MyPatient } from "@docbook/business-logic";
 
 const STATE: Record<MyPatient["state"], { label: string; cls: string }> = {
-  overdue: { label: "Follow-up overdue", cls: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" },
+  overdue: { label: "Follow-up overdue", cls: "bg-warning-soft text-warning" },
   due: { label: "Follow-up due", cls: "bg-brand-soft text-brand" },
   lapsed: { label: "Not seen lately", cls: "bg-muted text-muted-foreground" },
   active: { label: "Recent", cls: "bg-muted text-muted-foreground" },

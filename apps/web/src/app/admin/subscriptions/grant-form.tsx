@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { OwnerPicker, type OwnerOption } from "@/components/admin/owner-picker";
 
 export function GrantPlanForm({ planCodes }: { planCodes: string[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [ownerKind, setOwnerKind] = useState<"doctor" | "clinic">("doctor");
-  const [ownerId, setOwnerId] = useState("");
+  const [owner, setOwner] = useState<OwnerOption | null>(null);
   const [planCode, setPlanCode] = useState(planCodes[0] ?? "");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export function GrantPlanForm({ planCodes }: { planCodes: string[] }) {
     const res = await fetch("/api/v1/admin/subscriptions/grant", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ownerKind, ownerId, planCode }),
+      body: JSON.stringify({ ownerKind, ownerId: owner?.id ?? "", planCode }),
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as {
@@ -27,37 +28,37 @@ export function GrantPlanForm({ planCodes }: { planCodes: string[] }) {
       setError(body?.message ?? "Grant failed.");
       return;
     }
-    setMessage("Plan granted.");
-    setOwnerId("");
+    setMessage(`${planCode} granted to ${owner?.label ?? "the account"}.`);
+    setOwner(null);
     startTransition(() => router.refresh());
   }
 
   return (
     <section className="uv-fade-up-delay uv-panel flex flex-col gap-3 p-5">
       <h2 className="font-heading text-lg font-medium">Complimentary grant</h2>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
-          Owner kind
+          Grant to
           <select
             className="uv-field h-10"
             value={ownerKind}
-            onChange={(e) =>
-              setOwnerKind(e.target.value as "doctor" | "clinic")
-            }
+            onChange={(e) => {
+              setOwnerKind(e.target.value as "doctor" | "clinic");
+              setOwner(null);
+            }}
           >
             <option value="doctor">Doctor</option>
             <option value="clinic">Clinic</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Owner id
-          <input
-            className="uv-field h-10 min-w-[16rem]"
-            value={ownerId}
-            onChange={(e) => setOwnerId(e.target.value)}
-            placeholder="doctorProfileId or clinicId"
-          />
-        </label>
+        <OwnerPicker
+          key={ownerKind}
+          kind={ownerKind}
+          value={owner}
+          onChange={setOwner}
+          label={ownerKind === "doctor" ? "Doctor" : "Clinic"}
+          className="min-w-[18rem] flex-1"
+        />
         <label className="flex flex-col gap-1 text-sm">
           Plan code
           <select
@@ -74,15 +75,15 @@ export function GrantPlanForm({ planCodes }: { planCodes: string[] }) {
         </label>
         <button
           type="button"
-          className="uv-btn-primary mt-auto h-10"
-          disabled={pending || !ownerId.trim() || !planCode}
+          className="uv-btn-primary h-10"
+          disabled={pending || !owner || !planCode}
           onClick={() => void grant()}
         >
           Grant
         </button>
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      {message ? <p className="text-sm text-primary">{message}</p> : null}
+      {message ? <p className="text-sm text-success">{message}</p> : null}
     </section>
   );
 }
