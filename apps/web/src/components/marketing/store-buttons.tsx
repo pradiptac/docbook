@@ -21,6 +21,21 @@ export function AppleLogo({ className }: { className?: string }) {
   );
 }
 
+/** Android robot head, for the direct-download (APK) button. */
+export function AndroidLogo({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className={className}>
+      <path
+        fill="#3DDC84"
+        d="M17.6 9.48 19.44 6.3a.38.38 0 0 0-.66-.38l-1.87 3.23a11.4 11.4 0 0 0-9.82 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z"
+      />
+    </svg>
+  );
+}
+
+/** Stable site address for the Android APK; it redirects to the admin's link. */
+export const ANDROID_DOWNLOAD_PATH = "/download/android";
+
 type Size = "md" | "sm";
 
 function StoreButton({
@@ -30,6 +45,7 @@ function StoreButton({
   logo,
   size,
   onClick,
+  download,
 }: {
   href: string;
   kicker: string;
@@ -37,12 +53,13 @@ function StoreButton({
   logo: ReactNode;
   size: Size;
   onClick?: () => void;
+  /** Same-tab file download instead of a store page in a new tab. */
+  download?: boolean;
 }) {
   return (
     <a
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+      {...(download ? {} : { target: "_blank", rel: "noopener noreferrer" })}
       onClick={onClick}
       className={cn(
         "group relative isolate inline-flex shrink-0 items-center overflow-hidden rounded-[14px] bg-[linear-gradient(180deg,#232827,#0b0e0d)] text-white shadow-[0_8px_20px_-10px_rgb(0_0_0/0.6),inset_0_1px_0_rgb(255_255_255/0.12)] ring-1 ring-white/10 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-12px_rgb(15_60_55/0.7),inset_0_1px_0_rgb(255_255_255/0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f766e] active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
@@ -59,31 +76,39 @@ function StoreButton({
         <span className={cn("tracking-wide text-white/70", size === "md" ? "text-[10.5px]" : "text-[10px]")}>{kicker}</span>
         <span className={cn("mt-1 font-semibold tracking-[-0.01em]", size === "md" ? "text-[17px]" : "text-[15px]")}>{store}</span>
       </span>
-      <span className="sr-only"> (opens in a new tab)</span>
+      {download ? null : <span className="sr-only"> (opens in a new tab)</span>}
     </a>
   );
 }
 
-/** Google Play and App Store download buttons; each shows only when its link is set. */
+/**
+ * Google Play and App Store download buttons; each shows only when its link is
+ * set. Without a Google Play link, a set APK link shows "Download for Android".
+ */
 export function AppStoreButtons({
   playStoreUrl,
   appStoreUrl,
+  androidApkUrl,
   size = "md",
   className,
   onClick,
 }: {
   playStoreUrl?: string | null;
   appStoreUrl?: string | null;
+  androidApkUrl?: string | null;
   size?: Size;
   className?: string;
   onClick?: () => void;
 }) {
-  if (!playStoreUrl && !appStoreUrl) return null;
+  const apk = !playStoreUrl && androidApkUrl;
+  if (!playStoreUrl && !appStoreUrl && !apk) return null;
   const logo = size === "md" ? "size-7" : "size-6";
   return (
     <div className={cn("flex flex-wrap gap-2.5", className)}>
       {playStoreUrl ? (
         <StoreButton href={playStoreUrl} kicker="GET IT ON" store="Google Play" size={size} onClick={onClick} logo={<GooglePlayLogo className={logo} />} />
+      ) : apk ? (
+        <StoreButton href={ANDROID_DOWNLOAD_PATH} kicker="DOWNLOAD FOR" store="Android" size={size} onClick={onClick} download logo={<AndroidLogo className={logo} />} />
       ) : null}
       {appStoreUrl ? (
         <StoreButton href={appStoreUrl} kicker="Download on the" store="App Store" size={size} onClick={onClick} logo={<AppleLogo className={cn(logo, "-mt-0.5")} />} />

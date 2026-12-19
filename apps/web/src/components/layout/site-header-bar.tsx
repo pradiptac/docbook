@@ -38,6 +38,7 @@ export type HeaderBranding = {
   logoDarkUrl: string | null;
   playStoreUrl?: string | null;
   appStoreUrl?: string | null;
+  androidApkUrl?: string | null;
 };
 
 /**
@@ -130,6 +131,7 @@ export function SiteHeaderBar({
         <AppPromoBanner
           playStoreUrl={branding.playStoreUrl}
           appStoreUrl={branding.appStoreUrl}
+          androidApkUrl={branding.androidApkUrl}
           platformName={brandName}
           logoUrl={branding.logoUrl}
         />
@@ -406,7 +408,7 @@ function MobileMenu({
                 </Link>
               </div>
             )}
-            {branding?.playStoreUrl || branding?.appStoreUrl ? (
+            {branding?.playStoreUrl || branding?.appStoreUrl || branding?.androidApkUrl ? (
               <div className="flex flex-col gap-2.5 border-t border-border pt-4">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   {t("home.getTheApp")}
@@ -414,6 +416,7 @@ function MobileMenu({
                 <AppStoreButtons
                   playStoreUrl={branding.playStoreUrl}
                   appStoreUrl={branding.appStoreUrl}
+                  androidApkUrl={branding.androidApkUrl}
                   size="sm"
                   className="[&>a]:flex-1 [&>a]:justify-center [&>a]:px-2.5"
                 />

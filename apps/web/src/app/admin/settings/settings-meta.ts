@@ -171,6 +171,7 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "general.maintenance_banner": "Maintenance banner",
   "general.play_store_url": "Google Play app link",
   "general.app_store_url": "Apple App Store app link",
+  "general.android_apk_url": "Android app download link (APK, used until there is a Google Play link)",
   "general.logo_url": "Light logo URL",
   "general.logo_dark_url": "Dark logo URL",
   "general.favicon_url": "Favicon URL",
@@ -222,6 +223,7 @@ export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
   "general.play_store_url":
     "https://play.google.com/store/apps/details?id=…",
   "general.app_store_url": "https://apps.apple.com/in/app/…/id…",
+  "general.android_apk_url": "https://downloads.example.com/docbook-0.3.1.apk",
   "ai.openai_base_url": "https://api.openai.com/v1",
   "ai.openai_model": "gpt-4o-mini",
   "storage.s3_bucket": "docbook-health-records",

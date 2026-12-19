@@ -47,6 +47,11 @@ export type PlatformBranding = {
   /** Google Play / App Store download links (validated https store URLs). */
   playStoreUrl: string | null;
   appStoreUrl: string | null;
+  /**
+   * Direct Android APK link (any public https host). The site links to it via
+   * /download/android and shows it only while there is no Google Play link.
+   */
+  androidApkUrl: string | null;
   logoUrl: string | null;
   logoDarkUrl: string | null;
   faviconUrl: string | null;
@@ -98,6 +103,7 @@ export async function getPlatformBranding(
     maintenanceBanner,
     playStore,
     appStore,
+    androidApk,
     logo,
     logoDark,
     favicon,
@@ -114,6 +120,7 @@ export async function getPlatformBranding(
     getSystemSetting(db, "general.maintenance_banner"),
     getSystemSetting(db, "general.play_store_url"),
     getSystemSetting(db, "general.app_store_url"),
+    getSystemSetting(db, "general.android_apk_url"),
     getSystemSetting(db, BRANDING_SETTING_KEYS.logo),
     getSystemSetting(db, BRANDING_SETTING_KEYS.logo_dark),
     getSystemSetting(db, BRANDING_SETTING_KEYS.favicon),
@@ -134,6 +141,7 @@ export async function getPlatformBranding(
     maintenanceBanner: maintenanceBanner.value,
     playStoreUrl: storeUrl("general.play_store_url", playStore.value),
     appStoreUrl: storeUrl("general.app_store_url", appStore.value),
+    androidApkUrl: storeUrl("general.android_apk_url", androidApk.value),
     logoUrl: brandingAssetPublicUrl("logo", logo.value),
     logoDarkUrl: brandingAssetPublicUrl("logo_dark", logoDark.value),
     faviconUrl: brandingAssetPublicUrl("favicon", favicon.value),

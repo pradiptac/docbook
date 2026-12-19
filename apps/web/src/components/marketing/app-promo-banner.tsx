@@ -43,11 +43,13 @@ function remember(action: "closed" | "store") {
 export function AppPromoBanner({
   playStoreUrl,
   appStoreUrl,
+  androidApkUrl,
   platformName,
   logoUrl,
 }: {
   playStoreUrl?: string | null;
   appStoreUrl?: string | null;
+  androidApkUrl?: string | null;
   platformName: string;
   logoUrl?: string | null;
 }) {
@@ -56,7 +58,7 @@ export function AppPromoBanner({
   const [state, setState] = useState<"hidden" | "shown" | "leaving">("hidden");
 
   useEffect(() => {
-    if (!playStoreUrl && !appStoreUrl) return;
+    if (!playStoreUrl && !appStoreUrl && !androidApkUrl) return;
     if (seenBefore()) return;
     if (window.matchMedia?.("(display-mode: standalone)").matches) return;
     const timer = window.setTimeout(() => {
@@ -65,13 +67,16 @@ export function AppPromoBanner({
       setState("shown");
     }, DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [playStoreUrl, appStoreUrl]);
+  }, [playStoreUrl, appStoreUrl, androidApkUrl]);
 
   if (state === "hidden") return null;
 
   // On a phone, offer only that phone's store when we have it.
   const play = platform === "ios" && appStoreUrl ? null : playStoreUrl;
-  const apple = platform === "android" && playStoreUrl ? null : appStoreUrl;
+  const apple = platform === "android" && (playStoreUrl || androidApkUrl) ? null : appStoreUrl;
+  // The APK is offered only off iPhone/iPad, where it can't install.
+  const apk = platform === "ios" ? null : androidApkUrl;
+  if (!play && !apple && !apk) return null;
 
   const dismiss = (action: "closed" | "store") => {
     remember(action);
@@ -121,6 +126,7 @@ export function AppPromoBanner({
         <AppStoreButtons
           playStoreUrl={play}
           appStoreUrl={apple}
+          androidApkUrl={apk}
           size="sm"
           className="relative mt-3.5"
           onClick={() => dismiss("store")}

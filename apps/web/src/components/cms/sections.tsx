@@ -940,7 +940,8 @@ function Cta({ s, ctx }: { s: Section; ctx: RenderCtx }) {
 
 async function AppDownloadInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   const b = await loadPlatformBranding();
-  if (!b.playStoreUrl && !b.appStoreUrl && !ctx.preview) return null;
+  const anyApp = Boolean(b.playStoreUrl || b.appStoreUrl || b.androidApkUrl);
+  if (!anyApp && !ctx.preview) return null;
   const img = image(s.props.image);
   return (
     <SectionShell section={s} ctx={ctx}>
@@ -955,9 +956,9 @@ async function AppDownloadInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
             </p>
           ) : null}
           <div className="mt-2 flex flex-wrap gap-2">
-            <AppStoreButtons playStoreUrl={b.playStoreUrl} appStoreUrl={b.appStoreUrl} />
-            {!b.playStoreUrl && !b.appStoreUrl ? (
-              <p className="rounded-lg bg-white/70 px-3 py-2 text-sm text-[var(--cms-muted)]">Add store links in Admin → Settings to show badges here.</p>
+            <AppStoreButtons playStoreUrl={b.playStoreUrl} appStoreUrl={b.appStoreUrl} androidApkUrl={b.androidApkUrl} />
+            {!anyApp ? (
+              <p className="rounded-lg bg-white/70 px-3 py-2 text-sm text-[var(--cms-muted)]">Add an app link in Admin → Settings → General to show download buttons here.</p>
             ) : null}
           </div>
         </div>
