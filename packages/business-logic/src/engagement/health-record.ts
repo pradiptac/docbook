@@ -357,6 +357,7 @@ export async function healthTimeline(
       select: {
         id: true,
         startsAt: true,
+        source: true,
         familyMemberId: true,
         doctor: { select: { displayName: true, slug: true, user: { select: { name: true } } } },
         visitNote: { select: { assessment: true, chiefComplaint: true } },
@@ -378,7 +379,7 @@ export async function healthTimeline(
       id: `visit-${v.id}`,
       at: v.startsAt.toISOString(),
       type: "visit",
-      title: `Visit with ${doctor}`,
+      title: v.source === "INSTANT" ? `Online consult with ${doctor}` : `Visit with ${doctor}`,
       subtitle:
         v.visitNote?.assessment?.trim() ||
         v.visitNote?.chiefComplaint?.trim() ||

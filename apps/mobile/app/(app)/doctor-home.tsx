@@ -242,6 +242,7 @@ export default function DoctorHomeScreen() {
             </StateView>
 
             <RowGroup title="Practice">
+              <ListRow icon="flash-outline" title="Instant consults" onPress={() => router.push("/instant")} />
               <ListRow icon="document-text-outline" title="Prescriptions" onPress={() => router.push("/prescriptions")} />
               <ListRow icon="star-outline" title="Reviews" onPress={() => router.push("/manage-reviews?kind=doctor")} />
               <ListRow icon="wallet-outline" title="Earnings" external onPress={() => router.push(webScreenHref("/doctor/earnings", "Earnings"))} />

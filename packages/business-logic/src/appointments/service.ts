@@ -526,6 +526,20 @@ export async function createHold(
     );
   }
 
+  // Free follow-up: a visit inside the doctor's window after a completed
+  // visit or instant consult with the same patient costs nothing.
+  const { freeFollowUpUntil } = await import("../instant-consult/service");
+  const freeUntil =
+    (schedule.feePaise ?? 0) > 0
+      ? await freeFollowUpUntil(db, {
+          doctorProfileId: doctor.id,
+          patientUserId,
+          familyMemberId,
+          followUpFreeDays: doctor.followUpFreeDays,
+        })
+      : null;
+  const feePaise = freeUntil && startsAt.getTime() <= freeUntil.getTime() ? 0 : schedule.feePaise;
+
   const depositPaise = doctor.noShowDepositPaise ?? 0;
   // Payment mode (doctor's, or the clinic's when it sets one): online fees
   // make the visit PENDING payment; in-hand fees are collected at the visit.
@@ -537,7 +551,7 @@ export async function createHold(
     associationId: schedule.associationId,
   });
   const online =
-    (schedule.feePaise ?? 0) > 0 &&
+    (feePaise ?? 0) > 0 &&
     collectOnline(policy.paymentMode, input.payMode, getPaymentsAvailability().available);
   // Only an online fee is collected through checkout; the no-show deposit is
   // recorded on the visit but not charged online, so it never blocks booking.
@@ -560,7 +574,7 @@ export async function createHold(
           source: "SLOT",
           modality,
           paymentStatus,
-          feePaise: schedule.feePaise,
+          feePaise,
           depositPaise,
           expiresAt: new Date(Date.now() + HOLD_TTL_MS),
           idempotencyKey: input.idempotencyKey,
@@ -583,6 +597,7 @@ export async function createHold(
           metadata: {
             startsAt: startsAt.toISOString(),
             depositPaise,
+            ...(feePaise === 0 && freeUntil ? { freeFollowUp: true } : {}),
           },
         },
       });

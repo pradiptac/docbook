@@ -248,6 +248,20 @@ export const SECTION_DEFS: SectionDef[] = [
     ],
   },
   {
+    type: "consultTiles",
+    name: "Instant consult tiles",
+    description: "Common problems with their instant online consult price and how many doctors are online. Prices come from Admin → Instant consults.",
+    group: "data",
+    icon: "message-circle",
+    designDefaults: { background: "white", spacing: "compact" },
+    fields: [
+      eyebrow,
+      title("consult.tilesTitle"),
+      { ...subtitle, fallbackKey: "consult.tilesSubtitle" } as FieldDef,
+      { kind: "number", key: "limit", label: "Tiles to show", min: 3, max: 16, default: 8 },
+    ],
+  },
+  {
     type: "trustCounters",
     name: "Trust counters",
     description: "Live verified doctors, completed visits, cities and average rating. Each figure stays hidden until it reaches its minimum.",

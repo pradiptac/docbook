@@ -5,6 +5,11 @@ import { docbookPath, isAllowedPortalPath, webScreenHref } from "./web-session";
 
 /** Web page → native screen, where the app has one. */
 const NATIVE: Array<[RegExp, (m: RegExpExecArray) => string]> = [
+  [/^\/patient\/consults\/([^/?#]+)/, (m) => `/consult/${m[1]}`],
+  [/^\/patient\/consults/, () => "/consults"],
+  [/^\/doctor\/instant\/([^/?#]+)/, (m) => `/consult/${m[1]}`],
+  [/^\/doctor\/instant/, () => "/instant"],
+  [/^\/consult\/?$/, () => "/consult"],
   [/^\/patient\/visit\/([^/?#]+)/, (m) => `/visit/${m[1]}`],
   [/^\/patient\/check-in\/([^/?#]+)/, (m) => `/check-in/${m[1]}`],
   [/^\/patient\/feedback\/([^/?#]+)/, (m) => `/feedback/${m[1]}`],

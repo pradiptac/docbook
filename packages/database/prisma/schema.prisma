@@ -61,6 +61,7 @@ model User {
   healthRecords           HealthRecord[]
   vitalReadings           VitalReading[]
   medicineReminders       MedicineReminder[]
+  instantConsults         InstantConsult[]
 
   @@unique([email])
   @@unique([phone])
@@ -188,8 +189,9 @@ model PatientFamilyMember {
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
-  patientProfile PatientProfile @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
-  appointments   Appointment[]
+  patientProfile  PatientProfile   @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  appointments    Appointment[]
+  instantConsults InstantConsult[]
 
   @@index([patientProfileId])
   /// Partial unique for SELF is enforced in SQL migration
@@ -280,6 +282,17 @@ model DoctorProfile {
   messagesEnabled          Boolean              @default(false)
   /// Days after a completed visit during which the patient may write.
   messageWindowDays        Int                  @default(7)
+  /// Instant consult pool (Phase A): the doctor has opted in.
+  instantConsultEnabled    Boolean              @default(false)
+  /// "Online now" for instant consults until this time (null or past = offline).
+  instantOnlineUntil       DateTime?
+  /// Optional daily instant-consult hours in IST minutes from midnight; null = any time while online.
+  instantStartMin          Int?
+  instantEndMin            Int?
+  /// Lowest instant-consult price (paise) the doctor takes; null = any price.
+  instantFeePaise          Int?
+  /// Free follow-up window after a completed visit or consult: messages and a follow-up booking cost nothing.
+  followUpFreeDays         Int                  @default(7)
   /// Free text shown to patients, e.g. "I reply between 6 and 8 pm".
   messageHours             String?
   /// Optional no-show deposit required at hold (paise).
@@ -341,6 +354,7 @@ model DoctorProfile {
   experiences        DoctorExperience[]
   awards             DoctorAward[]
   profileFaqs        DoctorProfileFaq[]
+  instantConsults    InstantConsult[]
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
@@ -350,14 +364,17 @@ model DoctorProfile {
 }
 
 model Speciality {
-  id        String             @id @default(cuid())
-  name      String             @unique
-  slug      String             @unique
-  sortOrder Int                @default(0)
-  isActive  Boolean            @default(true)
-  createdAt DateTime           @default(now())
-  doctors   DoctorSpeciality[]
-  concerns  HealthConcern[]
+  id              String             @id @default(cuid())
+  name            String             @unique
+  slug            String             @unique
+  sortOrder       Int                @default(0)
+  isActive        Boolean            @default(true)
+  /// Instant consult price for this speciality (paise); null = platform default.
+  instantFeePaise Int?
+  createdAt       DateTime           @default(now())
+  doctors         DoctorSpeciality[]
+  concerns        HealthConcern[]
+  instantConsults InstantConsult[]
 
   @@index([isActive, sortOrder])
   @@map("speciality")
@@ -371,21 +388,24 @@ enum HealthConcernKind {
 /// Admin-managed patient problem or body area mapped to a speciality. Feeds
 /// /find-by-problem and symptom words in search (English, Hindi, Hinglish).
 model HealthConcern {
-  id           String            @id @default(cuid())
-  slug         String            @unique
-  name         String
-  hindiName    String?
-  kind         HealthConcernKind @default(PROBLEM)
+  id              String            @id @default(cuid())
+  slug            String            @unique
+  name            String
+  hindiName       String?
+  kind            HealthConcernKind @default(PROBLEM)
   /// Lower-case words patients type: "tooth pain", "daant dard", "दांत दर्द".
-  keywords     String[]          @default([])
+  keywords        String[]          @default([])
   /// Icon key from the page-builder icon list (e.g. "smile", "bone").
-  icon         String?
-  specialityId String
-  sortOrder    Int               @default(0)
-  isActive     Boolean           @default(true)
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
-  speciality   Speciality        @relation(fields: [specialityId], references: [id], onDelete: Cascade)
+  icon            String?
+  specialityId    String
+  sortOrder       Int               @default(0)
+  isActive        Boolean           @default(true)
+  /// Instant consult price for this concern (paise); null = the speciality's price.
+  instantFeePaise Int?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  speciality      Speciality        @relation(fields: [specialityId], references: [id], onDelete: Cascade)
+  instantConsults InstantConsult[]
 
   @@index([isActive, kind, sortOrder])
   @@index([specialityId])
@@ -1063,6 +1083,8 @@ enum AppointmentStatus {
 enum AppointmentSource {
   SLOT
   WALK_IN
+  /// Created when a doctor accepts an instant consult; never blocks the slot calendar.
+  INSTANT
 }
 
 enum AppointmentModality {
@@ -1166,6 +1188,7 @@ model Appointment {
   review           DoctorReview?
   clinicReview     ClinicReview?
   abdmCareContext  AbdmCareContext?
+  instantConsult   InstantConsult?
 
   @@index([doctorProfileId, startsAt])
   @@index([patientUserId, startsAt])
@@ -1547,6 +1570,7 @@ model UsageEvent {
 enum PaymentPurpose {
   APPOINTMENT
   SUBSCRIPTION
+  INSTANT_CONSULT
 }
 
 enum PaymentRecordStatus {
@@ -1602,6 +1626,8 @@ model Payment {
   payerUserId            String
   appointmentId          String?
   subscriptionId         String?
+  /// Instant consult this payment is for (purpose INSTANT_CONSULT).
+  instantConsultId       String?
   /// Target plan for subscription checkout before activation.
   planId                 String?
   /// Razorpay subscription id when using recurring billing (D-052).
@@ -1611,14 +1637,16 @@ model Payment {
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
 
-  payer        User              @relation(fields: [payerUserId], references: [id], onDelete: Cascade)
-  appointment  Appointment?      @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
-  subscription Subscription?     @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
-  plan         SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
-  invoice      Invoice?
-  refunds      Refund[]
+  payer          User              @relation(fields: [payerUserId], references: [id], onDelete: Cascade)
+  appointment    Appointment?      @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  subscription   Subscription?     @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  plan           SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  instantConsult InstantConsult?   @relation(fields: [instantConsultId], references: [id], onDelete: SetNull)
+  invoice        Invoice?
+  refunds        Refund[]
 
   @@index([payerUserId, createdAt])
+  @@index([instantConsultId])
   @@index([provider, providerOrderId])
   @@index([appointmentId])
   @@index([subscriptionId])
@@ -2512,4 +2540,94 @@ model VisitMessage {
 
   @@index([appointmentId, createdAt])
   @@map("visit_message")
+}
+
+enum InstantConsultStatus {
+  /// Created; waiting for the patient's payment.
+  PENDING_PAYMENT
+  /// Paid and waiting for a doctor to accept.
+  QUEUED
+  /// A doctor accepted; chat is open.
+  ACTIVE
+  /// The doctor ended it (the free follow-up window may still be open).
+  COMPLETED
+  /// No doctor accepted in time; the payment was refunded in full.
+  EXPIRED
+  /// Cancelled by the patient before a doctor accepted, or never paid.
+  CANCELLED
+}
+
+/// On-demand consult (Phase A): the patient pays first, the first matching
+/// online doctor accepts, then a chat-first room opens. Accepting creates an
+/// INSTANT appointment so video, prescriptions and the health record reuse the
+/// visit tools.
+model InstantConsult {
+  id               String               @id @default(cuid())
+  patientUserId    String
+  familyMemberId   String?
+  specialityId     String
+  concernId        String?
+  /// Patient's own words, shown to doctors in the queue.
+  symptoms         String?
+  status           InstantConsultStatus @default(PENDING_PAYMENT)
+  /// What the patient pays (paise), set from the price list when created.
+  feePaise         Int
+  /// Doctor's share and the platform's share of feePaise (paise).
+  doctorSharePaise Int                  @default(0)
+  platformFeePaise Int                  @default(0)
+  doctorProfileId  String?
+  appointmentId    String?              @unique
+  /// The patient's id while the consult is open (pending payment, queued or
+  /// active), null afterwards. Unique, so a patient has one open consult.
+  activeKey        String?              @unique
+  idempotencyKey   String               @unique
+  queuedAt         DateTime?
+  /// Accept deadline; past it the consult is refunded.
+  expiresAt        DateTime?
+  acceptedAt       DateTime?
+  endedAt          DateTime?
+  /// Free follow-up messages with the same doctor until this time.
+  followUpUntil    DateTime?
+  /// Doctor's closing summary (also saved as the visit note).
+  summary          String?
+  cancelReason     String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  patient      User                 @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  familyMember PatientFamilyMember? @relation(fields: [familyMemberId], references: [id], onDelete: SetNull)
+  speciality   Speciality           @relation(fields: [specialityId], references: [id], onDelete: Restrict)
+  concern      HealthConcern?       @relation(fields: [concernId], references: [id], onDelete: SetNull)
+  doctor       DoctorProfile?       @relation(fields: [doctorProfileId], references: [id], onDelete: SetNull)
+  appointment  Appointment?         @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  messages     ConsultMessage[]
+  payments     Payment[]
+
+  @@index([status, specialityId, queuedAt])
+  @@index([status, expiresAt])
+  @@index([doctorProfileId, status])
+  @@index([patientUserId, createdAt])
+  @@map("instant_consult")
+}
+
+/// Chat line in an instant consult: text, an attachment, or a system note.
+model ConsultMessage {
+  id           String    @id @default(cuid())
+  consultId    String
+  senderUserId String?
+  fromDoctor   Boolean   @default(false)
+  /// text | file | system
+  kind         String    @default("text")
+  body         String?
+  objectKey    String?
+  fileName     String?
+  contentType  String?
+  sizeBytes    Int?
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  consult InstantConsult @relation(fields: [consultId], references: [id], onDelete: Cascade)
+
+  @@index([consultId, createdAt])
+  @@map("consult_message")
 }

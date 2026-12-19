@@ -1,6 +1,6 @@
 import type { Job } from "bullmq";
 import { prisma } from "@docbook/database";
-import { expireStaleHolds } from "@docbook/business-logic";
+import { expireInstantConsults, expireStaleHolds } from "@docbook/business-logic";
 import type { HoldExpiryJob } from "@docbook/queue";
 
 export async function processHoldExpiryJob(job: Job<HoldExpiryJob>) {
@@ -18,5 +18,8 @@ export async function processHoldExpiryJob(job: Job<HoldExpiryJob>) {
   }
 
   const expired = await expireStaleHolds(prisma);
-  return { expired, mode: "sweep" as const };
+  // Same one-minute sweep closes instant consults nobody accepted in time
+  // (full refund + apology) and releases unpaid ones.
+  const instant = await expireInstantConsults(prisma);
+  return { expired, instant, mode: "sweep" as const };
 }

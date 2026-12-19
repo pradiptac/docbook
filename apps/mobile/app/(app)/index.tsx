@@ -10,6 +10,7 @@ import { isAwaitingPayment } from "@/lib/payments";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
+import { useT } from "@/lib/i18n/locale";
 import { WORKSPACE_HOME, useWorkspace } from "@/lib/workspace";
 
 const UPCOMING = new Set(["HELD", "PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"]);
@@ -25,6 +26,7 @@ const SHORTCUTS: Array<{ label: string; icon: IconName; href: string }> = [
 
 export default function HomeScreen() {
   const { me } = useSession();
+  const t = useT();
   const { workspace } = useWorkspace();
   const insets = useSafeAreaInsets();
   const visits = useLoad(() => api.listMyAppointments(), [], {
@@ -72,6 +74,30 @@ export default function HomeScreen() {
         <Text style={{ color: colors.muted, fontSize: 15 }}>Find a doctor or speciality</Text>
       </Pressable>
 
+      <Pressable
+        onPress={() => router.push("/consult")}
+        accessibilityRole="button"
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          backgroundColor: pressed ? colors.primarySoft : colors.mint,
+          borderWidth: 1,
+          borderColor: colors.primarySoft,
+          borderRadius: 16,
+          padding: 14,
+        })}
+      >
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name="chatbubbles" size={20} color="#fff" />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: colors.ink, fontWeight: "700", fontSize: 16 }}>{t("consult.consultNow")}</Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>{t("consult.tilesTitle")}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+      </Pressable>
+
       <StateView loading={visits.loading} error={visits.error} onRetry={() => void visits.reload()}>
         {next ? <NextVisit visit={next} more={upcoming.length - 1} /> : (
           <Notice icon="calendar-outline">No upcoming visits. Book one whenever you need care.</Notice>
@@ -103,6 +129,7 @@ export default function HomeScreen() {
       </View>
 
       <RowGroup title="After your visit">
+        <ListRow icon="chatbubbles-outline" title={t("consult.myConsults")} onPress={() => router.push("/consults")} />
         <ListRow icon="star-outline" title="Rate your visits" subtitle="Help others choose the right doctor" onPress={() => router.push("/reviews")} />
         <ListRow icon="time-outline" title="Waitlist" subtitle="Get told when an earlier slot opens" onPress={() => router.push("/waitlist")} />
       </RowGroup>

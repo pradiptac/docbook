@@ -18,6 +18,7 @@ export type InboxKind =
   | "summary"
   | "inventory"
   | "vaccine"
+  | "consult"
   | "system";
 
 export type InboxItemInput = {

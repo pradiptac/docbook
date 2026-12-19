@@ -6,6 +6,7 @@ export const RENDERABLE_TYPES = [
   "specialityGrid",
   "stats",
   "trustCounters",
+  "consultTiles",
   "doctorCarousel",
   "cities",
   "steps",

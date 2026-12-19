@@ -55,6 +55,7 @@ import { HeroCareArt, HeroSplitArt } from "./hero-art";
 import { SectionHeading, SectionShell, hasText, type RenderCtx } from "./section-shell";
 import { LeadFormSection, LogoWall, Pricing, Testimonials } from "./sections-extra";
 import { CareNeeds, ProviderBand } from "./sections-care";
+import { ConsultTiles } from "./sections-consult";
 
 type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 type Item = Record<string, unknown>;
@@ -1090,6 +1091,7 @@ export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: Render
   specialityGrid: SpecialityGrid,
   stats: Stats,
   trustCounters: TrustCounters,
+  consultTiles: ConsultTiles,
   doctorCarousel: Doctors,
   cities: Cities,
   steps: Steps,

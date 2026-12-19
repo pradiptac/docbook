@@ -665,6 +665,102 @@ export type MessageTree = {
     allCities: string;
     howItWorks: string;
   };
+  consult: {
+    eyebrow: string;
+    tilesTitle: string;
+    tilesSubtitle: string;
+    landingTitle: string;
+    landingSubtitle: string;
+    doctorsOnline: string;
+    noneOnline: string;
+    consultFor: string;
+    pickConcern: string;
+    pickSpeciality: string;
+    step1: string;
+    step2: string;
+    step3: string;
+    step4: string;
+    startTitle: string;
+    topic: string;
+    whoFor: string;
+    myself: string;
+    describe: string;
+    describePlaceholder: string;
+    payAndStart: string;
+    startFree: string;
+    signInToStart: string;
+    emergency: string;
+    alreadyOpen: string;
+    openIt: string;
+    consultNow: string;
+    myConsults: string;
+    waitingTitle: string;
+    waitingBody: string;
+    refundBy: string;
+    cancel: string;
+    pendingPayment: string;
+    completePayment: string;
+    expiredTitle: string;
+    expiredBody: string;
+    cancelledTitle: string;
+    tryAgain: string;
+    withDoctor: string;
+    live: string;
+    joinCall: string;
+    typeMessage: string;
+    send: string;
+    attach: string;
+    uploading: string;
+    sendFailed: string;
+    you: string;
+    followUpOpen: string;
+    followUpClosed: string;
+    bookFollowUp: string;
+    summary: string;
+    prescription: string;
+    savedToRecord: string;
+    consultsDone: string;
+    respondsIn: string;
+    statusQueued: string;
+    statusActive: string;
+    statusCompleted: string;
+    statusExpired: string;
+    statusCancelled: string;
+    statusPending: string;
+    noConsults: string;
+    dTitle: string;
+    dIntro: string;
+    dOnline: string;
+    dOffline: string;
+    dGoOnline: string;
+    dGoOffline: string;
+    dUntil: string;
+    dQueue: string;
+    dQueueEmpty: string;
+    dAccept: string;
+    dActive: string;
+    dFollowUps: string;
+    dEnd: string;
+    dAudio: string;
+    dVideo: string;
+    dSummary: string;
+    dAdvice: string;
+    dAddMedicine: string;
+    dEndAndSend: string;
+    dOptIn: string;
+    dMinFee: string;
+    dAnyPrice: string;
+    dHours: string;
+    dAnyTime: string;
+    dFollowUpDays: string;
+    dDays: string;
+    dOff: string;
+    dEarn: string;
+    dCloses: string;
+    dTaken: string;
+    dNeedsApproval: string;
+    dPatientAdded: string;
+  };
 };
 
 export const en: MessageTree = {
@@ -1354,5 +1450,101 @@ export const en: MessageTree = {
     findSeeDoctors: "See doctors",
     allCities: "All cities",
     howItWorks: "How it works",
+  },
+  consult: {
+    eyebrow: "Instant consult",
+    tilesTitle: "Talk to a doctor online now",
+    tilesSubtitle: "Pick what's bothering you. Pay once and a verified doctor joins the chat in minutes.",
+    landingTitle: "Consult a doctor online, right now",
+    landingSubtitle: "Chat with a verified doctor in minutes. Share photos or reports, switch to a call when needed, and get your prescription.",
+    doctorsOnline: "Doctors online now: {n}",
+    noneOnline: "Doctors join through the day",
+    consultFor: "Consult for {price}",
+    pickConcern: "Common concerns",
+    pickSpeciality: "Or choose a speciality",
+    step1: "Pick a concern and pay",
+    step2: "A doctor joins within {min} minutes, or you get a full refund",
+    step3: "Chat, share photos and get your prescription",
+    step4: "Free follow-up messages with the same doctor",
+    startTitle: "Start your consult",
+    topic: "Concern",
+    whoFor: "Who is this for?",
+    myself: "Myself",
+    describe: "Describe the problem (optional)",
+    describePlaceholder: "e.g. Fever since yesterday, mild headache",
+    payAndStart: "Pay {price} and start",
+    startFree: "Start free consult",
+    signInToStart: "Sign in to start",
+    emergency: "Not for emergencies. For chest pain, trouble breathing or heavy bleeding, call 112 or go to the nearest hospital.",
+    alreadyOpen: "You already have an open consult.",
+    openIt: "Open it",
+    consultNow: "Consult now",
+    myConsults: "My consults",
+    waitingTitle: "Finding a doctor for you",
+    waitingBody: "Online {speciality} doctors have been told. Add details below while you wait.",
+    refundBy: "No doctor by {time}? You get a full refund automatically.",
+    cancel: "Cancel and refund",
+    pendingPayment: "Waiting for your payment",
+    completePayment: "Complete payment",
+    expiredTitle: "Sorry, no doctor was free in time",
+    expiredBody: "We've refunded you in full. Please try again shortly, or book a visit.",
+    cancelledTitle: "Consult cancelled",
+    tryAgain: "Start a new consult",
+    withDoctor: "Consult with {name}",
+    live: "Live",
+    joinCall: "Join call",
+    typeMessage: "Type a message",
+    send: "Send",
+    attach: "Attach a photo or PDF",
+    uploading: "Uploading…",
+    sendFailed: "Could not send. Try again.",
+    you: "You",
+    followUpOpen: "Free follow-up open until {date}",
+    followUpClosed: "The free follow-up window has closed.",
+    bookFollowUp: "Book a free follow-up visit",
+    summary: "Doctor's summary",
+    prescription: "Prescription",
+    savedToRecord: "Saved to your health record",
+    consultsDone: "{n}+ consults",
+    respondsIn: "Joins in ~{n} min",
+    statusQueued: "Waiting for a doctor",
+    statusActive: "In progress",
+    statusCompleted: "Completed",
+    statusExpired: "Refunded",
+    statusCancelled: "Cancelled",
+    statusPending: "Payment pending",
+    noConsults: "No consults yet.",
+    dTitle: "Instant consults",
+    dIntro: "Take on-demand chats from patients in your specialities. The first doctor to accept gets the consult.",
+    dOnline: "You're online",
+    dOffline: "You're offline",
+    dGoOnline: "Go online",
+    dGoOffline: "Go offline",
+    dUntil: "until {time}",
+    dQueue: "Waiting patients",
+    dQueueEmpty: "No one is waiting right now. New requests appear here and on your phone.",
+    dAccept: "Accept",
+    dActive: "Active chats",
+    dFollowUps: "Follow-ups",
+    dEnd: "End consult",
+    dAudio: "Audio call",
+    dVideo: "Video call",
+    dSummary: "Summary for the patient",
+    dAdvice: "Advice and next steps",
+    dAddMedicine: "Add medicine",
+    dEndAndSend: "End and send to patient",
+    dOptIn: "Take instant consults",
+    dMinFee: "Lowest price I take",
+    dAnyPrice: "Any price",
+    dHours: "My hours",
+    dAnyTime: "Any time while online",
+    dFollowUpDays: "Free follow-up",
+    dDays: "{n} days",
+    dOff: "Off",
+    dEarn: "You earn {amount}",
+    dCloses: "Closes {time}",
+    dTaken: "Another doctor took this one.",
+    dNeedsApproval: "Your profile must be approved before you can go online.",
+    dPatientAdded: "Patient's note",
   },
 };

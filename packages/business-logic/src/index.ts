@@ -124,3 +124,4 @@ export * from "./cms/page-builder-insights";
 export * from "./cms/page-builder";
 export * from "./profiles/public-slug";
 export * from "./engagement";
+export * from "./instant-consult";

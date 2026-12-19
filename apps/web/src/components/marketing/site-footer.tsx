@@ -16,6 +16,7 @@ const COLUMNS: Array<{
     title: "home.footerPatients",
     links: [
       { href: "/search", label: "nav.findCare" },
+      { href: "/consult", label: "consult.consultNow" },
       { href: "/find-by-problem", label: "discover.findByProblem" },
       { href: "/cities", label: "discover.allCities" },
       { href: "/login", label: "nav.signIn" },

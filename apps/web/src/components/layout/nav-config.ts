@@ -45,6 +45,7 @@ import {
   BookUser,
   MessageCircle,
   MonitorPlay,
+  Zap,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
@@ -75,6 +76,12 @@ const DOCTOR_NAV: NavGroup[] = [
         label: "Day queue",
         labelKey: "portal.dayQueue",
         icon: CalendarDays,
+      },
+      {
+        href: "/doctor/instant",
+        label: "Instant consults",
+        labelKey: "consult.dTitle",
+        icon: Zap,
       },
       {
         href: "/doctor/telemedicine",
@@ -235,6 +242,12 @@ const PATIENT_NAV: NavGroup[] = [
         icon: CalendarDays,
       },
       {
+        href: "/patient/consults",
+        label: "My consults",
+        labelKey: "consult.myConsults",
+        icon: MessageCircle,
+      },
+      {
         href: "/patient/telemedicine",
         label: "Video visits",
         labelKey: "engage.videoVisits",
@@ -376,6 +389,7 @@ const ADMIN_NAV: NavGroup[] = [
         icon: CalendarDays,
       },
       { href: "/admin/payments", label: "Payments", icon: Wallet },
+      { href: "/admin/consults", label: "Instant consults", icon: Zap },
       {
         href: "/admin/subscriptions",
         label: "Subscriptions",

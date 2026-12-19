@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Building2, HeartHandshake, MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { RatingInline } from "@/components/profile/profile-parts";
+import { useT } from "@/components/i18n/locale-provider";
 import {
   EMPTY_DOCTOR_FILTERS,
   type Available,
@@ -24,6 +25,9 @@ type DoctorResult = {
   nextAvailableAt: string | null;
   /** Paid promotion that is active now; always labelled on the card. */
   isFeatured?: boolean;
+  /** Real counts only; null below 5 so small numbers are never shown. */
+  consultsDone?: number | null;
+  responseMin?: number | null;
 };
 
 type ClinicResult = {
@@ -794,6 +798,7 @@ const solidBtn =
   "uv-btn-primary relative z-10 h-10 flex-1 rounded-lg px-5 text-sm font-semibold sm:flex-none";
 
 function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
+  const t = useT();
   const fee = formatPublicFee(d.consultationFeePaise);
   const speciality = d.specialities.map((s) => s.name).join(", ") || "Doctor";
   const location = d.primaryLocation
@@ -838,6 +843,16 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
           {d.nextAvailableAt ? (
             <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
               Next {formatIstDateTime(d.nextAvailableAt)}
+            </span>
+          ) : null}
+          {d.consultsDone ? (
+            <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
+              {t("consult.consultsDone", { n: d.consultsDone })}
+            </span>
+          ) : null}
+          {d.responseMin != null ? (
+            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200">
+              {t("consult.respondsIn", { n: Math.max(1, d.responseMin) })}
             </span>
           ) : null}
         </div>

@@ -97,6 +97,10 @@ export type DoctorSearchResult = {
     state: string;
   } | null;
   nextAvailableAt: string | null;
+  /** Completed visits and consults; null below the badge minimum. */
+  consultsDone?: number | null;
+  /** Typical minutes to accept an instant consult; null below the badge minimum. */
+  responseMin?: number | null;
 };
 
 /**
@@ -246,6 +250,11 @@ export async function searchDoctors(
     );
   }
 
+  const { getDoctorConsultBadges } = await import("../instant-consult/service");
+  const badges = await getDoctorConsultBadges(
+    db,
+    rows.map((r) => r.id),
+  ).catch(() => new Map<string, { consultsDone: number | null; responseMin: number | null }>());
   const results = rows.map((doctor) => {
     const primary = doctor.locations[0] ?? null;
     const promotedActive =
@@ -277,6 +286,8 @@ export async function searchDoctors(
           }
         : null,
       nextAvailableAt: nextMap.get(doctor.id) ?? null,
+      consultsDone: badges.get(doctor.id)?.consultsDone ?? null,
+      responseMin: badges.get(doctor.id)?.responseMin ?? null,
     };
   });
 

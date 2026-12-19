@@ -22,9 +22,14 @@ export default function PayScreen() {
   const [error, setError] = useState<string | null>(null);
   const done = useRef(false);
 
-  const markPaid = useCallback(() => {
+  const markPaid = useCallback((consultId?: string | null) => {
     if (done.current) return;
     done.current = true;
+    // Instant consult: go straight to the waiting room.
+    if (consultId) {
+      router.replace(`/consult/${consultId}`);
+      return;
+    }
     setPhase("paid");
   }, []);
 
@@ -58,7 +63,7 @@ export default function PayScreen() {
     const tick = async () => {
       try {
         const p = await api.getPayment(paymentId);
-        if (live && p.status === "PAID") markPaid();
+        if (live && p.status === "PAID") markPaid(p.instantConsultId);
       } catch {
         // transient — keep polling
       }
@@ -82,6 +87,8 @@ export default function PayScreen() {
     }
     if (url.origin !== API_ORIGIN) return;
     if (url.pathname.startsWith("/book/confirmed")) markPaid();
+    const consult = /^\/patient\/consults\/([^/?#]+)/.exec(url.pathname);
+    if (consult) markPaid(consult[1]);
     if (url.pathname === "/login" || url.pathname.startsWith("/login/")) {
       setError("We couldn't sign you in on the payment page. Your slot is still held — try Pay now on My visits.");
       setPhase("error");
