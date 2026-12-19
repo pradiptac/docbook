@@ -56,6 +56,7 @@ export const te: MessageTree = {
     footerPatients: "రోగులు",
     footerProviders: "డాక్టర్లు, క్లినిక్‌లు",
     footerHelp: "సహాయం",
+    getTheApp: "యాప్ డౌన్‌లోడ్ చేయండి",
     supportLink: "మద్దతు",
     apiDocs: "API డాక్యుమెంటేషన్",
     rights: "© Docbook",

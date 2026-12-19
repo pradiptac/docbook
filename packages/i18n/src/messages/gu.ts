@@ -56,6 +56,7 @@ export const gu: MessageTree = {
     footerPatients: "દર્દીઓ",
     footerProviders: "ડૉક્ટર અને ક્લિનિક",
     footerHelp: "મદદ",
+    getTheApp: "એપ ડાઉનલોડ કરો",
     supportLink: "સહાય",
     apiDocs: "API દસ્તાવેજો",
     rights: "© Docbook",

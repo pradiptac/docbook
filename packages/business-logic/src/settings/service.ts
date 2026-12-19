@@ -211,6 +211,37 @@ export async function upsertSystemSetting(
   return row;
 }
 
+/** Store download links: https only, on the store's own host. */
+const STORE_URL_HOSTS: Record<string, string[]> = {
+  "general.play_store_url": ["play.google.com"],
+  "general.app_store_url": ["apps.apple.com", "itunes.apple.com"],
+};
+
+/**
+ * Check a plain (non-secret) setting value before saving.
+ * Returns a message for the admin, or null when the value is fine.
+ */
+export function validateSettingValue(
+  key: string,
+  value: string | null | undefined,
+): string | null {
+  const v = value?.trim();
+  if (!v) return null;
+  const hosts = STORE_URL_HOSTS[key];
+  if (hosts) {
+    let url: URL;
+    try {
+      url = new URL(v);
+    } catch {
+      return "Enter a full link starting with https://";
+    }
+    if (url.protocol !== "https:" || !hosts.includes(url.hostname)) {
+      return `Use a https:// link on ${hosts[0]}.`;
+    }
+  }
+  return null;
+}
+
 /** Field definitions for the Settings hub (env fallbacks named only). */
 export const SETTINGS_DEFS = {
   general: [
@@ -223,6 +254,8 @@ export const SETTINGS_DEFS = {
     { key: "general.default_theme" },
     { key: "general.maintenance_mode" },
     { key: "general.maintenance_banner" },
+    { key: "general.play_store_url" },
+    { key: "general.app_store_url" },
     { key: "general.logo_url" },
     { key: "general.logo_dark_url" },
     { key: "general.favicon_url" },

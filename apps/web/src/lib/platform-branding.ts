@@ -19,6 +19,8 @@ export const loadPlatformBranding = cache(async () => {
       defaultTheme: null,
       maintenanceMode: false,
       maintenanceBanner: null,
+      playStoreUrl: null,
+      appStoreUrl: null,
       logoUrl: null,
       logoDarkUrl: null,
       faviconUrl: null,

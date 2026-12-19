@@ -3,7 +3,12 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getObjectStore } from "../storage/object-store";
 import { processImageUpload } from "../storage/images";
-import { bustSettingCache, getSystemSetting, upsertSystemSetting } from "./service";
+import {
+  bustSettingCache,
+  getSystemSetting,
+  upsertSystemSetting,
+  validateSettingValue,
+} from "./service";
 
 export const BRANDING_ASSET_KINDS = [
   "logo",
@@ -39,11 +44,19 @@ export type PlatformBranding = {
   defaultTheme: string | null;
   maintenanceMode: boolean;
   maintenanceBanner: string | null;
+  /** Google Play / App Store download links (validated https store URLs). */
+  playStoreUrl: string | null;
+  appStoreUrl: string | null;
   logoUrl: string | null;
   logoDarkUrl: string | null;
   faviconUrl: string | null;
   ogImageUrl: string | null;
 };
+
+function storeUrl(key: string, value: string | null): string | null {
+  const v = value?.trim();
+  return v && validateSettingValue(key, v) === null ? v : null;
+}
 
 function cacheBust(objectKey: string): string {
   return createHash("sha256").update(objectKey).digest("hex").slice(0, 12);
@@ -83,6 +96,8 @@ export async function getPlatformBranding(
     defaultTheme,
     maintenanceMode,
     maintenanceBanner,
+    playStore,
+    appStore,
     logo,
     logoDark,
     favicon,
@@ -97,6 +112,8 @@ export async function getPlatformBranding(
     getSystemSetting(db, "general.default_theme"),
     getSystemSetting(db, "general.maintenance_mode"),
     getSystemSetting(db, "general.maintenance_banner"),
+    getSystemSetting(db, "general.play_store_url"),
+    getSystemSetting(db, "general.app_store_url"),
     getSystemSetting(db, BRANDING_SETTING_KEYS.logo),
     getSystemSetting(db, BRANDING_SETTING_KEYS.logo_dark),
     getSystemSetting(db, BRANDING_SETTING_KEYS.favicon),
@@ -115,6 +132,8 @@ export async function getPlatformBranding(
       maintenanceMode.value?.trim().toLowerCase() === "true" ||
       maintenanceMode.value?.trim() === "1",
     maintenanceBanner: maintenanceBanner.value,
+    playStoreUrl: storeUrl("general.play_store_url", playStore.value),
+    appStoreUrl: storeUrl("general.app_store_url", appStore.value),
     logoUrl: brandingAssetPublicUrl("logo", logo.value),
     logoDarkUrl: brandingAssetPublicUrl("logo_dark", logoDark.value),
     faviconUrl: brandingAssetPublicUrl("favicon", favicon.value),

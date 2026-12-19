@@ -6,6 +6,7 @@ import {
   isSettingsCategory,
   listSettingsByCategory,
   upsertSystemSetting,
+  validateSettingValue,
 } from "@docbook/business-logic";
 import { adminSettingsPatchSchema } from "@docbook/validation";
 import { jsonError, requireAuthedUser } from "@/lib/api-auth";
@@ -68,6 +69,22 @@ export async function PATCH(request: Request, ctx: Ctx) {
     string,
     { key: string; envFallback?: string; isSecret?: boolean }
   >(SETTINGS_DEFS[category].map((d) => [d.key, d]));
+
+  // Check every value first so a bad field saves nothing.
+  for (const field of parsed.data.fields) {
+    if (field.isSecret) continue;
+    const problem = validateSettingValue(field.key, field.value);
+    if (problem) {
+      return Response.json(
+        {
+          code: "VALIDATION_ERROR",
+          message: `${field.key}: ${problem}`,
+          field: field.key,
+        },
+        { status: 400, headers: { "cache-control": "private, no-store" } },
+      );
+    }
+  }
 
   try {
     for (const field of parsed.data.fields) {

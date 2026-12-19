@@ -56,6 +56,7 @@ export const bn: MessageTree = {
     footerPatients: "রোগী",
     footerProviders: "ডাক্তার ও ক্লিনিক",
     footerHelp: "সাহায্য",
+    getTheApp: "অ্যাপ ডাউনলোড করুন",
     supportLink: "সহায়তা",
     apiDocs: "API ডকুমেন্টেশন",
     rights: "© Docbook",

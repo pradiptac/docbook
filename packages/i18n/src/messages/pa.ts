@@ -56,6 +56,7 @@ export const pa: MessageTree = {
     footerPatients: "ਮਰੀਜ਼",
     footerProviders: "ਡਾਕਟਰ ਅਤੇ ਕਲੀਨਿਕ",
     footerHelp: "ਮਦਦ",
+    getTheApp: "ਐਪ ਡਾਊਨਲੋਡ ਕਰੋ",
     supportLink: "ਸਹਾਇਤਾ",
     apiDocs: "API ਦਸਤਾਵੇਜ਼",
     rights: "© Docbook",

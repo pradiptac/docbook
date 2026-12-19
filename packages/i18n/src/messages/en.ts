@@ -53,6 +53,7 @@ export type MessageTree = {
     footerPatients: string;
     footerProviders: string;
     footerHelp: string;
+    getTheApp: string;
     supportLink: string;
     apiDocs: string;
     rights: string;
@@ -391,6 +392,7 @@ export const en: MessageTree = {
     footerPatients: "Patients",
     footerProviders: "Doctors and clinics",
     footerHelp: "Help",
+    getTheApp: "Get the app",
     supportLink: "Support",
     apiDocs: "API docs",
     rights: "© Docbook",

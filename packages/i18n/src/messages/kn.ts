@@ -56,6 +56,7 @@ export const kn: MessageTree = {
     footerPatients: "ರೋಗಿಗಳು",
     footerProviders: "ವೈದ್ಯರು ಮತ್ತು ಕ್ಲಿನಿಕ್‌ಗಳು",
     footerHelp: "ಸಹಾಯ",
+    getTheApp: "ಆ್ಯಪ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
     supportLink: "ಬೆಂಬಲ",
     apiDocs: "API ದಾಖಲೆಗಳು",
     rights: "© Docbook",
