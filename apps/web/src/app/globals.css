@@ -436,11 +436,36 @@
   }
   .uv-field:hover,
   .uv-input:hover {
-    border-color: var(--foreground);
+    border-color: color-mix(in oklab, var(--foreground) 55%, var(--input));
   }
+  /* Soft brand ring instead of the global offset outline. */
   .uv-field:focus-visible,
   .uv-input:focus-visible {
-    border-color: var(--foreground);
+    outline: none;
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent);
+  }
+  /* Language picker trigger (headers + settings). */
+  .db-lang-trigger {
+    border: 1px solid var(--border);
+    background: var(--card);
+    transition:
+      border-color var(--dur-micro) var(--ease-out),
+      background-color var(--dur-micro) var(--ease-out),
+      box-shadow var(--dur-micro) var(--ease-out);
+  }
+  .db-lang-trigger:hover,
+  .db-lang-trigger[data-popup-open] {
+    border-color: color-mix(in oklab, var(--foreground) 35%, var(--border));
+    background: color-mix(in oklab, var(--foreground) 3%, var(--card));
+  }
+  .db-lang-trigger:focus-visible {
+    outline: none;
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent);
+  }
+  .db-lang-trigger:disabled {
+    opacity: 0.6;
   }
   .uv-field:disabled,
   .uv-input:disabled {
@@ -1283,5 +1308,20 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@layer utilities {
+  /* Native single-choice selects: one consistent chevron, not the browser
+     arrow. In the utilities layer so its right padding beats px-* classes. */
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+    cursor: pointer;
   }
 }

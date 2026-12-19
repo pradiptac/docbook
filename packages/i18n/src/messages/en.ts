@@ -320,6 +320,8 @@ export type MessageTree = {
     rx: string;
     accountTitle: string;
     name: string;
+    editName: string;
+    nameInvalid: string;
     roles: string;
     familyMembers: string;
     familyMembersHint: string;
@@ -676,6 +678,8 @@ export const en: MessageTree = {
     rx: "Rx",
     accountTitle: "Account",
     name: "Name",
+    editName: "Edit",
+    nameInvalid: "Enter a name between 1 and 80 characters.",
     roles: "Roles",
     familyMembers: "Family members",
     familyMembersHint: "Manage who you can book for",

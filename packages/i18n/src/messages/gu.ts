@@ -324,6 +324,8 @@ export const gu: MessageTree = {
     rx: "પ્રિસ્ક્રિપ્શન",
     accountTitle: "એકાઉન્ટ",
     name: "નામ",
+    editName: "ફેરફાર કરો",
+    nameInvalid: "1 થી 80 અક્ષરો વચ્ચે નામ લખો.",
     roles: "ભૂમિકાઓ",
     familyMembers: "કુટુંબના સભ્યો",
     familyMembersHint: "કોના માટે બુક કરી શકો તે મેનેજ કરો",

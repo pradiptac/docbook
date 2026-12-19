@@ -7,6 +7,7 @@ import { PageShell } from "@/components/layout/page-shell";
 import { signOutAction } from "../actions";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { getTranslator } from "@/lib/i18n/server-t";
+import { NameEditor } from "./name-editor";
 
 async function Content() {
   const { t } = await getTranslator();
@@ -40,7 +41,7 @@ async function Content() {
             <p className="uv-label text-muted-foreground">
               {t("patient.name")}
             </p>
-            <p className="font-medium">{ctx.me.user.name}</p>
+            <NameEditor initialName={ctx.me.user.name} />
           </div>
         </div>
         <div className="uv-list-row px-3">

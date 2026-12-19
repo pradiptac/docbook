@@ -324,6 +324,8 @@ export const mr: MessageTree = {
     rx: "प्रिस्क्रिप्शन",
     accountTitle: "खाते",
     name: "नाव",
+    editName: "बदला",
+    nameInvalid: "1 ते 80 अक्षरांमध्ये नाव लिहा.",
     roles: "भूमिका",
     familyMembers: "कुटुंब सदस्य",
     familyMembersHint: "कोणासाठी बुक करू शकता ते व्यवस्थापित करा",

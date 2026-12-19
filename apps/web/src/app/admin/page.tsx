@@ -27,7 +27,8 @@ import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { dayGreeting, todayLongLabel } from "@/lib/greeting";
+import { greetingFor, todayLongLabel } from "@/lib/greeting";
+import { loadPlatformBranding } from "@/lib/platform-branding";
 
 type Attention = {
   label: string;
@@ -95,7 +96,8 @@ async function Content() {
       },
     }),
   ]);
-  const firstName = ctx.me.user.name.split(/\s+/)[0] ?? ctx.me.user.name;
+  const branding = await loadPlatformBranding();
+  const greeting = greetingFor(ctx.me.user.name, [branding.platformName]);
 
   const cards = [
     {
@@ -182,8 +184,8 @@ async function Content() {
     <>
       <PageHeader
         className="uv-fade-up"
-        title={`${dayGreeting()}, ${firstName}`}
-        description={`Platform overview · ${todayLongLabel()}`}
+        title={greeting}
+        description={`${branding.platformName} overview · ${todayLongLabel()}`}
         actions={
           <Link href="/admin/verifications" className="uv-btn-primary h-10">
             Verifications

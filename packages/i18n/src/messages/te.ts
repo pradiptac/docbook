@@ -324,6 +324,8 @@ export const te: MessageTree = {
     rx: "ప్రిస్క్రిప్షన్",
     accountTitle: "ఖాతా",
     name: "పేరు",
+    editName: "మార్చు",
+    nameInvalid: "1 నుండి 80 అక్షరాల మధ్య పేరు నమోదు చేయండి.",
     roles: "పాత్రలు",
     familyMembers: "కుటుంబ సభ్యులు",
     familyMembersHint: "ఎవరికి బుక్ చేయవచ్చో నిర్వహించండి",

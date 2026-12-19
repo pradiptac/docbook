@@ -28,6 +28,10 @@ COPY --from=deps /app/apps ./apps
 COPY --from=deps /app/packages ./packages
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Build number for the footer version (scripts/deploy.sh passes these).
+ARG APP_BUILD=""
+ARG APP_COMMIT=""
+ENV APP_BUILD=$APP_BUILD APP_COMMIT=$APP_COMMIT
 # Prisma client must exist before Next build
 RUN pnpm db:generate
 RUN pnpm --filter @docbook/web build

@@ -324,6 +324,8 @@ export const kn: MessageTree = {
     rx: "ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್",
     accountTitle: "ಖಾತೆ",
     name: "ಹೆಸರು",
+    editName: "ಬದಲಿಸಿ",
+    nameInvalid: "1 ರಿಂದ 80 ಅಕ್ಷರಗಳ ನಡುವೆ ಹೆಸರು ನಮೂದಿಸಿ.",
     roles: "ಪಾತ್ರಗಳು",
     familyMembers: "ಕುಟುಂಬ ಸದಸ್ಯರು",
     familyMembersHint: "ಯಾರಿಗೆ ಬುಕ್ ಮಾಡಬಹುದು ನಿರ್ವಹಿಸಿ",

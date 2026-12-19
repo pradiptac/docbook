@@ -23,3 +23,47 @@ export function todayLongLabel(now = new Date()): string {
     month: "long",
   }).format(now);
 }
+
+/** Words that mark a placeholder account name ("Docbook Admin", "Test User"). */
+const PLACEHOLDER_NAME_WORDS = new Set([
+  "admin",
+  "administrator",
+  "superadmin",
+  "super",
+  "root",
+  "test",
+  "user",
+  "demo",
+  "staff",
+  "docbook",
+]);
+
+/**
+ * First name to greet someone by, or null when the account name is a
+ * placeholder (a role word or the platform's own name) rather than a person.
+ */
+export function greetingName(
+  name: string | null | undefined,
+  brandNames: Array<string | null | undefined> = [],
+): string | null {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+  const blocked = new Set(PLACEHOLDER_NAME_WORDS);
+  for (const brand of brandNames) {
+    for (const w of (brand ?? "").toLowerCase().split(/\s+/)) if (w) blocked.add(w);
+  }
+  if (words.some((w) => blocked.has(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")))) {
+    return null;
+  }
+  return words[0] ?? null;
+}
+
+/** "Good morning, Asha" or just "Good morning" for a placeholder name. */
+export function greetingFor(
+  name: string | null | undefined,
+  brandNames: Array<string | null | undefined> = [],
+  now = new Date(),
+): string {
+  const first = greetingName(name, brandNames);
+  return first ? `${dayGreeting(now)}, ${first}` : dayGreeting(now);
+}
