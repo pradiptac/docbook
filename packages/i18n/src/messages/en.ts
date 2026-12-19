@@ -619,6 +619,34 @@ export type MessageTree = {
     msgError: string;
     prefAnnouncements: string;
     vxTileHint: string;
+    vcReschedule: string;
+    vcCancel: string;
+    vcKeep: string;
+    vcPickTime: string;
+    vcMoveTo: string;
+    vcMoved: string;
+    vcCancelled: string;
+    vcRefundStarted: string;
+    vcFreeUntil: string;
+    vcLateRefund: string;
+    vcFreeChange: string;
+    vcBlockPolicy: string;
+    vcBlockCutoff: string;
+    vcBlockLimit: string;
+    vcCancelAsk: string;
+    vcRefundAmount: string;
+    vcNothingPaid: string;
+    vcNoRefund: string;
+    vcReason: string;
+    vcLoading: string;
+    vcNone: string;
+    vcLoadError: string;
+    vcMorning: string;
+    vcAfternoon: string;
+    vcEvening: string;
+    vcSaving: string;
+    vcFailed: string;
+    vcClose: string;
   };
 };
 
@@ -1264,5 +1292,33 @@ export const en: MessageTree = {
     msgError: "Could not send. Please try again.",
     prefAnnouncements: "News from my clinics",
     vxTileHint: "Child vaccine schedule",
+    vcReschedule: "Reschedule",
+    vcCancel: "Cancel visit",
+    vcKeep: "Keep visit",
+    vcPickTime: "Pick a new time",
+    vcMoveTo: "Move to {when}",
+    vcMoved: "Moved to {when}. The doctor has been told.",
+    vcCancelled: "Your visit is cancelled.",
+    vcRefundStarted: "₹{amount} refund started. It usually reaches you in 5–7 working days.",
+    vcFreeUntil: "Free cancellation until {when}",
+    vcLateRefund: "Cancelling now refunds {percent}%",
+    vcFreeChange: "The doctor moved this visit. You can change or cancel it once with a full refund.",
+    vcBlockPolicy: "Online changes aren't available for this visit. Please call the clinic.",
+    vcBlockCutoff: "Online changes closed at {when}. Please call the clinic.",
+    vcBlockLimit: "This visit has been moved the most times allowed. Please call the clinic to change it.",
+    vcCancelAsk: "Cancel your visit with {doctor} on {when}?",
+    vcRefundAmount: "You'll get ₹{amount} back ({percent}%).",
+    vcNothingPaid: "Nothing was paid online, so there is nothing to refund.",
+    vcNoRefund: "Cancelling now gives no refund.",
+    vcReason: "Reason (optional)",
+    vcLoading: "Finding free times…",
+    vcNone: "No free times this day. Try another date.",
+    vcLoadError: "Could not load times. Try again.",
+    vcMorning: "Morning",
+    vcAfternoon: "Afternoon",
+    vcEvening: "Evening",
+    vcSaving: "Saving…",
+    vcFailed: "Could not save. Try again.",
+    vcClose: "Close",
   },
 };

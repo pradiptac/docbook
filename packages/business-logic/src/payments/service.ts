@@ -805,8 +805,18 @@ export async function initiateRefund(
   if (!payment) {
     throw new AuthorizationError("PAYMENT_NOT_FOUND", "Payment not found.", 404);
   }
-  if (payment.payerUserId !== actorUserId) {
-    throw new AuthorizationError("FORBIDDEN", "Not your payment.", 403);
+  // Manual refunds are an admin tool. Patients get refunds by cancelling the
+  // visit, where the change policy decides the amount.
+  const admin = await db.userRole.findFirst({
+    where: { userId: actorUserId, role: "SUPER_ADMIN" },
+    select: { id: true },
+  });
+  if (!admin) {
+    throw new AuthorizationError(
+      "FORBIDDEN",
+      "Refunds are issued when a visit is cancelled.",
+      403,
+    );
   }
   if (payment.status !== "PAID" && payment.status !== "PARTIALLY_REFUNDED") {
     throw new AuthorizationError(

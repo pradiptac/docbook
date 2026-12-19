@@ -6,6 +6,7 @@ import {
   listPatientAppointments,
   requireRoles,
   toAppointmentDto,
+  visitChangeInfo,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
@@ -48,6 +49,13 @@ async function Content() {
 
   const rows = await listPatientAppointments(prisma, ctx.me.user.id);
   const appointments = rows.map(toAppointmentDto);
+  // What the patient may change on each upcoming visit (policy + refund).
+  const changeable = appointments.filter((a) => ["HELD", "PENDING_CONFIRMATION", "CONFIRMED"].includes(a.status));
+  const options = Object.fromEntries(
+    await Promise.all(
+      changeable.map(async (a) => [a.id, (await visitChangeInfo(prisma, ctx.me.user.id, a.id)).options] as const),
+    ),
+  );
 
   return (
     <div className="flex flex-col gap-5 sm:gap-8">
@@ -106,11 +114,12 @@ async function Content() {
               </div>
               <AppointmentActions
                 appointmentId={a.id}
-                doctorSlug={a.doctor.slug}
                 status={a.status}
                 modality={a.modality}
-                practiceLocationId={a.practiceLocationId}
-                associationId={a.associationId}
+                doctorName={a.doctor.displayName ?? a.doctor.slug}
+                startsAt={a.startsAt}
+                today={todayIst()}
+                options={options[a.id] ?? null}
               />
               {["CONFIRMED", "CHECKED_IN", "HELD"].includes(a.status) ? (
                 <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">

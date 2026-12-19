@@ -187,6 +187,7 @@ async function Content({
         date={date}
         walkInTargets={walkInTargets}
         mode="clinic"
+        today={todayIstDateString()}
       />
 
       <div className="flex flex-wrap gap-3">

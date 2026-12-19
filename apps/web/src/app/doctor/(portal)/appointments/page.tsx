@@ -97,6 +97,7 @@ async function Content({
         date={date}
         walkInTargets={walkInTargets}
         mode="doctor"
+        today={todayIstDateString()}
         followUps={followUps}
       />
 

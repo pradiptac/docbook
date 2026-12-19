@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { cancelAppointment, toAppointmentDto } from "@docbook/business-logic";
+import { cancelVisit, toAppointmentDto } from "@docbook/business-logic";
 import { cancelAppointmentSchema } from "@docbook/validation";
 import { jsonError, requireAuthedUser } from "@/lib/api-auth";
 
@@ -26,13 +26,15 @@ export async function POST(request: Request, { params }: Props) {
   }
 
   try {
-    const appointment = await cancelAppointment(
-      prisma,
-      authed.userId,
-      id,
-      parsed.data.reason,
-    );
-    return Response.json(toAppointmentDto(appointment), {
+    // Patients are held to the visit's change policy; doctor, clinic and admin
+    // cancels always refund in full.
+    const { appointment, refund, refundPercent, by } = await cancelVisit(prisma, authed.userId, id, {
+      reason: parsed.data.reason,
+      reasonCode: typeof (body as Record<string, unknown>).reasonCode === "string"
+        ? ((body as Record<string, unknown>).reasonCode as string)
+        : null,
+    });
+    return Response.json({ ...toAppointmentDto(appointment), refund, refundPercent, cancelledBy: by }, {
       headers: { "cache-control": "private, no-store" },
     });
   } catch (error) {
