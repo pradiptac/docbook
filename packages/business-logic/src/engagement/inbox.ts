@@ -12,6 +12,10 @@ export type InboxKind =
   | "health"
   | "message"
   | "announcement"
+  | "recall"
+  | "feedback"
+  | "summary"
+  | "inventory"
   | "system";
 
 export type InboxItemInput = {

@@ -124,6 +124,9 @@ async function Content() {
                   <Link href={`/patient/visit/${a.id}`} className="uv-btn-secondary h-9 text-sm">
                     {t("engage.visitSummary")}
                   </Link>
+                  <Link href={`/patient/feedback/${a.id}`} className="uv-btn-ghost h-9 text-sm">
+                    {t("engage.fbTitle")}
+                  </Link>
                 </div>
               ) : null}
             </li>

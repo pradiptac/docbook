@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ViewBeacon } from "@/components/engagement/view-beacon";
 import { followOldSlug } from "@/lib/slug-redirect";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -155,6 +156,7 @@ async function Content({ params }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16">
+      <ViewBeacon kind="clinic" slug={clinic.slug} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-5 sm:flex-row sm:items-start sm:p-6">

@@ -1,0 +1,107 @@
+import type { LucideIcon } from "lucide-react";
+import { TrendingDown, TrendingUp } from "lucide-react";
+
+/** Compact KPI card with an optional change vs the previous period. */
+export function StatCard({
+  label,
+  value,
+  hint,
+  change,
+  icon: Icon,
+  invert = false,
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  change?: number | null;
+  icon?: LucideIcon;
+  /** Lower is better (e.g. no-show rate). */
+  invert?: boolean;
+}) {
+  const good = change == null ? null : invert ? change <= 0 : change >= 0;
+  return (
+    <div className="uv-panel flex flex-col gap-1.5 p-4">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        {Icon ? <Icon className="size-3.5 text-brand" aria-hidden /> : null}
+        {label}
+      </span>
+      <span className="text-2xl font-semibold tabular-nums tracking-tight">{value}</span>
+      <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+        {change != null ? (
+          <span
+            className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium ${
+              good ? "bg-brand-soft text-brand" : "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+            }`}
+          >
+            {change >= 0 ? <TrendingUp className="size-3" aria-hidden /> : <TrendingDown className="size-3" aria-hidden />}
+            {change > 0 ? "+" : ""}
+            {change}%
+          </span>
+        ) : null}
+        {hint}
+      </span>
+    </div>
+  );
+}
+
+/** Small column chart (no axes) for daily counts. */
+export function MiniBars({
+  data,
+  label,
+  format = (n: number) => String(n),
+}: {
+  data: { date: string; value: number }[];
+  label: string;
+  format?: (n: number) => string;
+}) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <figure className="flex flex-col gap-2">
+      <div className="flex h-24 items-end gap-[3px]" role="img" aria-label={label}>
+        {data.map((d) => (
+          <div key={d.date} className="group relative flex h-full flex-1 items-end">
+            <div
+              className="w-full rounded-t-[3px] bg-brand/80 transition-colors group-hover:bg-brand"
+              style={{ height: `${Math.max(d.value ? 6 : 2, (d.value / max) * 100)}%`, opacity: d.value ? 1 : 0.25 }}
+            />
+            <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[10px] text-background group-hover:block">
+              {d.date.slice(5)} · {format(d.value)}
+            </span>
+          </div>
+        ))}
+      </div>
+      <figcaption className="flex justify-between text-[10px] text-muted-foreground">
+        <span>{data[0]?.date.slice(5)}</span>
+        <span>{label}</span>
+        <span>{data.at(-1)?.date.slice(5)}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Circular score (0–100). */
+export function ScoreRing({ value, size = 88 }: { value: number; size?: number }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative grid place-items-center" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="8" className="stroke-muted" />
+        <circle
+          cx="40"
+          cy="40"
+          r={r}
+          fill="none"
+          strokeWidth="8"
+          strokeLinecap="round"
+          className="stroke-brand"
+          strokeDasharray={c}
+          strokeDashoffset={c - (c * value) / 100}
+        />
+      </svg>
+      <span className="text-lg font-semibold tabular-nums">{value}%</span>
+    </span>
+  );
+}
+
+export const inr = (paise: number) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;

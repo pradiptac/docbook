@@ -566,6 +566,21 @@ export type MessageTree = {
     reviewPrompt: string;
     reviewPromptHint: string;
     mMissed: string;
+    fbTitle: string;
+    fbFor: string;
+    fbQuestion: string;
+    fbNot: string;
+    fbVery: string;
+    fbComment: string;
+    fbCommentPh: string;
+    fbSend: string;
+    fbUpdate: string;
+    fbThanks: string;
+    fbLowNote: string;
+    fbPrivate: string;
+    fbPick: string;
+    fbError: string;
+    fbReviewCta: string;
   };
 };
 
@@ -1158,5 +1173,20 @@ export const en: MessageTree = {
     reviewPrompt: "How was your visit with {doctor}?",
     reviewPromptHint: "A short review helps other patients.",
     mMissed: "missed",
+    fbTitle: "How was your visit?",
+    fbFor: "Your visit with {doctor} on {when}",
+    fbQuestion: "How likely are you to recommend this visit to family or friends?",
+    fbNot: "Not likely",
+    fbVery: "Very likely",
+    fbComment: "Anything you'd like to tell us? (optional)",
+    fbCommentPh: "What went well, or what could be better?",
+    fbSend: "Send feedback",
+    fbUpdate: "Update feedback",
+    fbThanks: "Thank you! Your feedback helps the clinic look after you better.",
+    fbLowNote: "We're sorry it wasn't great. Someone from the clinic may call you to help.",
+    fbPrivate: "Only the clinic sees this. It isn't posted publicly.",
+    fbPick: "Choose a score from 0 to 10.",
+    fbError: "Could not send. Please try again.",
+    fbReviewCta: "Write a public review",
   },
 };

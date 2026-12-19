@@ -19,46 +19,46 @@ model SchemaMeta {
 // --- Better Auth ---
 
 model User {
-  id            String    @id
-  name          String
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  phone         String?
+  id              String    @id
+  name            String
+  email           String
+  emailVerified   Boolean   @default(false)
+  image           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  phone           String?
   /// UI locale preference (en, hi, ta, …). Cookie used when signed out.
   preferredLocale String?
-  sessions      Session[]
-  accounts      Account[]
+  sessions        Session[]
+  accounts        Account[]
 
-  roles             UserRole[]
-  patientProfile    PatientProfile?
-  doctorProfile     DoctorProfile?
-  clinicMemberships ClinicMembership[]
-  associationsInvited  ClinicDoctorAssociation[] @relation("AssociationInviter")
-  associationsRequested ClinicDoctorAssociation[] @relation("AssociationRequester")
-  appointments      Appointment[]
-  prescriptions     Prescription[]
-  doctorReviews     DoctorReview[]
-  clinicReviews     ClinicReview[]
-  waitlistEntries   AppointmentWaitlist[]
-  payments          Payment[]
-  devices           UserDevice[]
-  abdmCareContexts  AbdmCareContext[]
-  abdmConsents      AbdmConsent[]
-  apiKeysCreated    ApiKey[]           @relation("ApiKeyCreator")
-  oauthClientsCreated OauthClient[]    @relation("OauthClientCreator")
-  webhookEndpointsCreated WebhookEndpoint[] @relation("WebhookEndpointCreator")
-  auditLogs         AuditLog[]         @relation("AuditActor")
-  systemSettingsUpdated SystemSetting[] @relation("SystemSettingUpdater")
-  inAppNotifications InAppNotification[]
-  notificationPreference NotificationPreference?
-  savedDoctors      SavedDoctor[]
-  followUps         FollowUp[]
-  healthRecords     HealthRecord[]
-  vitalReadings     VitalReading[]
-  medicineReminders MedicineReminder[]
+  roles                   UserRole[]
+  patientProfile          PatientProfile?
+  doctorProfile           DoctorProfile?
+  clinicMemberships       ClinicMembership[]
+  associationsInvited     ClinicDoctorAssociation[] @relation("AssociationInviter")
+  associationsRequested   ClinicDoctorAssociation[] @relation("AssociationRequester")
+  appointments            Appointment[]
+  prescriptions           Prescription[]
+  doctorReviews           DoctorReview[]
+  clinicReviews           ClinicReview[]
+  waitlistEntries         AppointmentWaitlist[]
+  payments                Payment[]
+  devices                 UserDevice[]
+  abdmCareContexts        AbdmCareContext[]
+  abdmConsents            AbdmConsent[]
+  apiKeysCreated          ApiKey[]                  @relation("ApiKeyCreator")
+  oauthClientsCreated     OauthClient[]             @relation("OauthClientCreator")
+  webhookEndpointsCreated WebhookEndpoint[]         @relation("WebhookEndpointCreator")
+  auditLogs               AuditLog[]                @relation("AuditActor")
+  systemSettingsUpdated   SystemSetting[]           @relation("SystemSettingUpdater")
+  inAppNotifications      InAppNotification[]
+  notificationPreference  NotificationPreference?
+  savedDoctors            SavedDoctor[]
+  followUps               FollowUp[]
+  healthRecords           HealthRecord[]
+  vitalReadings           VitalReading[]
+  medicineReminders       MedicineReminder[]
 
   @@unique([email])
   @@unique([phone])
@@ -151,18 +151,18 @@ model UserRole {
 }
 
 model PatientProfile {
-  id        String   @id @default(cuid())
-  userId    String   @unique
+  id            String                @id @default(cuid())
+  userId        String                @unique
   /// ABHA number stored as 14 digits (no dashes).
-  abhaNumber   String?   @unique
+  abhaNumber    String?               @unique
   /// ABHA address e.g. name@abdm or name@sbx
-  abhaAddress  String?
-  abhaLinkedAt DateTime?
+  abhaAddress   String?
+  abhaLinkedAt  DateTime?
   /// True only after a successful provider verify (mock or sandbox).
-  abhaVerified Boolean   @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  abhaVerified  Boolean               @default(false)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   familyMembers PatientFamilyMember[]
 
   @@index([abhaAddress])
@@ -229,89 +229,89 @@ enum DoctorDocumentType {
 }
 
 model DoctorProfile {
-  id                   String               @id @default(cuid())
-  userId               String               @unique
-  slug                 String               @unique
+  id                       String               @id @default(cuid())
+  userId                   String               @unique
+  slug                     String               @unique
   /// Set when the doctor chose their own address; it then no longer follows the name.
-  slugChangedAt        DateTime?
-  displayName          String?
-  gender               DoctorGender         @default(UNSPECIFIED)
-  bio                  String?
-  registrationCouncil  String?
-  registrationNumber   String?
-  registrationYear     Int?
-  yearsExperience      Int?
-  languages            String[]             @default([])
-  consultationFeePaise Int?
-  followUpFeePaise     Int?
-  appointmentDurationMin Int?               @default(30)
-  bookingNoticeHours   Int?                 @default(2)
-  advanceBookingDays   Int?                 @default(30)
+  slugChangedAt            DateTime?
+  displayName              String?
+  gender                   DoctorGender         @default(UNSPECIFIED)
+  bio                      String?
+  registrationCouncil      String?
+  registrationNumber       String?
+  registrationYear         Int?
+  yearsExperience          Int?
+  languages                String[]             @default([])
+  consultationFeePaise     Int?
+  followUpFeePaise         Int?
+  appointmentDurationMin   Int?                 @default(30)
+  bookingNoticeHours       Int?                 @default(2)
+  advanceBookingDays       Int?                 @default(30)
   /// Simple weekly hours draft: [{day:0-6,start:"09:00",end:"13:00"}]
-  weeklyAvailability   Json?
-  photoObjectKey       String?
+  weeklyAvailability       Json?
+  photoObjectKey           String?
   /// Hospital / clinic department catalogue FK (optional).
-  departmentId         String?
+  departmentId             String?
   /// Paid custom branding — hex colors when custom_branding entitlement on.
-  brandPrimaryColor    String?
-  brandAccentColor     String?
+  brandPrimaryColor        String?
+  brandAccentColor         String?
   /// Future ABDM HIP facility id (sandbox/production registry).
-  abdmFacilityId       String?
+  abdmFacilityId           String?
   /// When true, patients may book TELEMEDICINE modality (also needs plan feature).
-  offersTelemedicine   Boolean              @default(false)
+  offersTelemedicine       Boolean              @default(false)
   /// Promoted / featured listing (D-053).
-  isFeatured           Boolean              @default(false)
+  isFeatured               Boolean              @default(false)
   /// Seed/QA profile: hidden from search, listings and the sitemap; can be purged.
-  isDemo               Boolean              @default(false)
-  promotedUntil        DateTime?
-  promoteRank          Int                  @default(0)
+  isDemo                   Boolean              @default(false)
+  promotedUntil            DateTime?
+  promoteRank              Int                  @default(0)
   /// "Running late" notice: minutes behind schedule, shown until runningLateUntil.
-  runningLateMin       Int?
-  runningLateUntil     DateTime?
+  runningLateMin           Int?
+  runningLateUntil         DateTime?
   /// Optional no-show deposit required at hold (paise).
-  noShowDepositPaise   Int?
+  noShowDepositPaise       Int?
   /// Cancellation fee within policy window (paise).
-  cancellationFeePaise Int?
+  cancellationFeePaise     Int?
   /// Minutes of buffer between own-practice slots.
-  bufferMin            Int                  @default(0)
+  bufferMin                Int                  @default(0)
   /// Cached average of non-hidden patient reviews (1–5). Null when reviewCount is 0.
-  averageRating        Float?
+  averageRating            Float?
   /// Cached count of non-hidden patient reviews.
-  reviewCount          Int                  @default(0)
+  reviewCount              Int                  @default(0)
   /// Public landing page template (falls back to default when null/disabled).
-  landingTemplateId    String?
+  landingTemplateId        String?
   landingTemplateOverrides Json?
-  onboardingStep       DoctorOnboardingStep @default(PROFESSIONAL)
-  verificationStatus   VerificationStatus   @default(DRAFT)
-  rejectionReason      String?
-  submittedAt          DateTime?
-  reviewedAt           DateTime?
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  onboardingStep           DoctorOnboardingStep @default(PROFESSIONAL)
+  verificationStatus       VerificationStatus   @default(DRAFT)
+  rejectionReason          String?
+  submittedAt              DateTime?
+  reviewedAt               DateTime?
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
 
-  user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  department      Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  landingTemplate LandingTemplate?          @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
-  specialities    DoctorSpeciality[]
-  qualifications  DoctorQualification[]
-  locations       DoctorPracticeLocation[]
-  documents       DoctorDocument[]
-  associations    ClinicDoctorAssociation[]
-  subscriptions   Subscription[]
-  usageCounters   UsageCounter[]
-  usageEvents     UsageEvent[]
-  appointments    Appointment[]
-  prescriptions   Prescription[]
-  reviews         DoctorReview[]
-  waitlistEntries AppointmentWaitlist[]
+  user               User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department         Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  landingTemplate    LandingTemplate?          @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
+  specialities       DoctorSpeciality[]
+  qualifications     DoctorQualification[]
+  locations          DoctorPracticeLocation[]
+  documents          DoctorDocument[]
+  associations       ClinicDoctorAssociation[]
+  subscriptions      Subscription[]
+  usageCounters      UsageCounter[]
+  usageEvents        UsageEvent[]
+  appointments       Appointment[]
+  prescriptions      Prescription[]
+  reviews            DoctorReview[]
+  waitlistEntries    AppointmentWaitlist[]
   scheduleExceptions ScheduleException[]
-  abdmCareContexts AbdmCareContext[]
-  apiKeys         ApiKey[]
-  oauthClients    OauthClient[]
-  savedBy         SavedDoctor[]
-  followUps       FollowUp[]
-  rxTemplates     RxTemplate[]
-  webhookEndpoints WebhookEndpoint[]
+  abdmCareContexts   AbdmCareContext[]
+  apiKeys            ApiKey[]
+  oauthClients       OauthClient[]
+  savedBy            SavedDoctor[]
+  followUps          FollowUp[]
+  rxTemplates        RxTemplate[]
+  webhookEndpoints   WebhookEndpoint[]
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
@@ -335,12 +335,12 @@ model Speciality {
 
 /// Admin-managed medical degree / qualification catalogue (MBBS, MD, …).
 model Qualification {
-  id        String                 @id @default(cuid())
-  name      String                 @unique
-  slug      String                 @unique
-  sortOrder Int                    @default(0)
-  isActive  Boolean                @default(true)
-  createdAt DateTime               @default(now())
+  id        String                @id @default(cuid())
+  name      String                @unique
+  slug      String                @unique
+  sortOrder Int                   @default(0)
+  isActive  Boolean               @default(true)
+  createdAt DateTime              @default(now())
   doctors   DoctorQualification[]
 
   @@index([isActive, sortOrder])
@@ -349,14 +349,14 @@ model Qualification {
 
 /// Admin-managed hospital / clinic department catalogue.
 model Department {
-  id        String            @id @default(cuid())
-  name      String            @unique
-  slug      String            @unique
-  sortOrder Int               @default(0)
-  isActive  Boolean           @default(true)
-  createdAt DateTime          @default(now())
-  doctors   DoctorProfile[]
-  clinics   ClinicDepartment[]
+  id                       String                    @id @default(cuid())
+  name                     String                    @unique
+  slug                     String                    @unique
+  sortOrder                Int                       @default(0)
+  isActive                 Boolean                   @default(true)
+  createdAt                DateTime                  @default(now())
+  doctors                  DoctorProfile[]
+  clinics                  ClinicDepartment[]
   clinicDoctorAssociations ClinicDoctorAssociation[]
 
   @@index([isActive, sortOrder])
@@ -443,25 +443,25 @@ model DoctorQualification {
 }
 
 model DoctorPracticeLocation {
-  id              String        @id @default(cuid())
-  doctorProfileId String
-  name            String
-  addressLine1    String
-  addressLine2    String?
-  city            String
-  state           String
-  pinCode         String
-  latitude        Float?
-  longitude       Float?
+  id                 String              @id @default(cuid())
+  doctorProfileId    String
+  name               String
+  addressLine1       String
+  addressLine2       String?
+  city               String
+  state              String
+  pinCode            String
+  latitude           Float?
+  longitude          Float?
   /// Canonical Google Maps link for this chamber (required at onboarding).
-  googleMapsUrl   String?
-  contactPhone    String?
-  timezone        String        @default("Asia/Kolkata")
-  isPrimary       Boolean       @default(true)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
-  appointments    Appointment[]
+  googleMapsUrl      String?
+  contactPhone       String?
+  timezone           String              @default("Asia/Kolkata")
+  isPrimary          Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  doctor             DoctorProfile       @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  appointments       Appointment[]
   scheduleExceptions ScheduleException[]
 
   @@index([doctorProfileId])
@@ -510,74 +510,74 @@ enum FacilityType {
 }
 
 model Clinic {
-  id                 String               @id @default(cuid())
-  name               String
-  slug               String               @unique
+  id                       String               @id @default(cuid())
+  name                     String
+  slug                     String               @unique
   /// Set when the clinic chose its own address; it then no longer follows the name.
-  slugChangedAt      DateTime?
-  legalName          String?
-  description        String?
-  facilityType       FacilityType         @default(CLINIC)
-  gstin              String?
-  registrationNumber String?
-  contactEmail       String?
-  contactPhone       String?
-  websiteUrl         String?
-  logoObjectKey      String?
+  slugChangedAt            DateTime?
+  legalName                String?
+  description              String?
+  facilityType             FacilityType         @default(CLINIC)
+  gstin                    String?
+  registrationNumber       String?
+  contactEmail             String?
+  contactPhone             String?
+  websiteUrl               String?
+  logoObjectKey            String?
   /// Paid custom branding (D-052) — hex colors when custom_branding entitlement on.
-  brandPrimaryColor  String?
-  brandAccentColor   String?
+  brandPrimaryColor        String?
+  brandAccentColor         String?
   /// Future ABDM HIP facility id (sandbox/production registry).
-  abdmFacilityId     String?
+  abdmFacilityId           String?
   /// Disposable partner playground clinic (D-051).
-  isSandbox          Boolean              @default(false)
+  isSandbox                Boolean              @default(false)
   /// Seed/QA clinic: hidden from search, listings and the sitemap; can be purged.
-  isDemo             Boolean              @default(false)
-  sandboxExpiresAt   DateTime?
+  isDemo                   Boolean              @default(false)
+  sandboxExpiresAt         DateTime?
   /// Optional OIDC issuer for clinic SSO (D-052).
-  ssoIssuerUrl       String?
-  ssoClientId        String?
-  ssoClientSecretEnc String?
+  ssoIssuerUrl             String?
+  ssoClientId              String?
+  ssoClientSecretEnc       String?
   /// Custom booking domain e.g. book.clinic.example (D-053).
-  customDomain       String?              @unique
-  customDomainVerifiedAt DateTime?
+  customDomain             String?              @unique
+  customDomainVerifiedAt   DateTime?
   /// Extra GSTINs for multi-entity clinics (JSON string array).
-  additionalGstins   Json?
+  additionalGstins         Json?
   /// Invoice/settlement currency (default INR).
-  currency           String               @default("INR")
+  currency                 String               @default("INR")
   /// Cached average of non-hidden patient reviews (1–5). Null when reviewCount is 0.
-  averageRating      Float?
+  averageRating            Float?
   /// Cached count of non-hidden patient reviews.
-  reviewCount        Int                  @default(0)
+  reviewCount              Int                  @default(0)
   /// Public landing page template (falls back to default when null/disabled).
-  landingTemplateId  String?
+  landingTemplateId        String?
   landingTemplateOverrides Json?
-  onboardingStep     ClinicOnboardingStep @default(ORGANIZATION)
-  verificationStatus VerificationStatus   @default(DRAFT)
-  rejectionReason    String?
-  submittedAt        DateTime?
-  reviewedAt         DateTime?
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
+  onboardingStep           ClinicOnboardingStep @default(ORGANIZATION)
+  verificationStatus       VerificationStatus   @default(DRAFT)
+  rejectionReason          String?
+  submittedAt              DateTime?
+  reviewedAt               DateTime?
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
 
-  memberships  ClinicMembership[]
-  invitations  ClinicInvitation[]
-  branches     ClinicBranch[]
-  documents     ClinicDocument[]
-  departments   ClinicDepartment[]
-  associations  ClinicDoctorAssociation[]
-  subscriptions Subscription[]
-  usageCounters UsageCounter[]
-  usageEvents   UsageEvent[]
-  reviews       ClinicReview[]
+  memberships      ClinicMembership[]
+  invitations      ClinicInvitation[]
+  branches         ClinicBranch[]
+  documents        ClinicDocument[]
+  departments      ClinicDepartment[]
+  associations     ClinicDoctorAssociation[]
+  subscriptions    Subscription[]
+  usageCounters    UsageCounter[]
+  usageEvents      UsageEvent[]
+  reviews          ClinicReview[]
   abdmCareContexts AbdmCareContext[]
-  apiKeys       ApiKey[]
-  oauthClients  OauthClient[]
+  apiKeys          ApiKey[]
+  oauthClients     OauthClient[]
   webhookEndpoints WebhookEndpoint[]
-  opdCounters   OpdCounter[]
-  inventoryItems InventoryItem[]
-  labOrders     LabOrder[]
-  landingTemplate LandingTemplate? @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
+  opdCounters      OpdCounter[]
+  inventoryItems   InventoryItem[]
+  labOrders        LabOrder[]
+  landingTemplate  LandingTemplate?          @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
 
   @@index([verificationStatus])
   @@index([isSandbox, sandboxExpiresAt])
@@ -597,7 +597,7 @@ model OpdCounter {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   appointments Appointment[]
 
   @@unique([clinicId, code])
@@ -607,15 +607,19 @@ model OpdCounter {
 
 /// Lightweight clinic inventory stub (D-053).
 model InventoryItem {
-  id          String   @id @default(cuid())
-  clinicId    String
-  sku         String
-  name        String
-  unit        String   @default("unit")
-  quantityOnHand Int   @default(0)
-  reorderLevel Int     @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String    @id @default(cuid())
+  clinicId       String
+  sku            String
+  name           String
+  unit           String    @default("unit")
+  quantityOnHand Int       @default(0)
+  reorderLevel   Int       @default(0)
+  /// Earliest expiry of the stock on hand.
+  expiryDate     DateTime? @db.Date
+  /// Last low-stock / expiry alert sent to the owner.
+  alertedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 
@@ -626,20 +630,20 @@ model InventoryItem {
 
 /// Lab order stub linked to an appointment (D-053).
 model LabOrder {
-  id            String   @id @default(cuid())
-  clinicId      String
-  appointmentId String?
-  patientUserId String
-  testsJson     Json
-  status        String   @default("ORDERED")
-  notes         String?
+  id             String    @id @default(cuid())
+  clinicId       String
+  appointmentId  String?
+  patientUserId  String
+  testsJson      Json
+  status         String    @default("ORDERED")
+  notes          String?
   /// ORDERED → SAMPLE_COLLECTED → RESULT_READY (or CANCELLED).
-  sampleAt      DateTime?
-  resultAt      DateTime?
+  sampleAt       DateTime?
+  resultAt       DateTime?
   /// Health record that holds the result file (shared with the patient).
   resultRecordId String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 
@@ -651,14 +655,14 @@ model LabOrder {
 
 /// DPDP erasure / export requests (D-053).
 model PrivacyRequest {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   userId      String
   type        String
-  status      String   @default("PENDING")
+  status      String    @default("PENDING")
   payload     Json?
   completedAt DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@index([userId, status])
   @@index([type, status])
@@ -713,15 +717,15 @@ model ClinicInvitation {
 
 /// Phone OTP challenges for login/register (D-052).
 model PhoneOtpChallenge {
-  id        String   @id @default(cuid())
-  phone     String
+  id         String    @id @default(cuid())
+  phone      String
   /// SHA-256 of OTP code
-  codeHash  String
-  purpose   String   @default("login")
-  attempts  Int      @default(0)
-  expiresAt DateTime
+  codeHash   String
+  purpose    String    @default("login")
+  attempts   Int       @default(0)
+  expiresAt  DateTime
   consumedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([phone, purpose, expiresAt])
   @@map("phone_otp_challenge")
@@ -729,16 +733,16 @@ model PhoneOtpChallenge {
 
 /// Lightweight visit / EMR notes on completed appointments (D-052).
 model VisitNote {
-  id            String   @id @default(cuid())
-  appointmentId String   @unique
-  authorUserId  String
+  id             String   @id @default(cuid())
+  appointmentId  String   @unique
+  authorUserId   String
   chiefComplaint String?
-  examination   String?
-  assessment    String?
-  plan          String?
-  vitalsJson    Json?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  examination    String?
+  assessment     String?
+  plan           String?
+  vitalsJson     Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
 
@@ -747,29 +751,29 @@ model VisitNote {
 }
 
 model ClinicBranch {
-  id           String   @id @default(cuid())
-  clinicId     String
-  name         String
-  slug         String
-  addressLine1 String
-  addressLine2 String?
-  city         String
-  state        String
-  pinCode      String
-  latitude     Float?
-  longitude    Float?
+  id             String                    @id @default(cuid())
+  clinicId       String
+  name           String
+  slug           String
+  addressLine1   String
+  addressLine2   String?
+  city           String
+  state          String
+  pinCode        String
+  latitude       Float?
+  longitude      Float?
   /// Canonical Google Maps link for this branch (required at onboarding).
-  googleMapsUrl String?
-  contactPhone String?
+  googleMapsUrl  String?
+  contactPhone   String?
   /// Display operating hours: [{day:0-6,start:"09:00",end:"13:00"}]
   operatingHours Json?
-  isPrimary    Boolean  @default(false)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  associations ClinicDoctorAssociation[]
-  appointments Appointment[]
+  isPrimary      Boolean                   @default(false)
+  isActive       Boolean                   @default(true)
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+  clinic         Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  associations   ClinicDoctorAssociation[]
+  appointments   Appointment[]
 
   @@unique([clinicId, slug])
   @@index([clinicId])
@@ -799,16 +803,16 @@ enum ClinicMembershipRole {
 }
 
 model ClinicMembership {
-  id        String               @id @default(cuid())
-  clinicId  String
-  userId    String
-  role      ClinicMembershipRole
+  id          String               @id @default(cuid())
+  clinicId    String
+  userId      String
+  role        ClinicMembershipRole
   /// Fine-grained STAFF permissions (D-053): queue:manage, billing:read, settings:manage, inventory:manage
-  permissions String[]           @default([])
-  createdAt DateTime             @default(now())
-  updatedAt DateTime             @updatedAt
-  clinic    Clinic               @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permissions String[]             @default([])
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  clinic      Clinic               @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([clinicId, userId])
   @@index([userId])
@@ -835,39 +839,39 @@ enum AssociationType {
 
 /// Branch-scoped doctor↔clinic link. One open row per doctor+branch (partial unique index).
 model ClinicDoctorAssociation {
-  id              String            @id @default(cuid())
-  clinicId        String
-  clinicBranchId  String
-  doctorProfileId String
-  status          AssociationStatus
-  type            AssociationType   @default(VISITING)
-  message         String?
-  invitedByUserId String?
+  id                String            @id @default(cuid())
+  clinicId          String
+  clinicBranchId    String
+  doctorProfileId   String
+  status            AssociationStatus
+  type              AssociationType   @default(VISITING)
+  message           String?
+  invitedByUserId   String?
   requestedByUserId String?
   /// SHA-256 of one-time accept token; cleared after use (replay protection).
-  inviteTokenHash String?
-  expiresAt       DateTime?
-  respondedAt     DateTime?
-  activatedAt     DateTime?
-  endedAt         DateTime?
+  inviteTokenHash   String?
+  expiresAt         DateTime?
+  respondedAt       DateTime?
+  activatedAt       DateTime?
+  endedAt           DateTime?
   /// Department the doctor sits in at this clinic branch (admin catalogue).
-  departmentId    String?
+  departmentId      String?
   /// Room / floor / OPD label shown to patients.
-  roomLabel       String?
+  roomLabel         String?
   /// Per-clinic consultation fee override (paise). Null = use DoctorProfile.consultationFeePaise.
-  feeOverridePaise Int?
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  feeOverridePaise  Int?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
-  clinic       Clinic                 @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  branch       ClinicBranch           @relation(fields: [clinicBranchId], references: [id], onDelete: Cascade)
-  doctor       DoctorProfile          @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
-  department   Department?            @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  invitedBy    User?                  @relation("AssociationInviter", fields: [invitedByUserId], references: [id], onDelete: SetNull)
-  requestedBy  User?                  @relation("AssociationRequester", fields: [requestedByUserId], references: [id], onDelete: SetNull)
-  permissions  AssociationPermission?
-  schedules    ClinicDoctorSchedule[]
-  appointments Appointment[]
+  clinic             Clinic                 @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  branch             ClinicBranch           @relation(fields: [clinicBranchId], references: [id], onDelete: Cascade)
+  doctor             DoctorProfile          @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  department         Department?            @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  invitedBy          User?                  @relation("AssociationInviter", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+  requestedBy        User?                  @relation("AssociationRequester", fields: [requestedByUserId], references: [id], onDelete: SetNull)
+  permissions        AssociationPermission?
+  schedules          ClinicDoctorSchedule[]
+  appointments       Appointment[]
   scheduleExceptions ScheduleException[]
 
   @@index([clinicId, status])
@@ -950,67 +954,70 @@ enum AppointmentPaymentStatus {
 /// OPD queue: CHECKED_IN / IN_CONSULTATION keep the slot reserved; tokenNumber is
 /// assigned on walk-in create or check-in (per doctor + venue + IST day).
 model Appointment {
-  id                 String                   @id @default(cuid())
-  doctorProfileId    String
-  patientUserId      String
-  familyMemberId     String?
-  practiceLocationId String?
-  associationId      String?
-  clinicBranchId     String?
-  startsAt           DateTime
-  endsAt             DateTime
-  timezone           String                   @default("Asia/Kolkata")
-  status             AppointmentStatus
-  source             AppointmentSource        @default(SLOT)
-  modality           AppointmentModality      @default(IN_PERSON)
-  paymentStatus      AppointmentPaymentStatus @default(NOT_REQUIRED)
-  feePaise           Int?
+  id                   String                   @id @default(cuid())
+  doctorProfileId      String
+  patientUserId        String
+  familyMemberId       String?
+  practiceLocationId   String?
+  associationId        String?
+  clinicBranchId       String?
+  startsAt             DateTime
+  endsAt               DateTime
+  timezone             String                   @default("Asia/Kolkata")
+  status               AppointmentStatus
+  source               AppointmentSource        @default(SLOT)
+  modality             AppointmentModality      @default(IN_PERSON)
+  paymentStatus        AppointmentPaymentStatus @default(NOT_REQUIRED)
+  feePaise             Int?
   /// Marketplace platform fee withheld from gross (D-052).
-  platformFeePaise   Int                      @default(0)
-  depositPaise       Int                      @default(0)
-  cancellationFeePaise Int                    @default(0)
-  opdCounterId       String?
+  platformFeePaise     Int                      @default(0)
+  depositPaise         Int                      @default(0)
+  cancellationFeePaise Int                      @default(0)
+  opdCounterId         String?
   /// Hold TTL; null after confirm.
-  expiresAt          DateTime?
-  idempotencyKey     String                   @unique
+  expiresAt            DateTime?
+  idempotencyKey       String                   @unique
   /// OPD token for the IST queue day (null until check-in / walk-in).
-  tokenNumber        Int?
+  tokenNumber          Int?
   /// Calendar date (IST) used for token sequencing.
-  queueDate          DateTime?                @db.Date
-  checkedInAt        DateTime?
-  completedAt        DateTime?
+  queueDate            DateTime?                @db.Date
+  checkedInAt          DateTime?
+  completedAt          DateTime?
   /// Console/mock (or later Twilio) video room for TELEMEDICINE visits.
-  videoRoomId        String?
-  videoJoinUrl       String?
-  videoProvider      String?
-  videoStartedAt     DateTime?
-  confirmedAt        DateTime?
-  cancelledAt        DateTime?
-  cancellationReason String?
+  videoRoomId          String?
+  videoJoinUrl         String?
+  videoProvider        String?
+  videoStartedAt       DateTime?
+  confirmedAt          DateTime?
+  cancelledAt          DateTime?
+  cancellationReason   String?
   /// SMS/WhatsApp reminder markers (D-052).
-  reminder24hSentAt  DateTime?
-  reminder2hSentAt   DateTime?
+  reminder24hSentAt    DateTime?
+  reminder2hSentAt     DateTime?
   /// Pre-visit check-in nudge sent (P6).
-  intakeNudgedAt     DateTime?
+  intakeNudgedAt       DateTime?
   /// After-visit "how are you feeling?" (P8): sent time and answer (better | same | worse).
-  feelingCheckSentAt DateTime?
-  feelingResponse    String?
-  feelingAnsweredAt  DateTime?
-  createdAt          DateTime                 @default(now())
-  updatedAt          DateTime                 @updatedAt
+  feelingCheckSentAt   DateTime?
+  feelingResponse      String?
+  feelingAnsweredAt    DateTime?
+  /// When the 0–10 "would you recommend" request went to the patient.
+  npsSentAt            DateTime?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
 
-  doctor           DoctorProfile             @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
-  patient          User                      @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
-  familyMember     PatientFamilyMember?      @relation(fields: [familyMemberId], references: [id], onDelete: SetNull)
-  practiceLocation DoctorPracticeLocation?   @relation(fields: [practiceLocationId], references: [id], onDelete: SetNull)
-  association      ClinicDoctorAssociation?  @relation(fields: [associationId], references: [id], onDelete: SetNull)
-  clinicBranch     ClinicBranch?             @relation(fields: [clinicBranchId], references: [id], onDelete: SetNull)
-  opdCounter       OpdCounter?               @relation(fields: [opdCounterId], references: [id], onDelete: SetNull)
+  doctor           DoctorProfile              @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  patient          User                       @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  familyMember     PatientFamilyMember?       @relation(fields: [familyMemberId], references: [id], onDelete: SetNull)
+  practiceLocation DoctorPracticeLocation?    @relation(fields: [practiceLocationId], references: [id], onDelete: SetNull)
+  association      ClinicDoctorAssociation?   @relation(fields: [associationId], references: [id], onDelete: SetNull)
+  clinicBranch     ClinicBranch?              @relation(fields: [clinicBranchId], references: [id], onDelete: SetNull)
+  opdCounter       OpdCounter?                @relation(fields: [opdCounterId], references: [id], onDelete: SetNull)
   statusHistory    AppointmentStatusHistory[]
   payments         Payment[]
   prescription     Prescription?
   visitNote        VisitNote?
   intake           PreVisitIntake?
+  feedback         VisitFeedback?
   review           DoctorReview?
   clinicReview     ClinicReview?
   abdmCareContext  AbdmCareContext?
@@ -1037,9 +1044,9 @@ model Prescription {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  appointment Appointment         @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
-  doctor      DoctorProfile       @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
-  patient     User                @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  appointment Appointment        @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  doctor      DoctorProfile      @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  patient     User               @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
   items       PrescriptionItem[]
 
   @@index([patientUserId, createdAt])
@@ -1064,25 +1071,25 @@ model PrescriptionItem {
 }
 
 model DoctorReview {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   doctorProfileId String
   patientUserId   String
-  appointmentId   String   @unique
+  appointmentId   String    @unique
   /// 1–5 stars
   rating          Int
   comment         String?
   /// Hidden from public doctor profile (moderation).
-  hidden          Boolean  @default(false)
+  hidden          Boolean   @default(false)
   /// Flagged for Super Admin review.
-  flagged         Boolean  @default(false)
+  flagged         Boolean   @default(false)
   moderationNote  String?
   moderatedAt     DateTime?
   moderatedById   String?
   /// Public reply from the doctor or clinic.
   replyText       String?
   repliedAt       DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   doctor      DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
   patient     User          @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
@@ -1096,23 +1103,23 @@ model DoctorReview {
 
 /// Patient review of a clinic after a completed branch visit.
 model ClinicReview {
-  id            String   @id @default(cuid())
-  clinicId      String
-  patientUserId String
-  appointmentId String   @unique
+  id             String    @id @default(cuid())
+  clinicId       String
+  patientUserId  String
+  appointmentId  String    @unique
   /// 1–5 stars
-  rating        Int
-  comment       String?
-  hidden        Boolean  @default(false)
-  flagged       Boolean  @default(false)
+  rating         Int
+  comment        String?
+  hidden         Boolean   @default(false)
+  flagged        Boolean   @default(false)
   moderationNote String?
-  moderatedAt   DateTime?
-  moderatedById String?
+  moderatedAt    DateTime?
+  moderatedById  String?
   /// Public reply from the doctor or clinic.
-  replyText       String?
-  repliedAt       DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  replyText      String?
+  repliedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient     User        @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
@@ -1190,19 +1197,19 @@ model AbdmConsent {
 
 /// Patient interest in a doctor's day/slot window — notified when a booking cancels.
 model AppointmentWaitlist {
-  id                 String   @id @default(cuid())
+  id                 String    @id @default(cuid())
   patientUserId      String
   doctorProfileId    String
   /// IST calendar day (YYYY-MM-DD stored as date).
-  preferredDate      DateTime @db.Date
+  preferredDate      DateTime  @db.Date
   practiceLocationId String?
   associationId      String?
   clinicBranchId     String?
   startsAtPref       DateTime?
   endsAtPref         DateTime?
   notifiedAt         DateTime?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   patient User          @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
   doctor  DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
@@ -1263,24 +1270,24 @@ enum SubscriptionStatus {
 }
 
 model SubscriptionPlan {
-  id           String       @id @default(cuid())
-  code         String       @unique
-  name         String
-  audience     PlanAudience
-  description  String?
-  isActive     Boolean      @default(true)
+  id              String       @id @default(cuid())
+  code            String       @unique
+  name            String
+  audience        PlanAudience
+  description     String?
+  isActive        Boolean      @default(true)
   /// Exactly one default free plan per audience (enforced in seed/service).
-  isDefaultFree Boolean     @default(false)
+  isDefaultFree   Boolean      @default(false)
   /// Null/0 = free. Amount in paise for paid plans.
-  pricePaise   Int?
-  currency     String       @default("INR")
+  pricePaise      Int?
+  currency        String       @default("INR")
   /// e.g. MONTHLY — informational for invoices.
   billingInterval String?
-  sortOrder    Int          @default(0)
+  sortOrder       Int          @default(0)
   /// When true, numeric limits are provisional (D-003 still open).
-  isPlaceholder Boolean     @default(false)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  isPlaceholder   Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   features      PlanFeature[]
   subscriptions Subscription[]
@@ -1309,22 +1316,22 @@ model PlanFeature {
 
 /// Owner is exactly one of doctorProfileId XOR clinicId (DB check constraint).
 model Subscription {
-  id              String             @id @default(cuid())
-  doctorProfileId String?
-  clinicId        String?
-  planId          String
-  status          SubscriptionStatus @default(ACTIVE)
-  startsAt        DateTime           @default(now())
-  endsAt          DateTime?
-  cancelledAt     DateTime?
+  id                     String             @id @default(cuid())
+  doctorProfileId        String?
+  clinicId               String?
+  planId                 String
+  status                 SubscriptionStatus @default(ACTIVE)
+  startsAt               DateTime           @default(now())
+  endsAt                 DateTime?
+  cancelledAt            DateTime?
   /// Razorpay/subscription provider id for recurring billing (D-053).
   providerSubscriptionId String?
   /// Billed staff/doctor seats for clinic seat pricing.
-  seatQuantity    Int                @default(1)
-  nextBillingAt   DateTime?
-  cancelAtPeriodEnd Boolean          @default(false)
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
+  seatQuantity           Int                @default(1)
+  nextBillingAt          DateTime?
+  cancelAtPeriodEnd      Boolean            @default(false)
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
 
   plan     SubscriptionPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
   doctor   DoctorProfile?      @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
@@ -1436,32 +1443,32 @@ enum WebhookProcessingStatus {
 
 /// Gateway payment intent — never store card data.
 model Payment {
-  id                String              @id @default(cuid())
-  provider          String
-  providerOrderId   String?
-  providerPaymentId String?
-  amountPaise       Int
+  id                     String              @id @default(cuid())
+  provider               String
+  providerOrderId        String?
+  providerPaymentId      String?
+  amountPaise            Int
   /// Platform marketplace fee included in amountPaise when purpose=APPOINTMENT (D-052).
-  platformFeePaise  Int                 @default(0)
-  currency          String              @default("INR")
-  status            PaymentRecordStatus @default(CREATED)
-  purpose           PaymentPurpose
-  idempotencyKey    String              @unique
-  payerUserId       String
-  appointmentId     String?
-  subscriptionId    String?
+  platformFeePaise       Int                 @default(0)
+  currency               String              @default("INR")
+  status                 PaymentRecordStatus @default(CREATED)
+  purpose                PaymentPurpose
+  idempotencyKey         String              @unique
+  payerUserId            String
+  appointmentId          String?
+  subscriptionId         String?
   /// Target plan for subscription checkout before activation.
-  planId            String?
+  planId                 String?
   /// Razorpay subscription id when using recurring billing (D-052).
   providerSubscriptionId String?
-  metadata          Json?
-  paidAt            DateTime?
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
+  metadata               Json?
+  paidAt                 DateTime?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
 
-  payer        User           @relation(fields: [payerUserId], references: [id], onDelete: Cascade)
-  appointment  Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
-  subscription Subscription?  @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  payer        User              @relation(fields: [payerUserId], references: [id], onDelete: Cascade)
+  appointment  Appointment?      @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  subscription Subscription?     @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   plan         SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
   invoice      Invoice?
   refunds      Refund[]
@@ -1475,19 +1482,19 @@ model Payment {
 }
 
 model Invoice {
-  id            String        @id @default(cuid())
-  paymentId     String        @unique
-  invoiceNumber String        @unique
-  amountPaise   Int
-  taxPaise      Int           @default(0)
-  currency      String        @default("INR")
-  status        InvoiceStatus @default(ISSUED)
-  billingName   String?
+  id             String         @id @default(cuid())
+  paymentId      String         @unique
+  invoiceNumber  String         @unique
+  amountPaise    Int
+  taxPaise       Int            @default(0)
+  currency       String         @default("INR")
+  status         InvoiceStatus  @default(ISSUED)
+  billingName    String?
   /// Buyer GSTIN when known (B2B e-invoice).
-  buyerGstin    String?
+  buyerGstin     String?
   /// Immutable plan snapshot for subscription invoices.
-  planSnapshot  Json?
-  pdfObjectKey  String?
+  planSnapshot   Json?
+  pdfObjectKey   String?
   /// GST e-invoice / IRN lifecycle (D-050).
   einvoiceStatus EinvoiceStatus @default(NOT_REQUESTED)
   irn            String?
@@ -1495,11 +1502,11 @@ model Invoice {
   ackDate        DateTime?
   signedQr       String?
   einvoiceError  String?
-  issuedAt      DateTime      @default(now())
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  issuedAt       DateTime       @default(now())
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
-  payment Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  payment Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
   lines   InvoiceLine[]
 
   @@index([issuedAt])
@@ -1548,16 +1555,16 @@ model Refund {
 
 /// Idempotent webhook ledger — unique (provider, eventId).
 model WebhookEvent {
-  id              String                  @id @default(cuid())
-  provider        String
-  eventId         String
-  eventType       String?
-  signatureValid  Boolean                 @default(false)
-  payload         Json
-  status          WebhookProcessingStatus @default(RECEIVED)
-  error           String?
-  receivedAt      DateTime                @default(now())
-  processedAt     DateTime?
+  id             String                  @id @default(cuid())
+  provider       String
+  eventId        String
+  eventType      String?
+  signatureValid Boolean                 @default(false)
+  payload        Json
+  status         WebhookProcessingStatus @default(RECEIVED)
+  error          String?
+  receivedAt     DateTime                @default(now())
+  processedAt    DateTime?
 
   @@unique([provider, eventId])
   @@index([status, receivedAt])
@@ -1631,31 +1638,31 @@ model LandingTemplate {
 
 /// Editable CMS pages (home, general, …). Draft vs published payloads.
 model CmsPage {
-  id             String    @id @default(cuid())
-  slug           String    @unique
-  title          String
+  id                String            @id @default(cuid())
+  slug              String            @unique
+  title             String
   /// home | general | landing
-  category       String    @default("general")
-  status         String    @default("DRAFT")
-  draftData      Json
-  publishedData  Json?
+  category          String            @default("general")
+  status            String            @default("DRAFT")
+  draftData         Json
+  publishedData     Json?
   /// Rich HTML body (Summernote); mirrored into draftData.bodyHtml on save.
-  bodyHtml       String?   @db.Text
-  seoTitle       String?
-  seoDescription String?
-  ogImageUrl     String?
-  version        Int       @default(1)
-  publishedAt    DateTime?
+  bodyHtml          String?           @db.Text
+  seoTitle          String?
+  seoDescription    String?
+  ogImageUrl        String?
+  version           Int               @default(1)
+  publishedAt       DateTime?
   landingTemplateId String?
   /// Page-builder document waiting to go live at `scheduledAt`.
-  scheduledData  Json?
-  scheduledAt    DateTime?
-  scheduledById  String?
-  updatedById    String?
-  updatedAt      DateTime  @updatedAt
-  createdAt      DateTime  @default(now())
-  landingTemplate LandingTemplate? @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
-  revisions      CmsPageRevision[]
+  scheduledData     Json?
+  scheduledAt       DateTime?
+  scheduledById     String?
+  updatedById       String?
+  updatedAt         DateTime          @updatedAt
+  createdAt         DateTime          @default(now())
+  landingTemplate   LandingTemplate?  @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
+  revisions         CmsPageRevision[]
 
   @@index([category, status])
   @@index([landingTemplateId])
@@ -1752,14 +1759,14 @@ model AbdmCallbackEvent {
 
 /// Ephemeral inbound payloads for the public sandbox webhook catcher (D-051).
 model SandboxCatcherEvent {
-  id          String   @id @default(cuid())
+  id        String   @id @default(cuid())
   /// Optional tenant tag from query/header
-  tenantKey   String?
-  method      String
-  headers     Json
-  body        Json?
-  rawBody     String?
-  createdAt   DateTime @default(now())
+  tenantKey String?
+  method    String
+  headers   Json
+  body      Json?
+  rawBody   String?
+  createdAt DateTime @default(now())
 
   @@index([tenantKey, createdAt])
   @@index([createdAt])
@@ -1784,10 +1791,10 @@ model OauthClient {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  doctor     DoctorProfile?    @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
-  clinic     Clinic?           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdBy  User              @relation("OauthClientCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
-  tokens     OauthAccessToken[]
+  doctor    DoctorProfile?     @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic    Clinic?            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy User               @relation("OauthClientCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  tokens    OauthAccessToken[]
 
   @@index([clinicId, revokedAt])
   @@index([doctorProfileId, revokedAt])
@@ -1850,7 +1857,7 @@ enum WebhookDeliveryStatus {
 
 /// Partner outbound webhook subscription (D-044). Secret encrypted at rest for HMAC.
 model WebhookEndpoint {
-  id              String    @id @default(cuid())
+  id              String   @id @default(cuid())
   name            String
   url             String
   /// AES-256-GCM ciphertext (iv:tag:ciphertext hex)
@@ -1858,13 +1865,13 @@ model WebhookEndpoint {
   /// Public listing prefix of the signing secret
   secretPrefix    String
   /// Subscribed event names, or ["*"]
-  events          String[]  @default([])
-  enabled         Boolean   @default(true)
+  events          String[] @default([])
+  enabled         Boolean  @default(true)
   doctorProfileId String?
   clinicId        String?
   createdByUserId String
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   doctor     DoctorProfile?    @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
   clinic     Clinic?           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
@@ -1915,22 +1922,22 @@ enum DltRegistrationStatus {
 }
 
 model NotificationTemplate {
-  id        String              @id @default(cuid())
-  key       String
-  channel   NotificationChannel @default(EMAIL)
-  subject   String
-  bodyText  String
-  bodyHtml  String?
+  id                 String                @id @default(cuid())
+  key                String
+  channel            NotificationChannel   @default(EMAIL)
+  subject            String
+  bodyText           String
+  bodyHtml           String?
   /// India DLT (TRAI) SMS sender header, e.g. DOCBOK
-  dltHeader           String?
+  dltHeader          String?
   /// Operator-assigned DLT template id once approved
-  dltTemplateId       String?
-  dltStatus           DltRegistrationStatus @default(NOT_REQUIRED)
-  dltSubmittedAt      DateTime?
-  dltApprovedAt       DateTime?
-  dltRejectionReason  String?
-  updatedAt DateTime            @updatedAt
-  createdAt DateTime            @default(now())
+  dltTemplateId      String?
+  dltStatus          DltRegistrationStatus @default(NOT_REQUIRED)
+  dltSubmittedAt     DateTime?
+  dltApprovedAt      DateTime?
+  dltRejectionReason String?
+  updatedAt          DateTime              @updatedAt
+  createdAt          DateTime              @default(now())
 
   @@unique([key, channel])
   @@index([dltStatus])
@@ -2023,15 +2030,19 @@ model InAppNotification {
 
 /// Per-user channel choices. Missing row = defaults (all on except WhatsApp).
 model NotificationPreference {
-  userId        String   @id
-  email         Boolean  @default(true)
-  sms           Boolean  @default(true)
-  push          Boolean  @default(true)
-  whatsapp      Boolean  @default(false)
+  userId             String    @id
+  email              Boolean   @default(true)
+  sms                Boolean   @default(true)
+  push               Boolean   @default(true)
+  whatsapp           Boolean   @default(false)
   /// Quiet hours in IST minutes from midnight; SMS/push/WhatsApp wait until they end.
-  quietStartMin Int?
-  quietEndMin   Int?
-  updatedAt     DateTime @updatedAt
+  quietStartMin      Int?
+  quietEndMin        Int?
+  /// Weekly practice email (doctors) and closing-time summary (clinic owners).
+  digestEmail        Boolean   @default(true)
+  lastDoctorDigestAt DateTime?
+  lastClinicDigestAt DateTime?
+  updatedAt          DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -2085,22 +2096,22 @@ model FollowUp {
 
 /// Patient health record file: uploads by the patient, or lab results from a clinic.
 model HealthRecord {
-  id               String   @id @default(cuid())
-  ownerUserId      String
-  familyMemberId   String?
+  id                String   @id @default(cuid())
+  ownerUserId       String
+  familyMemberId    String?
   /// lab_report | scan | prescription | bill | discharge | other
-  kind             String   @default("other")
-  title            String
-  recordDate       DateTime @db.Date
-  objectKey        String
-  contentType      String
-  sizeBytes        Int
+  kind              String   @default("other")
+  title             String
+  recordDate        DateTime @db.Date
+  objectKey         String
+  contentType       String
+  sizeBytes         Int
   /// patient | clinic
-  source           String   @default("patient")
-  sourceClinicId   String?
+  source            String   @default("patient")
+  sourceClinicId    String?
   /// Doctors the patient has a visit with may open it.
-  sharedWithDoctors Boolean @default(true)
-  createdAt        DateTime @default(now())
+  sharedWithDoctors Boolean  @default(true)
+  createdAt         DateTime @default(now())
 
   owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
 
@@ -2205,4 +2216,38 @@ model RxTemplate {
 
   @@index([doctorProfileId])
   @@map("rx_template")
+}
+
+/// Daily public profile views (doctor or clinic page). No personal data.
+model ProfileViewDay {
+  id        String   @id @default(cuid())
+  /// "doctor" | "clinic"
+  kind      String
+  profileId String
+  day       DateTime @db.Date
+  views     Int      @default(0)
+
+  @@unique([kind, profileId, day])
+  @@map("profile_view_day")
+}
+
+/// Short "how likely are you to recommend us" score after a visit.
+model VisitFeedback {
+  id              String    @id @default(cuid())
+  appointmentId   String    @unique
+  patientUserId   String
+  doctorProfileId String
+  clinicId        String?
+  /// 0–10
+  score           Int
+  comment         String?
+  handledAt       DateTime?
+  handledNote     String?
+  createdAt       DateTime  @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, createdAt])
+  @@index([doctorProfileId, createdAt])
+  @@map("visit_feedback")
 }

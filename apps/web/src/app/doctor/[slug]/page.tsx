@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ViewBeacon } from "@/components/engagement/view-beacon";
 import { followOldSlug } from "@/lib/slug-redirect";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -189,6 +190,7 @@ async function Content({ params, searchParams }: Props) {
       } ${heroStyle === "compact" ? "max-w-3xl" : ""}`}
       data-landing-template={template?.key ?? "doctor-classic"}
     >
+      <ViewBeacon kind="doctor" slug={doctor.slug} />
       <div
         className={`grid items-start gap-6 lg:gap-8 ${
           heroStyle === "split"
