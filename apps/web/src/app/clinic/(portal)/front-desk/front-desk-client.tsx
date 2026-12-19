@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BellRing, Clock, ExternalLink, MonitorPlay, RefreshCw, UserRound } from "lucide-react";
 import type { FrontDeskBoard } from "@docbook/business-logic";
+import { BreakControl } from "@/components/visits/break-control";
 
 type Row = FrontDeskBoard["doctors"][number]["waiting"][number];
 
@@ -136,6 +137,17 @@ export function FrontDeskClient({ initial }: { initial: FrontDeskBoard }) {
                     {d.waiting.length ? ` · ~${d.waitMin} min` : ""}
                   </p>
                 </div>
+                <BreakControl
+                  key={`${d.doctor.id}-${d.doctor.onBreak?.startedAt ?? "none"}`}
+                  variant="chip"
+                  initial={d.doctor.onBreak}
+                  doctorProfileId={d.doctor.id}
+                  doctorName={d.doctor.name}
+                  onChanged={(b) => {
+                    setMsg(b ? `${d.doctor.name} is on a short break. Calling is paused for them.` : `${d.doctor.name} is back. Calling is open again.`);
+                    void refresh();
+                  }}
+                />
                 {d.doctor.runningLateMin ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                     <Clock className="size-3" aria-hidden /> {d.doctor.runningLateMin} min late
@@ -179,9 +191,15 @@ export function FrontDeskClient({ initial }: { initial: FrontDeskBoard }) {
                 </details>
               ) : null}
 
+              {d.doctor.onBreak && d.waiting.length ? (
+                <p className="rounded-lg bg-brand-soft px-2.5 py-1.5 text-xs text-brand">
+                  On a short break
+                  {d.doctor.onBreak.until ? ` until about ${time(d.doctor.onBreak.until)}` : ""}. Calling resumes when they&apos;re back.
+                </p>
+              ) : null}
               <button
                 type="button"
-                disabled={(!d.waiting.length && !d.current) || busy === d.doctor.id}
+                disabled={(!d.waiting.length && !d.current) || busy === d.doctor.id || Boolean(d.doctor.onBreak && d.waiting.length)}
                 onClick={() => void callNext(d.doctor.id, d.doctor.name, !d.waiting.length)}
                 className="uv-btn-primary mt-auto h-9 gap-1.5 text-sm disabled:opacity-40"
               >

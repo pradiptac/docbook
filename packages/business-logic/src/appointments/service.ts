@@ -355,8 +355,13 @@ export async function listAvailableSlots(
     select: { startsAt: true, endsAt: true },
   });
 
+  // A doctor on a short break: keep slots that start during the break off the page.
+  const { activeBreak, breakHidesUntil } = await import("../engagement/breaks");
+  const brk = activeBreak(doctor);
+  const hideBefore = brk ? breakHidesUntil(brk) : null;
   const free = candidates.filter(
     (slot) =>
+      !(hideBefore && slot.startsAt < hideBefore) &&
       !busy.some(
         (b) => slot.startsAt < b.endsAt && slot.endsAt > b.startsAt,
       ),

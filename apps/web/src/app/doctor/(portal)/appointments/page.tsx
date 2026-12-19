@@ -5,6 +5,7 @@ import { prisma } from "@docbook/database";
 import {
   activeRunningLate,
   listDoctorDayQueue,
+  listAffectedVisits,
   listDoctorFollowUps,
   requireRoles,
   todayIstDateString,
@@ -13,6 +14,7 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { DoctorDayBar } from "@/components/engagement/doctor-day-bar";
+import { AffectedVisitsPanel } from "@/components/visits/affected-visits-panel";
 import {
   QueueBoard,
   type WalkInTarget,
@@ -61,6 +63,8 @@ async function Content({
     label: loc.name,
   }));
 
+  const affected = await listAffectedVisits(prisma, doctor.userId);
+
   return (
     <div className="flex flex-col gap-8">
       <div className="uv-fade-up flex flex-col gap-2">
@@ -91,6 +95,8 @@ async function Content({
       </form>
 
       <DoctorDayBar runningLate={activeRunningLate(doctor)} />
+
+      <AffectedVisitsPanel visits={affected} />
 
       <QueueBoard
         initial={initial}

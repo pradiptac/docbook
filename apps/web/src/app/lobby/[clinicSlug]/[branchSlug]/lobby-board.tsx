@@ -6,6 +6,8 @@ export type LobbyPayload = {
   clinic: { name: string; slug: string };
   branch: { name: string; slug: string; city: string; state: string };
   date: string;
+  /** Doctors on a short break right now. */
+  breaks?: Array<{ doctorName: string; until: string | null }>;
   results: Array<{
     id: string;
     status: string;
@@ -115,6 +117,17 @@ export function LobbyBoard({
           {data.branch.city}, {data.branch.state}, {data.date} IST
         </p>
       </header>
+
+      {data.breaks?.length ? (
+        <section className="flex flex-col gap-2" aria-live="polite">
+          {data.breaks.map((b) => (
+            <p key={b.doctorName} className="rounded-2xl border border-brand/30 bg-brand-soft px-5 py-3 text-lg text-brand">
+              {b.doctorName} has stepped away for a short while
+              {b.until ? `, back around ${formatIst(b.until)}` : ""}. Thank you for waiting.
+            </p>
+          ))}
+        </section>
+      ) : null}
 
       <section className="uv-panel flex flex-col gap-3 p-6">
         <h2 className="font-heading text-xl font-medium">Now serving</h2>

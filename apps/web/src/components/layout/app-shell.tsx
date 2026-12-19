@@ -6,6 +6,7 @@ import { PortalTabBar } from "./portal-tab-bar";
 import { SideNav } from "./side-nav";
 import { SiteHeader } from "./site-header";
 import { SoftwareNotice } from "./software-notice";
+import { DoctorBreakSlot } from "../visits/doctor-break-slot";
 
 const WIDTH = {
   md: "max-w-3xl",
@@ -54,6 +55,11 @@ export function AppShell({
           <div
             className={`uv-page mx-auto flex w-full ${WIDTH[width]} flex-col gap-5 sm:gap-6`}
           >
+            {area === "doctor" ? (
+              <Suspense fallback={null}>
+                <DoctorBreakSlot />
+              </Suspense>
+            ) : null}
             {children}
           </div>
           {area === "admin" ? (

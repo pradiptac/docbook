@@ -82,6 +82,25 @@ page; clinic front desk per doctor):
 - The day-off result lists the visits it affects, with *Move all to next free
   slot* or *Cancel all with full refund*, plus per-visit reschedule.
 
+### Phase B as built (web 0.7.0)
+
+- **Take a break** button at the top of every doctor portal page; per doctor on the clinic
+  front desk ("Break" chip, "Back now"). API: `GET/POST/DELETE /api/v1/me/break`
+  (`?doctorProfileId=` for clinic members of a clinic the doctor works with).
+- An open break ("until I'm back") ends with the IST day and keeps the next 60 minutes off
+  the booking page; a timed break hides slots until it ends and ends on its own.
+- Front desk "Call next" returns `DOCTOR_ON_BREAK` (409) while the doctor is on a break;
+  finishing the current visit still works.
+- Lobby payload gains `breaks: [{ doctorName, until }]`, shown as a calm note.
+- Patients due during the break (or the next hour) get an inbox note and push; "I'm back"
+  tells patients due in the next two hours.
+- **Affected visits** panel on the doctor's day queue: upcoming visits (14 days) in closed
+  days, outside shortened hours or inside a running break. Move (next free time, same
+  place, patient gets a free change) or cancel (full refund), one by one or all.
+  API: `GET/POST /api/v1/me/affected-visits`.
+- Migration `20261226090000_doctor_break`. Audit actions `doctor.break_started`,
+  `doctor.break_ended`.
+
 ## Notes
 
 - Doctor and clinic UI is in English; patient UI is translated into the 10 languages.

@@ -268,6 +268,10 @@ model DoctorProfile {
   /// "Running late" notice: minutes behind schedule, shown until runningLateUntil.
   runningLateMin           Int?
   runningLateUntil         DateTime?
+  /// Short break ("Take a break"): set when started; breakUntil null means "until I'm back" (ends with the IST day).
+  breakStartedAt           DateTime?
+  breakUntil               DateTime?
+  breakReason              String?
   /// After-visit questions from patients (X3). Off unless the doctor turns it on.
   messagesEnabled          Boolean              @default(false)
   /// Days after a completed visit during which the patient may write.
