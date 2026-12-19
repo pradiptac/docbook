@@ -169,4 +169,6 @@ export type SectionDef = {
   designDefaults?: Partial<SectionDesign>;
   /** Only one per page (e.g. hero). */
   single?: boolean;
+  /** Ready-made content for a newly added section (merged over field defaults). */
+  starter?: () => Record<string, FieldValue>;
 };

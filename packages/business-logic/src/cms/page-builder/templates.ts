@@ -10,17 +10,22 @@ function make(type: string, patch?: (s: Section) => void): Section {
 
 /** The current homepage expressed as sections (all copy falls back to translations). */
 export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
+  // Patients first: search, everyday needs, specialities and doctors; the
+  // invitation to doctors and clinics follows the patient content.
   const sections: Section[] = [
     make("hero"),
     make("specialityTicker"),
+    make("careNeeds", (s) => {
+      s.design.background = "white";
+    }),
     make("specialityGrid"),
-    make("stats"),
     make("doctorCarousel"),
-    make("cities"),
     make("steps", (s) => {
       s.design.background = "white";
       s.design.spacing = "spacious";
     }),
+    make("stats"),
+    make("cities"),
     make("trust"),
   ];
   if (legacyBodyHtml && legacyBodyHtml.trim()) {
@@ -31,7 +36,12 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
       }),
     );
   }
-  sections.push(make("cta"));
+  sections.push(
+    make("providerBand"),
+    make("cta", (s) => {
+      s.props.audience = "patients";
+    }),
+  );
   return { version: 2, theme: { ...DEFAULT_THEME }, sections, experiment: null };
 }
 

@@ -13,6 +13,7 @@ export type MessageTree = {
     findCare: string;
     signIn: string;
     startFree: string;
+    forProviders: string;
     visits: string;
     account: string;
     home: string;
@@ -49,6 +50,14 @@ export type MessageTree = {
     ctaBody: string;
     ctaFindDoctor: string;
     ctaRegisterClinic: string;
+    needsTitle: string;
+    needsSupport: string;
+    needsVideoTitle: string;
+    needsVideoBody: string;
+    needsVideoCta: string;
+    ctaBodyPatients: string;
+    ctaVideo: string;
+    providersTitle: string;
     footerTagline: string;
     footerPatients: string;
     footerProviders: string;
@@ -391,6 +400,7 @@ export const en: MessageTree = {
     findCare: "Find care",
     signIn: "Sign in",
     startFree: "Start free",
+    forProviders: "For doctors & clinics",
     visits: "Visits",
     account: "Account",
     home: "Home",
@@ -428,6 +438,14 @@ export const en: MessageTree = {
     ctaBody: "Book a doctor today, or bring your practice to {brand} on the free plan.",
     ctaFindDoctor: "Find a doctor",
     ctaRegisterClinic: "Register your clinic",
+    needsTitle: "What do you need **help** with?",
+    needsSupport: "Pick what's bothering you and we'll show doctors who treat it.",
+    needsVideoTitle: "Talk to a doctor by video",
+    needsVideoBody: "Consult from home. No travel, no waiting room.",
+    needsVideoCta: "See video doctors",
+    ctaBodyPatients: "Book a trusted doctor today. Patients never pay to book.",
+    ctaVideo: "Consult by video",
+    providersTitle: "Are you a **doctor** or run a **clinic**?",
     footerTagline: "Doctor and clinic booking across India.",
     footerPatients: "Patients",
     footerProviders: "Doctors and clinics",

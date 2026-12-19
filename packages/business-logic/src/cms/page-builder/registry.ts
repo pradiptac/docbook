@@ -1,5 +1,6 @@
 import type { MessageKey } from "@docbook/i18n";
 import type { FieldDef, SectionDef } from "./types";
+import { careNeedsStarter, providerBandStarter } from "./starters";
 
 const ICON_OPTIONS = [
   { value: "search", label: "Search" },
@@ -20,6 +21,14 @@ const ICON_OPTIONS = [
   { value: "map", label: "Map pin" },
   { value: "sparkles", label: "Sparkles" },
   { value: "hospital", label: "Hospital" },
+  { value: "thermometer", label: "Thermometer" },
+  { value: "smile", label: "Smile (teeth)" },
+  { value: "bone", label: "Bone" },
+  { value: "eye", label: "Eye" },
+  { value: "brain", label: "Brain" },
+  { value: "flower", label: "Flower (women's health)" },
+  { value: "activity", label: "Pulse" },
+  { value: "ear", label: "Ear" },
 ];
 
 const title = (fallbackKey?: MessageKey): FieldDef => ({
@@ -153,6 +162,33 @@ export const SECTION_DEFS: SectionDef[] = [
         ],
       },
       { kind: "data", key: "specialities", label: "Specialities", source: "speciality", multiple: true },
+    ],
+  },
+  {
+    type: "careNeeds",
+    name: "Care needs",
+    description: "Everyday problems (fever, skin, child's health …) that open search for the right speciality.",
+    group: "data",
+    icon: "heart-pulse",
+    starter: careNeedsStarter,
+    fields: [
+      eyebrow,
+      title("home.needsTitle"),
+      { ...subtitle, fallbackKey: "home.needsSupport" } as FieldDef,
+      {
+        kind: "list",
+        key: "items",
+        label: "Needs",
+        itemLabel: "Need",
+        titleKey: "title",
+        max: 12,
+        fields: [
+          icon(),
+          { kind: "text", key: "title", label: "What the patient feels", localized: true, max: 60 },
+          { kind: "data", key: "speciality", label: "Speciality it opens", source: "speciality" },
+        ],
+      },
+      { kind: "toggle", key: "showVideo", label: "Show the video consultation card", default: true },
     ],
   },
   {
@@ -679,6 +715,28 @@ export const SECTION_DEFS: SectionDef[] = [
 
   // ── Action ────────────────────────────────────────────────────────────
   {
+    type: "providerBand",
+    name: "For doctors & clinics",
+    description: "Highlighted two-card band inviting doctors and clinics to join, below the patient content.",
+    group: "action",
+    icon: "briefcase-medical",
+    starter: providerBandStarter,
+    designDefaults: { background: "white" },
+    fields: [
+      { ...eyebrow, fallbackKey: "home.footerProviders" } as FieldDef,
+      title("home.providersTitle"),
+      subtitle,
+      { kind: "text", key: "doctorTitle", label: "Doctor card: heading", localized: true, max: 60 },
+      { kind: "textarea", key: "doctorBody", label: "Doctor card: text", localized: true, max: 220 },
+      { kind: "textarea", key: "doctorPoints", label: "Doctor card: points (one per line)", localized: true, max: 400 },
+      { kind: "link", key: "doctorCta", label: "Doctor card: button" },
+      { kind: "text", key: "clinicTitle", label: "Clinic card: heading", localized: true, max: 60 },
+      { kind: "textarea", key: "clinicBody", label: "Clinic card: text", localized: true, max: 220 },
+      { kind: "textarea", key: "clinicPoints", label: "Clinic card: points (one per line)", localized: true, max: 400 },
+      { kind: "link", key: "clinicCta", label: "Clinic card: button" },
+    ],
+  },
+  {
     type: "cta",
     name: "Call to action",
     description: "Rounded banner with heading and buttons; main button leans to the pointer.",
@@ -693,6 +751,16 @@ export const SECTION_DEFS: SectionDef[] = [
         localized: true,
         max: 300,
         fallbackKey: "home.ctaBody",
+      },
+      {
+        kind: "select",
+        key: "audience",
+        label: "Default wording (when fields are empty)",
+        default: "both",
+        options: [
+          { value: "both", label: "Patients and practices" },
+          { value: "patients", label: "Patients only (video consult as second button)" },
+        ],
       },
       { kind: "link", key: "primary", label: "Main button", fallbackKey: "home.ctaFindDoctor" },
       { kind: "link", key: "secondary", label: "Second button", fallbackKey: "home.ctaRegisterClinic" },
