@@ -53,6 +53,7 @@ describe("canSubmitDoctor", () => {
       instantStartMin: null,
       instantEndMin: null,
       instantFeePaise: null,
+      embedDomains: [],
       followUpFreeDays: 7,
       messageHours: null,
       patientCanCancel: true,

@@ -56,7 +56,13 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // The booking widget (/embed/...) may be framed by the owner's own
+    // sites: its frame-ancestors CSP is set per doctor or clinic in proxy.ts.
+    const frameFree = securityHeaders.filter((h) => h.key !== "X-Frame-Options" && h.key !== "Content-Security-Policy");
+    return [
+      { source: "/:path((?!embed/).*)", headers: securityHeaders },
+      { source: "/embed/:path*", headers: frameFree },
+    ];
   },
   cacheComponents: true,
   partialPrefetching: true,

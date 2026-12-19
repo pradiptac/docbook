@@ -19,6 +19,7 @@ const COLUMNS: Array<{
       { href: "/search", label: "nav.findCare" },
       { href: "/consult", label: "consult.consultNow" },
       { href: "/find-by-problem", label: "discover.findByProblem" },
+      { href: "/lab-tests", label: "labs.title" },
       { href: "/cities", label: "discover.allCities" },
       { href: "/login", label: "nav.signIn" },
       { href: "/register", label: "nav.startFree" },

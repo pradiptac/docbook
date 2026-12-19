@@ -34,6 +34,15 @@ export const createHoldSchema = z
     modality: z.enum(["IN_PERSON", "TELEMEDICINE"]).optional(),
     /** Patient's choice when the doctor/clinic allows online or in-hand. */
     payMode: z.enum(["online", "in_hand"]).optional(),
+    /** Booking widget attribution: "embed" plus the host the widget sat on. */
+    channel: z.enum(["embed"]).optional(),
+    channelRef: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(253)
+      .regex(/^[a-z0-9.-]*$/)
+      .optional(),
   })
   .superRefine((v, ctx) => {
     const hasLoc = Boolean(v.practiceLocationId);

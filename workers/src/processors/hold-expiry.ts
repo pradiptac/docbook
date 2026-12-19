@@ -1,7 +1,12 @@
 import type { Job } from "bullmq";
 import { prisma } from "@docbook/database";
 import {
+  completeFinishedCampaigns,
   expireCredits,
+  flushListingEvents,
+  getReachStore,
+  releaseStaleLabBookings,
+  releaseStaleReachCheckouts,
   expireInstantConsults,
   expireStaleHolds,
   releaseStaleOffers,
@@ -32,5 +37,11 @@ export async function processHoldExpiryJob(job: Job<HoldExpiryJob>) {
   const offers = await releaseStaleOffers(prisma).catch(() => null);
   const credits = await expireCredits(prisma).catch(() => null);
   const referrals = await sweepReferralRewards(prisma).catch(() => null);
-  return { expired, instant, offers, credits, referrals, mode: "sweep" as const };
+  // Phase C: unpaid lab orders release their slot; listing reach counters are
+  // folded into the database and finished campaigns stop serving.
+  const labs = await releaseStaleLabBookings(prisma).catch(() => null);
+  const reach = await flushListingEvents(prisma, getReachStore()).catch(() => null);
+  const reachExpired = reach ? null : await completeFinishedCampaigns(prisma).catch(() => null);
+  const reachCheckouts = await releaseStaleReachCheckouts(prisma).catch(() => null);
+  return { expired, instant, offers, credits, referrals, labs, reach, reachExpired, reachCheckouts, mode: "sweep" as const };
 }

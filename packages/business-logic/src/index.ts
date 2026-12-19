@@ -127,3 +127,7 @@ export * from "./engagement";
 export * from "./instant-consult";
 export * from "./offers";
 export * from "./community";
+export * from "./labs";
+export * from "./reach";
+export * from "./embed";
+export * from "./wellness";

@@ -1,16 +1,24 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getOffersConfig } from "@docbook/business-logic";
-import type { NavFeature } from "@/components/layout/nav-config";
+import { getLabsConfig, getOffersConfig, isLabStaff } from "@docbook/business-logic";
+import type { NavArea, NavFeature } from "@/components/layout/nav-config";
 
-/** Feature-flagged patient nav entries that are switched on in Settings. */
-export async function loadNavFeatures(): Promise<NavFeature[]> {
+/** Feature-flagged nav entries that are switched on in Settings (and apply to this user). */
+export async function loadNavFeatures(area: NavArea = "patient", userId: string | null = null): Promise<NavFeature[]> {
   // Settings are read per request (callers sit inside a Suspense boundary).
   await connection();
-  const c = await getOffersConfig(prisma).catch(() => null);
-  if (!c) return [];
   const on: NavFeature[] = [];
-  if (c.carePlansEnabled) on.push("carePlans");
-  if (c.referralEnabled) on.push("referrals");
+  const labs = await getLabsConfig(prisma).catch(() => null);
+  if (area === "patient") {
+    const c = await getOffersConfig(prisma).catch(() => null);
+    if (c?.carePlansEnabled) on.push("carePlans");
+    if (c?.referralEnabled) on.push("referrals");
+    if (labs?.labsEnabled) on.push("labs");
+    if (labs?.wellnessEnabled) on.push("wellness");
+  } else if (area === "doctor") {
+    if (labs?.reachEnabled) on.push("reach");
+  } else if (area === "clinic") {
+    if (labs?.labsEnabled && userId && (await isLabStaff(prisma, userId).catch(() => false))) on.push("labPortal");
+  }
   return on;
 }

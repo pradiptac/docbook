@@ -125,13 +125,17 @@ export async function onOfferPaymentRefunded(db: PrismaClient, paymentId: string
       refunds: { where: { status: { not: "FAILED" } }, select: { amountPaise: true } },
       appointment: { select: { status: true, completedAt: true } },
       instantConsult: { select: { status: true } },
+      labBooking: { select: { status: true } },
     },
   });
   if (!p) return;
   const refunded = p.refunds.reduce((s, r) => s + r.amountPaise, 0);
   if (refunded < p.amountPaise) return;
   await restoreCreditSpend(db, p.id, "Payment refunded in full.", now);
-  const visitHappened = p.appointment?.status === "COMPLETED" || p.instantConsult?.status === "COMPLETED";
+  const visitHappened =
+    p.appointment?.status === "COMPLETED" ||
+    p.instantConsult?.status === "COMPLETED" ||
+    ["SAMPLE_COLLECTED", "PROCESSING", "REPORT_READY", "COMPLETED"].includes(p.labBooking?.status ?? "");
   if (!visitHappened) await releaseCouponForPayment(db, p.id, "Refunded before the visit.", now);
   const { reverseReferralForPayment } = await import("./referrals");
   await reverseReferralForPayment(db, p.id, now);
@@ -150,6 +154,7 @@ export async function releaseStaleOffers(db: PrismaClient, now = new Date()): Pr
       { status: { in: ["FAILED", "CANCELLED"] as ("FAILED" | "CANCELLED")[] } },
       { appointment: { status: { in: ["EXPIRED", "CANCELLED"] as ("EXPIRED" | "CANCELLED")[] } } },
       { instantConsult: { status: { in: ["EXPIRED", "CANCELLED"] as ("EXPIRED" | "CANCELLED")[] } } },
+      { labBooking: { status: "CANCELLED" as const } },
       { createdAt: { lt: abandonedBefore } },
     ],
   };
@@ -200,7 +205,13 @@ export async function quoteOffers(db: PrismaClient, userId: string, raw: unknown
   let listPaise: number;
   let extraPaise = 0;
   let target: CouponTarget;
-  if (input.kind === "appointment") {
+  if (input.kind === "lab_order") {
+    const { labQuoteTarget } = await import("../labs/bookings");
+    const q = await labQuoteTarget(db, input.testIds ?? [], input.mode ?? "LAB_VISIT");
+    listPaise = q.listPaise;
+    extraPaise = q.extraPaise;
+    target = q.target;
+  } else if (input.kind === "appointment") {
     let doctorProfileId: string;
     let fee: number;
     if (input.appointmentId) {

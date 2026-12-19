@@ -21,6 +21,7 @@ export type InboxKind =
   | "consult"
   | "question"
   | "article"
+  | "lab"
   | "system";
 
 export type InboxItemInput = {

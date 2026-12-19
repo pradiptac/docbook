@@ -137,6 +137,7 @@ export function BookClient({
   initialModality = "IN_PERSON",
   fromWaitlist = false,
   waitlistId = null,
+  channel = null,
 }: {
   slug: string;
   doctorName: string;
@@ -151,6 +152,8 @@ export function BookClient({
   initialModality?: "IN_PERSON" | "TELEMEDICINE";
   fromWaitlist?: boolean;
   waitlistId?: string | null;
+  /** Came from a doctor's or clinic's booking widget on their own site. */
+  channel?: { channel: "embed"; ref: string | null } | null;
 }) {
   const router = useRouter();
   const payments = usePaymentsAvailable();
@@ -200,6 +203,10 @@ export function BookClient({
     if (initialModality === "TELEMEDICINE") params.set("modality", "TELEMEDICINE");
     if (fromWaitlist) params.set("from", "waitlist");
     if (waitlistId) params.set("waitlistId", waitlistId);
+    if (channel) {
+      params.set("src", channel.channel);
+      if (channel.ref) params.set("ref", channel.ref);
+    }
     const q = params.toString();
     return `/book/${encodeURIComponent(slug)}${q ? `?${q}` : ""}`;
   }, [
@@ -211,6 +218,7 @@ export function BookClient({
     initialModality,
     fromWaitlist,
     waitlistId,
+    channel,
   ]);
 
   const selectedContext = useMemo(() => {
@@ -435,6 +443,7 @@ export function BookClient({
           modality,
           payMode: payMode === "ONLINE_OR_IN_HAND" ? payChoice : undefined,
           idempotencyKey,
+          ...(channel ? { channel: channel.channel, channelRef: channel.ref ?? undefined } : {}),
         }),
       });
       const body = (await res.json().catch(() => null)) as

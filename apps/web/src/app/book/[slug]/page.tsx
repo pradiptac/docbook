@@ -21,6 +21,8 @@ type Props = {
     modality?: string;
     from?: string;
     waitlistId?: string;
+    src?: string;
+    ref?: string;
   }>;
 };
 
@@ -81,6 +83,7 @@ async function Content({ params, searchParams }: Props) {
       initialModality={modality}
       fromWaitlist={query.from === "waitlist"}
       waitlistId={query.waitlistId ?? null}
+      channel={query.src === "embed" ? { channel: "embed", ref: query.ref?.toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 253) || null } : null}
     />
   );
 }

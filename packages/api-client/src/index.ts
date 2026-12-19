@@ -558,6 +558,81 @@ export function createApiClient(options: ApiClientOptions) {
       return request<MyCarePlan>("/api/v1/me/care-plan/cancel", { method: "POST" });
     },
 
+    /* ---- Lab tests ---- */
+
+    /** Partner lab tests and packages (`enabled: false` when lab tests are off). */
+    async listLabTests(params: { q?: string; concern?: string; city?: string; lab?: string; kind?: "TEST" | "PACKAGE"; limit?: number; offset?: number } = {}) {
+      const qs = new URLSearchParams();
+      for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") qs.set(k, String(v));
+      return request<LabCatalogue>(`/api/v1/lab-tests${qs.size ? `?${qs}` : ""}`);
+    },
+
+    /** Concerns that have tests and the cities partner labs are in. */
+    async getLabFilters() {
+      return request<LabFilters>("/api/v1/lab-tests/filters");
+    },
+
+    async getLabTestsByIds(ids: string[]) {
+      return request<{ results: LabTestCard[] }>(`/api/v1/lab-tests/by-ids?ids=${encodeURIComponent(ids.join(","))}`);
+    },
+
+    /** Bookable windows at a lab on one IST day, plus the days that can be booked. */
+    async getLabSlots(params: { clinicSlug: string; mode: LabMode; date: string }) {
+      const qs = new URLSearchParams(params);
+      return request<{ date: string; days: string[]; slots: LabSlot[] }>(`/api/v1/lab-tests/slots?${qs}`);
+    },
+
+    async checkLabPincode(params: { clinicSlug: string; pincode: string }) {
+      const qs = new URLSearchParams(params);
+      return request<{ pincode: string; served: boolean; collectionFeePaise: number }>(`/api/v1/lab-tests/pincode?${qs}`);
+    },
+
+    /** Price preview for a lab cart with a coupon and/or credit. */
+    async quoteLabOrder(input: { testIds: string[]; mode: LabMode } & CheckoutOffers) {
+      return request<OfferQuote>("/api/v1/offers/quote", json("POST", { kind: "lab_order", ...input }));
+    },
+
+    /** Orders tests from one lab, pay first: pay `checkout.payment.id`. */
+    async createLabBooking(input: {
+      testIds: string[];
+      mode: LabMode;
+      slotStart: string;
+      idempotencyKey: string;
+      addressLine?: string;
+      pincode?: string;
+      contactPhone?: string;
+      suggestionToken?: string;
+    } & CheckoutOffers) {
+      return request<{ booking: LabBooking; checkout: LabCheckout | null }>("/api/v1/me/lab-bookings", json("POST", input));
+    },
+
+    /** A doctor's suggested tests, for the one-tap cart (only the patient it was made for). */
+    async getLabSuggestion(token: string) {
+      return request<LabSuggestion>(`/api/v1/me/lab-suggestions/${encodeURIComponent(token)}`);
+    },
+
+    async listMyLabBookings() {
+      return request<LabBooking[]>("/api/v1/me/lab-bookings");
+    },
+
+    async getMyLabBooking(id: string) {
+      return request<LabBooking>(`/api/v1/me/lab-bookings/${encodeURIComponent(id)}`);
+    },
+
+    async cancelMyLabBooking(id: string) {
+      return request<LabBooking>(`/api/v1/me/lab-bookings/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+    },
+
+    /* ---- Wellness reminders ---- */
+
+    async getWellnessReminders() {
+      return request<WellnessReminders>("/api/v1/me/wellness");
+    },
+
+    async saveWellnessReminders(input: WellnessSettings) {
+      return request<WellnessReminders>("/api/v1/me/wellness", json("PUT", input));
+    },
+
     async setCarePlanMembers(memberIds: string[]) {
       return request<MyCarePlan>("/api/v1/me/care-plan/members", json("PUT", { memberIds }));
     },
@@ -1850,4 +1925,108 @@ export type DoctorInstantQueue = {
   queue: DoctorInstantItem[];
   active: DoctorInstantItem[];
   followUps: DoctorInstantItem[];
+};
+
+/* ---- Lab tests ---- */
+
+export type LabMode = "HOME" | "LAB_VISIT";
+
+export type LabStatus = "PENDING_PAYMENT" | "BOOKED" | "SAMPLE_COLLECTED" | "PROCESSING" | "REPORT_READY" | "COMPLETED" | "CANCELLED";
+
+export type LabTestCard = {
+  id: string;
+  slug: string;
+  kind: "TEST" | "PACKAGE";
+  name: string;
+  description: string | null;
+  pricePaise: number;
+  turnaroundHours: number;
+  sampleType: string;
+  homeCollection: boolean;
+  preparation: string | null;
+  includes: string[];
+  lab: { slug: string; name: string; city: string | null };
+};
+
+export type LabCatalogue = {
+  enabled: boolean;
+  results: LabTestCard[];
+  total: number;
+  concern: { slug: string; name: string } | null;
+};
+
+export type LabFilters = {
+  concerns: Array<{ slug: string; name: string; hindiName: string | null; icon: string | null; count: number }>;
+  cities: string[];
+};
+
+export type LabSlot = { windowId: string; start: string; end: string; left: number };
+
+export type LabBooking = {
+  id: string;
+  status: LabStatus;
+  mode: LabMode;
+  slotStart: string;
+  slotEnd: string;
+  lab: { name: string; slug: string; phone: string | null; address: string | null };
+  patient: { id: string; name: string | null; phone: string | null };
+  items: Array<{ id: string; labTestId: string | null; name: string; kind: string; pricePaise: number }>;
+  itemsPaise: number;
+  collectionFeePaise: number;
+  discountPaise: number;
+  creditPaise: number;
+  totalPaise: number;
+  couponCode: string | null;
+  addressLine: string | null;
+  pincode: string | null;
+  notes: string | null;
+  reportRecordId: string | null;
+  cancelReason: string | null;
+  cancelledBy: string | null;
+  payment: { id: string; status: string } | null;
+  paidPaise: number;
+  refundedPaise: number;
+  canCancel: boolean;
+  cancelRefundPercent: number;
+  cancelRefundPaise: number;
+  history: Array<{ status: LabStatus; at: string; note: string | null }>;
+  createdAt: string;
+};
+
+export type LabSuggestion = {
+  token: string;
+  doctorName: string;
+  lab: { name: string; slug: string };
+  note: string | null;
+  familyMemberId: string | null;
+  testIds: string[];
+  unavailable: number;
+  bookingId: string | null;
+};
+
+export type LabCheckout = {
+  payment: { id: string; status: string; amountPaise: number };
+  order: { orderId: string | null; publicKey: string | null; amountPaise: number; currency: string; provider: string };
+};
+
+/* ---- Wellness reminders ---- */
+
+export type WellnessSettings = {
+  waterOn: boolean;
+  waterEveryMin: number;
+  moveOn: boolean;
+  moveEveryMin: number;
+  dayStartMin: number;
+  dayEndMin: number;
+  checkupOn: boolean;
+  checkupEveryMonths: number;
+  quietStartMin: number | null;
+  quietEndMin: number | null;
+};
+
+export type WellnessReminders = {
+  enabled: boolean;
+  settings: WellnessSettings;
+  lastVisitAt: string | null;
+  checkupDue: string | null;
 };

@@ -52,12 +52,14 @@ import {
   HeartHandshake,
   Gift,
   TicketPercent,
+  Droplets,
+  Code2,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
 
 /** Nav entries behind an admin on/off setting. */
-export type NavFeature = "carePlans" | "referrals";
+export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal";
 
 export type NavItem = {
   href: string;
@@ -137,6 +139,8 @@ const DOCTOR_NAV: NavGroup[] = [
         icon: Link2,
       },
       { href: "/doctor/share", label: "Share & QR", icon: QrCode },
+      { href: "/doctor/booking-widget", label: "Booking widget", labelKey: "labs.navWidget", icon: Code2 },
+      { href: "/doctor/reach", label: "Sponsored listing", labelKey: "labs.navReach", icon: Megaphone, feature: "reach" },
     ],
   },
   {
@@ -189,6 +193,20 @@ const CLINIC_NAV: NavGroup[] = [
         href: "/clinic/share",
         label: "Share & QR",
         icon: QrCode,
+        ownerOnly: true,
+      },
+      {
+        href: "/clinic/lab-tests",
+        label: "Lab test bookings",
+        labelKey: "labs.navLabPortal",
+        icon: FlaskConical,
+        feature: "labPortal",
+      },
+      {
+        href: "/clinic/booking-widget",
+        label: "Booking widget",
+        labelKey: "labs.navWidget",
+        icon: Code2,
         ownerOnly: true,
       },
       {
@@ -283,6 +301,20 @@ const PATIENT_NAV: NavGroup[] = [
         label: "Health record",
         labelKey: "engage.healthRecord",
         icon: HeartPulse,
+      },
+      {
+        href: "/patient/lab-tests",
+        label: "Lab tests",
+        labelKey: "labs.navMyLabs",
+        icon: FlaskConical,
+        feature: "labs",
+      },
+      {
+        href: "/patient/reminders",
+        label: "Wellness reminders",
+        labelKey: "labs.navWellness",
+        icon: Droplets,
+        feature: "wellness",
       },
       {
         href: "/patient/medicines",
@@ -424,6 +456,8 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/payments", label: "Payments", icon: Wallet },
       { href: "/admin/consults", label: "Instant consults", icon: Zap },
       { href: "/admin/care-plans", label: "Care plans", icon: HeartHandshake },
+      { href: "/admin/labs", label: "Partner labs", icon: FlaskConical },
+      { href: "/admin/reach", label: "Sponsored listings", icon: Megaphone },
       { href: "/admin/coupons", label: "Coupons", icon: TicketPercent },
       {
         href: "/admin/subscriptions",

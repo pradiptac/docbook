@@ -578,6 +578,8 @@ export async function createHold(
           depositPaise,
           expiresAt: new Date(Date.now() + HOLD_TTL_MS),
           idempotencyKey: input.idempotencyKey,
+          bookingChannel: input.channel ?? null,
+          bookingChannelRef: input.channel ? input.channelRef || null : null,
           statusHistory: {
             create: {
               fromStatus: null,
@@ -597,6 +599,7 @@ export async function createHold(
           metadata: {
             startsAt: startsAt.toISOString(),
             depositPaise,
+            ...(input.channel ? { channel: input.channel, channelRef: input.channelRef ?? null } : {}),
             ...(feePaise === 0 && freeUntil ? { freeFollowUp: true } : {}),
           },
         },
@@ -1024,6 +1027,7 @@ export function toAppointmentDto(row: AppointmentWithRelations) {
     id: row.id,
     status: row.status,
     source: row.source,
+    bookingChannel: row.bookingChannel,
     modality: row.modality,
     paymentStatus: row.paymentStatus,
     startsAt: row.startsAt.toISOString(),

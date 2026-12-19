@@ -55,7 +55,7 @@ export const carePlanMembersSchema = z.object({
 /* ---------------- Coupons ---------------- */
 
 export const COUPON_KINDS = ["PERCENT", "FLAT"] as const;
-export const COUPON_SCOPES = ["ALL", "SPECIALITIES", "DOCTORS", "INSTANT_CONSULT", "APPOINTMENTS"] as const;
+export const COUPON_SCOPES = ["ALL", "SPECIALITIES", "DOCTORS", "INSTANT_CONSULT", "APPOINTMENTS", "LAB_TESTS"] as const;
 
 /** A coupon code as typed: trimmed and upper-cased. */
 export const couponCodeSchema = z
@@ -123,7 +123,7 @@ export const checkoutOffersSchema = z.object({
 /** Price preview at checkout: what a coupon and credit would take off. */
 export const offerQuoteSchema = z
   .object({
-    kind: z.enum(["appointment", "instant_consult"]),
+    kind: z.enum(["appointment", "instant_consult", "lab_order"]),
     /** A held visit (exact fee) … */
     appointmentId: z.string().trim().min(1).max(64).optional().nullable(),
     /** … or the doctor and slot fee before the hold exists. */
@@ -131,11 +131,20 @@ export const offerQuoteSchema = z
     feePaise: z.number().int().min(0).max(10_000_000).optional().nullable(),
     concernSlug: z.string().trim().min(1).max(120).optional().nullable(),
     specialitySlug: z.string().trim().min(1).max(120).optional().nullable(),
+    /** Lab order: the cart and how the sample is taken. */
+    testIds: z.array(z.string().trim().min(1).max(64)).max(30).optional().nullable(),
+    mode: z.enum(["HOME", "LAB_VISIT"]).optional().nullable(),
   })
   .extend(checkoutOffersSchema.shape)
-  .refine((v) => (v.kind === "appointment" ? Boolean(v.appointmentId || v.doctorSlug) : Boolean(v.concernSlug || v.specialitySlug)), {
-    message: "Say what the price is for.",
-  });
+  .refine(
+    (v) =>
+      v.kind === "appointment"
+        ? Boolean(v.appointmentId || v.doctorSlug)
+        : v.kind === "lab_order"
+          ? Boolean(v.testIds?.length && v.mode)
+          : Boolean(v.concernSlug || v.specialitySlug),
+    { message: "Say what the price is for." },
+  );
 
 export type OfferQuoteInput = z.infer<typeof offerQuoteSchema>;
 

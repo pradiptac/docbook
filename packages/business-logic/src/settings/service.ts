@@ -260,6 +260,22 @@ function validateOffersSetting(key: string, v: string): string | null {
   return null;
 }
 
+/** Lab tests, sponsored listings and wellness reminders (Phase C). */
+function validateLabsSetting(key: string, v: string): string | null {
+  if (["labs.enabled", "reach.enabled", "wellness.enabled"].includes(key)) {
+    return v === "true" || v === "false" ? null : "Choose on or off.";
+  }
+  const range: Record<string, [number, number, string]> = {
+    "labs.booking_days": [1, 30, "Choose 1 to 30 days."],
+    "reach.slots_per_page": [1, 4, "Choose 1 to 4 sponsored cards."],
+  };
+  const r = range[key];
+  if (!r) return null;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < r[0] || n > r[1]) return r[2];
+  return null;
+}
+
 /** Store download links: https only, on the store's own host. */
 const STORE_URL_HOSTS: Record<string, string[]> = {
   "general.play_store_url": ["play.google.com"],
@@ -302,6 +318,7 @@ export function validateSettingValue(
   if (key.startsWith("consult.")) return validateConsultSetting(key, v);
   if (key.startsWith("community.")) return validateCommunitySetting(key, v);
   if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.")) return validateOffersSetting(key, v);
+  if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
   if (key === "sms.app_link_template_id") return /^\d{6,30}$/.test(v) ? null : "Enter the numeric DLT template id.";
   const hosts = STORE_URL_HOSTS[key];
   if (hosts) {
@@ -419,6 +436,13 @@ export const SETTINGS_DEFS = {
     { key: "referral.credit_paise" },
     { key: "referral.expiry_days" },
     { key: "offers.combine_coupon_credit" },
+  ],
+  labs: [
+    { key: "labs.enabled" },
+    { key: "labs.booking_days" },
+    { key: "reach.enabled" },
+    { key: "reach.slots_per_page" },
+    { key: "wellness.enabled" },
   ],
   community: [
     { key: "community.questions_enabled" },

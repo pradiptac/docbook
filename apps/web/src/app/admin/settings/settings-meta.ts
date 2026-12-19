@@ -117,6 +117,25 @@ export function settingOptions(key: string): SettingOption[] | null {
         { value: "false", label: "No: a coupon or credit, not both (default)" },
         { value: "true", label: "Yes: credit can be used with a coupon" },
       ];
+    case "labs.enabled":
+      return [
+        { value: "true", label: "On: patients can order lab tests (default)" },
+        { value: "false", label: "Off: hide lab tests" },
+      ];
+    case "labs.booking_days":
+      return [3, 5, 7, 10, 14, 21, 30].map((d) => ({ value: String(d), label: `${d} days ahead${d === 7 ? " (default)" : ""}` }));
+    case "reach.enabled":
+      return [
+        { value: "true", label: "On: serve and sell sponsored listings (default)" },
+        { value: "false", label: "Off: no sponsored cards, packages hidden" },
+      ];
+    case "reach.slots_per_page":
+      return [1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n} sponsored card${n > 1 ? "s" : ""} at most${n === 2 ? " (default)" : ""}` }));
+    case "wellness.enabled":
+      return [
+        { value: "true", label: "On: patients can turn on wellness reminders (default)" },
+        { value: "false", label: "Off: no water, movement or checkup reminders" },
+      ];
     case "community.questions_enabled":
       return [
         { value: "true", label: "On: patients can ask public questions (default)" },
@@ -177,6 +196,11 @@ export const SETTINGS_SECTIONS = [
     id: "offers",
     label: "Plans and offers",
     description: "Patient care plans, referral credit and how offers combine at checkout. Coupons are managed under Coupons.",
+  },
+  {
+    id: "labs",
+    label: "Lab tests and reach",
+    description: "Patient lab test orders, sponsored listings (view packages are managed under Sponsored listings) and wellness reminders.",
   },
   {
     id: "community",
@@ -286,6 +310,11 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "referral.expiry_days": "Referral credit expires after",
   "offers.combine_coupon_credit": "Credit with a coupon on one order",
   "sms.app_link_template_id": "DLT template id for \"Send me the app\" SMS (blank hides the form)",
+  "labs.enabled": "Patient lab tests",
+  "labs.booking_days": "Collection and lab-visit slots open",
+  "reach.enabled": "Sponsored listings",
+  "reach.slots_per_page": "Sponsored cards on one results page",
+  "wellness.enabled": "Wellness reminders (water, movement, checkup)",
   "community.questions_enabled": "Public health questions",
   "community.questions_daily_limit": "Questions a patient can ask per day",
   "community.digest_enabled": "Monthly patient digest",
@@ -326,6 +355,7 @@ export const FORM_SECTIONS = new Set([
   "payments",
   "consult",
   "offers",
+  "labs",
   "community",
   "ai",
   "storage",

@@ -64,6 +64,33 @@ async function appointmentSeries(
   };
 }
 
+/** Bookings made through the booking widget, and the sites they came from. */
+async function channelCounts(
+  db: PrismaClient,
+  where: { doctorProfileId?: string; clinicBranchId?: { in: string[] } },
+  days: number,
+): Promise<{ embed: number; sites: { host: string; count: number }[] }> {
+  const rows = await db.appointment.findMany({
+    where: {
+      ...where,
+      bookingChannel: "embed",
+      createdAt: { gte: new Date(Date.now() - days * 86400_000) },
+      status: { notIn: ["HELD", "EXPIRED"] },
+    },
+    select: { bookingChannelRef: true },
+    take: 5000,
+  });
+  const sites = new Map<string, number>();
+  for (const r of rows) {
+    const host = r.bookingChannelRef || "unknown";
+    sites.set(host, (sites.get(host) ?? 0) + 1);
+  }
+  return {
+    embed: rows.length,
+    sites: [...sites.entries()].map(([host, count]) => ({ host, count })).sort((a, b) => b.count - a.count).slice(0, 10),
+  };
+}
+
 export async function getDoctorAnalytics(db: PrismaClient, doctorUserId: string) {
   const doctor = await db.doctorProfile.findUnique({
     where: { userId: doctorUserId },
@@ -77,7 +104,7 @@ export async function getDoctorAnalytics(db: PrismaClient, doctorUserId: string)
     );
   }
 
-  const [series, entitlements, walkIns] = await Promise.all([
+  const [series, entitlements, walkIns, embed] = await Promise.all([
     appointmentSeries(db, { doctorProfileId: doctor.id }, 14),
     getEntitlements(db, { kind: "doctor", doctorProfileId: doctor.id }),
     db.appointment.count({
@@ -87,6 +114,7 @@ export async function getDoctorAnalytics(db: PrismaClient, doctorUserId: string)
         createdAt: { gte: new Date(Date.now() - 14 * 86400_000) },
       },
     }),
+    channelCounts(db, { doctorProfileId: doctor.id }, 14),
   ]);
 
   return {
@@ -94,6 +122,8 @@ export async function getDoctorAnalytics(db: PrismaClient, doctorUserId: string)
     doctor,
     series,
     walkInsLast14Days: walkIns,
+    embedBookingsLast14Days: embed.embed,
+    embedSites: embed.sites,
     plan: entitlements.plan
       ? { code: entitlements.plan.code, name: entitlements.plan.name }
       : null,
@@ -130,6 +160,7 @@ export async function getClinicAnalytics(db: PrismaClient, clinicUserId: string)
   }
 
   const branchIds = clinic.branches.map((b) => b.id);
+  const embed = await channelCounts(db, { clinicBranchId: { in: branchIds } }, 14);
   const [series, entitlements, walkIns, byBranch] = await Promise.all([
     appointmentSeries(
       db,
@@ -173,6 +204,8 @@ export async function getClinicAnalytics(db: PrismaClient, clinicUserId: string)
     clinic: { id: clinic.id, name: clinic.name, slug: clinic.slug },
     series,
     walkInsLast14Days: walkIns,
+    embedBookingsLast14Days: embed.embed,
+    embedSites: embed.sites,
     byBranch,
     plan: entitlements.plan
       ? { code: entitlements.plan.code, name: entitlements.plan.name }
@@ -183,7 +216,7 @@ export async function getClinicAnalytics(db: PrismaClient, clinicUserId: string)
 
 export async function getPlatformAnalytics(db: PrismaClient) {
   const since = new Date(Date.now() - 14 * 86400_000);
-  const [seriesRows, statusGroups, specialityRows, payments] =
+  const [seriesRows, statusGroups, specialityRows, payments, channels] =
     await Promise.all([
       db.appointment.findMany({
         where: {
@@ -220,6 +253,11 @@ export async function getPlatformAnalytics(db: PrismaClient) {
         _count: { _all: true },
         _sum: { amountPaise: true },
       }),
+      db.appointment.groupBy({
+        by: ["bookingChannel"],
+        where: { createdAt: { gte: since }, status: { notIn: ["HELD", "EXPIRED"] } },
+        _count: { _all: true },
+      }),
     ]);
 
   const dayKeys = lastNIstDays(14);
@@ -255,6 +293,7 @@ export async function getPlatformAnalytics(db: PrismaClient) {
     topSpecialities: [...specialityCounts.values()]
       .sort((a, b) => b.count - a.count)
       .slice(0, 8),
+    bookingsByChannel: channels.map((c) => ({ channel: c.bookingChannel ?? "docbook", count: c._count._all })),
     payments: payments.map((p) => ({
       status: p.status,
       count: p._count._all,

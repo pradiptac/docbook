@@ -11,7 +11,8 @@ import { colors } from "@/lib/theme";
 
 export type OfferTarget =
   | { kind: "appointment"; appointmentId?: string; doctorSlug?: string; feePaise?: number | null }
-  | { kind: "instant_consult"; concernSlug?: string; specialitySlug?: string };
+  | { kind: "instant_consult"; concernSlug?: string; specialitySlug?: string }
+  | { kind: "lab_order"; testIds: string[]; mode: "HOME" | "LAB_VISIT" };
 
 export type OfferChoice = { couponCode: string | null; useCredit: boolean; payablePaise: number | null };
 
@@ -30,7 +31,16 @@ const ERROR_KEYS: Record<string, MessageKey> = {
  * Coupon code and referral credit at checkout. The server prices it (fee,
  * discount, credit, GST) and checks it again when the order is made.
  */
-export function OffersBox({ target, onChange }: { target: OfferTarget; onChange: (c: OfferChoice) => void }) {
+export function OffersBox({
+  target,
+  onChange,
+  labels,
+}: {
+  target: OfferTarget;
+  onChange: (c: OfferChoice) => void;
+  /** Names for the price lines when they aren't a visit fee (e.g. lab tests). */
+  labels?: { list?: string; extra?: string };
+}) {
   const t = useT();
   const [code, setCode] = useState("");
   const [applied, setApplied] = useState<string | null>(null);
@@ -49,7 +59,11 @@ export function OffersBox({ target, onChange }: { target: OfferTarget; onChange:
     const mine = ++seq.current;
     setBusy(true);
     try {
-      const q = await api.quoteOffers({ ...(JSON.parse(targetKey) as OfferTarget), couponCode: nextCode, useCredit: credit });
+      const tgt = JSON.parse(targetKey) as OfferTarget;
+      const q =
+        tgt.kind === "lab_order"
+          ? await api.quoteLabOrder({ testIds: tgt.testIds, mode: tgt.mode, couponCode: nextCode, useCredit: credit })
+          : await api.quoteOffers({ ...tgt, couponCode: nextCode, useCredit: credit });
       if (mine !== seq.current) return null;
       setQuote(q);
       return q;
@@ -162,8 +176,8 @@ export function OffersBox({ target, onChange }: { target: OfferTarget; onChange:
       ) : null}
       {quote && (quote.discountPaise > 0 || quote.creditPaise > 0) ? (
         <View style={{ gap: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
-          {line(t("offers.fee"), rupees(quote.listPaise))}
-          {quote.extraPaise > 0 ? line(t("offers.platformFee"), rupees(quote.extraPaise)) : null}
+          {line(labels?.list ?? t("offers.fee"), rupees(quote.listPaise))}
+          {quote.extraPaise > 0 ? line(labels?.extra ?? t("offers.platformFee"), rupees(quote.extraPaise)) : null}
           {quote.discountPaise > 0 ? line(t("offers.discount"), `−${rupees(quote.discountPaise)}`, false, colors.primary) : null}
           {quote.creditPaise > 0 ? line(t("offers.creditUsed"), `−${rupees(quote.creditPaise)}`, false, colors.primary) : null}
           {line(t("offers.youPay"), rupees(quote.payablePaise), true)}

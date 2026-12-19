@@ -1112,6 +1112,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/lab-bookings",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: lab orders across all labs (`status` filter optional)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/labs",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: clinics with their partner lab flag, test counts and orders."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/labs/{clinicId}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: turn a clinic's partner lab flag on or off `{ isLab }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/landing-templates",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -1417,6 +1450,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Super Admin: hide or show a doctor's answer (`{ status: \"HIDDEN\" | \"PUBLISHED\" }`)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/reach-campaigns",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: sponsored listing campaigns with delivery."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/reach-packages",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: sponsored listing view packages."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/reach-packages",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: add a views package `{ name, views, pricePaise, city?, specialityId?, validityDays }`."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/reach-packages/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: edit a views package."
   },
   {
     "method": "POST",
@@ -2478,6 +2555,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/lab",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab staff: the lab's tests, collection windows and settings."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/lab-orders",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
@@ -2535,6 +2621,78 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Patients seen at the clinic recently, for the lab-order patient picker."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/lab/bookings",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab staff: the lab's orders (`status` filter optional)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/lab/bookings/{id}/cancel",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab staff: cancel an order `{ reason? }` with a full refund."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/lab/bookings/{id}/report",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab staff: upload the report PDF (multipart `file`); it goes to the patient's health record."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/lab/bookings/{id}/status",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab staff: move an order on `{ status: SAMPLE_COLLECTED | PROCESSING | COMPLETED }`."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/clinics/me/lab/settings",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab staff: home collection pincodes, collection fee (paise) and booking notice hours."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/lab/tests",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab staff: add a test or package."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/clinics/me/lab/tests/{id}",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab staff: edit a test (turn it off with `isActive: false`)."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/clinics/me/lab/windows",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab staff: replace the weekly home collection and lab visit windows `{ windows }`."
   },
   {
     "method": "GET",
@@ -3670,6 +3828,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/embed/{slug}",
+    "area": "Embed",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Booking widget data: the doctor or clinic (`kind=clinic`) and the next open times."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/health",
     "area": "Health",
     "access": "Public",
@@ -3721,6 +3888,60 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "List or read pdf for an invoice"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/lab-tests",
+    "area": "Lab tests",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Lab tests and packages from partner labs: `q`, `concern`, `city`, `lab`, `kind`, `limit`, `offset`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/lab-tests/{slug}",
+    "area": "Lab tests",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "One lab test or package with its lab and more tests from the same lab."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/lab-tests/by-ids",
+    "area": "Lab tests",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Cart lookup: `ids` is a comma-separated list of test ids (up to 30)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/lab-tests/filters",
+    "area": "Lab tests",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Browse filters: concerns that have tests and the cities partner labs are in."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/lab-tests/pincode",
+    "area": "Lab tests",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Does the lab collect samples at home in this pincode? `clinicSlug`, `pincode`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/lab-tests/slots",
+    "area": "Lab tests",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Open collection or visit times at a lab: `clinicSlug`, `mode` (HOME or LAB_VISIT), `date` (YYYY-MM-DD)."
   },
   {
     "method": "GET",
@@ -3937,6 +4158,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Payments as CSV for the doctor's accountant."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/me/embed",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Booking widget: the embed snippet and the sites allowed to show it (`kind=doctor|clinic`)."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/embed",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Set the sites allowed to show the booking widget `{ domains }`."
+  },
+  {
     "method": "PATCH",
     "path": "/api/v1/me/feedback-inbox/{id}",
     "area": "Me (signed-in user)",
@@ -4041,6 +4280,84 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Delete my health record"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/lab-bookings",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The signed-in patient's lab test orders, newest first."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/lab-bookings",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Order lab tests from one lab (pay first): `{ testIds, mode, slotStart, idempotencyKey, addressLine?, pincode?, couponCode?, useCredit? }`. Pay at /pay/{checkout.payment.id}."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/lab-bookings/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "One of the patient's lab orders with its status history and refund options."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/lab-bookings/{id}/cancel",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Cancel a lab order before the sample is taken; the refund follows the visit refund policy."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/lab-suggestions",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor: lab tests suggested to patients, newest first."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/lab-suggestions",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor: suggest tests from one partner lab after a visit `{ appointmentId, testIds, note? }`; the patient gets a one-tap booking link."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/lab-suggestions/{token}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Patient: a doctor's suggested tests behind a one-tap booking link."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/lab-suggestions/labs",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor: partner labs and their tests to suggest from."
   },
   {
     "method": "PATCH",
@@ -4242,6 +4559,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/reach",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor: sponsored listing packages, campaigns and 30-day views and clicks."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/reach/checkout",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor: buy a sponsored views package `{ packageId, idempotencyKey }`; pay at /pay/{payment.id}."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/referral",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -4428,6 +4767,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Delete my vital"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/wellness",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Water, movement and checkup reminders with quiet hours."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/wellness",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Save wellness reminder settings (all off by default)."
   },
   {
     "method": "POST",
@@ -4782,6 +5139,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "Public: specialities and problems for the ask form's dropdowns."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/reach/events",
+    "area": "Reach",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Listing views and clicks beacon `{ events: [{ d, c?, p, t }] }`: one view per person per day, bots skipped. Counts are batched and written by the worker."
   },
   {
     "method": "GET",

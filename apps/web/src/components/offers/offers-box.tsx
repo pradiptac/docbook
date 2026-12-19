@@ -8,7 +8,8 @@ import { COUPON_ERROR_KEYS, rupees } from "./money";
 
 export type OfferTarget =
   | { kind: "appointment"; appointmentId?: string; doctorSlug?: string; feePaise?: number | null }
-  | { kind: "instant_consult"; concernSlug?: string; specialitySlug?: string };
+  | { kind: "instant_consult"; concernSlug?: string; specialitySlug?: string }
+  | { kind: "lab_order"; testIds: string[]; mode: "HOME" | "LAB_VISIT" };
 
 export type OfferChoice = { couponCode: string | null; useCredit: boolean; payablePaise: number | null };
 
@@ -36,10 +37,13 @@ export function OffersBox({
   target,
   onChange,
   compact = false,
+  labels,
 }: {
   target: OfferTarget;
   onChange: (choice: OfferChoice) => void;
   compact?: boolean;
+  /** Wording for the price lines when they aren't a consultation fee. */
+  labels?: { list?: string; extra?: string };
 }) {
   const t = useT();
   const [code, setCode] = useState("");
@@ -126,8 +130,8 @@ export function OffersBox({
   const balance = quote?.creditBalancePaise ?? 0;
   const lines: { label: string; value: string; tone?: "save" }[] = [];
   if (quote) {
-    lines.push({ label: t("offers.fee"), value: rupees(quote.listPaise) });
-    if (quote.extraPaise > 0) lines.push({ label: t("offers.platformFee"), value: rupees(quote.extraPaise) });
+    lines.push({ label: labels?.list ?? t("offers.fee"), value: rupees(quote.listPaise) });
+    if (quote.extraPaise > 0) lines.push({ label: labels?.extra ?? t("offers.platformFee"), value: rupees(quote.extraPaise) });
     if (quote.discountPaise > 0) lines.push({ label: t("offers.discount"), value: `−${rupees(quote.discountPaise)}`, tone: "save" });
     if (quote.creditPaise > 0) lines.push({ label: t("offers.creditUsed"), value: `−${rupees(quote.creditPaise)}`, tone: "save" });
   }

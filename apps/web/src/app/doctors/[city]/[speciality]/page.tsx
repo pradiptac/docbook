@@ -17,6 +17,7 @@ import { CmsPageRenderer } from "@/components/cms/page-renderer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooterServer } from "@/components/marketing/site-footer-server";
 import { PageShell } from "@/components/layout/page-shell";
+import { PlacementBadge, TrackedListItem } from "@/components/reach/tracked-item";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 
 type Params = { params: Promise<{ city: string; speciality: string }> };
@@ -127,7 +128,8 @@ export default async function CitySpecialityPage({ params }: Params) {
       </div>
       <ul className="uv-fade-up-delay mt-8 flex flex-col gap-4">
         {doctors.map((d) => (
-          <li key={d.id} className="uv-panel flex flex-col gap-1 p-5">
+          <TrackedListItem key={d.id} doctorId={d.id} placement={d.placement} campaignId={d.campaignId} className="uv-panel flex flex-col gap-1 p-5">
+            <PlacementBadge placement={d.placement} />
             <Link
               href={`/doctor/${d.slug}`}
               className="font-heading text-xl font-medium hover:text-primary"
@@ -144,7 +146,7 @@ export default async function CitySpecialityPage({ params }: Params) {
             >
               Book
             </Link>
-          </li>
+          </TrackedListItem>
         ))}
       </ul>
     </PageShell>
