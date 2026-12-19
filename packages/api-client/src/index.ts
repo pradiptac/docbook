@@ -56,6 +56,14 @@ export type AppointmentDto = {
     slug: string;
     displayName: string | null;
   } | null;
+  source?: string;
+  tokenNumber?: number | null;
+  cancellationReason?: string | null;
+  checkedInAt?: string | null;
+  completedAt?: string | null;
+  familyMember?: { id: string; fullName: string } | null;
+  practiceLocation?: { id: string; name: string; city?: string } | null;
+  clinicBranch?: { id: string; name: string; city?: string } | null;
 };
 
 export type AvailabilityResponse = {
@@ -163,8 +171,6 @@ export type QueueAppointmentDto = AppointmentDto & {
     email: string;
     phone: string | null;
   } | null;
-  clinicBranch?: { id: string; name: string } | null;
-  practiceLocation?: { id: string; name: string } | null;
 };
 
 export type ClinicOpdContext = {
@@ -214,12 +220,29 @@ export function createApiClient(options: ApiClientOptions) {
   const fetchImpl = options.fetch ?? fetch;
   const baseUrl = options.baseUrl.replace(/\/$/, "");
 
+  /** Builds `?a=1&b=2` from defined, non-empty values. */
+  function query(params: Record<string, string | number | null | undefined>) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v != null && v !== "") qs.set(k, String(v));
+    }
+    const out = qs.toString();
+    return out ? `?${out}` : "";
+  }
+
+  const enc = encodeURIComponent;
+  const json = (method: string, body?: unknown): RequestInit => ({
+    method,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
   async function request<T>(
     path: string,
     init: RequestInit = {},
   ): Promise<T> {
     const headers = new Headers(init.headers);
-    if (init.body && !headers.has("content-type")) {
+    // Multipart (FormData) bodies set their own boundary header.
+    if (typeof init.body === "string" && !headers.has("content-type")) {
       headers.set("content-type", "application/json");
     }
     const cookie = await options.getCookie?.();
@@ -636,7 +659,7 @@ export function createApiClient(options: ApiClientOptions) {
 
     async medicineDashboard() {
       return request<{
-        reminders: { id: string; medicineName: string; dosage: string | null; times: string[]; active: boolean }[];
+        reminders: ReminderItem[];
         today: DoseSlotItem[];
         adherence7d: number | null;
       }>("/api/v1/me/medicines");
@@ -644,6 +667,359 @@ export function createApiClient(options: ApiClientOptions) {
 
     async logDose(input: { reminderId: string; slot: string; status: "taken" | "skipped" | "undo" }) {
       return request<unknown>("/api/v1/me/medicines/dose", { method: "POST", body: JSON.stringify(input) });
+    },
+
+    /* ---- Visit details, changes and after-visit (patient) ---- */
+
+    async getAppointment(id: string) {
+      return request<AppointmentDto>(`/api/v1/appointments/${enc(id)}`);
+    },
+
+    async visitChangeInfo(id: string) {
+      return request<VisitChangeInfo>(`/api/v1/appointments/${enc(id)}/change-info`);
+    },
+
+    async visitChangeSlots(id: string, date: string) {
+      return request<{
+        date: string;
+        current: string;
+        slots: Array<{ startsAt: string; endsAt: string }>;
+      }>(`/api/v1/appointments/${enc(id)}/change-slots${query({ date })}`);
+    },
+
+    /** Move a visit in place under the visit-change policy. */
+    async moveVisit(id: string, input: { startsAt: string; reason?: string }) {
+      return request<{ appointment: AppointmentDto; by: string }>(
+        `/api/v1/appointments/${enc(id)}/move`,
+        json("POST", input),
+      );
+    },
+
+    /** Cancel under the visit-change policy; returns the refund started. */
+    async cancelVisit(id: string, input: { reason?: string; reasonCode?: CancelReasonCode } = {}) {
+      return request<
+        AppointmentDto & {
+          refund: { refundedPaise: number; pending: boolean; failed: boolean };
+          refundPercent: number;
+          cancelledBy: string;
+        }
+      >(`/api/v1/appointments/${enc(id)}/cancel`, json("POST", input));
+    },
+
+    async visitSummary(id: string) {
+      return request<VisitSummary>(`/api/v1/me/visits/${enc(id)}`);
+    },
+
+    async visitQueuePosition(id: string) {
+      return request<{
+        queue: { ahead: number; etaMin: number; runningLateMin: number | null } | null;
+      }>(`/api/v1/me/visits/${enc(id)}?queue=1`);
+    },
+
+    async answerFeeling(id: string, feeling: "better" | "same" | "worse") {
+      return request<{ ok: true }>(`/api/v1/me/visits/${enc(id)}`, json("POST", { feeling }));
+    },
+
+    async getIntake(id: string) {
+      return request<{
+        appointmentId: string;
+        startsAt: string;
+        status: string;
+        doctorName: string;
+        intake: (IntakeInput & { id: string }) | null;
+      }>(`/api/v1/me/check-in/${enc(id)}`);
+    },
+
+    async saveIntake(id: string, input: IntakeInput) {
+      return request<IntakeInput & { id: string }>(`/api/v1/me/check-in/${enc(id)}`, json("PUT", input));
+    },
+
+    async getFeedback(id: string) {
+      return request<{
+        appointmentId: string;
+        startsAt: string;
+        doctorName: string;
+        clinicName: string | null;
+        answer: { score: number; comment: string | null } | null;
+      }>(`/api/v1/me/feedback/${enc(id)}`);
+    },
+
+    async submitFeedback(id: string, input: { score: number; comment?: string }) {
+      return request<unknown>(`/api/v1/me/feedback/${enc(id)}`, json("PUT", input));
+    },
+
+    async listReviewable() {
+      return request<{ results: ReviewableVisit[] }>("/api/v1/reviews");
+    },
+
+    async createReview(input: {
+      appointmentId: string;
+      rating: number;
+      comment?: string;
+      target: "doctor" | "clinic";
+    }) {
+      return request<{ id: string }>("/api/v1/reviews", json("POST", input));
+    },
+
+    async listFollowUps() {
+      return request<{ followUps: Array<{ id: string; dueDate: string; note: string | null } & Record<string, unknown>> }>(
+        "/api/v1/me/follow-ups",
+      );
+    },
+
+    /* ---- Visit messages ---- */
+
+    async getVisitThread(appointmentId: string) {
+      return request<VisitThread>(`/api/v1/me/messages/${enc(appointmentId)}`);
+    },
+
+    async postVisitMessage(appointmentId: string, body: string) {
+      return request<VisitThread>(`/api/v1/me/messages/${enc(appointmentId)}`, json("POST", { body }));
+    },
+
+    /** Doctor: visit threads with unread counts. */
+    async listDoctorThreads() {
+      return request<DoctorThread[]>("/api/v1/me/messages");
+    },
+
+    /* ---- Prescriptions & invoices ---- */
+
+    /** Doctors get the prescriptions they wrote; patients get their own. */
+    async listPrescriptions() {
+      return request<{ results: PrescriptionDto[] }>("/api/v1/prescriptions");
+    },
+
+    async listInvoices() {
+      return request<{ results: InvoiceDto[] }>("/api/v1/invoices");
+    },
+
+    /** Absolute URL of an invoice PDF (send the session cookie). */
+    invoicePdfUrl(id: string) {
+      return `${baseUrl}/api/v1/invoices/${enc(id)}/pdf`;
+    },
+
+    /* ---- Health record ---- */
+
+    /** `member`: "all" (default), "self" or a family member id. */
+    async getHealthRecord(member?: string) {
+      return request<{
+        records: HealthRecordItem[];
+        usedBytes: number;
+        quotaBytes: number;
+        timeline: HealthTimelineItem[];
+        vitals: VitalDto[];
+      }>(`/api/v1/me/health-records${query({ member })}`);
+    },
+
+    /** Multipart: file, title, kind, recordDate, familyMemberId. */
+    async uploadHealthRecord(form: FormData) {
+      return request<HealthRecordItem>("/api/v1/me/health-records", { method: "POST", body: form });
+    },
+
+    async updateHealthRecord(id: string, patch: { title?: string; kind?: string; sharedWithDoctors?: boolean }) {
+      return request<HealthRecordItem>(`/api/v1/me/health-records/${enc(id)}`, json("PATCH", patch));
+    },
+
+    async deleteHealthRecord(id: string) {
+      return request<{ ok: true }>(`/api/v1/me/health-records/${enc(id)}`, { method: "DELETE" });
+    },
+
+    async addVital(input: {
+      type: VitalType;
+      value: number;
+      value2?: number | null;
+      context?: string | null;
+      note?: string | null;
+      familyMemberId?: string | null;
+    }) {
+      return request<VitalDto>("/api/v1/me/vitals", json("POST", input));
+    },
+
+    async deleteVital(id: string) {
+      return request<{ ok: true }>(`/api/v1/me/vitals/${enc(id)}`, { method: "DELETE" });
+    },
+
+    /* ---- Medicine reminders ---- */
+
+    async addReminder(input: { medicineName: string; dosage?: string | null; times: string[]; days?: number | null }) {
+      return request<ReminderItem>("/api/v1/me/medicines", json("POST", input));
+    },
+
+    /** Adds a reminder for every line of a prescription. */
+    async remindersFromPrescription(prescriptionId: string) {
+      return request<{ created: number; skipped: number }>("/api/v1/me/medicines", json("POST", { prescriptionId }));
+    },
+
+    async updateReminder(id: string, patch: { active?: boolean; times?: string[] }) {
+      return request<ReminderItem>(`/api/v1/me/medicines/${enc(id)}`, json("PATCH", patch));
+    },
+
+    async deleteReminder(id: string) {
+      return request<{ ok: true }>(`/api/v1/me/medicines/${enc(id)}`, { method: "DELETE" });
+    },
+
+    /* ---- Account: privacy, notifications, ABHA ---- */
+
+    async listPrivacyRequests() {
+      return request<{ requests: PrivacyRequestDto[] }>("/api/v1/privacy/requests");
+    },
+
+    async requestDataExport() {
+      return request<PrivacyRequestDto>("/api/v1/privacy/export", { method: "POST" });
+    },
+
+    async requestDataErasure() {
+      return request<PrivacyRequestDto>("/api/v1/privacy/erasure", { method: "POST" });
+    },
+
+    async getNotificationPrefs() {
+      return request<NotificationPrefs>("/api/v1/me/notification-preferences");
+    },
+
+    async updateNotificationPrefs(patch: Partial<NotificationPrefs>) {
+      return request<NotificationPrefs>("/api/v1/me/notification-preferences", json("PUT", patch));
+    },
+
+    async getAbha() {
+      return request<AbhaDto>("/api/v1/patients/me/abha");
+    },
+
+    async linkAbha(input: { abhaNumber?: string; abhaAddress?: string }) {
+      return request<AbhaDto>("/api/v1/patients/me/abha", json("PUT", input));
+    },
+
+    async unlinkAbha() {
+      return request<AbhaDto>("/api/v1/patients/me/abha", { method: "DELETE" });
+    },
+
+    /* ---- Doctor: day, breaks, schedule exceptions, reviews ---- */
+
+    /** Day queue (with tokens and patients) for an IST date. */
+    async listDoctorDayQueue(params: { date: string }) {
+      return request<{ date?: string; results: QueueAppointmentDto[] }>(
+        `/api/v1/doctors/me/appointments${query({ date: params.date })}`,
+      );
+    },
+
+    /** `doctorProfileId` for a clinic acting on its doctor. */
+    async getBreak(doctorProfileId?: string) {
+      return request<{ doctorProfileId: string; break: BreakState | null }>(
+        `/api/v1/me/break${query({ doctorProfileId })}`,
+      );
+    },
+
+    async startBreak(input: { minutes: BreakMinutes | null; reason?: BreakReason | null; doctorProfileId?: string }) {
+      return request<{ break: BreakState; notified: number; affected: Array<{ id: string; name: string; startsAt: string }> }>(
+        "/api/v1/me/break",
+        json("POST", input),
+      );
+    },
+
+    async endBreak(doctorProfileId?: string) {
+      return request<{ ended: boolean; notified: number }>(`/api/v1/me/break${query({ doctorProfileId })}`, {
+        method: "DELETE",
+      });
+    },
+
+    /** `minutes: null` clears "running late". */
+    async setRunningLate(minutes: number | null) {
+      return request<{ minutes: number | null; notified: number }>("/api/v1/me/doctor-day", json("POST", { action: "late", minutes }));
+    },
+
+    async quickBlock(preset: QuickBlockPreset, reason?: string) {
+      return request<{ dates: string[]; affectedAppointments: number }>(
+        "/api/v1/me/doctor-day",
+        json("POST", { action: "block", preset, reason }),
+      );
+    },
+
+    async listScheduleExceptions() {
+      return request<{ exceptions: ScheduleExceptionDto[] }>("/api/v1/doctors/me/schedule-exceptions");
+    },
+
+    async saveScheduleException(input: {
+      id?: string;
+      date: string;
+      isClosed: boolean;
+      startMinute?: number | null;
+      endMinute?: number | null;
+      reason?: string | null;
+    }) {
+      return request<ScheduleExceptionDto>("/api/v1/doctors/me/schedule-exceptions", json("POST", input));
+    },
+
+    async deleteScheduleException(id: string) {
+      return request<unknown>(`/api/v1/doctors/me/schedule-exceptions/${enc(id)}`, { method: "DELETE" });
+    },
+
+    /** Reviews of my doctor profile or my clinic. */
+    async listOwnReviews(kind: "doctor" | "clinic") {
+      return request<{ averageRating: number | null; count: number; unanswered: number; items: ProviderReviewDto[] }>(
+        `/api/v1/me/reviews${query({ kind })}`,
+      );
+    },
+
+    /** Empty text removes the reply. */
+    async replyToReview(id: string, input: { kind: "doctor" | "clinic"; text: string }) {
+      return request<unknown>(`/api/v1/me/reviews/${enc(id)}`, json("PUT", input));
+    },
+
+    /* ---- Clinic: front desk, roster, lab orders, registry ---- */
+
+    async getFrontDesk() {
+      return request<FrontDeskBoard>("/api/v1/clinics/me/front-desk");
+    },
+
+    async callNextToken(doctorProfileId: string) {
+      return request<{ called: string | null; token: number | null; notifiedNext: boolean; finished: string | null }>(
+        "/api/v1/clinics/me/front-desk/call",
+        json("POST", { doctorProfileId }),
+      );
+    },
+
+    async getRosterWeek(week?: string) {
+      return request<RosterWeek>(`/api/v1/clinics/me/roster${query({ week })}`);
+    },
+
+    async saveShift(input: {
+      id?: string;
+      staffUserId: string;
+      date: string;
+      startMin: number;
+      endMin: number;
+      branchId?: string | null;
+      note?: string | null;
+    }) {
+      return request<{ id: string }>("/api/v1/clinics/me/roster", json("POST", input));
+    },
+
+    async deleteShift(id: string) {
+      return request<{ ok: true }>(`/api/v1/clinics/me/roster/${enc(id)}`, { method: "DELETE" });
+    },
+
+    async listLabOrders() {
+      return request<{ orders: LabOrderDto[] }>("/api/v1/clinics/me/lab-orders");
+    },
+
+    async listLabPatients() {
+      return request<{ patients: LabPatient[] }>("/api/v1/clinics/me/lab-orders/patients");
+    },
+
+    async createLabOrder(input: {
+      patientUserId: string;
+      appointmentId?: string;
+      tests: Array<{ code: string; name: string }>;
+      notes?: string;
+    }) {
+      return request<LabOrderDto>("/api/v1/clinics/me/lab-orders", json("POST", input));
+    },
+
+    async updateLabOrderStatus(id: string, status: LabOrderStatus) {
+      return request<{ id: string; status: LabOrderStatus }>(`/api/v1/clinics/me/lab-orders/${enc(id)}`, json("PATCH", { status }));
+    },
+
+    async getClinicRegistry(params: { q?: string; page?: number } = {}) {
+      return request<ClinicRegistry>(`/api/v1/clinics/me/registry${query(params)}`);
     },
 
     async vaccinePlans() {
@@ -702,6 +1078,370 @@ export type VaccineSubject = {
     state: "given" | "overdue" | "due" | "upcoming";
   }[];
   counts: { given: number; overdue: number; due: number; upcoming: number };
+};
+
+export type ChangeBlock = "state" | "policy" | "cutoff" | "limit" | null;
+
+export type VisitChangeInfo = {
+  policy: {
+    patientCanCancel: boolean;
+    patientCanReschedule: boolean;
+    changeCutoffHours: number;
+    maxReschedules: number;
+    fullRefundHours: number;
+    lateRefundPercent: number;
+    paymentMode: string;
+    source: "doctor" | "clinic";
+  };
+  options: {
+    canCancel: boolean;
+    canReschedule: boolean;
+    cancelBlock: ChangeBlock;
+    rescheduleBlock: ChangeBlock;
+    /** Percent of the amount paid that a cancel now would refund. */
+    refundPercent: number;
+    refundPaise: number;
+    paidPaise: number;
+    fullRefundUntil: string | null;
+    changesCloseAt: string;
+    freeChange: boolean;
+    reschedulesLeft: number;
+  };
+};
+
+/** Same codes as CANCEL_REASONS in business-logic. */
+export const CANCEL_REASON_LABELS = {
+  patient_asked: "Change of plans",
+  emergency: "Medical emergency",
+  other: "Other",
+} as const;
+export type CancelReasonCode =
+  | "doctor_unavailable"
+  | "emergency"
+  | "clinic_closed"
+  | "patient_asked"
+  | "other";
+
+export type IntakeInput = {
+  symptoms?: string | null;
+  sinceWhen?: string | null;
+  allergies?: string | null;
+  currentMedicines?: string | null;
+  notes?: string | null;
+};
+
+export type PrescriptionItemDto = {
+  id: string;
+  medicineName: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions: string | null;
+  sortOrder: number;
+};
+
+export type VisitSummary = {
+  id: string;
+  status: string;
+  startsAt: string;
+  patientName: string | null;
+  place: { name: string; city: string } | null;
+  doctor: { slug: string; name: string; speciality: string | null };
+  note: {
+    chiefComplaint: string | null;
+    assessment: string | null;
+    plan: string | null;
+    vitals: Record<string, string | number> | null;
+  } | null;
+  prescription: { id: string; notes: string | null; items: PrescriptionItemDto[] } | null;
+  remindersOn: boolean;
+  followUp: { dueDate: string; note: string | null } | null;
+  reviewed: boolean;
+  feeling: string | null;
+};
+
+export type ReviewableVisit = {
+  id: string;
+  startsAt: string;
+  doctor: { id: string; slug: string; displayName: string | null } | null;
+  clinic: { id: string; name: string; slug?: string } | null;
+  canReviewDoctor: boolean;
+  canReviewClinic: boolean;
+};
+
+export type VisitThread = {
+  appointmentId: string;
+  role: "patient" | "doctor";
+  doctorName: string;
+  patientName: string;
+  visitAt: string;
+  enabled: boolean;
+  hours: string | null;
+  windowEndsAt: string;
+  canWrite: boolean;
+  reason: string | null;
+  remaining: number;
+  messages: Array<{ id: string; fromDoctor: boolean; body: string; at: string; read: boolean }>;
+};
+
+export type DoctorThread = {
+  appointmentId: string;
+  patient: string;
+  visitAt: string;
+  last: { body: string; fromDoctor: boolean; at: string } | null;
+  unread: number;
+};
+
+export type PrescriptionDto = {
+  id: string;
+  appointmentId: string;
+  notes: string | null;
+  createdAt: string;
+  doctor: { id?: string; slug?: string; displayName?: string | null } | null;
+  appointment: { id: string; startsAt: string; status: string; modality: string };
+  items: PrescriptionItemDto[];
+};
+
+export type InvoiceDto = {
+  id: string;
+  invoiceNumber: string;
+  amountPaise: number;
+  taxPaise: number;
+  currency: string;
+  status: string;
+  billingName: string | null;
+  pdfAvailable: boolean;
+  issuedAt: string;
+  payment: {
+    id: string;
+    purpose: string;
+    status: string;
+    appointmentId: string | null;
+    subscriptionId: string | null;
+    paidAt: string | null;
+  };
+  lines: Array<{ id: string; kind: string; description: string; quantity: number; amountPaise: number }>;
+};
+
+export const HEALTH_RECORD_KINDS = ["lab_report", "scan", "prescription", "bill", "discharge", "other"] as const;
+export type HealthRecordKind = (typeof HEALTH_RECORD_KINDS)[number];
+
+export type HealthTimelineItem = {
+  id: string;
+  at: string;
+  type: "visit" | "prescription" | "record" | "lab";
+  title: string;
+  subtitle: string | null;
+  href: string | null;
+  familyMemberId: string | null;
+};
+
+export const VITAL_SPECS = {
+  bp: { label: "Blood pressure", unit: "mmHg", min: 40, max: 260 },
+  sugar: { label: "Blood sugar", unit: "mg/dL", min: 20, max: 700 },
+  weight: { label: "Weight", unit: "kg", min: 1, max: 350 },
+  pulse: { label: "Pulse", unit: "bpm", min: 20, max: 250 },
+  temp: { label: "Temperature", unit: "°F", min: 90, max: 110 },
+  spo2: { label: "Oxygen (SpO2)", unit: "%", min: 50, max: 100 },
+} as const;
+export type VitalType = keyof typeof VITAL_SPECS;
+
+export type VitalDto = {
+  id: string;
+  type: VitalType;
+  value: number;
+  value2: number | null;
+  context: string | null;
+  note: string | null;
+  takenAt: string;
+  familyMemberId: string | null;
+};
+
+export type ReminderItem = {
+  id: string;
+  medicineName: string;
+  dosage: string | null;
+  instructions: string | null;
+  times: string[];
+  startDate: string;
+  endDate: string | null;
+  active: boolean;
+  daysLeft: number | null;
+};
+
+export type PrivacyRequestDto = {
+  id: string;
+  type: "EXPORT" | "ERASURE" | (string & {});
+  status: string;
+  completedAt?: string | null;
+  createdAt: string;
+};
+
+export type NotificationPrefs = {
+  email: boolean;
+  sms: boolean;
+  push: boolean;
+  whatsapp: boolean;
+  announcements: boolean;
+  /** IST minutes from midnight; both null = no quiet hours. */
+  quietStartMin: number | null;
+  quietEndMin: number | null;
+};
+
+export type AbhaDto = {
+  abhaNumber: string | null;
+  abhaAddress: string | null;
+  abhaLinkedAt: string | null;
+  abhaVerified: boolean;
+};
+
+export const BREAK_MINUTES = [10, 15, 30, 45, 60] as const;
+export type BreakMinutes = (typeof BREAK_MINUTES)[number];
+export const BREAK_REASON_LABELS = {
+  emergency: "Emergency",
+  ward: "Called to ward / OT",
+  personal: "Personal",
+  lunch: "Lunch / tea",
+} as const;
+export type BreakReason = keyof typeof BREAK_REASON_LABELS;
+export type BreakState = {
+  startedAt: string;
+  /** null = until the doctor is back. */
+  until: string | null;
+  reason: BreakReason | null;
+  reasonLabel: string | null;
+};
+
+export const RUNNING_LATE_CHOICES = [15, 30, 45, 60, 90] as const;
+export type QuickBlockPreset = "rest_of_today" | "today" | "tomorrow" | "next_7_days";
+
+export type ScheduleExceptionDto = {
+  id: string;
+  doctorProfileId: string;
+  practiceLocationId: string | null;
+  associationId: string | null;
+  /** YYYY-MM-DD */
+  date: string;
+  isClosed: boolean;
+  startMinute: number | null;
+  endMinute: number | null;
+  reason: string | null;
+};
+
+export type ProviderReviewDto = {
+  id: string;
+  kind: "doctor" | "clinic";
+  rating: number;
+  comment: string | null;
+  patientName: string;
+  createdAt: string;
+  hidden: boolean;
+  replyText: string | null;
+  repliedAt: string | null;
+};
+
+export type FrontDeskRow = {
+  id: string;
+  status: string;
+  token: number | null;
+  startsAt: string;
+  name: string;
+  phone: string | null;
+  walkIn: boolean;
+  checkedInForm: boolean;
+  branch: string | null;
+  late: boolean;
+};
+
+export type FrontDeskBoard = {
+  clinic: { name: string; slug: string };
+  doctors: Array<{
+    doctor: { id: string; slug: string; name: string; runningLateMin: number | null; onBreak: BreakState | null };
+    current: FrontDeskRow | null;
+    waiting: FrontDeskRow[];
+    booked: FrontDeskRow[];
+    done: number;
+    noShow: number;
+    waitMin: number;
+  }>;
+  totals: { waiting: number; inConsult: number; booked: number; done: number; noShow: number };
+  lobby: Array<{ name: string; href: string }>;
+  onDuty: Array<{ name: string; startMin: number; endMin: number; branch: string | null } & Record<string, unknown>>;
+  at: string;
+};
+
+export type RosterWeek = {
+  clinic: { name: string };
+  canEdit: boolean;
+  weekStart: string;
+  prevWeek: string;
+  nextWeek: string;
+  today: string;
+  days: string[];
+  staff: Array<{ userId: string; name: string; role: string }>;
+  branches: Array<{ id: string; name: string }>;
+  counters: Array<{ id: string; name: string; branchId: string | null }>;
+  shifts: Array<{
+    id: string;
+    userId: string;
+    date: string;
+    startMin: number;
+    endMin: number;
+    branchId: string | null;
+    counterId: string | null;
+    note: string | null;
+  }>;
+};
+
+export const LAB_ORDER_STATUSES = [
+  "ORDERED",
+  "SAMPLE_COLLECTED",
+  "IN_PROGRESS",
+  "RESULT_READY",
+  "COMPLETED",
+  "CANCELLED",
+] as const;
+export type LabOrderStatus = (typeof LAB_ORDER_STATUSES)[number];
+
+export type LabOrderDto = {
+  id: string;
+  status: LabOrderStatus;
+  patientUserId: string;
+  appointmentId: string | null;
+  tests: unknown;
+  notes: string | null;
+  createdAt: string;
+};
+
+export type LabPatient = {
+  userId: string;
+  appointmentId: string;
+  name: string;
+  phone: string | null;
+  lastVisit: string;
+};
+
+export type ClinicRegistry = {
+  clinic: { name: string };
+  canMerge: boolean;
+  total: number;
+  matched: number;
+  page: number;
+  pages: number;
+  patients: Array<{
+    key: string;
+    name: string;
+    phone: string | null;
+    dob: string | null;
+    visits: number;
+    noShows: number;
+    upcoming: number;
+    lastVisit: string | null;
+    firstVisit: string | null;
+    doctors: string[];
+    branches: string[];
+    merged: number;
+  }>;
 };
 
 export type ApiClient = ReturnType<typeof createApiClient>;

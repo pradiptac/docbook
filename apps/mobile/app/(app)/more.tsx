@@ -1,0 +1,207 @@
+import { useState } from "react";
+import { ScrollView, Text, View } from "react-native";
+import { router } from "expo-router";
+import Constants from "expo-constants";
+import { Button, ChipRow, ListRow, Muted, RowGroup, type IconName } from "@/components/ui";
+import { useSession } from "@/lib/session";
+import { colors } from "@/lib/theme";
+import { webScreenHref } from "@/lib/web-session";
+import { WORKSPACE_HOME, WORKSPACE_LABELS, useWorkspace, type Workspace } from "@/lib/workspace";
+
+type Item = { title: string; icon: IconName; href?: string; web?: string; subtitle?: string };
+type Section = { title: string; items: Item[] };
+
+const SECTIONS: Record<Workspace, Section[]> = {
+  patient: [
+    {
+      title: "Care",
+      items: [
+        { title: "Prescriptions", icon: "document-text-outline", href: "/prescriptions" },
+        { title: "Invoices", icon: "receipt-outline", href: "/invoices" },
+        { title: "Rate your visits", icon: "star-outline", href: "/reviews" },
+        { title: "Waitlist", icon: "time-outline", href: "/waitlist" },
+      ],
+    },
+    {
+      title: "Health",
+      items: [
+        { title: "Health record", icon: "folder-open-outline", href: "/health", subtitle: "Reports, vitals, timeline" },
+        { title: "Medicines", icon: "medkit-outline", href: "/medicines" },
+        { title: "Vaccines", icon: "shield-checkmark-outline", href: "/vaccines" },
+        { title: "Family", icon: "people-outline", href: "/family" },
+        { title: "ABHA health ID", icon: "id-card-outline", href: "/abha" },
+      ],
+    },
+  ],
+  doctor: [
+    {
+      title: "Practice",
+      items: [
+        { title: "Leave & custom hours", icon: "airplane-outline", href: "/schedule-exceptions" },
+        { title: "Prescriptions", icon: "document-text-outline", href: "/prescriptions" },
+        { title: "Reviews", icon: "star-outline", href: "/manage-reviews?kind=doctor" },
+        { title: "Patients", icon: "people-outline", web: "/doctor/patients" },
+        { title: "Earnings", icon: "wallet-outline", web: "/doctor/earnings" },
+        { title: "Patient feedback", icon: "happy-outline", web: "/doctor/feedback" },
+      ],
+    },
+    {
+      title: "Grow",
+      items: [
+        { title: "Insights", icon: "bulb-outline", web: "/doctor/insights" },
+        { title: "Analytics", icon: "stats-chart-outline", web: "/doctor/analytics" },
+        { title: "Announcements", icon: "megaphone-outline", web: "/doctor/announcements" },
+        { title: "Share my profile", icon: "share-social-outline", web: "/doctor/share" },
+      ],
+    },
+    {
+      title: "Settings",
+      items: [
+        { title: "Profile, hours & fees", icon: "settings-outline", web: "/doctor/settings" },
+        { title: "Clinics I work with", icon: "business-outline", web: "/doctor/associations" },
+        { title: "Video visits", icon: "videocam-outline", web: "/doctor/telemedicine" },
+        { title: "Subscription", icon: "card-outline", web: "/doctor/subscription" },
+        { title: "API keys", icon: "key-outline", web: "/doctor/api-keys" },
+        { title: "Webhooks", icon: "git-network-outline", web: "/doctor/webhooks" },
+        { title: "OAuth apps", icon: "apps-outline", web: "/doctor/oauth-clients" },
+      ],
+    },
+  ],
+  clinic: [
+    {
+      title: "Daily",
+      items: [
+        { title: "Patients", icon: "people-outline", href: "/clinic-patients" },
+        { title: "Staff roster", icon: "calendar-outline", href: "/roster" },
+        { title: "Lab orders", icon: "flask-outline", href: "/lab-orders" },
+        { title: "Reviews", icon: "star-outline", href: "/manage-reviews?kind=clinic" },
+        { title: "Patient feedback", icon: "happy-outline", web: "/clinic/feedback" },
+        { title: "Inventory", icon: "cube-outline", web: "/clinic/inventory" },
+      ],
+    },
+    {
+      title: "Grow",
+      items: [
+        { title: "Insights", icon: "bulb-outline", web: "/clinic/insights" },
+        { title: "Analytics", icon: "stats-chart-outline", web: "/clinic/analytics" },
+        { title: "Announcements", icon: "megaphone-outline", web: "/clinic/announcements" },
+        { title: "Share clinic page", icon: "share-social-outline", web: "/clinic/share" },
+      ],
+    },
+    {
+      title: "Settings",
+      items: [
+        { title: "Clinic profile & branches", icon: "settings-outline", web: "/clinic/settings" },
+        { title: "Doctors", icon: "medkit-outline", web: "/clinic/associations" },
+        { title: "Staff", icon: "person-add-outline", web: "/clinic/staff" },
+        { title: "OPD counters", icon: "grid-outline", web: "/clinic/opd-counters" },
+        { title: "Video visits", icon: "videocam-outline", web: "/clinic/telemedicine" },
+        { title: "Subscription", icon: "card-outline", web: "/clinic/subscription" },
+        { title: "API keys", icon: "key-outline", web: "/clinic/api-keys" },
+        { title: "Webhooks", icon: "git-network-outline", web: "/clinic/webhooks" },
+        { title: "OAuth apps", icon: "apps-outline", web: "/clinic/oauth-clients" },
+      ],
+    },
+  ],
+  admin: [
+    {
+      title: "Operations",
+      items: [
+        { title: "Verifications", icon: "checkmark-done-outline", web: "/admin/verifications" },
+        { title: "Doctors", icon: "medkit-outline", web: "/admin/doctors" },
+        { title: "Clinics", icon: "business-outline", web: "/admin/clinics" },
+        { title: "Users", icon: "people-outline", web: "/admin/users" },
+        { title: "Appointments", icon: "calendar-outline", web: "/admin/appointments" },
+        { title: "Payments", icon: "card-outline", web: "/admin/payments" },
+        { title: "Support tickets", icon: "help-buoy-outline", web: "/admin/support-tickets" },
+        { title: "Reviews", icon: "star-outline", web: "/admin/reviews" },
+      ],
+    },
+    {
+      title: "Platform",
+      items: [
+        { title: "Analytics", icon: "stats-chart-outline", web: "/admin/analytics" },
+        { title: "Plans & subscriptions", icon: "pricetags-outline", web: "/admin/plans" },
+        { title: "Website (CMS)", icon: "globe-outline", web: "/admin/cms" },
+        { title: "Jobs", icon: "construct-outline", web: "/admin/jobs" },
+        { title: "Settings", icon: "settings-outline", web: "/admin/settings" },
+        { title: "Audit log", icon: "list-outline", web: "/admin/audit-log" },
+      ],
+    },
+  ],
+};
+
+export default function MoreScreen() {
+  const { me, signOut } = useSession();
+  const { workspace, available, setWorkspace } = useWorkspace();
+  const [signingOut, setSigningOut] = useState(false);
+
+  function open(item: Item) {
+    if (item.href) router.push(item.href);
+    else if (item.web) router.push(webScreenHref(item.web, item.title));
+  }
+
+  return (
+    <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 14, paddingBottom: 48 }}>
+      <View style={{ gap: 2 }}>
+        <Text style={{ color: colors.ink, fontWeight: "700", fontSize: 18 }}>{me?.user.name}</Text>
+        <Muted>{me?.user.email}</Muted>
+      </View>
+      {available.length > 1 ? (
+        <View style={{ gap: 6 }}>
+          <Muted>Switch view</Muted>
+          <ChipRow
+            options={available.map((w) => ({ value: w, label: WORKSPACE_LABELS[w] }))}
+            value={workspace}
+            onChange={(w) => {
+              setWorkspace(w);
+              router.replace(WORKSPACE_HOME[w]);
+            }}
+          />
+        </View>
+      ) : null}
+
+      {SECTIONS[workspace].map((section) => (
+        <RowGroup key={section.title} title={section.title}>
+          {section.items.map((item) => (
+            <ListRow
+              key={item.title}
+              icon={item.icon}
+              title={item.title}
+              subtitle={item.subtitle}
+              external={Boolean(item.web)}
+              onPress={() => open(item)}
+            />
+          ))}
+        </RowGroup>
+      ))}
+
+      <RowGroup title="Account">
+        <ListRow icon="person-circle-outline" title="Account & language" onPress={() => router.push("/account")} />
+        <ListRow icon="notifications-outline" title="Notifications" onPress={() => router.push("/notification-settings")} />
+        <ListRow icon="lock-closed-outline" title="Privacy & data" onPress={() => router.push("/privacy")} />
+      </RowGroup>
+      <Muted>Pages marked with a globe open the Docbook website inside the app, already signed in.</Muted>
+
+      <Button
+        label="Sign out"
+        variant="ghost"
+        loading={signingOut}
+        onPress={() => {
+          void (async () => {
+            setSigningOut(true);
+            try {
+              await signOut();
+            } finally {
+              setSigningOut(false);
+              router.replace("/(auth)/login");
+            }
+          })();
+        }}
+      />
+      <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>
+        Docbook {Constants.expoConfig?.version ?? ""}
+      </Text>
+    </ScrollView>
+  );
+}

@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import * as Notifications from "expo-notifications";
 import { AnimatedSplash } from "@/components/animated-splash";
 import { SessionProvider, useSession } from "@/lib/session";
 import { LocaleProvider } from "@/lib/i18n/locale";
+import { WorkspaceProvider } from "@/lib/workspace";
 import { ensureDefaultNotificationChannel } from "@/lib/push";
+import { openDocbookHref } from "@/lib/routes";
 import { colors } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -20,6 +23,15 @@ function RootNavigator() {
   useEffect(() => {
     // Android needs a channel before any notification (or token prompt).
     ensureDefaultNotificationChannel().catch(() => null);
+  }, []);
+
+  // Tapping a push notification opens the matching screen (data.href).
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const href = response.notification.request.content.data?.href;
+      if (typeof href === "string" && href) openDocbookHref(href);
+    });
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {
@@ -56,6 +68,7 @@ function RootNavigator() {
         <Stack.Screen name="(auth)/login" options={{ title: "Sign in" }} />
         <Stack.Screen name="(auth)/register" options={{ title: "Create account" }} />
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
+        <Stack.Screen name="(stack)" options={{ headerShown: false }} />
         <Stack.Screen name="book/[slug]" options={{ title: "Book visit" }} />
         <Stack.Screen name="doctor/[slug]" options={{ title: "Doctor" }} />
         <Stack.Screen
@@ -74,7 +87,9 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <LocaleProvider>
-        <RootNavigator />
+        <WorkspaceProvider>
+          <RootNavigator />
+        </WorkspaceProvider>
       </LocaleProvider>
     </SessionProvider>
   );

@@ -7,29 +7,11 @@ import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { API_BASE_URL } from "@/lib/config";
 import { colors } from "@/lib/theme";
+import { API_ORIGIN, cookieInjection } from "@/lib/web-session";
 
 type Phase = "loading" | "paying" | "paid" | "error";
 
-const API_ORIGIN = new URL(API_BASE_URL).origin;
 const POLL_MS = 4_000;
-
-/**
- * Cookies for the web pay page. The first request carries them as a header;
- * the page's own fetch() calls need them in the WebView cookie store, so they
- * are also set with document.cookie — only while on the Docbook origin.
- */
-function cookieInjection(cookieHeader: string) {
-  const secure = API_ORIGIN.startsWith("https:");
-  const cookies = cookieHeader
-    .split(/;\s*/)
-    .filter((c) => c.includes("="))
-    .map(
-      (c) => `${c}; path=/; samesite=lax${secure ? "; secure" : ""}`,
-    );
-  return `(function(){try{if(location.origin===${JSON.stringify(
-    API_ORIGIN,
-  )}){${JSON.stringify(cookies)}.forEach(function(c){document.cookie=c;});}}catch(e){}})();true;`;
-}
 
 function leaveToVisits() {
   router.dismissTo("/(app)/appointments");

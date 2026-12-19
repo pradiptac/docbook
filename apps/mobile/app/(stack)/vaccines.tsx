@@ -51,7 +51,6 @@ export default function VaccinesScreen() {
   return (
     <Screen>
       <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />} contentContainerStyle={{ gap: 12 }}>
-        <Title>Vaccines</Title>
         <Muted>Indian Academy of Pediatrics schedule. Your paediatrician has the final word.</Muted>
         {error ? <ErrorText>{error}</ErrorText> : null}
         {needDob.map((m) => (

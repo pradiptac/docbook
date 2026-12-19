@@ -1,22 +1,42 @@
 import { useEffect, useState } from "react";
 import { Redirect, Tabs } from "expo-router";
-import {
-  ActivityIndicator,
-  Text,
-  View,
-  type ColorValue,
-} from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { OfflineBanner, OfflineScreen } from "@/components/offline";
+import type { IconName } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
+import { useWorkspace, type Workspace } from "@/lib/workspace";
+
+type TabDef = {
+  name: string;
+  title: string;
+  icon: IconName;
+  iconActive: IconName;
+  in: Workspace[];
+  /** Screens that draw their own greeting hide the tab header. */
+  noHeader?: boolean;
+};
+
+/** Up to five tabs per workspace; everything else lives under More. */
+const TABS: TabDef[] = [
+  { name: "index", title: "Home", icon: "home-outline", iconActive: "home", in: ["patient"], noHeader: true },
+  { name: "search", title: "Find", icon: "search-outline", iconActive: "search", in: ["patient"] },
+  { name: "appointments", title: "Visits", icon: "calendar-outline", iconActive: "calendar", in: ["patient"] },
+  { name: "doctor-home", title: "Today", icon: "sunny-outline", iconActive: "sunny", in: ["doctor"] },
+  { name: "doctor-appointments", title: "Schedule", icon: "calendar-outline", iconActive: "calendar", in: ["doctor"] },
+  { name: "doctor-messages", title: "Messages", icon: "chatbubbles-outline", iconActive: "chatbubbles", in: ["doctor"] },
+  { name: "front-desk", title: "Front desk", icon: "people-outline", iconActive: "people", in: ["clinic"] },
+  { name: "clinic-queue", title: "Queue", icon: "list-outline", iconActive: "list", in: ["clinic"] },
+  { name: "admin-home", title: "Admin", icon: "shield-checkmark-outline", iconActive: "shield-checkmark", in: ["admin"] },
+  { name: "inbox", title: "Inbox", icon: "notifications-outline", iconActive: "notifications", in: ["patient", "doctor", "clinic", "admin"] },
+  { name: "more", title: "More", icon: "grid-outline", iconActive: "grid", in: ["patient", "doctor", "clinic", "admin"] },
+];
 
 export default function AppLayout() {
-  const { loading, me, roles, offline } = useSession();
-  const isDoctor = roles.includes("DOCTOR");
-  const isClinic =
-    roles.includes("CLINIC_OWNER") || roles.includes("CLINIC_STAFF");
-  const isAdmin = roles.includes("SUPER_ADMIN");
+  const { loading, me, offline } = useSession();
+  const { workspace } = useWorkspace();
   const [unread, setUnread] = useState(0);
 
   // Light poll for the Inbox badge while the app is open.
@@ -38,14 +58,7 @@ export default function AppLayout() {
 
   if (loading) {
     return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: colors.bg,
-        }}
-      >
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}>
         <ActivityIndicator color={colors.primary} />
       </View>
     );
@@ -56,100 +69,42 @@ export default function AppLayout() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-    <OfflineBanner />
-    <Tabs
-      screenOptions={{
-        ...(offline && me ? { headerStatusBarHeight: 0 } : {}),
-        headerStyle: { backgroundColor: colors.bg },
-        headerShadowVisible: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarStyle: { backgroundColor: colors.bg },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Home",
-          tabBarIcon: ({ color }) => <TabGlyph label="H" color={color} />,
+      <OfflineBanner />
+      <Tabs
+        backBehavior="history"
+        screenOptions={{
+          ...(offline && me ? { headerStatusBarHeight: 0 } : {}),
+          headerStyle: { backgroundColor: colors.bg },
+          headerTitleStyle: { color: colors.ink, fontWeight: "700" },
+          headerShadowVisible: false,
+          sceneStyle: { backgroundColor: colors.bg },
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.muted,
+          tabBarStyle: { backgroundColor: colors.panel, borderTopColor: colors.border },
+          tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
         }}
-      />
-      <Tabs.Screen
-        name="search"
-        options={{
-          title: "Search",
-          tabBarIcon: ({ color }) => <TabGlyph label="S" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="appointments"
-        options={{
-          title: "Visits",
-          tabBarIcon: ({ color }) => <TabGlyph label="V" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="doctor-home"
-        options={{
-          title: "Doctor",
-          href: isDoctor ? undefined : null,
-          tabBarIcon: ({ color }) => <TabGlyph label="D" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="clinic-queue"
-        options={{
-          title: "Clinic",
-          href: isClinic || isAdmin ? undefined : null,
-          tabBarIcon: ({ color }) => <TabGlyph label="C" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="admin-home"
-        options={{
-          title: "Admin",
-          href: isAdmin ? undefined : null,
-          tabBarIcon: ({ color }) => <TabGlyph label="+" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="inbox"
-        options={{
-          title: "Inbox",
-          tabBarBadge: unread ? (unread > 99 ? "99+" : unread) : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.primary },
-          tabBarIcon: ({ color }) => <TabGlyph label="I" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="account"
-        options={{
-          title: "Account",
-          tabBarIcon: ({ color }) => <TabGlyph label="A" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="doctor-appointments"
-        options={{ href: null, title: "Doctor visits" }}
-      />
-      <Tabs.Screen name="family" options={{ href: null, title: "Family" }} />
-      <Tabs.Screen name="waitlist" options={{ href: null, title: "Waitlist" }} />
-      <Tabs.Screen name="health" options={{ href: null, title: "Health record" }} />
-      <Tabs.Screen name="medicines" options={{ href: null, title: "Medicines" }} />
-      <Tabs.Screen name="vaccines" options={{ href: null, title: "Vaccines" }} />
-    </Tabs>
+      >
+        {TABS.map((t) => (
+          <Tabs.Screen
+            key={t.name}
+            name={t.name}
+            options={{
+              title: t.title,
+              headerShown: !t.noHeader,
+              href: t.in.includes(workspace) ? undefined : null,
+              tabBarIcon: ({ color, focused, size }) => (
+                <Ionicons name={focused ? t.iconActive : t.icon} size={size ?? 22} color={String(color)} />
+              ),
+              ...(t.name === "inbox"
+                ? {
+                    tabBarBadge: unread ? (unread > 99 ? "99+" : unread) : undefined,
+                    tabBarBadgeStyle: { backgroundColor: colors.primary },
+                  }
+                : {}),
+            }}
+          />
+        ))}
+      </Tabs>
     </View>
-  );
-}
-
-function TabGlyph({
-  label,
-  color,
-}: {
-  label: string;
-  color: ColorValue;
-}) {
-  return (
-    <Text style={{ color, fontWeight: "700", fontSize: 13 }}>{label}</Text>
   );
 }

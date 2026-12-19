@@ -100,7 +100,6 @@ export default function FamilyScreen() {
 
   return (
     <ScrollScreen>
-      <Title>Family</Title>
       <Muted>Add the people you book visits for.</Muted>
       <Panel>
         <Field

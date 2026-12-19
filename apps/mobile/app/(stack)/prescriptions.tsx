@@ -1,0 +1,90 @@
+import { useState } from "react";
+import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { router } from "expo-router";
+import { Button, ErrorText, LinkButton, Muted, Notice, Panel, Screen, StateView } from "@/components/ui";
+import { api } from "@/lib/api";
+import { formatIst } from "@/lib/format";
+import { colors } from "@/lib/theme";
+import { useErrorHandler, useLoad } from "@/lib/use-load";
+import { webScreenHref } from "@/lib/web-session";
+import { useWorkspace } from "@/lib/workspace";
+
+/** Patients: their prescriptions. Doctors: prescriptions they wrote. */
+export default function PrescriptionsScreen() {
+  const { workspace } = useWorkspace();
+  const handle = useErrorHandler();
+  const list = useLoad(() => api.listPrescriptions(), [], { fallback: "Could not load prescriptions." });
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const rows = list.data?.results ?? [];
+  const asDoctor = workspace === "doctor";
+
+  async function remind(id: string) {
+    setBusy(id);
+    setError(null);
+    setNote(null);
+    try {
+      const r = await api.remindersFromPrescription(id);
+      setNote(
+        r.created
+          ? `${r.created} reminder${r.created === 1 ? "" : "s"} added. See Medicines.`
+          : "Reminders for these medicines are already set.",
+      );
+    } catch (err) {
+      setError(handle(err, "Could not add reminders."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Screen style={{ paddingBottom: 0 }}>
+      {note ? <Notice>{note}</Notice> : null}
+      <ErrorText>{error}</ErrorText>
+      <ScrollView
+        refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} />}
+        contentContainerStyle={{ gap: 10, paddingBottom: 40 }}
+      >
+        <StateView
+          loading={list.loading}
+          error={list.error}
+          onRetry={() => void list.reload()}
+          empty={rows.length === 0}
+          emptyText={asDoctor ? "Prescriptions you write in consultations appear here." : "Prescriptions from your visits appear here."}
+        >
+          {rows.map((rx) => (
+            <Panel key={rx.id} style={{ gap: 8 }}>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Text style={{ flex: 1, color: colors.ink, fontWeight: "700" }}>
+                  {asDoctor ? "Visit" : (rx.doctor?.displayName ?? "Doctor")}
+                </Text>
+                <Muted>{formatIst(rx.appointment.startsAt)}</Muted>
+              </View>
+              {rx.items.map((i) => (
+                <View key={i.id} style={{ gap: 2 }}>
+                  <Text style={{ color: colors.ink, fontWeight: "600" }}>{i.medicineName}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 13 }}>
+                    {[i.dosage, i.frequency, i.duration].filter(Boolean).join(" · ")}
+                    {i.instructions ? ` · ${i.instructions}` : ""}
+                  </Text>
+                </View>
+              ))}
+              {rx.notes ? <Muted>{rx.notes}</Muted> : null}
+              <View style={{ flexDirection: "row", gap: 16, alignItems: "center" }}>
+                {asDoctor ? (
+                  <LinkButton label="Open visit" onPress={() => router.push(webScreenHref(`/doctor/consult/${rx.appointmentId}`, "Consultation"))} />
+                ) : (
+                  <>
+                    <Button label="Remind me" variant="ghost" compact loading={busy === rx.id} onPress={() => void remind(rx.id)} />
+                    <LinkButton label="Visit details" onPress={() => router.push(`/visit/${rx.appointmentId}`)} />
+                  </>
+                )}
+              </View>
+            </Panel>
+          ))}
+        </StateView>
+      </ScrollView>
+    </Screen>
+  );
+}

@@ -64,7 +64,6 @@ export default function WaitlistScreen() {
 
   return (
     <Screen style={{ paddingBottom: 0 }}>
-      <Title>Waitlist</Title>
       <Muted>
         Join from booking when a day has no open slots. We notify you if one
         frees up.

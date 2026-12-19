@@ -207,7 +207,7 @@ export default function BookScreen() {
         ...(locationId ? { practiceLocationId: locationId } : {}),
         ...(associationId ? { associationId } : {}),
       });
-      router.push("/(app)/waitlist");
+      router.push("/waitlist");
     } catch (err) {
       setError(
         err instanceof ApiClientError ? err.message : "Could not join the waitlist.",
