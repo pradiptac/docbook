@@ -16,6 +16,7 @@ import { processImageUpload } from "../storage/images";
 import { getObjectStore } from "../storage/object-store";
 import { ensureFreeSubscription } from "../subscriptions/service";
 import { slugifyDoctorName, withSlugSuffix } from "./slug";
+import { rememberOldSlug } from "../profiles/public-slug";
 
 const doctorInclude = {
   department: true,
@@ -225,9 +226,11 @@ export async function saveProfessionalDetails(
     }
   }
 
-  const slug = await uniqueSlug(db, input.displayName, userId);
+  // A chosen address stays; otherwise it follows the name and the old one redirects.
+  const slug = doctor.slugChangedAt ? doctor.slug : await uniqueSlug(db, input.displayName, userId);
 
   return db.$transaction(async (tx) => {
+    if (slug !== doctor.slug) await rememberOldSlug(tx, "doctor", doctor.slug, doctor.id);
     await tx.doctorSpeciality.deleteMany({
       where: { doctorProfileId: doctor.id },
     });

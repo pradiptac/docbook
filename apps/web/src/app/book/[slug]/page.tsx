@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { followOldSlug } from "@/lib/slug-redirect";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
@@ -31,6 +32,10 @@ async function Content({ params, searchParams }: Props) {
   try {
     contexts = await listDoctorBookingContexts(prisma, slug);
   } catch {
+    const qs = new URLSearchParams(
+      Object.entries(query).filter((e): e is [string, string] => typeof e[1] === "string"),
+    ).toString();
+    await followOldSlug("doctor", slug, (s) => `/book/${s}${qs ? `?${qs}` : ""}`);
     notFound();
   }
 

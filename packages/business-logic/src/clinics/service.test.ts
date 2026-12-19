@@ -14,6 +14,7 @@ describe("canSubmitClinic", () => {
       id: "c1",
       name: "",
       slug: "c",
+      slugChangedAt: null,
       legalName: null,
       description: null,
       gstin: null,

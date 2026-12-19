@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
+import { oldSlugResponse } from "@/lib/slug-redirect";
 import {
   buildClinicPromoPayload,
   getPromoTemplate,
@@ -39,6 +40,10 @@ export async function GET(request: Request, { params }: Params) {
   }
 
   const clinic = await getPublicClinicBySlug(prisma, slug);
+  if (!clinic) {
+    const moved = await oldSlugResponse(request, "clinic", slug);
+    if (moved) return moved;
+  }
   if (!clinic) {
     return Response.json(
       { code: "CLINIC_NOT_FOUND", message: "Clinic not found." },

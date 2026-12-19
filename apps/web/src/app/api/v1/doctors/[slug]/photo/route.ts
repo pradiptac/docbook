@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
+import { oldSlugResponse } from "@/lib/slug-redirect";
 import {
   getObjectStore,
   getPublicDoctorBySlug,
@@ -8,10 +9,14 @@ import {
 type Props = { params: Promise<{ slug: string }> };
 
 /** Public approved doctor profile photo. */
-export async function GET(_request: Request, { params }: Props) {
+export async function GET(request: Request, { params }: Props) {
   await connection();
   const { slug } = await params;
   const doctor = await getPublicDoctorBySlug(prisma, slug);
+  if (!doctor) {
+    const moved = await oldSlugResponse(request, "doctor", slug);
+    if (moved) return moved;
+  }
   if (!doctor?.photoObjectKey) {
     return Response.json(
       { code: "NOT_FOUND", message: "No photo available." },

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { followOldSlug } from "@/lib/slug-redirect";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -354,7 +355,10 @@ export default async function PublicDoctorPage({
   await connection();
   const { slug } = await params;
   const doctor = await getPublicDoctorBySlug(prisma, slug);
-  if (!doctor) notFound();
+  if (!doctor) {
+    await followOldSlug("doctor", slug, (s) => `/doctor/${s}`);
+    notFound();
+  }
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-[var(--db-canvas,#F6F7F8)]">

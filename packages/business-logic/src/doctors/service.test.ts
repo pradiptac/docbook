@@ -14,6 +14,7 @@ describe("canSubmitDoctor", () => {
       id: "d1",
       userId: "u1",
       slug: "doc",
+      slugChangedAt: null,
       displayName: null,
       gender: "UNSPECIFIED",
       bio: null,

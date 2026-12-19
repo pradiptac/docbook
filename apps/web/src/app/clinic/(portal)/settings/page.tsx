@@ -2,13 +2,14 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getOwnedClinic, requireRoles } from "@docbook/business-logic";
+import { getOwnedClinic, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
 import { clinicPortalGate } from "@/lib/clinic-portal";
 import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { SectionSelect } from "@/components/settings/section-select";
 import { ProfileImageCard } from "@/components/media/profile-image-card";
+import { PublicAddressCard } from "@/components/settings/public-address-card";
 import { initialsOf } from "@/lib/format-ist";
 import { ApiKeysManager } from "../api-keys/api-keys-manager";
 import { OauthClientsManager } from "../oauth-clients/oauth-clients-manager";
@@ -99,6 +100,14 @@ async function Content({
               { id: "3:1", label: "3:1", aspect: 3 },
               { id: "free", label: "Free", aspect: null },
             ]}
+          />
+        </div>
+        <div className="uv-panel p-5">
+          <PublicAddressCard
+            kind="clinic"
+            currentSlug={clinic.slug}
+            nextChangeAt={nextSlugChangeAt(clinic.slugChangedAt)?.toISOString() ?? null}
+            baseUrl={(process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")}
           />
         </div>
         <div className="uv-panel flex flex-col gap-3 p-5">

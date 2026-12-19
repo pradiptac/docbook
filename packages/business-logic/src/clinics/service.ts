@@ -17,6 +17,7 @@ import {
   ensureFreeSubscription,
 } from "../subscriptions/service";
 import { slugifyClinicName, withSlugSuffix } from "./slug";
+import { rememberOldSlug } from "../profiles/public-slug";
 
 const clinicInclude = {
   branches: { orderBy: [{ isPrimary: "desc" }, { name: "asc" }] },
@@ -210,7 +211,8 @@ export async function saveClinicOrganization(
   const clinic = await requireOwnedClinic(db, userId);
   assertEditable(clinic.verificationStatus);
 
-  const slug = await uniqueClinicSlug(db, input.name, clinic.id);
+  // A chosen address stays; otherwise it follows the name and the old one redirects.
+  const slug = clinic.slugChangedAt ? clinic.slug : await uniqueClinicSlug(db, input.name, clinic.id);
   const departmentIds = input.departmentIds ?? [];
   if (departmentIds.length > 0) {
     const found = await db.department.findMany({
@@ -226,6 +228,7 @@ export async function saveClinicOrganization(
   }
 
   return db.$transaction(async (tx) => {
+    if (slug !== clinic.slug) await rememberOldSlug(tx, "clinic", clinic.slug, clinic.id);
     await tx.clinicDepartment.deleteMany({ where: { clinicId: clinic.id } });
     return tx.clinic.update({
       where: { id: clinic.id },
