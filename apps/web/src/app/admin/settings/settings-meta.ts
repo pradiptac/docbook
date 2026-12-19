@@ -90,6 +90,33 @@ export function settingOptions(key: string): SettingOption[] | null {
       return [5, 10, 15, 20, 30].map((m) => ({ value: String(m), label: `${m} minutes${m === 10 ? " (default)" : ""}` }));
     case "consult.doctor_share_pct":
       return [50, 60, 70, 75, 80, 85, 90].map((p) => ({ value: String(p), label: `${p}% to the doctor${p === 80 ? " (default)" : ""}` }));
+    case "careplan.enabled":
+      return [
+        { value: "false", label: "Off: hide care plans from patients (default)" },
+        { value: "true", label: "On: patients can buy care plans" },
+      ];
+    case "careplan.doctor_payout_paise":
+      return [10_000, 15_000, 20_000, 25_000, 30_000, 40_000, 50_000].map((p) => ({
+        value: String(p),
+        label: `₹${p / 100} per covered consult${p === 20_000 ? " (default)" : ""}`,
+      }));
+    case "referral.enabled":
+      return [
+        { value: "true", label: "On: patients can invite friends (default)" },
+        { value: "false", label: "Off: hide refer and earn" },
+      ];
+    case "referral.credit_paise":
+      return [5_000, 10_000, 15_000, 20_000, 25_000, 50_000].map((p) => ({
+        value: String(p),
+        label: `₹${p / 100} each${p === 10_000 ? " (default)" : ""}`,
+      }));
+    case "referral.expiry_days":
+      return [30, 60, 90, 180, 365].map((d) => ({ value: String(d), label: `${d} days${d === 90 ? " (default)" : ""}` }));
+    case "offers.combine_coupon_credit":
+      return [
+        { value: "false", label: "No: a coupon or credit, not both (default)" },
+        { value: "true", label: "Yes: credit can be used with a coupon" },
+      ];
     case "community.questions_enabled":
       return [
         { value: "true", label: "On: patients can ask public questions (default)" },
@@ -145,6 +172,11 @@ export const SETTINGS_SECTIONS = [
     id: "consult",
     label: "Instant consults",
     description: "Default price, how long patients wait before a refund, and the doctor's share.",
+  },
+  {
+    id: "offers",
+    label: "Plans and offers",
+    description: "Patient care plans, referral credit and how offers combine at checkout. Coupons are managed under Coupons.",
   },
   {
     id: "community",
@@ -247,6 +279,13 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "consult.default_fee_paise": "Default price (when no speciality or problem price is set)",
   "consult.accept_timeout_min": "Refund if no doctor accepts within",
   "consult.doctor_share_pct": "Doctor's share of the price",
+  "careplan.enabled": "Patient care plans",
+  "careplan.doctor_payout_paise": "Doctor payout per covered consult (from the plan pool)",
+  "referral.enabled": "Refer and earn",
+  "referral.credit_paise": "Referral credit for each side",
+  "referral.expiry_days": "Referral credit expires after",
+  "offers.combine_coupon_credit": "Credit with a coupon on one order",
+  "sms.app_link_template_id": "DLT template id for \"Send me the app\" SMS (blank hides the form)",
   "community.questions_enabled": "Public health questions",
   "community.questions_daily_limit": "Questions a patient can ask per day",
   "community.digest_enabled": "Monthly patient digest",
@@ -286,6 +325,7 @@ export const FORM_SECTIONS = new Set([
   "whatsapp",
   "payments",
   "consult",
+  "offers",
   "community",
   "ai",
   "storage",

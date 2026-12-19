@@ -243,6 +243,23 @@ function validateCommunitySetting(key: string, v: string): string | null {
   return null;
 }
 
+/** Settings validation for the `careplan.*`, `referral.*` and `offers.*` keys. */
+function validateOffersSetting(key: string, v: string): string | null {
+  if (["careplan.enabled", "referral.enabled", "offers.combine_coupon_credit"].includes(key)) {
+    return v === "true" || v === "false" ? null : "Choose on or off.";
+  }
+  const range: Record<string, [number, number, string]> = {
+    "careplan.doctor_payout_paise": [0, 1_000_000, "Enter an amount in paise (0 to ₹10,000)."],
+    "referral.credit_paise": [0, 1_000_000, "Enter an amount in paise (0 to ₹10,000)."],
+    "referral.expiry_days": [1, 3650, "Choose 1 to 3650 days."],
+  };
+  const r = range[key];
+  if (!r) return null;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < r[0] || n > r[1]) return r[2];
+  return null;
+}
+
 /** Store download links: https only, on the store's own host. */
 const STORE_URL_HOSTS: Record<string, string[]> = {
   "general.play_store_url": ["play.google.com"],
@@ -284,6 +301,8 @@ export function validateSettingValue(
   if (key === "general.android_apk_url") return validateApkUrl(v);
   if (key.startsWith("consult.")) return validateConsultSetting(key, v);
   if (key.startsWith("community.")) return validateCommunitySetting(key, v);
+  if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.")) return validateOffersSetting(key, v);
+  if (key === "sms.app_link_template_id") return /^\d{6,30}$/.test(v) ? null : "Enter the numeric DLT template id.";
   const hosts = STORE_URL_HOSTS[key];
   if (hosts) {
     let url: URL;
@@ -342,6 +361,7 @@ export const SETTINGS_DEFS = {
     { key: "sms.twilio_from", envFallback: "TWILIO_FROM" },
     { key: "sms.dlt_entity_id", envFallback: "DLT_ENTITY_ID" },
     { key: "sms.dlt_api_key", envFallback: "DLT_API_KEY", isSecret: true },
+    { key: "sms.app_link_template_id" },
   ],
   whatsapp: [
     { key: "whatsapp.from", envFallback: "TWILIO_WHATSAPP_FROM" },
@@ -391,6 +411,14 @@ export const SETTINGS_DEFS = {
     { key: "consult.default_fee_paise" },
     { key: "consult.accept_timeout_min" },
     { key: "consult.doctor_share_pct" },
+  ],
+  offers: [
+    { key: "careplan.enabled" },
+    { key: "careplan.doctor_payout_paise" },
+    { key: "referral.enabled" },
+    { key: "referral.credit_paise" },
+    { key: "referral.expiry_days" },
+    { key: "offers.combine_coupon_credit" },
   ],
   community: [
     { key: "community.questions_enabled" },

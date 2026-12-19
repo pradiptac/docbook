@@ -233,29 +233,70 @@ export async function createInstantConsult(
   }
 
   await releaseStaleUnpaid(db, patientUserId, now);
-  const split = splitInstantFee(feePaise, config.doctorSharePct);
-  const free = feePaise <= 0;
+  let split = splitInstantFee(feePaise, config.doctorSharePct);
+
+  // Care plan: inside the allowance the patient pays nothing and the doctor is
+  // paid the plan rate from the pool. Checked here for a clear error, then
+  // counted under the plan's lock when the consult row is written.
+  let coverage: Awaited<ReturnType<typeof import("../offers/care-plans").assertCarePlanCovers>> | null = null;
+  if (input.useCarePlan && feePaise > 0) {
+    const { assertCarePlanCovers } = await import("../offers/care-plans");
+    const self = familyMemberId
+      ? await db.patientFamilyMember.findFirst({ where: { patientProfile: { userId: patientUserId }, relationship: "SELF" }, select: { id: true } })
+      : null;
+    coverage = await assertCarePlanCovers(db, { userId: patientUserId, specialityId, familyMemberId, selfMemberId: self?.id ?? null }, now);
+    split = { doctorSharePaise: coverage.payoutPaise, platformFeePaise: 0 };
+  }
+
+  // Coupon and referral credit (paid consults only).
+  let offers: Awaited<ReturnType<typeof import("../offers/checkout").resolveOffers>> | null = null;
+  if (!coverage && feePaise > 0 && (input.couponCode || input.useCredit)) {
+    const { resolveOffers } = await import("../offers/checkout");
+    offers = await resolveOffers(
+      db,
+      patientUserId,
+      {
+        listPaise: feePaise,
+        target: { kind: "instant_consult", doctorProfileId: null, specialityIds: [specialityId] },
+        couponCode: input.couponCode,
+        useCredit: input.useCredit,
+      },
+      now,
+    );
+  }
+  const payablePaise = offers ? offers.price.payablePaise : feePaise;
+  const free = feePaise <= 0 || coverage != null;
   // Fail before the consult row exists if a paid consult can't be checked out.
   if (!free) pay();
 
   let consult;
   try {
-    consult = await db.instantConsult.create({
-      data: {
-        patientUserId,
-        familyMemberId,
-        specialityId,
-        concernId,
-        symptoms: input.symptoms,
-        status: free ? "QUEUED" : "PENDING_PAYMENT",
-        feePaise,
-        doctorSharePaise: split.doctorSharePaise,
-        platformFeePaise: split.platformFeePaise,
-        activeKey: patientUserId,
-        idempotencyKey: input.idempotencyKey,
-        ...(free ? { queuedAt: now, expiresAt: new Date(now.getTime() + config.acceptTimeoutMin * MIN_MS) } : {}),
-      },
-    });
+    const data = {
+      patientUserId,
+      familyMemberId,
+      specialityId,
+      concernId,
+      symptoms: input.symptoms,
+      status: free ? ("QUEUED" as const) : ("PENDING_PAYMENT" as const),
+      feePaise,
+      doctorSharePaise: split.doctorSharePaise,
+      platformFeePaise: split.platformFeePaise,
+      activeKey: patientUserId,
+      idempotencyKey: input.idempotencyKey,
+      carePlanSubscriptionId: coverage?.subscriptionId ?? null,
+      ...(free ? { queuedAt: now, expiresAt: new Date(now.getTime() + config.acceptTimeoutMin * MIN_MS) } : {}),
+    };
+    if (coverage) {
+      const { reserveCarePlanUse } = await import("../offers/care-plans");
+      const cov = coverage;
+      consult = await db.$transaction(async (tx) => {
+        const row = await tx.instantConsult.create({ data });
+        await reserveCarePlanUse(tx, { subscriptionId: cov.subscriptionId, consultId: row.id, familyMemberId }, now);
+        return row;
+      });
+    } else {
+      consult = await db.instantConsult.create({ data });
+    }
   } catch (error) {
     if (isUniqueViolation(error, "activeKey")) {
       const open = await db.instantConsult.findFirst({
@@ -276,7 +317,7 @@ export async function createInstantConsult(
       action: "instant_consult.created",
       entityType: "instant_consult",
       entityId: consult.id,
-      metadata: { feePaise, specialityId, concernId },
+      metadata: { feePaise, specialityId, concernId, carePlan: Boolean(coverage), payablePaise },
     },
   });
 
@@ -285,31 +326,60 @@ export async function createInstantConsult(
     return { consult: await getConsultSummary(db, consult.id), checkout: null };
   }
 
-  const order = await pay().createOrder({
-    amountPaise: feePaise,
-    currency: "INR",
-    receipt: `ic_${consult.id}`.slice(0, 40),
-    notes: { instantConsultId: consult.id, purpose: "INSTANT_CONSULT" },
-  });
-  const payment = await db.payment.create({
-    data: {
-      provider: order.provider,
-      providerOrderId: order.orderId,
-      amountPaise: feePaise,
-      platformFeePaise: split.platformFeePaise,
-      currency: order.currency,
-      status: "PENDING",
-      purpose: "INSTANT_CONSULT",
-      idempotencyKey: `ic-${consult.id}`,
-      payerUserId: patientUserId,
-      instantConsultId: consult.id,
-      metadata: {
-        receipt: order.orderId,
-        doctorSharePaise: split.doctorSharePaise,
-        platformFeePaise: split.platformFeePaise,
-      },
-    },
-  });
+  const consultId = consult.id;
+  let payment;
+  let order;
+  try {
+    order = await pay().createOrder({
+      amountPaise: payablePaise,
+      currency: "INR",
+      receipt: `ic_${consultId}`.slice(0, 40),
+      notes: { instantConsultId: consultId, purpose: "INSTANT_CONSULT" },
+    });
+    const o = order;
+    const create = async (tx: Prisma.TransactionClient) => {
+      const p = await tx.payment.create({
+        data: {
+          provider: o.provider,
+          providerOrderId: o.orderId,
+          amountPaise: payablePaise,
+          platformFeePaise: split.platformFeePaise,
+          discountPaise: offers?.price.discountPaise ?? 0,
+          creditPaise: offers?.price.creditPaise ?? 0,
+          couponCode: offers?.coupon?.code ?? null,
+          currency: o.currency,
+          status: "PENDING",
+          purpose: "INSTANT_CONSULT",
+          idempotencyKey: `ic-${consultId}`,
+          payerUserId: patientUserId,
+          instantConsultId: consultId,
+          metadata: {
+            receipt: o.orderId,
+            doctorSharePaise: split.doctorSharePaise,
+            platformFeePaise: split.platformFeePaise,
+            listPaise: feePaise,
+            discountPaise: offers?.price.discountPaise ?? 0,
+            creditPaise: offers?.price.creditPaise ?? 0,
+            taxPaise: offers?.price.taxPaise ?? null,
+          },
+        },
+      });
+      if (offers) {
+        const { commitOffers } = await import("../offers/checkout");
+        await commitOffers(tx, { userId: patientUserId, paymentId: p.id, offers }, now);
+      }
+      return p;
+    };
+    payment = offers ? await db.$transaction(create) : await create(db as unknown as Prisma.TransactionClient);
+  } catch (error) {
+    // The coupon ran out (or the gateway failed) between the check and the
+    // order: release the consult so the patient can start again.
+    await db.instantConsult.updateMany({
+      where: { id: consultId, status: "PENDING_PAYMENT" },
+      data: { status: "CANCELLED", activeKey: null, cancelReason: "Checkout failed." },
+    });
+    throw error;
+  }
   return {
     consult: await getConsultSummary(db, consult.id),
     checkout: {
@@ -332,7 +402,15 @@ export async function createInstantConsult(
  */
 export async function markInstantConsultPaid(
   db: PrismaClient,
-  payment: { id: string; instantConsultId: string | null; amountPaise: number; payerUserId: string },
+  payment: {
+    id: string;
+    instantConsultId: string | null;
+    amountPaise: number;
+    payerUserId: string;
+    discountPaise?: number;
+    creditPaise?: number;
+    couponCode?: string | null;
+  },
   providerPaymentId: string,
   provider: PaymentProvider,
   now = new Date(),
@@ -342,10 +420,16 @@ export async function markInstantConsultPaid(
     data: { status: "PAID", providerPaymentId, paidAt: now },
   });
   const { issueInvoice } = await import("../payments/service");
+  const { offerLineDescription, onOfferPaymentCaptured } = await import("../offers/checkout");
+  await onOfferPaymentCaptured(db, payment.id, now);
   await issueInvoice(db, payment.id, {
     amountPaise: payment.amountPaise,
     currency: "INR",
-    lineDescription: "Instant online consultation",
+    lineDescription: offerLineDescription("Instant online consultation", {
+      discountPaise: payment.discountPaise ?? 0,
+      creditPaise: payment.creditPaise ?? 0,
+      couponCode: payment.couponCode ?? null,
+    }),
   });
   if (!payment.instantConsultId) return;
   const config = await getInstantConsultConfig(db);
@@ -449,6 +533,10 @@ export async function cancelInstantConsult(
     data: { status: "CANCELLED", activeKey: null, cancelReason: "Cancelled by the patient." },
   });
   if (claimed.count !== 1) fail("INVALID_STATE", "A doctor has already joined, so this consult can't be cancelled.", 409);
+  if (c.carePlanSubscriptionId) {
+    const { releaseCarePlanUse } = await import("../offers/care-plans");
+    await releaseCarePlanUse(db, c.id);
+  }
   if (c.status === "QUEUED") {
     await refundConsult(db, c.id, patientUserId, "Patient cancelled before a doctor joined.", provider);
   }
@@ -473,7 +561,7 @@ export async function expireInstantConsults(
   });
   const due = await db.instantConsult.findMany({
     where: { status: "QUEUED", expiresAt: { lt: now } },
-    select: { id: true, patientUserId: true },
+    select: { id: true, patientUserId: true, carePlanSubscriptionId: true },
     take: 100,
   });
   let expired = 0;
@@ -485,6 +573,11 @@ export async function expireInstantConsults(
     });
     if (claimed.count !== 1) continue;
     expired += 1;
+    let planUse = false;
+    if (c.carePlanSubscriptionId) {
+      const { releaseCarePlanUse } = await import("../offers/care-plans");
+      planUse = await releaseCarePlanUse(db, c.id, now);
+    }
     const outcome = await refundConsult(db, c.id, null, "No doctor accepted in time.", provider);
     await notifyUser(
       db,
@@ -495,7 +588,9 @@ export async function expireInstantConsults(
         body:
           outcome.refundedPaise > 0
             ? `We've started a full refund of ₹${Math.round(outcome.refundedPaise / 100)}. Please try again in a little while or book a visit.`
-            : "Please try again in a little while or book a visit.",
+            : planUse
+              ? "This consult wasn't counted against your care plan. Please try again in a little while."
+              : "Please try again in a little while or book a visit.",
         href: `/patient/consults/${c.id}`,
       },
       { now },
@@ -697,7 +792,17 @@ export async function acceptInstantConsult(
   if (!isDoctorInstantOnline(d, now)) fail("NOT_ONLINE", "Go online for instant consults first.", 409);
   const c = await db.instantConsult.findUnique({
     where: { id: consultId },
-    select: { id: true, specialityId: true, patientUserId: true, familyMemberId: true, feePaise: true, platformFeePaise: true, status: true },
+    select: {
+      id: true,
+      specialityId: true,
+      patientUserId: true,
+      familyMemberId: true,
+      feePaise: true,
+      platformFeePaise: true,
+      doctorSharePaise: true,
+      status: true,
+      carePlanSubscriptionId: true,
+    },
   });
   if (!c) fail("NOT_FOUND", "Consult not found.", 404);
   if (!d.specialities.some((s) => s.specialityId === c.specialityId)) {
@@ -724,8 +829,8 @@ export async function acceptInstantConsult(
         status: "IN_CONSULTATION",
         source: "INSTANT",
         modality: "TELEMEDICINE",
-        paymentStatus: c.feePaise > 0 ? "PAID" : "NOT_REQUIRED",
-        feePaise: c.feePaise,
+        paymentStatus: c.feePaise > 0 && !c.carePlanSubscriptionId ? "PAID" : "NOT_REQUIRED",
+        feePaise: c.carePlanSubscriptionId ? 0 : c.feePaise,
         platformFeePaise: c.platformFeePaise,
         confirmedAt: now,
         idempotencyKey: `instant-${c.id}`,
@@ -736,6 +841,16 @@ export async function acceptInstantConsult(
       select: { id: true },
     });
     await tx.instantConsult.update({ where: { id: c.id }, data: { appointmentId: appt.id } });
+    if (c.carePlanSubscriptionId) {
+      // Covered by the patient's plan: the pool owes this doctor the plan rate.
+      const { accrueCarePlanPayout } = await import("../offers/care-plans");
+      await accrueCarePlanPayout(tx, {
+        subscriptionId: c.carePlanSubscriptionId,
+        consultId: c.id,
+        doctorProfileId: d.id,
+        amountPaise: c.doctorSharePaise,
+      });
+    }
     await tx.payment.updateMany({ where: { instantConsultId: c.id }, data: { appointmentId: appt.id } });
     await tx.consultMessage.create({
       data: { consultId: c.id, kind: "system", body: `${doctorName(d)} joined the consult.` },
@@ -1116,6 +1231,8 @@ export async function endInstantConsult(
 
   const { transitionQueueAppointment } = await import("../appointments/queue");
   await transitionQueueAppointment(db, doctorUserId, appointmentId, "complete").catch(() => undefined);
+  const { maybeRewardReferral } = await import("../offers/referrals");
+  await maybeRewardReferral(db, c.patientUserId, now).catch(() => undefined);
 
   await db.consultMessage.create({
     data: {
@@ -1160,6 +1277,7 @@ async function getConsultSummary(db: PrismaClient, consultId: string) {
       feePaise: true,
       expiresAt: true,
       createdAt: true,
+      carePlanSubscriptionId: true,
       speciality: { select: { name: true, slug: true } },
       concern: { select: { name: true, slug: true } },
     },
@@ -1168,6 +1286,7 @@ async function getConsultSummary(db: PrismaClient, consultId: string) {
     id: c.id,
     status: c.status,
     feePaise: c.feePaise,
+    coveredByPlan: Boolean(c.carePlanSubscriptionId),
     topic: c.concern?.name ?? c.speciality.name,
     expiresAt: c.expiresAt?.toISOString() ?? null,
     createdAt: c.createdAt.toISOString(),
@@ -1187,6 +1306,7 @@ export async function listPatientConsults(db: PrismaClient, patientUserId: strin
       createdAt: true,
       endedAt: true,
       followUpUntil: true,
+      carePlanSubscriptionId: true,
       speciality: { select: { name: true } },
       concern: { select: { name: true } },
       doctor: { select: { displayName: true, user: { select: { name: true } } } },
@@ -1198,6 +1318,7 @@ export async function listPatientConsults(db: PrismaClient, patientUserId: strin
     status: r.status,
     topic: r.concern?.name ?? r.speciality.name,
     feePaise: r.feePaise,
+    coveredByPlan: Boolean(r.carePlanSubscriptionId),
     doctorName: r.doctor ? doctorName(r.doctor) : null,
     createdAt: r.createdAt.toISOString(),
     endedAt: r.endedAt?.toISOString() ?? null,

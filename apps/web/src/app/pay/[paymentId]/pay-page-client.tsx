@@ -7,6 +7,7 @@ import Script from "next/script";
 import { ClientDeskShell } from "@/components/layout/client-desk-shell";
 import { usePaymentsAvailable } from "@/components/payments/use-payments-available";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { useT } from "@/components/i18n/locale-provider";
 
 declare global {
   interface Window {
@@ -23,7 +24,14 @@ type PaymentPayload = {
   providerOrderId?: string | null;
   appointmentId?: string | null;
   instantConsultId?: string | null;
+  carePlanSubscriptionId?: string | null;
+  providerSubscriptionId?: string | null;
+  discountPaise?: number;
+  creditPaise?: number;
+  couponCode?: string | null;
 };
+
+const CARE_PLAN_HREF = "/patient/care-plan?paid=1";
 
 type LoadResult =
   | { kind: "ok"; payment: PaymentPayload }
@@ -65,6 +73,7 @@ function confirmedHref(appointmentId: string) {
 export function PayPageClient({ brandName }: { brandName: string }) {
   const params = useParams<{ paymentId: string }>();
   const router = useRouter();
+  const t = useT();
   const paymentId = params.paymentId;
   const payments = usePaymentsAvailable();
   const [error, setError] = useState<string | null>(null);
@@ -106,11 +115,15 @@ export function PayPageClient({ brandName }: { brandName: string }) {
         setPayment(result.payment);
         if (result.payment.status === "PAID") {
           setMessage(
-            result.payment.instantConsultId
+            result.payment.carePlanSubscriptionId
+              ? t("offers.payPlanDone")
+              : result.payment.instantConsultId
               ? "Payment received. Finding a doctor for you…"
               : "Payment received. Taking you to your booking…",
           );
-          if (result.payment.instantConsultId) {
+          if (result.payment.carePlanSubscriptionId) {
+            router.push(CARE_PLAN_HREF);
+          } else if (result.payment.instantConsultId) {
             router.push(consultHref(result.payment.instantConsultId));
           } else if (result.payment.appointmentId) {
             router.push(confirmedHref(result.payment.appointmentId));
@@ -171,13 +184,19 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       return;
     }
 
+    // A care plan is a recurring subscription: Razorpay opens it by subscription id.
+    const orderRef = payment.providerSubscriptionId
+      ? { subscription_id: payment.providerSubscriptionId }
+      : { amount: payment.amountPaise, currency: payment.currency, order_id: payment.providerOrderId };
     const rzp = new window.Razorpay({
       key: publicKey,
-      amount: payment.amountPaise,
-      currency: payment.currency,
-      order_id: payment.providerOrderId,
+      ...orderRef,
       name: brandName,
-      description: payment.instantConsultId ? "Online consultation" : "Appointment payment",
+      description: payment.carePlanSubscriptionId
+        ? t("offers.payPlanTitle")
+        : payment.instantConsultId
+          ? "Online consultation"
+          : "Appointment payment",
       handler() {
         void waitForCapture();
       },
@@ -204,7 +223,11 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       />
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 py-10">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
-          {payment?.instantConsultId ? "Pay for online consult" : "Pay for appointment"}
+          {payment?.carePlanSubscriptionId
+            ? t("offers.payPlanTitle")
+            : payment?.instantConsultId
+              ? "Pay for online consult"
+              : "Pay for appointment"}
         </h1>
         {error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -224,8 +247,26 @@ export function PayPageClient({ brandName }: { brandName: string }) {
               </p>
               <StatusBadge status={payment.status} />
             </div>
+            {(payment.discountPaise ?? 0) > 0 || (payment.creditPaise ?? 0) > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {[
+                  (payment.discountPaise ?? 0) > 0
+                    ? `${t("offers.discount")}${payment.couponCode ? ` (${payment.couponCode})` : ""}: −₹${((payment.discountPaise ?? 0) / 100).toFixed(2)}`
+                    : null,
+                  (payment.creditPaise ?? 0) > 0
+                    ? `${t("offers.creditUsed")}: −₹${((payment.creditPaise ?? 0) / 100).toFixed(2)}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            ) : null}
             {paid ? (
-              payment.instantConsultId ? (
+              payment.carePlanSubscriptionId ? (
+                <Link href={CARE_PLAN_HREF} className="uv-btn-primary h-10 w-fit">
+                  {t("offers.openMyPlan")}
+                </Link>
+              ) : payment.instantConsultId ? (
                 <Link href={consultHref(payment.instantConsultId)} className="uv-btn-primary h-10 w-fit">
                   Open your consult
                 </Link>

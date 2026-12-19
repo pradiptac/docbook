@@ -32,7 +32,8 @@ export type CreateRecurringSubscriptionInput = {
   planName: string;
   amountPaise: number;
   currency: string;
-  interval: "monthly" | "yearly";
+  /** Quarterly bills every 3 months (Razorpay: monthly period, interval 3). */
+  interval: "monthly" | "quarterly" | "yearly";
   totalCount?: number;
   customerNotify?: boolean;
   notes?: Record<string, string>;
@@ -61,6 +62,8 @@ export type PaymentProvider = {
   createRecurringSubscription?(
     input: CreateRecurringSubscriptionInput,
   ): Promise<CreateRecurringSubscriptionResult>;
+  /** Stop a recurring subscription (at the end of the paid cycle by default). */
+  cancelRecurringSubscription?(input: { subscriptionId: string; atCycleEnd?: boolean }): Promise<void>;
   /**
    * Verify webhook signature. Returns false when invalid.
    * Razorpay: HMAC SHA256 of raw body with webhook secret.
@@ -116,9 +119,12 @@ export function createSandboxProvider(webhookSecret = "sandbox_whsec"): PaymentP
         currency: input.currency,
         publicKey: "sandbox_key",
         nextBillingAt: new Date(
-          Date.now() + (input.interval === "yearly" ? 365 : 30) * 86400_000,
+          Date.now() + (input.interval === "yearly" ? 365 : input.interval === "quarterly" ? 91 : 30) * 86400_000,
         ).toISOString(),
       };
+    },
+    async cancelRecurringSubscription() {
+      /* nothing to stop in the sandbox */
     },
     verifyWebhookSignature(rawBody, signature) {
       if (!signature) return false;
@@ -193,6 +199,7 @@ export function createRazorpayProvider(opts: {
     async createRecurringSubscription(input) {
       const seats = Math.max(1, input.seatQuantity ?? 1);
       const period = input.interval === "yearly" ? "yearly" : "monthly";
+      const every = input.interval === "quarterly" ? 3 : 1;
       const planRes = await fetch("https://api.razorpay.com/v1/plans", {
         method: "POST",
         headers: {
@@ -201,7 +208,7 @@ export function createRazorpayProvider(opts: {
         },
         body: JSON.stringify({
           period,
-          interval: 1,
+          interval: every,
           item: {
             name: `${input.planName} × ${seats}`,
             amount: input.amountPaise * seats,
@@ -223,7 +230,7 @@ export function createRazorpayProvider(opts: {
         },
         body: JSON.stringify({
           plan_id: planBody.id,
-          total_count: input.totalCount ?? (period === "yearly" ? 10 : 120),
+          total_count: input.totalCount ?? (period === "yearly" ? 10 : every === 3 ? 40 : 120),
           customer_notify: input.customerNotify ?? 1,
           notes: {
             ...input.notes,
@@ -252,6 +259,20 @@ export function createRazorpayProvider(opts: {
         publicKey: opts.keyId,
         nextBillingAt: next,
       };
+    },
+    async cancelRecurringSubscription(input) {
+      const res = await fetch(
+        `https://api.razorpay.com/v1/subscriptions/${encodeURIComponent(input.subscriptionId)}/cancel`,
+        {
+          method: "POST",
+          headers: { authorization: authHeader, "content-type": "application/json" },
+          body: JSON.stringify({ cancel_at_cycle_end: input.atCycleEnd === false ? 0 : 1 }),
+        },
+      );
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Razorpay cancel failed: ${res.status} ${text}`);
+      }
     },
     verifyWebhookSignature(rawBody, signature) {
       if (!signature) return false;

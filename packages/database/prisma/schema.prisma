@@ -63,6 +63,12 @@ model User {
   medicineReminders       MedicineReminder[]
   instantConsults         InstantConsult[]
   healthQuestions         HealthQuestion[]
+  carePlanSubscriptions   CarePlanSubscription[]
+  couponRedemptions       CouponRedemption[]
+  referralCode            ReferralCode?
+  referralsMade           Referral[]                @relation("ReferralInviter")
+  referredBy              Referral?                 @relation("ReferralInvitee")
+  creditEntries           CreditLedgerEntry[]
 
   @@unique([email])
   @@unique([phone])
@@ -356,6 +362,7 @@ model DoctorProfile {
   awards             DoctorAward[]
   profileFaqs        DoctorProfileFaq[]
   instantConsults    InstantConsult[]
+  carePlanPayouts    CarePlanPayout[]
   healthAnswers      HealthAnswer[]
   articlesAuthored   HealthArticle[]           @relation("ArticleAuthorDoctor")
   articlesReviewed   HealthArticle[]           @relation("ArticleReviewerDoctor")
@@ -1578,6 +1585,8 @@ enum PaymentPurpose {
   APPOINTMENT
   SUBSCRIPTION
   INSTANT_CONSULT
+  /// Patient care plan purchase or renewal (Phase B).
+  CARE_PLAN
 }
 
 enum PaymentRecordStatus {
@@ -1639,21 +1648,31 @@ model Payment {
   planId                 String?
   /// Razorpay subscription id when using recurring billing (D-052).
   providerSubscriptionId String?
+  /// Patient care plan this payment buys or renews (purpose CARE_PLAN).
+  carePlanSubscriptionId String?
+  /// Coupon discount taken off the list price (paise); amountPaise is what was charged.
+  discountPaise          Int                 @default(0)
+  /// Referral credit spent on this payment (paise).
+  creditPaise            Int                 @default(0)
+  couponCode             String?
   metadata               Json?
   paidAt                 DateTime?
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
 
-  payer          User              @relation(fields: [payerUserId], references: [id], onDelete: Cascade)
-  appointment    Appointment?      @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
-  subscription   Subscription?     @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
-  plan           SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
-  instantConsult InstantConsult?   @relation(fields: [instantConsultId], references: [id], onDelete: SetNull)
-  invoice        Invoice?
-  refunds        Refund[]
+  payer                User                  @relation(fields: [payerUserId], references: [id], onDelete: Cascade)
+  appointment          Appointment?          @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  subscription         Subscription?         @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  plan                 SubscriptionPlan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
+  instantConsult       InstantConsult?       @relation(fields: [instantConsultId], references: [id], onDelete: SetNull)
+  carePlanSubscription CarePlanSubscription? @relation(fields: [carePlanSubscriptionId], references: [id], onDelete: SetNull)
+  invoice              Invoice?
+  refunds              Refund[]
+  couponRedemption     CouponRedemption?
 
   @@index([payerUserId, createdAt])
   @@index([instantConsultId])
+  @@index([carePlanSubscriptionId])
   @@index([provider, providerOrderId])
   @@index([appointmentId])
   @@index([subscriptionId])
@@ -2571,51 +2590,57 @@ enum InstantConsultStatus {
 /// INSTANT appointment so video, prescriptions and the health record reuse the
 /// visit tools.
 model InstantConsult {
-  id               String               @id @default(cuid())
-  patientUserId    String
-  familyMemberId   String?
-  specialityId     String
-  concernId        String?
+  id                     String               @id @default(cuid())
+  patientUserId          String
+  familyMemberId         String?
+  specialityId           String
+  concernId              String?
   /// Patient's own words, shown to doctors in the queue.
-  symptoms         String?
-  status           InstantConsultStatus @default(PENDING_PAYMENT)
+  symptoms               String?
+  status                 InstantConsultStatus @default(PENDING_PAYMENT)
   /// What the patient pays (paise), set from the price list when created.
-  feePaise         Int
+  feePaise               Int
   /// Doctor's share and the platform's share of feePaise (paise).
-  doctorSharePaise Int                  @default(0)
-  platformFeePaise Int                  @default(0)
-  doctorProfileId  String?
-  appointmentId    String?              @unique
+  doctorSharePaise       Int                  @default(0)
+  platformFeePaise       Int                  @default(0)
+  doctorProfileId        String?
+  appointmentId          String?              @unique
   /// The patient's id while the consult is open (pending payment, queued or
   /// active), null afterwards. Unique, so a patient has one open consult.
-  activeKey        String?              @unique
-  idempotencyKey   String               @unique
-  queuedAt         DateTime?
+  activeKey              String?              @unique
+  idempotencyKey         String               @unique
+  queuedAt               DateTime?
   /// Accept deadline; past it the consult is refunded.
-  expiresAt        DateTime?
-  acceptedAt       DateTime?
-  endedAt          DateTime?
+  expiresAt              DateTime?
+  acceptedAt             DateTime?
+  endedAt                DateTime?
   /// Free follow-up messages with the same doctor until this time.
-  followUpUntil    DateTime?
+  followUpUntil          DateTime?
   /// Doctor's closing summary (also saved as the visit note).
-  summary          String?
-  cancelReason     String?
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
+  summary                String?
+  cancelReason           String?
+  /// Set when the patient's care plan covers this consult (no payment; the doctor is paid from the plan pool).
+  carePlanSubscriptionId String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
 
-  patient      User                 @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
-  familyMember PatientFamilyMember? @relation(fields: [familyMemberId], references: [id], onDelete: SetNull)
-  speciality   Speciality           @relation(fields: [specialityId], references: [id], onDelete: Restrict)
-  concern      HealthConcern?       @relation(fields: [concernId], references: [id], onDelete: SetNull)
-  doctor       DoctorProfile?       @relation(fields: [doctorProfileId], references: [id], onDelete: SetNull)
-  appointment  Appointment?         @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
-  messages     ConsultMessage[]
-  payments     Payment[]
+  patient              User                  @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  familyMember         PatientFamilyMember?  @relation(fields: [familyMemberId], references: [id], onDelete: SetNull)
+  speciality           Speciality            @relation(fields: [specialityId], references: [id], onDelete: Restrict)
+  concern              HealthConcern?        @relation(fields: [concernId], references: [id], onDelete: SetNull)
+  doctor               DoctorProfile?        @relation(fields: [doctorProfileId], references: [id], onDelete: SetNull)
+  appointment          Appointment?          @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  carePlanSubscription CarePlanSubscription? @relation(fields: [carePlanSubscriptionId], references: [id], onDelete: SetNull)
+  messages             ConsultMessage[]
+  payments             Payment[]
+  carePlanUsage        CarePlanUsage?
+  carePlanPayout       CarePlanPayout?
 
   @@index([status, specialityId, queuedAt])
   @@index([status, expiresAt])
   @@index([doctorProfileId, status])
   @@index([patientUserId, createdAt])
+  @@index([carePlanSubscriptionId])
   @@map("instant_consult")
 }
 
@@ -2833,4 +2858,279 @@ model NewsletterIssue {
   @@unique([kind, periodKey])
   @@index([status, createdAt])
   @@map("newsletter_issue")
+}
+
+/**
+ * ---------------- Phase B: patient care plans, coupons, referral credit ----------------
+ */
+
+enum CarePlanPeriod {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum CarePlanSubscriptionStatus {
+  /// Checkout started; waiting for the first payment.
+  PENDING
+  ACTIVE
+  /// The patient cancelled; it stays usable until the period ends.
+  CANCELLED
+  EXPIRED
+}
+
+/// Patient care plan: a membership that covers instant consults up to an
+/// allowance. Separate from doctor / clinic SubscriptionPlan.
+model CarePlan {
+  id               String         @id @default(cuid())
+  code             String         @unique
+  name             String
+  description      String?
+  pricePaise       Int
+  period           CarePlanPeriod @default(MONTHLY)
+  /// People covered, including the subscriber (1 = only the subscriber).
+  membersCovered   Int            @default(1)
+  consultsPerMonth Int
+  consultsPerDay   Int
+  /// Specialities the plan covers; empty = every speciality.
+  specialityIds    String[]       @default([])
+  isActive         Boolean        @default(true)
+  sortOrder        Int            @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  subscriptions CarePlanSubscription[]
+
+  @@index([isActive, sortOrder])
+  @@map("care_plan")
+}
+
+model CarePlanSubscription {
+  id                     String                     @id @default(cuid())
+  carePlanId             String
+  userId                 String
+  status                 CarePlanSubscriptionStatus @default(PENDING)
+  /// Family members (besides the subscriber) the plan covers.
+  coveredMemberIds       String[]                   @default([])
+  providerSubscriptionId String?
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  cancelledAt            DateTime?
+  /// The subscriber's user id while the plan is live (active or cancelled
+  /// but inside its period); unique, so a patient holds one live plan.
+  activeKey              String?                    @unique
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
+
+  plan     CarePlan         @relation(fields: [carePlanId], references: [id], onDelete: Restrict)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usages   CarePlanUsage[]
+  payouts  CarePlanPayout[]
+  payments Payment[]
+  consults InstantConsult[]
+
+  @@index([userId, status])
+  @@index([carePlanId, status])
+  @@index([providerSubscriptionId])
+  @@map("care_plan_subscription")
+}
+
+/// One covered consult counted against the plan allowance.
+model CarePlanUsage {
+  id               String    @id @default(cuid())
+  subscriptionId   String
+  instantConsultId String    @unique
+  familyMemberId   String?
+  /// IST day (YYYY-MM-DD) and month (YYYY-MM) the use counts in.
+  dayKey           String
+  monthKey         String
+  /// False once released (the consult was cancelled or no doctor joined).
+  counted          Boolean   @default(true)
+  releasedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  subscription CarePlanSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  consult      InstantConsult       @relation(fields: [instantConsultId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, monthKey, counted])
+  @@index([subscriptionId, dayKey, counted])
+  @@map("care_plan_usage")
+}
+
+enum CarePlanPayoutStatus {
+  ACCRUED
+  PAID
+  VOID
+}
+
+/// What the plan pool owes a doctor for a covered consult (admin per-consult rate).
+model CarePlanPayout {
+  id               String               @id @default(cuid())
+  subscriptionId   String
+  doctorProfileId  String
+  instantConsultId String               @unique
+  amountPaise      Int
+  status           CarePlanPayoutStatus @default(ACCRUED)
+  paidAt           DateTime?
+  createdAt        DateTime             @default(now())
+
+  subscription CarePlanSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  doctor       DoctorProfile        @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  consult      InstantConsult       @relation(fields: [instantConsultId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId, createdAt])
+  @@index([status, createdAt])
+  @@map("care_plan_payout")
+}
+
+enum CouponKind {
+  PERCENT
+  FLAT
+}
+
+enum CouponScope {
+  ALL
+  SPECIALITIES
+  DOCTORS
+  INSTANT_CONSULT
+  APPOINTMENTS
+}
+
+model Coupon {
+  id               String      @id @default(cuid())
+  /// Upper-case code patients type at checkout.
+  code             String      @unique
+  description      String?
+  kind             CouponKind
+  /// Percent (1-100) for PERCENT; paise for FLAT.
+  value            Int
+  maxDiscountPaise Int?
+  /// Redemptions allowed across everyone; null = no cap.
+  totalLimit       Int?
+  /// Redemptions allowed per patient; null = no cap.
+  perUserLimit     Int?        @default(1)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  firstVisitOnly   Boolean     @default(false)
+  scope            CouponScope @default(ALL)
+  specialityIds    String[]    @default([])
+  doctorProfileIds String[]    @default([])
+  isActive         Boolean     @default(true)
+  /// Live redemptions (reserved or confirmed); released ones give the slot back.
+  usedCount        Int         @default(0)
+  createdById      String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  redemptions CouponRedemption[]
+
+  @@index([isActive])
+  @@map("coupon")
+}
+
+enum CouponRedemptionStatus {
+  /// Applied to an order that is not paid yet.
+  RESERVED
+  CONFIRMED
+  /// Payment failed or expired, or the visit was fully refunded before it happened.
+  RELEASED
+}
+
+model CouponRedemption {
+  id            String                 @id @default(cuid())
+  couponId      String
+  userId        String
+  paymentId     String                 @unique
+  discountPaise Int
+  status        CouponRedemptionStatus @default(RESERVED)
+  releaseReason String?
+  confirmedAt   DateTime?
+  releasedAt    DateTime?
+  createdAt     DateTime               @default(now())
+
+  coupon  Coupon  @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, status])
+  @@index([userId, couponId, status])
+  @@map("coupon_redemption")
+}
+
+model ReferralCode {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  code      String   @unique
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("referral_code")
+}
+
+enum ReferralStatus {
+  /// Waiting for the friend's first completed paid visit.
+  PENDING
+  REWARDED
+  /// Self-referral or same-phone abuse; never rewarded.
+  BLOCKED
+  /// The qualifying visit was fully refunded after the reward.
+  REVERSED
+}
+
+model Referral {
+  id                  String         @id @default(cuid())
+  inviterUserId       String
+  inviteeUserId       String         @unique
+  code                String
+  status              ReferralStatus @default(PENDING)
+  /// The friend's mobile (last 10 digits) when rewarded: one reward per phone.
+  inviteePhone        String?
+  blockedReason       String?
+  qualifyingPaymentId String?
+  rewardedAt          DateTime?
+  createdAt           DateTime       @default(now())
+
+  inviter User @relation("ReferralInviter", fields: [inviterUserId], references: [id], onDelete: Cascade)
+  invitee User @relation("ReferralInvitee", fields: [inviteeUserId], references: [id], onDelete: Cascade)
+
+  @@index([inviterUserId, status])
+  @@index([inviteePhone])
+  @@map("referral")
+}
+
+enum CreditEntryKind {
+  EARN
+  SPEND
+  EXPIRE
+  /// Spent credit put back (payment failed or refunded), or an earned credit
+  /// taken back (the qualifying visit was refunded).
+  REVERSE
+}
+
+/// Referral credit ledger (audit). EARN rows are lots: remainingPaise is what
+/// is still unspent, drawn down by spends and expiry. Balance = unexpired lots.
+model CreditLedgerEntry {
+  id             String          @id @default(cuid())
+  userId         String
+  kind           CreditEntryKind
+  /// Signed: + for EARN and restored spends, - for SPEND, EXPIRE and clawbacks.
+  amountPaise    Int
+  remainingPaise Int             @default(0)
+  expiresAt      DateTime?
+  referralId     String?
+  paymentId      String?
+  /// SPEND: lots drawn from ({ lotId, paise }[]), so a refund can put them back.
+  allocations    Json?
+  /// SPEND: set once the spend is put back.
+  reversedAt     DateTime?
+  note           String?
+  createdAt      DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind, expiresAt])
+  @@index([paymentId])
+  @@index([referralId])
+  @@map("credit_ledger_entry")
 }

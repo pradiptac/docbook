@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { loadNavFeatures } from "@/lib/nav-features";
 import type { NavArea } from "./nav-config";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { PortalTabBar } from "./portal-tab-bar";
@@ -88,11 +89,15 @@ export function AppShell({
 }
 
 async function SideNavForUser({ area }: { area: NavArea }) {
-  const ctx = await getCurrentUserContext();
+  const [ctx, features] = await Promise.all([
+    getCurrentUserContext(),
+    area === "patient" ? loadNavFeatures() : Promise.resolve([]),
+  ]);
   return (
     <SideNav
       area={area}
       clinicStaff={ctx ? isClinicStaffOnly(ctx.roles) : area === "clinic"}
+      features={features}
     />
   );
 }

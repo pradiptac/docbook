@@ -1,9 +1,12 @@
 import { z } from "zod";
+import { checkoutOffersSchema } from "./offers";
 
-export const appointmentCheckoutSchema = z.object({
-  appointmentId: z.string().min(1),
-  idempotencyKey: z.string().trim().min(8).max(120),
-});
+export const appointmentCheckoutSchema = z
+  .object({
+    appointmentId: z.string().min(1),
+    idempotencyKey: z.string().trim().min(8).max(120),
+  })
+  .extend(checkoutOffersSchema.shape);
 
 export const subscriptionCheckoutSchema = z.object({
   planCode: z.string().trim().min(1).max(80),

@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         code: "VALIDATION_ERROR",
-        message: "Invalid appointment checkout payload.",
+        message: parsed.error.issues[0]?.message ?? "Invalid appointment checkout payload.",
         details: parsed.error.flatten(),
       },
       { status: 400 },

@@ -16,6 +16,7 @@ import {
   Screen,
   Title,
 } from "@/components/ui";
+import { OffersBox, type OfferChoice } from "@/components/offers-box";
 import { api } from "@/lib/api";
 import {
   formatCalendarDate,
@@ -91,6 +92,7 @@ export default function BookScreen() {
   const [error, setError] = useState<string | null>(null);
   const [heldId, setHeldId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [offer, setOffer] = useState<OfferChoice>({ couponCode: null, useCredit: false, payablePaise: null });
   const slotsRequest = useRef(0);
 
   useEffect(() => {
@@ -254,7 +256,7 @@ export default function BookScreen() {
 
       setHeldId(hold.id);
       try {
-        const result = await startAppointmentPayment(hold.id);
+        const result = await startAppointmentPayment(hold.id, { couponCode: offer.couponCode, useCredit: offer.useCredit });
         if (result.mode === "razorpay") {
           router.replace(payScreenHref(result.paymentId));
         } else {
@@ -441,6 +443,17 @@ export default function BookScreen() {
             <Muted>{`Consultation fee ₹${(availability.feePaise / 100).toFixed(0)}`}</Muted>
           ) : null}
         </Panel>
+
+        {!rescheduleId && selectedSlot && slug && (availability?.slots.find((s) => s.startsAt === selectedSlot)?.feePaise ?? availability?.feePaise) ? (
+          <OffersBox
+            target={{
+              kind: "appointment",
+              doctorSlug: slug,
+              feePaise: availability?.slots.find((s) => s.startsAt === selectedSlot)?.feePaise ?? availability?.feePaise ?? null,
+            }}
+            onChange={setOffer}
+          />
+        ) : null}
 
         <ErrorText>{error}</ErrorText>
         {message ? <Text style={{ color: colors.primary }}>{message}</Text> : null}

@@ -11,6 +11,9 @@ vi.mock("@docbook/database", () => ({
 vi.mock("@docbook/business-logic", () => ({
   expireStaleHolds: vi.fn(async () => 3),
   expireInstantConsults: vi.fn(async () => ({ expired: 1, released: 0 })),
+  releaseStaleOffers: vi.fn(async () => ({ coupons: 1, credits: 0 })),
+  expireCredits: vi.fn(async () => ({ lots: 0, paise: 0 })),
+  sweepReferralRewards: vi.fn(async () => 0),
 }));
 
 import { prisma } from "@docbook/database";
@@ -30,7 +33,14 @@ describe("hold-expiry processor", () => {
     const result = await processHoldExpiryJob({
       data: { type: "sweep" },
     } as never);
-    expect(result).toEqual({ expired: 3, instant: { expired: 1, released: 0 }, mode: "sweep" });
+    expect(result).toEqual({
+      expired: 3,
+      instant: { expired: 1, released: 0 },
+      offers: { coupons: 1, credits: 0 },
+      credits: { lots: 0, paise: 0 },
+      referrals: 0,
+      mode: "sweep",
+    });
     expect(expireStaleHolds).toHaveBeenCalled();
   });
 });

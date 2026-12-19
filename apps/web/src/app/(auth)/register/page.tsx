@@ -9,17 +9,20 @@ import { RegisterForm } from "./register-form";
 async function RegisterFormWithNext({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; ref?: string | string[] }>;
 }) {
   const sp = await searchParams;
   const raw = Array.isArray(sp.next) ? sp.next[0] : sp.next;
-  return <RegisterForm nextPath={safeCallbackPath(raw, "") || null} />;
+  const refRaw = (Array.isArray(sp.ref) ? sp.ref[0] : sp.ref)?.trim().toUpperCase() ?? "";
+  // Invite links carry ?ref=CODE; anything odd is ignored.
+  const referralCode = /^[A-Z0-9]{4,16}$/.test(refRaw) ? refRaw : null;
+  return <RegisterForm nextPath={safeCallbackPath(raw, "") || null} referralCode={referralCode} />;
 }
 
 export default function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; ref?: string | string[] }>;
 }) {
   return (
     <AuthShell

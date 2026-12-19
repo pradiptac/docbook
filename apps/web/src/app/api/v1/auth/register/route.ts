@@ -1,6 +1,8 @@
 import { connection } from "next/server";
+import { prisma } from "@docbook/database";
 import {
   assertNoClientRoleEscalation,
+  claimReferral,
   takeRateLimitAsync,
 } from "@docbook/business-logic";
 import { registerBodySchema } from "@docbook/validation";
@@ -94,6 +96,14 @@ export async function POST(request: Request) {
       headers: request.headers,
     });
 
+    // Friend's invite code: a bad or blocked code never stops the sign-up.
+    let referral: string | null = null;
+    if (parsed.data.referralCode) {
+      referral = await claimReferral(prisma, result.user.id, parsed.data.referralCode)
+        .then((r) => r.status as string)
+        .catch((err: { code?: string }) => err?.code ?? "REFERRAL_FAILED");
+    }
+
     return Response.json(
       {
         user: {
@@ -101,6 +111,7 @@ export async function POST(request: Request) {
           name: result.user.name,
           email: result.user.email,
         },
+        referral,
       },
       { status: 201, headers: { "cache-control": "no-store" } },
     );

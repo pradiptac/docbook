@@ -11,6 +11,14 @@ export const registerBodySchema = z.object({
     .regex(/[A-Za-z]/, "Password must include a letter.")
     .regex(/[0-9]/, "Password must include a number."),
   phone: optionalPhoneSchema,
+  /** Invite code from a friend's refer-and-earn link. */
+  referralCode: z
+    .string()
+    .trim()
+    .max(16)
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v.toUpperCase() : null)),
 });
 
 export type RegisterBody = z.infer<typeof registerBodySchema>;

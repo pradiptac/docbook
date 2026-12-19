@@ -119,13 +119,23 @@ async function earningsBetween(db: PrismaClient, doctorProfileId: string, p: Per
       paidAt: { gte: p.from, lt: p.to },
       appointment: { doctorProfileId },
     },
-    select: { amountPaise: true, platformFeePaise: true, refunds: { where: { status: "PROCESSED" }, select: { amountPaise: true } } },
+    select: {
+      amountPaise: true,
+      platformFeePaise: true,
+      discountPaise: true,
+      creditPaise: true,
+      status: true,
+      refunds: { where: { status: "PROCESSED" }, select: { amountPaise: true } },
+    },
   });
   let gross = 0;
   let fees = 0;
   let refunds = 0;
   for (const p2 of pays) {
-    gross += p2.amountPaise;
+    // Coupons and referral credit are funded by the platform: the doctor's
+    // takings count the list price unless the visit was refunded in full.
+    const fullyRefunded = p2.status === "REFUNDED" || p2.status === "REFUND_PENDING";
+    gross += p2.amountPaise + (fullyRefunded ? 0 : p2.discountPaise + p2.creditPaise);
     fees += p2.platformFeePaise;
     refunds += p2.refunds.reduce((s, r) => s + r.amountPaise, 0);
   }

@@ -49,9 +49,15 @@ import {
   MessageCircleQuestion,
   NotebookPen,
   Mails,
+  HeartHandshake,
+  Gift,
+  TicketPercent,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
+
+/** Nav entries behind an admin on/off setting. */
+export type NavFeature = "carePlans" | "referrals";
 
 export type NavItem = {
   href: string;
@@ -60,6 +66,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** Clinic owners (and Super Admins) only; hidden for clinic staff. */
   ownerOnly?: boolean;
+  /** Shown only while this feature is switched on. */
+  feature?: NavFeature;
 };
 
 export type NavGroup = {
@@ -337,6 +345,20 @@ const PATIENT_NAV: NavGroup[] = [
         icon: Settings,
       },
       {
+        href: "/patient/care-plan",
+        label: "My care plan",
+        labelKey: "offers.myPlan",
+        icon: HeartHandshake,
+        feature: "carePlans",
+      },
+      {
+        href: "/patient/refer",
+        label: "Refer and earn",
+        labelKey: "offers.referTitle",
+        icon: Gift,
+        feature: "referrals",
+      },
+      {
         href: "/patient/abha",
         label: "ABHA health ID",
         labelKey: "engage.healthId",
@@ -401,6 +423,8 @@ const ADMIN_NAV: NavGroup[] = [
       },
       { href: "/admin/payments", label: "Payments", icon: Wallet },
       { href: "/admin/consults", label: "Instant consults", icon: Zap },
+      { href: "/admin/care-plans", label: "Care plans", icon: HeartHandshake },
+      { href: "/admin/coupons", label: "Coupons", icon: TicketPercent },
       {
         href: "/admin/subscriptions",
         label: "Subscriptions",
@@ -441,9 +465,9 @@ export const AREA_LABEL: Record<NavArea, string> = {
  */
 export function navGroupsFor(
   area: NavArea,
-  { clinicStaff = false }: { clinicStaff?: boolean } = {},
+  { clinicStaff = false, features = [] }: { clinicStaff?: boolean; features?: NavFeature[] } = {},
 ): NavGroup[] {
-  const groups =
+  const all =
     area === "doctor"
       ? DOCTOR_NAV
       : area === "clinic"
@@ -451,6 +475,7 @@ export function navGroupsFor(
         : area === "patient"
           ? PATIENT_NAV
           : ADMIN_NAV;
+  const groups = all.map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || features.includes(i.feature)) }));
   if (!clinicStaff) return groups;
   return groups
     .filter((g) => !g.ownerOnly)

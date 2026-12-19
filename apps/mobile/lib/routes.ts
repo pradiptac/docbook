@@ -21,6 +21,8 @@ const NATIVE: Array<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/patient\/health/, () => "/health"],
   [/^\/patient\/vaccines/, () => "/vaccines"],
   [/^\/patient\/family/, () => "/family"],
+  [/^\/patient\/care-plan/, () => "/care-plan"],
+  [/^\/patient\/refer/, () => "/refer"],
   [/^\/patient\/waitlist/, () => "/waitlist"],
   [/^\/patient\/abha/, () => "/abha"],
   [/^\/patient\/privacy/, () => "/privacy"],

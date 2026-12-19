@@ -89,6 +89,12 @@ export default function PayScreen() {
     if (url.pathname.startsWith("/book/confirmed")) markPaid();
     const consult = /^\/patient\/consults\/([^/?#]+)/.exec(url.pathname);
     if (consult) markPaid(consult[1]);
+    // Care plan bought: open the native plan screen.
+    if (url.pathname.startsWith("/patient/care-plan") && !done.current) {
+      done.current = true;
+      router.replace("/care-plan");
+      return;
+    }
     if (url.pathname === "/login" || url.pathname.startsWith("/login/")) {
       setError("We couldn't sign you in on the payment page. Your slot is still held — try Pay now on My visits.");
       setPhase("error");
