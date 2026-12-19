@@ -32,6 +32,8 @@ import {
   Video,
   Wallet,
   type LucideIcon,
+  AlarmClock,
+  HeartPulse,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
@@ -227,6 +229,18 @@ const PATIENT_NAV: NavGroup[] = [
     label: "My care",
     labelKey: "engage.menuMyCare",
     items: [
+      {
+        href: "/patient/health",
+        label: "Health record",
+        labelKey: "engage.healthRecord",
+        icon: HeartPulse,
+      },
+      {
+        href: "/patient/medicines",
+        label: "Medicines",
+        labelKey: "engage.medicines",
+        icon: AlarmClock,
+      },
       {
         href: "/patient/prescriptions",
         label: "Prescriptions",

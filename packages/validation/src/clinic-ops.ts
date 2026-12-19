@@ -28,7 +28,7 @@ export const createLabOrderSchema = z.object({
 });
 
 export const updateLabOrderStatusSchema = z.object({
-  status: z.enum(["ORDERED", "IN_PROGRESS", "COMPLETED", "CANCELLED"]),
+  status: z.enum(["ORDERED", "SAMPLE_COLLECTED", "IN_PROGRESS", "RESULT_READY", "COMPLETED", "CANCELLED"]),
 });
 
 export const createOpdCounterSchema = z.object({

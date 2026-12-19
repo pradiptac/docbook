@@ -11,6 +11,11 @@ import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { AppointmentActions } from "./appointment-actions";
+import { getTranslator } from "@/lib/i18n/server-t";
+import { QueuePosition } from "@/components/engagement/queue-position";
+
+const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+const istDay = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
 function formatIst(iso: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -25,6 +30,7 @@ function formatIst(iso: string) {
 }
 
 async function Content() {
+  const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/patient/appointments");
 
@@ -106,6 +112,20 @@ async function Content() {
                 practiceLocationId={a.practiceLocationId}
                 associationId={a.associationId}
               />
+              {["CONFIRMED", "CHECKED_IN", "HELD"].includes(a.status) ? (
+                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                  <Link href={`/patient/check-in/${a.id}`} className="uv-btn-secondary h-9 text-sm">
+                    {t("engage.ciOpen")}
+                  </Link>
+                  {istDay(a.startsAt) === todayIst() ? <QueuePosition appointmentId={a.id} /> : null}
+                </div>
+              ) : a.status === "COMPLETED" ? (
+                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                  <Link href={`/patient/visit/${a.id}`} className="uv-btn-secondary h-9 text-sm">
+                    {t("engage.visitSummary")}
+                  </Link>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
