@@ -4,10 +4,8 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { WebView, type WebViewNavigation } from "react-native-webview";
 import { Button, Muted, Panel, Screen, Title } from "@/components/ui";
 import { api } from "@/lib/api";
-import { authClient } from "@/lib/auth-client";
-import { API_BASE_URL } from "@/lib/config";
 import { colors } from "@/lib/theme";
-import { API_ORIGIN, cookieInjection } from "@/lib/web-session";
+import { API_ORIGIN, signedInWebUrl } from "@/lib/web-session";
 
 type Phase = "loading" | "paying" | "paid" | "error";
 
@@ -19,7 +17,7 @@ function leaveToVisits() {
 
 export default function PayScreen() {
   const { paymentId } = useLocalSearchParams<{ paymentId: string }>();
-  const [cookie, setCookie] = useState<string | null>(null);
+  const [uri, setUri] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState<string | null>(null);
   const done = useRef(false);
@@ -33,20 +31,25 @@ export default function PayScreen() {
   useEffect(() => {
     let live = true;
     (async () => {
-      const header = await authClient.getCookie().catch(() => "");
+      if (!paymentId) return;
+      const url = await signedInWebUrl(`/pay/${encodeURIComponent(paymentId)}`).catch(() => undefined);
       if (!live) return;
-      if (!header) {
-        setError("Your session has ended. Sign in again, then tap Pay now on My visits.");
+      if (!url) {
+        setError(
+          url === null
+            ? "Your session has ended. Sign in again, then tap Pay now on My visits."
+            : "We couldn't open the payment page. Check your connection and try Pay now on My visits.",
+        );
         setPhase("error");
         return;
       }
-      setCookie(header);
+      setUri(url);
       setPhase("paying");
     })();
     return () => {
       live = false;
     };
-  }, []);
+  }, [paymentId]);
 
   // The webhook marks the payment PAID; poll so we notice even if the page doesn't redirect.
   useEffect(() => {
@@ -68,16 +71,7 @@ export default function PayScreen() {
     };
   }, [phase, paymentId, markPaid]);
 
-  const source = useMemo(
-    () =>
-      cookie && paymentId
-        ? {
-            uri: `${API_BASE_URL}/pay/${encodeURIComponent(paymentId)}`,
-            headers: { Cookie: cookie },
-          }
-        : null,
-    [cookie, paymentId],
-  );
+  const source = useMemo(() => (uri ? { uri } : null), [uri]);
 
   function onNavigation(nav: WebViewNavigation) {
     let url: URL;
@@ -156,10 +150,9 @@ export default function PayScreen() {
           Secure payment by Razorpay. Finish within 15 minutes to keep this slot.
         </Text>
       </View>
-      {source && cookie ? (
+      {source ? (
         <WebView
           source={source}
-          injectedJavaScriptBeforeContentLoaded={cookieInjection(cookie)}
           onNavigationStateChange={onNavigation}
           onShouldStartLoadWithRequest={(req) => {
             // UPI / wallet apps open outside the WebView.

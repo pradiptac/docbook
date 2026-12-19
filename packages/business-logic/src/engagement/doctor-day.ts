@@ -32,6 +32,17 @@ export function activeRunningLate(
 
 export const RUNNING_LATE_CHOICES = [15, 30, 45, 60, 90] as const;
 
+/** The doctor's current "running late" notice: minutes and when it lapses, or nulls. */
+export async function getRunningLate(
+  db: PrismaClient,
+  doctorUserId: string,
+  now = new Date(),
+): Promise<{ minutes: number | null; until: string | null }> {
+  const doctor = await doctorForUser(db, doctorUserId);
+  const minutes = activeRunningLate(doctor, now);
+  return { minutes, until: minutes ? doctor.runningLateUntil!.toISOString() : null };
+}
+
 /**
  * Doctor is running late by `minutes` (or on time again with null). The notice
  * lasts until the end of the IST day; patients with a visit later today get an

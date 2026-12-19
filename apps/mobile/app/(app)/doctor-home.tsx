@@ -47,12 +47,13 @@ export default function DoctorHomeScreen() {
   const today = istIsoDate();
   const data = useLoad(
     async () => {
-      const [doctor, brk, queue] = await Promise.all([
+      const [doctor, brk, queue, late] = await Promise.all([
         api.getDoctorMe(),
         api.getBreak(),
         api.listDoctorDayQueue({ date: today }),
+        api.getRunningLate(),
       ]);
-      return { doctor, brk: brk.break, queue: queue.results };
+      return { doctor, brk: brk.break, queue: queue.results, late: late.runningLate };
     },
     [today],
     { fallback: "Could not load your day.", enabled: isDoctor, pollMs: 60_000 },
@@ -84,6 +85,7 @@ export default function DoctorHomeScreen() {
   const active = queue.filter((r) => ACTIVE.has(r.status));
   const done = queue.filter((r) => r.status === "COMPLETED").length;
   const brk = data.data?.brk;
+  const lateMin = data.data?.late.minutes ?? null;
 
   return (
     <ScrollView
@@ -159,12 +161,19 @@ export default function DoctorHomeScreen() {
             {/* Running late */}
             <Panel>
               <Label>Running late?</Label>
-              <Muted>Today's patients get a gentle heads-up. No need for them to rebook.</Muted>
+              {lateMin ? (
+                <Notice icon="time-outline">
+                  Patients know you're about {lateMin} min late
+                  {data.data.late.until ? ` (until ${formatIstTime(data.data.late.until)})` : ""}. Tap "On time" when you've caught up.
+                </Notice>
+              ) : (
+                <Muted>You're on time. Today's patients get a gentle heads-up if you choose a delay. No need for them to rebook.</Muted>
+              )}
               <ChipRow
                 options={[...RUNNING_LATE_CHOICES.map((m) => ({ value: m as number, label: `${m} min` })), { value: 0, label: "On time" }]}
-                value={null}
+                value={lateMin ?? 0}
                 onChange={(m) =>
-                  void run(
+                  m === (lateMin ?? 0) ? undefined : void run(
                     "late",
                     async () => {
                       const r = await api.setRunningLate(m || null);

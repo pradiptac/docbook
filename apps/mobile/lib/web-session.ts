@@ -1,21 +1,24 @@
+import { ApiClientError } from "@docbook/api-client";
+import { api } from "./api";
 import { API_BASE_URL } from "./config";
 
 export const API_ORIGIN = new URL(API_BASE_URL).origin;
 
 /**
- * Script that copies the session cookies into the WebView cookie store, so
- * the web page's own fetch() calls are signed in. Runs only on the Docbook
- * origin. The first request also carries them as a header.
+ * Signed-in address for a Docbook web page in the in-app browser: a one-time
+ * handoff link. The server answers it by setting the HttpOnly session cookie
+ * and redirecting to `path`, so the cookie never passes through page scripts.
+ * Returns null when the app session has ended.
  */
-export function cookieInjection(cookieHeader: string) {
-  const secure = API_ORIGIN.startsWith("https:");
-  const cookies = cookieHeader
-    .split(/;\s*/)
-    .filter((c) => c.includes("="))
-    .map((c) => `${c}; path=/; samesite=lax${secure ? "; secure" : ""}`);
-  return `(function(){try{if(location.origin===${JSON.stringify(
-    API_ORIGIN,
-  )}){${JSON.stringify(cookies)}.forEach(function(c){document.cookie=c;});}}catch(e){}})();true;`;
+export async function signedInWebUrl(path: string): Promise<string | null> {
+  try {
+    const { url } = await api.createWebHandoff(path);
+    const full = new URL(url, API_BASE_URL);
+    return full.origin === API_ORIGIN ? full.toString() : null;
+  } catch (err) {
+    if (err instanceof ApiClientError && err.status === 401) return null;
+    throw err;
+  }
 }
 
 /** Path + query of a Docbook URL (absolute or relative), or null for other sites. */

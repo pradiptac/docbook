@@ -316,6 +316,14 @@ export function createApiClient(options: ApiClientOptions) {
       );
     },
 
+    /**
+     * One-time link (60 s, single use) that opens a Docbook page signed in, in
+     * an in-app browser. The server sets the HttpOnly session cookie itself.
+     */
+    async createWebHandoff(next: string) {
+      return request<{ url: string; expiresInMs: number }>("/api/v1/auth/web-handoff", json("POST", { next }));
+    },
+
     async verifyOtp(input: {
       phone: string;
       code: string;
@@ -921,6 +929,10 @@ export function createApiClient(options: ApiClientOptions) {
       });
     },
 
+    /** Current "running late" notice (minutes null when on time). */
+    async getRunningLate() {
+      return request<{ runningLate: { minutes: number | null; until: string | null } }>("/api/v1/me/doctor-day");
+    },
     /** `minutes: null` clears "running late". */
     async setRunningLate(minutes: number | null) {
       return request<{ minutes: number | null; notified: number }>("/api/v1/me/doctor-day", json("POST", { action: "late", minutes }));

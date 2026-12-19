@@ -3,10 +3,8 @@ import { ActivityIndicator, BackHandler, Linking, Text, View } from "react-nativ
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { WebView, type WebViewNavigation } from "react-native-webview";
 import { Button, Muted, Panel, Screen, Title } from "@/components/ui";
-import { authClient } from "@/lib/auth-client";
-import { API_BASE_URL } from "@/lib/config";
 import { colors } from "@/lib/theme";
-import { cookieInjection, docbookPath, isAllowedPortalPath } from "@/lib/web-session";
+import { docbookPath, isAllowedPortalPath, signedInWebUrl } from "@/lib/web-session";
 
 type Phase = "loading" | "ready" | "signed_out" | "blocked" | "error";
 
@@ -20,32 +18,34 @@ export default function WebScreen() {
   const path = typeof params.path === "string" ? params.path : "";
   const title = typeof params.title === "string" && params.title ? params.title : "Docbook";
   const allowed = isAllowedPortalPath(path);
-  const [cookie, setCookie] = useState<string | null>(null);
+  const [uri, setUri] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState<Phase>(allowed ? "loading" : "blocked");
   const [canGoBack, setCanGoBack] = useState(false);
   // The WebView instance (typed as a function component, so its ref is passed via spread).
   const webRef = useRef<{ goBack: () => void } | null>(null);
   const isVideo = path.startsWith("/video/");
 
+  // Each load asks for a fresh one-time sign-in link (the server sets an HttpOnly cookie).
   useEffect(() => {
     if (!allowed) return;
     let live = true;
-    void authClient
-      .getCookie()
-      .catch(() => "")
-      .then((header) => {
+    setUri(null);
+    signedInWebUrl(path)
+      .then((url) => {
         if (!live) return;
-        if (!header) {
+        if (!url) {
           setPhase("signed_out");
           return;
         }
-        setCookie(header);
+        setUri(url);
         setPhase("ready");
-      });
+      })
+      .catch(() => live && setPhase("error"));
     return () => {
       live = false;
     };
-  }, [allowed]);
+  }, [allowed, path, attempt]);
 
   // Android back steps back inside the page first.
   useEffect(() => {
@@ -59,10 +59,7 @@ export default function WebScreen() {
     return () => sub.remove();
   }, [canGoBack]);
 
-  const source = useMemo(
-    () => (cookie ? { uri: `${API_BASE_URL}${path}`, headers: { Cookie: cookie } } : null),
-    [cookie, path],
-  );
+  const source = useMemo(() => (uri ? { uri } : null), [uri]);
 
   function onNavigation(nav: WebViewNavigation) {
     setCanGoBack(nav.canGoBack);
@@ -90,7 +87,10 @@ export default function WebScreen() {
         {phase === "signed_out" ? (
           <Button label="Sign in" onPress={() => router.replace("/(auth)/login")} />
         ) : phase === "error" ? (
-          <Button label="Try again" onPress={() => setPhase(cookie ? "ready" : "loading")} />
+          <Button label="Try again" onPress={() => {
+              setPhase("loading");
+              setAttempt((n) => n + 1);
+            }} />
         ) : null}
         <Button label="Go back" variant="ghost" onPress={() => router.back()} />
       </Screen>
@@ -107,11 +107,10 @@ export default function WebScreen() {
           </Text>
         </View>
       ) : null}
-      {source && cookie ? (
+      {source ? (
         <WebView
           {...({ ref: webRef } as object)}
           source={source}
-          injectedJavaScriptBeforeContentLoaded={cookieInjection(cookie)}
           onNavigationStateChange={onNavigation}
           onShouldStartLoadWithRequest={(req) => {
             if (/^(about|blob|data):/i.test(req.url)) return true;
