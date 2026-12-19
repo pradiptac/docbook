@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getDoctorByUserId, requireRoles } from "@docbook/business-logic";
+import { getDoctorByUserId, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { SectionSelect } from "@/components/settings/section-select";
@@ -11,6 +11,7 @@ import { OauthClientsManager } from "@/app/clinic/(portal)/oauth-clients/oauth-c
 import { WebhooksManager } from "@/app/clinic/(portal)/webhooks/webhooks-manager";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { ProfileImageCard } from "@/components/media/profile-image-card";
+import { PublicAddressCard } from "@/components/settings/public-address-card";
 import { initialsOf } from "@/lib/format-ist";
 
 const SECTIONS = [
@@ -82,6 +83,14 @@ async function Content({
             description="Shown on your public profile, in search and on booking pages. A square, well-lit head-and-shoulders photo works best."
             initials={initialsOf(doctor.displayName ?? ctx.me.user.name)}
             hasImage={Boolean(doctor.photoObjectKey)}
+          />
+        </div>
+        <div className="uv-panel p-5">
+          <PublicAddressCard
+            kind="doctor"
+            currentSlug={doctor.slug}
+            nextChangeAt={nextSlugChangeAt(doctor.slugChangedAt)?.toISOString() ?? null}
+            baseUrl={(process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")}
           />
         </div>
         <div className="uv-panel flex flex-col gap-3 p-5">

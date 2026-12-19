@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./rate-limit": "./src/security/rate-limit.ts",
-    "./page-builder": "./src/cms/page-builder/index.ts"
+    "./page-builder": "./src/cms/page-builder/index.ts",
+    "./public-slug": "./src/profiles/public-slug.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

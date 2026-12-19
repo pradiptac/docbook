@@ -225,6 +225,8 @@ model DoctorProfile {
   id                   String               @id @default(cuid())
   userId               String               @unique
   slug                 String               @unique
+  /// Set when the doctor chose their own address; it then no longer follows the name.
+  slugChangedAt        DateTime?
   displayName          String?
   gender               DoctorGender         @default(UNSPECIFIED)
   bio                  String?
@@ -498,6 +500,8 @@ model Clinic {
   id                 String               @id @default(cuid())
   name               String
   slug               String               @unique
+  /// Set when the clinic chose its own address; it then no longer follows the name.
+  slugChangedAt      DateTime?
   legalName          String?
   description        String?
   facilityType       FacilityType         @default(CLINIC)
@@ -1951,4 +1955,18 @@ model CmsSectionStat {
   @@unique([pageSlug, sectionId, variant, day])
   @@index([pageSlug, day])
   @@map("cms_section_stat")
+}
+
+/// Old public addresses of doctors and clinics, so shared links keep working.
+model SlugRedirect {
+  id        String   @id @default(cuid())
+  /// "doctor" | "clinic"
+  kind      String
+  oldSlug   String
+  targetId  String
+  createdAt DateTime @default(now())
+
+  @@unique([kind, oldSlug])
+  @@index([kind, targetId])
+  @@map("slug_redirect")
 }

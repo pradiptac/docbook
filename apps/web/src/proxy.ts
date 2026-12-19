@@ -3,6 +3,35 @@ import type { NextRequest } from "next/server";
 import { isOriginAllowed, parseCorsOrigins } from "@/lib/cors";
 import { takeRateLimitAsync } from "@docbook/business-logic/rate-limit";
 import { clientIpFromHeaders } from "@/lib/client-ip";
+import { prisma } from "@docbook/database";
+import { resolveSlugRedirect, slugFormatProblem } from "@docbook/business-logic/public-slug";
+
+const PROFILE_PATH = /^\/(doctor|clinic|book)\/([^/]+)\/?$/;
+
+/**
+ * Old public addresses (a doctor or clinic changed theirs) answer with a
+ * real 308 here: pages stream a shell first, so a redirect thrown while
+ * rendering reaches crawlers as a 200 with a meta refresh.
+ */
+async function profileRedirect(request: NextRequest): Promise<NextResponse | null> {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const match = PROFILE_PATH.exec(request.nextUrl.pathname);
+  if (!match) return null;
+  const kind = match[1] === "clinic" ? "clinic" : "doctor";
+  let slug: string;
+  try {
+    slug = decodeURIComponent(match[2]!).toLowerCase();
+  } catch {
+    return null;
+  }
+  // Portal routes and malformed values are never old addresses: skip the lookup.
+  if (slugFormatProblem(slug, kind)) return null;
+  const current = await resolveSlugRedirect(prisma, kind, slug).catch(() => null);
+  if (!current) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = `/${match[1]}/${current}`;
+  return NextResponse.redirect(url, 308);
+}
 
 function envInt(name: string, fallback: number): number {
   const raw = process.env[name]?.trim();
@@ -81,6 +110,10 @@ function applyCors(request: NextRequest, response: NextResponse): NextResponse {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  if (!pathname.startsWith("/api/")) {
+    return (await profileRedirect(request)) ?? NextResponse.next();
+  }
+
   if (request.method === "OPTIONS") {
     const origin = request.headers.get("origin");
     // Reflect only allowlisted origins; deny others without ACAO
@@ -156,5 +189,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/v1/:path*"],
+  matcher: ["/api/v1/:path*", "/doctor/:slug", "/clinic/:slug", "/book/:slug"],
 };
