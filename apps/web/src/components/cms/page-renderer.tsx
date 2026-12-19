@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
+import { pickVariant } from "@docbook/business-logic";
 import { isSectionLive, type PageDoc, type Section } from "@docbook/business-logic/page-builder";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { getCurrentUserContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { SECTION_RENDERERS } from "./sections";
+import { CmsTracker } from "./cms-tracker";
 import type { RenderCtx } from "./section-shell";
 
 function plain(v: unknown): string {
@@ -41,6 +44,8 @@ export async function CmsPageRenderer({
   preview = false,
   slug,
   vars,
+  variant: forcedVariant,
+  embedded = false,
   before,
   after,
 }: {
@@ -48,6 +53,10 @@ export async function CmsPageRenderer({
   preview?: boolean;
   slug?: string;
   vars?: RenderCtx["vars"];
+  /** Preview only: which A/B variant to draw. */
+  variant?: "a" | "b";
+  /** Drawn inside another page (profile blocks): no <main>, no full height. */
+  embedded?: boolean;
   /** Rendered inside the themed wrapper before the sections (e.g. the header). */
   before?: ReactNode;
   /** Rendered after the sections (e.g. the footer). */
@@ -57,8 +66,19 @@ export async function CmsPageRenderer({
   const brand = branding.platformName?.trim() || "Docbook";
   const now = new Date();
 
+  // A/B test: visitors keep their variant via a cookie; preview picks explicitly.
+  const exp = doc.experiment;
+  const testing = !preview && Boolean(slug && exp?.enabled && exp.variantB.length);
+  let variant: "a" | "b" = "a";
+  if (preview) variant = forcedVariant === "b" && exp ? "b" : "a";
+  else if (testing && slug && exp) {
+    const jar = await cookies();
+    variant = pickVariant(jar.get(`cms_ab_${slug}`)?.value, exp.split);
+  }
+  const sections = variant === "b" && exp ? exp.variantB : doc.sections;
+
   let signedIn: boolean | null = null;
-  if (!preview && doc.sections.some((s) => s.visibility.audience !== "all")) {
+  if (!preview && sections.some((s) => s.visibility.audience !== "all")) {
     try {
       signedIn = Boolean(await getCurrentUserContext());
     } catch {
@@ -67,7 +87,7 @@ export async function CmsPageRenderer({
   }
 
   const inactive = new Set<string>();
-  const shown = doc.sections.filter((s) => {
+  const shown = sections.filter((s) => {
     const live = isSectionLive(s, now);
     if (!live) inactive.add(s.id);
     if (preview) return true;
@@ -77,12 +97,13 @@ export async function CmsPageRenderer({
     return true;
   });
 
+  const Main = embedded ? "div" : "main";
   const ctx: RenderCtx = { brand, preview, inactive, slug, vars };
   const faq = faqJsonLd(shown.filter((s) => !inactive.has(s.id)));
 
   return (
     <div
-      className={cn("cms-page relative flex min-h-full flex-1 flex-col", preview && "cms-preview")}
+      className={cn("cms-page relative flex flex-col", !embedded && "min-h-full flex-1", preview && "cms-preview")}
       data-canvas={doc.theme.canvas}
       data-accent={doc.theme.accent}
       data-radius={doc.theme.radius}
@@ -91,7 +112,8 @@ export async function CmsPageRenderer({
       {faq ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq).replace(/</g, "\\u003c") }} />
       ) : null}
-      <main className="flex flex-1 flex-col">
+      {!preview && slug ? <CmsTracker slug={slug} variant={variant} remember={testing} /> : null}
+      <Main className="flex flex-1 flex-col">
         {shown.map((s) => {
           const Render = SECTION_RENDERERS[s.type];
           if (!Render) return null;
@@ -102,7 +124,7 @@ export async function CmsPageRenderer({
             This page has no sections yet. Add one from the left panel.
           </div>
         ) : null}
-      </main>
+      </Main>
       {after}
     </div>
   );

@@ -1687,6 +1687,8 @@ model CmsLead {
   message   String?
   /// new | contacted | closed
   status    String   @default("new")
+  /// A/B variant the visitor saw ("a" or "b").
+  variant   String   @default("a")
   ipHash    String?
   createdAt DateTime @default(now())
 
@@ -1933,4 +1935,20 @@ model SupportTicket {
   @@index([status, createdAt])
   @@index([email])
   @@map("support_ticket")
+}
+
+/// Daily per-section counters for page-builder pages (no personal data).
+model CmsSectionStat {
+  id        String   @id @default(cuid())
+  pageSlug  String
+  /// Section id, or "__page" for page views.
+  sectionId String
+  variant   String   @default("a")
+  day       DateTime @db.Date
+  views     Int      @default(0)
+  clicks    Int      @default(0)
+
+  @@unique([pageSlug, sectionId, variant, day])
+  @@index([pageSlug, day])
+  @@map("cms_section_stat")
 }

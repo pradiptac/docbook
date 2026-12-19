@@ -54,6 +54,7 @@ export function SectionShell({
     <section
       id={section.anchor || undefined}
       data-section-id={ctx.preview ? section.id : undefined}
+      data-cms-sid={ctx.preview ? undefined : section.id}
       data-section-hidden={ctx.preview && ctx.inactive.has(section.id) ? "true" : undefined}
       data-reveal={anim ? "" : undefined}
       className={cn(

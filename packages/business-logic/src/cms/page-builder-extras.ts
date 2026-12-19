@@ -11,7 +11,7 @@ import {
   type PageDoc,
   type Section,
 } from "./page-builder";
-import { cityTemplateDoc } from "./page-builder/templates";
+import { cityTemplateDoc, clinicProfileTemplateDoc, doctorProfileTemplateDoc } from "./page-builder/templates";
 
 // ── Rich text sanitising ────────────────────────────────────────────────
 
@@ -283,7 +283,10 @@ export async function submitCmsLead(
 ) {
   const page = await db.cmsPage.findUnique({ where: { slug: input.pageSlug } });
   const doc = page?.publishedData ? normalizeDoc((page.publishedData as { builder?: unknown }).builder) : null;
-  const section = doc?.sections.find((s) => s.id === input.sectionId && s.type === "leadForm" && !s.hidden);
+  const inB = doc?.experiment?.variantB.some((s) => s.id === input.sectionId) ?? false;
+  const section = [...(doc?.sections ?? []), ...(doc?.experiment?.variantB ?? [])].find(
+    (s) => s.id === input.sectionId && s.type === "leadForm" && !s.hidden,
+  );
   if (!section) throw new AuthorizationError("NOT_FOUND", "This form is no longer available.", 404);
   const name = input.name.trim().slice(0, 80);
   const phone = input.phone.trim().slice(0, 20);
@@ -307,6 +310,7 @@ export async function submitCmsLead(
       city: input.city?.trim().slice(0, 60) || null,
       message: input.message?.trim().slice(0, 2000) || null,
       ipHash,
+      variant: inB ? "b" : "a",
     },
     select: { id: true },
   });
@@ -403,25 +407,51 @@ export async function getClinicLogos(db: PrismaClient, limit = 18) {
 
 export const CITY_TEMPLATE_SLUG = "city-speciality-template";
 
-/** Builder page used for every /doctors/[city]/[speciality] page. */
-export async function ensureCityTemplatePage(db: PrismaClient) {
-  const existing = await db.cmsPage.findUnique({ where: { slug: CITY_TEMPLATE_SLUG } });
+export const DOCTOR_TEMPLATE_SLUG = "doctor-profile-template";
+export const CLINIC_TEMPLATE_SLUG = "clinic-profile-template";
+
+const TEMPLATE_PAGES = {
+  [CITY_TEMPLATE_SLUG]: { title: "City and speciality pages", build: cityTemplateDoc },
+  [DOCTOR_TEMPLATE_SLUG]: { title: "Doctor profile blocks", build: doctorProfileTemplateDoc },
+  [CLINIC_TEMPLATE_SLUG]: { title: "Clinic profile blocks", build: clinicProfileTemplateDoc },
+} as const;
+
+export const TEMPLATE_SLUGS = Object.keys(TEMPLATE_PAGES) as Array<keyof typeof TEMPLATE_PAGES>;
+
+export function isTemplateSlug(slug: string): slug is keyof typeof TEMPLATE_PAGES {
+  return slug in TEMPLATE_PAGES;
+}
+
+/** Builder page whose sections are reused on many pages (filled with page values). */
+export async function ensureTemplatePage(db: PrismaClient, slug: keyof typeof TEMPLATE_PAGES) {
+  const existing = await db.cmsPage.findUnique({ where: { slug } });
   if (existing) return existing;
+  const t = TEMPLATE_PAGES[slug];
   return db.cmsPage.create({
     data: {
-      slug: CITY_TEMPLATE_SLUG,
-      title: "City and speciality pages",
+      slug,
+      title: t.title,
       category: "template",
       status: "DRAFT",
       bodyHtml: "",
-      draftData: { builder: cityTemplateDoc() } as unknown as Prisma.InputJsonValue,
+      draftData: { builder: t.build() } as unknown as Prisma.InputJsonValue,
     },
   });
 }
 
-/** Replace {city} and {speciality} in every text of a document. */
+/** Builder page used for every /doctors/[city]/[speciality] page. */
+export function ensureCityTemplatePage(db: PrismaClient) {
+  return ensureTemplatePage(db, CITY_TEMPLATE_SLUG);
+}
+
+/** Make sure every template page exists (admin page list). */
+export async function ensureTemplatePages(db: PrismaClient) {
+  for (const slug of TEMPLATE_SLUGS) await ensureTemplatePage(db, slug);
+}
+
+/** Replace {city}, {speciality}, {doctor} and {clinic} in every text of a document. */
 export function fillTemplateVars(doc: PageDoc, vars: Record<string, string>): PageDoc {
-  const json = JSON.stringify(doc).replace(/\{(city|speciality)\}/g, (_, k: string) =>
+  const json = JSON.stringify(doc).replace(/\{(city|speciality|doctor|clinic)\}/g, (_, k: string) =>
     JSON.stringify(vars[k] ?? "").slice(1, -1),
   );
   return JSON.parse(json) as PageDoc;

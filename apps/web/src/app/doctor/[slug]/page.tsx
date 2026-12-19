@@ -5,9 +5,11 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { BadgeCheck, CalendarClock, GraduationCap, Languages, MapPin, Video } from "lucide-react";
 import { prisma } from "@docbook/database";
+import { ProfileBlocks } from "@/components/cms/profile-blocks";
 import {
   PROMO_TEMPLATES,
   findNextAvailableSlot,
+  DOCTOR_TEMPLATE_SLUG,
   getPublicDoctorBySlug,
   listDoctorReviews,
   resolveLandingTemplate,
@@ -327,6 +329,11 @@ async function Content({ params, searchParams }: Props) {
           {bookingCard}
         </aside>
       </div>
+
+      <ProfileBlocks
+        templateSlug={DOCTOR_TEMPLATE_SLUG}
+        vars={{ doctor: name, city: primary?.city ?? "", speciality: specialityLabel }}
+      />
 
       <StickyBookBar
         primary={fee ?? "Fee on request"}

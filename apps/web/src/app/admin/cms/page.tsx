@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
-  ensureCityTemplatePage,
+  ensureTemplatePages,
   getFrontpageCms,
   listCmsLeads,
   listCmsPages,
@@ -72,7 +72,7 @@ async function Content({
 
   if (category === "builder") {
     await getFrontpageCms(prisma); // make sure the home page exists
-    await ensureCityTemplatePage(prisma); // and the city × speciality template
+    await ensureTemplatePages(prisma); // and the reusable template pages
     const pages = await listCmsPages(prisma);
     body = (
       <BuilderPages
