@@ -83,6 +83,33 @@ const READONLY_ENV = [
   "NEXT_PUBLIC_APP_URL",
 ] as const;
 
+function StorageNotes() {
+  return (
+    <section className="uv-panel flex flex-col gap-3 p-5 text-sm">
+      <h3 className="font-semibold">How storage works</h3>
+      <ul className="list-disc space-y-1.5 pl-5 text-muted-foreground">
+        <li>
+          New uploads go to the bucket under <code>folder/patient-id/</code>. Files saved earlier stay where they
+          are and still open.
+        </li>
+        <li>
+          Keep the bucket <strong>private</strong> (block all public access). Docbook checks who may see a file and
+          streams it; it never shares a bucket link.
+        </li>
+        <li>
+          The keys need only <code>s3:PutObject</code>, <code>s3:GetObject</code> and <code>s3:DeleteObject</code>{" "}
+          on <code>arn:aws:s3:::your-bucket/*</code>. Use <strong>Test</strong> after saving: it writes, reads and
+          deletes a small file in both folders.
+        </li>
+        <li>
+          For health data, pick an Indian region (Mumbai or Hyderabad). Turn on bucket versioning and encryption
+          for safety.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 async function Content({
   searchParams,
 }: {
@@ -100,12 +127,12 @@ async function Content({
   const sectionRaw = typeof sp.section === "string" ? sp.section : "general";
   const catalog =
     typeof sp.catalog === "string" ? sp.catalog : undefined;
-  let tab = typeof sp.tab === "string" ? sp.tab : undefined;
+  const tab = typeof sp.tab === "string" ? sp.tab : undefined;
 
   const cmsRedirect = resolveCmsRedirect(sectionRaw, tab);
   if (cmsRedirect) redirect(cmsRedirect);
 
-  let section = parseSection(sp.section);
+  const section = parseSection(sp.section);
 
   let body: ReactNode = null;
 
@@ -131,10 +158,11 @@ async function Content({
           key={section}
           category={section}
           initial={fields}
-          showTest={["email", "sms", "whatsapp", "payments", "ai"].includes(
+          showTest={["email", "sms", "whatsapp", "payments", "ai", "storage"].includes(
             section,
           )}
         />
+        {section === "storage" ? <StorageNotes /> : null}
         {section === "sms" ? (
           <>
             <CatalogTabs

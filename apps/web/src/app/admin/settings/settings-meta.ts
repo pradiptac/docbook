@@ -54,6 +54,28 @@ export function settingOptions(key: string): SettingOption[] | null {
         { value: "false", label: "Off — site is live" },
         { value: "true", label: "On — show maintenance banner" },
       ];
+    case "storage.provider":
+      return [
+        { value: "local", label: "Local disk on the server" },
+        { value: "s3", label: "S3-compatible bucket (AWS S3, R2, Wasabi, Spaces, MinIO)" },
+      ];
+    case "storage.s3_region":
+      return [
+        { value: "ap-south-1", label: "Asia Pacific (Mumbai) ap-south-1" },
+        { value: "ap-south-2", label: "Asia Pacific (Hyderabad) ap-south-2" },
+        { value: "ap-southeast-1", label: "Asia Pacific (Singapore) ap-southeast-1" },
+        { value: "me-central-1", label: "Middle East (UAE) me-central-1" },
+        { value: "eu-west-2", label: "Europe (London) eu-west-2" },
+        { value: "eu-central-1", label: "Europe (Frankfurt) eu-central-1" },
+        { value: "us-east-1", label: "US East (N. Virginia) us-east-1" },
+        { value: "us-west-2", label: "US West (Oregon) us-west-2" },
+        { value: "auto", label: "auto (Cloudflare R2)" },
+      ];
+    case "storage.s3_force_path_style":
+      return [
+        { value: "false", label: "Off: bucket.host style (AWS, R2, Wasabi)" },
+        { value: "true", label: "On: host/bucket style (MinIO, some self-hosted)" },
+      ];
     case "whatsapp.channel":
       return [
         { value: "sms", label: "SMS" },
@@ -96,6 +118,12 @@ export const SETTINGS_SECTIONS = [
     label: "AI Assistant",
     description:
       "OpenAI-compatible API key, base URL, and model for booking intent.",
+  },
+  {
+    id: "storage",
+    label: "Storage (reports & prescriptions)",
+    description:
+      "S3 bucket and folders for patients' reports and prescriptions.",
   },
   {
     id: "plans",
@@ -166,6 +194,16 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "ai.openai_api_key": "OpenAI API key",
   "ai.openai_base_url": "OpenAI base URL",
   "ai.openai_model": "OpenAI model",
+  "storage.provider": "Where files are kept",
+  "storage.s3_bucket": "S3 bucket name",
+  "storage.s3_region": "Region",
+  "storage.s3_endpoint": "Custom endpoint (R2, Wasabi, Spaces, MinIO)",
+  "storage.s3_access_key_id": "Access key ID",
+  "storage.s3_secret_access_key": "Secret access key",
+  "storage.s3_force_path_style": "Path-style URLs",
+  "storage.reports_folder": "Reports folder (lab reports, scans, discharge)",
+  "storage.prescriptions_folder": "Prescriptions folder",
+  "storage.other_folder": "Other files folder (bills, other)",
   "security.api_rate_limit": "API rate limit",
   "security.api_rate_window_ms": "API rate window (ms)",
   "security.oauth_access_token_ttl_sec": "OAuth access token TTL (sec)",
@@ -186,6 +224,11 @@ export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
   "general.app_store_url": "https://apps.apple.com/in/app/…/id…",
   "ai.openai_base_url": "https://api.openai.com/v1",
   "ai.openai_model": "gpt-4o-mini",
+  "storage.s3_bucket": "docbook-health-records",
+  "storage.s3_endpoint": "Leave empty for AWS S3",
+  "storage.reports_folder": "reports",
+  "storage.prescriptions_folder": "prescriptions",
+  "storage.other_folder": "records",
 };
 
 export const FORM_SECTIONS = new Set([
@@ -195,6 +238,7 @@ export const FORM_SECTIONS = new Set([
   "whatsapp",
   "payments",
   "ai",
+  "storage",
   "security",
 ]);
 
