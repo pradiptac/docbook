@@ -22,6 +22,7 @@ function toHeaderBranding(
     logoDarkUrl: branding.logoDarkUrl,
     playStoreUrl: branding.playStoreUrl,
     appStoreUrl: branding.appStoreUrl,
+    androidApkUrl: branding.androidApkUrl,
   };
 }
 

@@ -218,6 +218,27 @@ const STORE_URL_HOSTS: Record<string, string[]> = {
   "general.app_store_url": ["apps.apple.com", "itunes.apple.com"],
 };
 
+/** Direct Android download (APK): any public https host, never a local one. */
+function validateApkUrl(v: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(v);
+  } catch {
+    return "Enter a full link starting with https://";
+  }
+  if (url.protocol !== "https:") return "Use a https:// link.";
+  const host = url.hostname.toLowerCase();
+  if (
+    host === "localhost" ||
+    host.endsWith(".local") ||
+    /^(\d+\.){3}\d+$/.test(host) ||
+    host.includes(":")
+  ) {
+    return "Use a public https:// link (not an IP address or local host).";
+  }
+  return null;
+}
+
 /**
  * Check a plain (non-secret) setting value before saving.
  * Returns a message for the admin, or null when the value is fine.
@@ -229,6 +250,7 @@ export function validateSettingValue(
   const v = value?.trim();
   if (!v) return null;
   if (key.startsWith("storage.")) return validateStorageSetting(key, v);
+  if (key === "general.android_apk_url") return validateApkUrl(v);
   const hosts = STORE_URL_HOSTS[key];
   if (hosts) {
     let url: URL;
@@ -258,6 +280,7 @@ export const SETTINGS_DEFS = {
     { key: "general.maintenance_banner" },
     { key: "general.play_store_url" },
     { key: "general.app_store_url" },
+    { key: "general.android_apk_url" },
     { key: "general.logo_url" },
     { key: "general.logo_dark_url" },
     { key: "general.favicon_url" },

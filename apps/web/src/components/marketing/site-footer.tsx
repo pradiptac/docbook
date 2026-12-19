@@ -42,6 +42,7 @@ export function SiteFooter({
   logoDarkUrl,
   playStoreUrl,
   appStoreUrl,
+  androidApkUrl,
 }: {
   platformName?: string;
   /** Admin `general.tagline`; blank falls back to home.footerTagline. */
@@ -51,6 +52,7 @@ export function SiteFooter({
   /** Admin `general.play_store_url` / `general.app_store_url`. */
   playStoreUrl?: string | null;
   appStoreUrl?: string | null;
+  androidApkUrl?: string | null;
 } = {}) {
   const t = useT();
   const line = tagline?.trim() ? tagline.trim() : t("home.footerTagline");
@@ -67,12 +69,12 @@ export function SiteFooter({
             size="lg"
           />
           <p className="max-w-xs text-sm text-neutral-600">{line}</p>
-          {playStoreUrl || appStoreUrl ? (
+          {playStoreUrl || appStoreUrl || androidApkUrl ? (
             <div className="mt-3 flex flex-col gap-2.5">
               <p className="text-sm font-semibold text-neutral-950">
                 {t("home.getTheApp")}
               </p>
-              <AppStoreButtons playStoreUrl={playStoreUrl} appStoreUrl={appStoreUrl} size="sm" />
+              <AppStoreButtons playStoreUrl={playStoreUrl} appStoreUrl={appStoreUrl} androidApkUrl={androidApkUrl} size="sm" />
             </div>
           ) : null}
         </div>

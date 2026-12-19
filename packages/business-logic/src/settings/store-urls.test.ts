@@ -43,3 +43,20 @@ describe("app store link settings", () => {
     expect(validateSettingValue("general.tagline", "anything")).toBeNull();
   });
 });
+
+describe("android APK link setting", () => {
+  it("is listed under general settings", () => {
+    expect(SETTINGS_DEFS.general.map((d) => d.key)).toContain("general.android_apk_url");
+  });
+
+  it("accepts public https links on any host", () => {
+    expect(validateSettingValue("general.android_apk_url", "https://downloads.example.com/docbook-0.3.1.apk")).toBeNull();
+    expect(validateSettingValue("general.android_apk_url", "https://my-bucket.s3.ap-south-1.amazonaws.com/app.apk")).toBeNull();
+  });
+
+  it("rejects http, local hosts, IP addresses and malformed links", () => {
+    for (const bad of ["http://example.com/app.apk", "https://localhost/app.apk", "https://10.0.0.5/app.apk", "https://[::1]/app.apk", "https://nas.local/app.apk", "docbook.apk"]) {
+      expect(validateSettingValue("general.android_apk_url", bad)).not.toBeNull();
+    }
+  });
+});
