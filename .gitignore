@@ -65,3 +65,6 @@ apps/web/blob-report/
 .hallmark/salt
 .hallmark/log.json
 .worktrees/
+
+# server-only Compose settings (HTTPS, certificates)
+infrastructure/docker/docker-compose.override.yml

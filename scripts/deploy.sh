@@ -5,6 +5,12 @@
 #
 #   scripts/deploy.sh            # deploy origin/main
 #   DEPLOY_BRANCH=x scripts/deploy.sh
+#   DEPLOY_ENV_FILE=/path/.env scripts/deploy.sh   # default: <repo>/.env
+#
+# Uses the same Compose files as a plain `docker compose` run in
+# infrastructure/docker: docker-compose.yml plus the server's own
+# docker-compose.override.yml (HTTPS, certificates) when it exists. Leaving
+# the override out recreates nginx on port 80 only and drops HTTPS.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -23,7 +29,23 @@ export APP_COMMIT="$(git rev-parse --short HEAD)"
 pkg_version="$(node -p "require('./apps/web/package.json').version")"
 version="${pkg_version%.*}.${APP_BUILD}"
 
-compose=(docker compose -f infrastructure/docker/docker-compose.yml --profile prod)
+root="$(pwd)"
+env_file="${DEPLOY_ENV_FILE:-$root/.env}"
+if [ ! -f "$env_file" ]; then
+  echo "No env file at $env_file (BETTER_AUTH_SECRET and friends). Set DEPLOY_ENV_FILE." >&2
+  exit 1
+fi
+compose=(docker compose --env-file "$env_file" -f infrastructure/docker/docker-compose.yml)
+override="infrastructure/docker/docker-compose.override.yml"
+if [ -f "$override" ]; then
+  compose+=(-f "$override")
+  echo "Using $override"
+else
+  echo "Note: no $override; nginx will serve plain HTTP on port 80." >&2
+fi
+compose+=(--profile prod)
+# Fail before building if the files or env don't add up.
+"${compose[@]}" config --quiet
 
 echo "Building v${version} (${APP_COMMIT})"
 "${compose[@]}" build
