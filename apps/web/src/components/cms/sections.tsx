@@ -50,6 +50,7 @@ import { AnnouncementBar, VideoPlayer, type VideoSource } from "./cms-client";
 import { HeroCareArt, HeroSplitArt } from "./hero-art";
 import { SectionHeading, SectionShell, hasText, type RenderCtx } from "./section-shell";
 import { LeadFormSection, LogoWall, Pricing, Testimonials } from "./sections-extra";
+import { CareNeeds, ProviderBand } from "./sections-care";
 
 type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 type Item = Record<string, unknown>;
@@ -903,6 +904,7 @@ function Cta({ s, ctx }: { s: Section; ctx: RenderCtx }) {
     <CmsButton value={p.primary} fallbackKey="home.ctaFindDoctor" fallbackHref="/search" variant="primary" ctx={ctx} />
   );
   const dark = s.design.background === "dark";
+  const patientsOnly = str(p.audience, "both") === "patients";
   return (
     <SectionShell section={s} ctx={ctx} bleed className="px-4 sm:px-6">
       <div
@@ -920,11 +922,17 @@ function Cta({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           <CmsText value={p.title} fallbackKey="home.ctaTitle" brand={ctx.brand} emphasis strongClassName="text-[var(--cms-accent)] font-semibold" />
         </h2>
         <p className="mx-auto mt-3 max-w-lg text-base text-pretty text-[var(--cms-muted)]">
-          <CmsText value={p.body} fallbackKey="home.ctaBody" brand={ctx.brand} />
+          <CmsText value={p.body} fallbackKey={patientsOnly ? "home.ctaBodyPatients" : "home.ctaBody"} brand={ctx.brand} />
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           {bool(p.magnetic, true) ? <Magnetic className="w-full sm:w-auto">{primary}</Magnetic> : primary}
-          <CmsButton value={p.secondary} fallbackKey="home.ctaRegisterClinic" fallbackHref="/register/clinic" variant="ghost" ctx={ctx} />
+          <CmsButton
+            value={p.secondary}
+            fallbackKey={patientsOnly ? "home.ctaVideo" : "home.ctaRegisterClinic"}
+            fallbackHref={patientsOnly ? "/search?video=1" : "/for-clinics"}
+            variant="ghost"
+            ctx={ctx}
+          />
         </div>
       </div>
     </SectionShell>
@@ -1010,6 +1018,8 @@ export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: Render
   pricing: Pricing,
   leadForm: LeadFormSection,
   logoWall: LogoWall,
+  careNeeds: CareNeeds,
+  providerBand: ProviderBand,
 };
 
 export { videoSource };

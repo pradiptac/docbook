@@ -1,6 +1,7 @@
 "use client";
 
 import type { LocalizedText } from "@docbook/business-logic/page-builder";
+import type { ReactNode } from "react";
 import type { MessageKey } from "@docbook/i18n";
 import { useLocale } from "@/components/i18n/locale-provider";
 
@@ -53,4 +54,34 @@ export function CmsHtml({ value, className }: { value: unknown; className?: stri
   const html = pick(value);
   if (!html.trim()) return null;
   return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** Localized text with one item per line, shown as a check list. */
+export function CmsLines({
+  value,
+  className,
+  itemClassName,
+  icon,
+}: {
+  value: unknown;
+  className?: string;
+  itemClassName?: string;
+  icon?: ReactNode;
+}) {
+  const pick = useCmsText();
+  const lines = pick(value)
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!lines.length) return null;
+  return (
+    <ul className={className}>
+      {lines.map((line, i) => (
+        <li key={i} className={itemClassName}>
+          {icon}
+          <span>{line}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }

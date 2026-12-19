@@ -46,6 +46,8 @@ import {
   Settings2,
   Shield,
   Smartphone,
+  HeartPulse,
+  BriefcaseMedical,
   Sparkles,
   Table,
   Tablet,
@@ -132,6 +134,8 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   "mouse-pointer-click": MousePointerClick,
   mail: Mail,
   smartphone: Smartphone,
+  "heart-pulse": HeartPulse,
+  "briefcase-medical": BriefcaseMedical,
 };
 
 function SectionGlyph({ def, className }: { def?: SectionDef; className?: string }) {

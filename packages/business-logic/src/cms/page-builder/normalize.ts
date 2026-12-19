@@ -265,6 +265,10 @@ export function createSection(type: string): Section | null {
   if (!def) return null;
   const props: Record<string, FieldValue> = {};
   for (const f of def.fields) props[f.key] = fieldDefault(f);
+  if (def.starter) {
+    const start = def.starter();
+    for (const f of def.fields) if (f.key in start) props[f.key] = normalizeField(f, start[f.key]);
+  }
   return {
     id: newId(),
     type,

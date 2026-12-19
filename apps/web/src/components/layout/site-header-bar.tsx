@@ -6,7 +6,9 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
 import {
   ChevronDown,
+  Hospital,
   LayoutDashboard,
+  Stethoscope,
   LogOut,
   Menu as MenuIcon,
   UserRound,
@@ -78,6 +80,7 @@ export function SiteHeaderBar({
           >
             {t("nav.findCare")}
           </Link>
+          {variant === "marketing" && !area ? <ProvidersMenu /> : null}
           <LanguageSwitcher compact />
           <ThemeSwitcher />
           {user === undefined ? (
@@ -139,6 +142,34 @@ function Avatar({ user, className }: { user: HeaderUser; className?: string }) {
         initials(user.name, user.email)
       )}
     </span>
+  );
+}
+
+/** Secondary, highlighted entry for doctors and clinics (patients stay first). */
+function ProvidersMenu() {
+  const t = useT();
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/[.06] px-3 text-[13px] font-medium text-primary transition-colors hover:bg-primary/[.1] data-[popup-open]:bg-primary/[.12]">
+        <Stethoscope aria-hidden className="size-3.5" strokeWidth={2} />
+        {t("nav.forProviders")}
+        <ChevronDown aria-hidden className="size-3.5" />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner align="end" sideOffset={6} className="z-50">
+          <Menu.Popup className="db-popover min-w-52 rounded-[12px] border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+            <Menu.LinkItem closeOnClick className={menuItemClass} render={<Link href="/for-doctors" />}>
+              <Stethoscope aria-hidden className="size-4 text-primary" strokeWidth={1.75} />
+              {t("home.doctor")}
+            </Menu.LinkItem>
+            <Menu.LinkItem closeOnClick className={menuItemClass} render={<Link href="/for-clinics" />}>
+              <Hospital aria-hidden className="size-4 text-primary" strokeWidth={1.75} />
+              {t("home.clinic")}
+            </Menu.LinkItem>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 
@@ -286,6 +317,21 @@ function MobileMenu({
                 </Link>
               </>
             ) : null}
+            {area ? null : (
+              <div className="mt-2 flex flex-col gap-0.5 border-t border-border pt-2">
+                <p className="px-2.5 pb-1 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("nav.forProviders")}
+                </p>
+                <Link href="/for-doctors" onClick={close} className={sheetLinkClass}>
+                  <Stethoscope aria-hidden className="size-4 text-primary" strokeWidth={1.75} />
+                  {t("home.doctor")}
+                </Link>
+                <Link href="/for-clinics" onClick={close} className={sheetLinkClass}>
+                  <Hospital aria-hidden className="size-4 text-primary" strokeWidth={1.75} />
+                  {t("home.clinic")}
+                </Link>
+              </div>
+            )}
           </nav>
 
           {area ? (

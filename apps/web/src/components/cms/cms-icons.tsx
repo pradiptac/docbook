@@ -1,4 +1,12 @@
 import {
+  Activity,
+  Bone,
+  Brain,
+  Ear,
+  Eye,
+  Flower2,
+  Smile,
+  Thermometer,
   Baby,
   BadgeCheck,
   CalendarClock,
@@ -41,6 +49,14 @@ export const CMS_ICONS: Record<string, LucideIcon> = {
   sparkles: Sparkles,
   hospital: Hospital,
   verified: BadgeCheck,
+  thermometer: Thermometer,
+  smile: Smile,
+  bone: Bone,
+  eye: Eye,
+  brain: Brain,
+  flower: Flower2,
+  activity: Activity,
+  ear: Ear,
 };
 
 export function CmsIcon({ name, className }: { name: unknown; className?: string }) {

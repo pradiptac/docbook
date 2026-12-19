@@ -100,6 +100,7 @@ export function SectionHeading({
   ctx,
   titleKey = "title",
   fallbackKey,
+  subtitleFallbackKey,
   action,
   className,
 }: {
@@ -107,13 +108,15 @@ export function SectionHeading({
   ctx: RenderCtx;
   titleKey?: string;
   fallbackKey?: MessageKey;
+  subtitleFallbackKey?: MessageKey;
   action?: ReactNode;
   className?: string;
 }) {
   const p = section.props;
   const center = section.design.align === "center";
   const showTitle = hasText(p[titleKey]) || !!fallbackKey;
-  if (!showTitle && !hasText(p.eyebrow) && !hasText(p.subtitle)) return null;
+  const showSubtitle = hasText(p.subtitle) || !!subtitleFallbackKey;
+  if (!showTitle && !hasText(p.eyebrow) && !showSubtitle) return null;
   return (
     <div
       className={cn(
@@ -133,9 +136,9 @@ export function SectionHeading({
             <CmsText value={p[titleKey]} fallbackKey={fallbackKey} brand={ctx.brand} emphasis strongClassName="text-[var(--cms-accent)] font-semibold" />
           </h2>
         ) : null}
-        {hasText(p.subtitle) ? (
+        {showSubtitle ? (
           <p className="max-w-2xl text-base text-pretty text-[var(--cms-muted)] sm:text-lg">
-            <CmsText value={p.subtitle} />
+            <CmsText value={p.subtitle} fallbackKey={subtitleFallbackKey} brand={ctx.brand} />
           </p>
         ) : null}
       </div>
