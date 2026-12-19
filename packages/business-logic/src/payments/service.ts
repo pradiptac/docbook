@@ -46,7 +46,7 @@ export type PaymentWithRelations = Prisma.PaymentGetPayload<{
 /** How long a held slot waits once the patient has started paying. */
 export const PAYMENT_HOLD_TTL_MS = 15 * 60 * 1000;
 
-function nextInvoiceNumber(): string {
+export function nextInvoiceNumber(): string {
   const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
   const rand = Math.floor(Math.random() * 9000 + 1000);
   return `INV-${stamp}-${rand}`;
@@ -415,7 +415,7 @@ export async function createSubscriptionCheckout(
   };
 }
 
-async function issueInvoice(
+export async function issueInvoice(
   db: PrismaClient,
   paymentId: string,
   opts: {
@@ -764,6 +764,9 @@ export async function processPaymentWebhook(
         providerPaymentId,
         paymentProvider,
       );
+    } else if (payment.purpose === "INSTANT_CONSULT") {
+      const { markInstantConsultPaid } = await import("../instant-consult/service");
+      await markInstantConsultPaid(db, payment, providerPaymentId, paymentProvider);
     } else {
       await activateSubscriptionFromPayment(db, payment, providerPaymentId);
     }
@@ -969,6 +972,7 @@ export function toPaymentDto(row: PaymentWithRelations) {
     idempotencyKey: row.idempotencyKey,
     appointmentId: row.appointmentId,
     subscriptionId: row.subscriptionId,
+    instantConsultId: row.instantConsultId,
     planId: row.planId,
     paidAt: row.paidAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),

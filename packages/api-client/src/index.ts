@@ -35,6 +35,9 @@ export type DoctorSearchResult = {
     state: string;
   } | null;
   bio?: string | null;
+  /** Shown only when 5 or more (null otherwise). */
+  consultsDone?: number | null;
+  responseMin?: number | null;
 };
 
 export type AppointmentDto = {
@@ -151,6 +154,7 @@ export type PaymentDto = {
   status: string;
   purpose: string;
   appointmentId: string | null;
+  instantConsultId?: string | null;
   paidAt: string | null;
   createdAt: string;
 };
@@ -775,6 +779,92 @@ export function createApiClient(options: ApiClientOptions) {
       return request<{ followUps: Array<{ id: string; dueDate: string; note: string | null } & Record<string, unknown>> }>(
         "/api/v1/me/follow-ups",
       );
+    },
+
+    /* ---- Instant consults ---- */
+
+    /** Public: concerns and specialities with their instant consult price. */
+    async listConsultOptions() {
+      return request<ConsultOptions>("/api/v1/consults/options");
+    },
+
+    async listMyConsults() {
+      return request<{ results: ConsultListItem[] }>("/api/v1/consults");
+    },
+
+    /** Starts a consult; pay `checkout.payment.id` (null checkout = free, already queued). */
+    async createConsult(input: {
+      concernSlug?: string;
+      specialitySlug?: string;
+      familyMemberId?: string;
+      symptoms?: string;
+      idempotencyKey: string;
+    }) {
+      return request<{
+        consult: { id: string; status: ConsultStatus };
+        checkout: {
+          payment: { id: string; status: string; amountPaise: number };
+          order: { orderId: string; publicKey: string | null; amountPaise: number; currency: string; provider: string };
+        } | null;
+      }>("/api/v1/consults", json("POST", input));
+    },
+
+    async getConsult(id: string) {
+      return request<ConsultRoom>(`/api/v1/consults/${enc(id)}`);
+    },
+
+    async postConsultMessage(id: string, body: string) {
+      return request<unknown>(`/api/v1/consults/${enc(id)}/messages`, json("POST", { body }));
+    },
+
+    /** FormData with a `file` field (JPG, PNG, WebP or PDF, up to 10 MB). */
+    async uploadConsultAttachment(id: string, form: FormData) {
+      return request<unknown>(`/api/v1/consults/${enc(id)}/attachments`, { method: "POST", body: form });
+    },
+
+    async cancelConsult(id: string) {
+      return request<unknown>(`/api/v1/consults/${enc(id)}/cancel`, { method: "POST" });
+    },
+
+    /** Doctor: take a waiting consult (409 ALREADY_TAKEN if someone was faster). */
+    async acceptConsult(id: string) {
+      return request<{ id: string }>(`/api/v1/consults/${enc(id)}/accept`, { method: "POST" });
+    },
+
+    /** Doctor: upgrade to an audio or video call. */
+    async startConsultCall(id: string, mode: "audio" | "video") {
+      return request<{ appointmentId: string; joinUrl: string | null; roomId: string | null; accessToken: string | null }>(
+        `/api/v1/consults/${enc(id)}/call`,
+        json("POST", { mode }),
+      );
+    },
+
+    /** Doctor: end with a summary and optional prescription items. */
+    async endConsult(
+      id: string,
+      input: {
+        summary: string;
+        advice?: string;
+        items?: Array<{ medicineName: string; dosage: string; frequency: string; duration: string; instructions?: string }>;
+      },
+    ) {
+      return request<unknown>(`/api/v1/consults/${enc(id)}/end`, json("POST", input));
+    },
+
+    /** Doctor: settings, waiting queue, active and follow-up chats. */
+    async getDoctorInstantQueue() {
+      return request<DoctorInstantQueue>("/api/v1/doctors/me/instant-consults");
+    },
+
+    async updateDoctorInstantSettings(input: Partial<{
+      enabled: boolean;
+      onlineHours: number;
+      startMin: number | null;
+      endMin: number | null;
+      minFeePaise: number | null;
+      followUpFreeDays: number;
+    }>) {
+      return request<DoctorInstantSettings>("/api/v1/doctors/me/instant-consults/settings", json("PUT", input));
     },
 
     /* ---- Visit messages ---- */
@@ -1498,3 +1588,117 @@ export type DoctorProfileDetails = {
 };
 
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+export type ConsultStatus = "PENDING_PAYMENT" | "QUEUED" | "ACTIVE" | "COMPLETED" | "EXPIRED" | "CANCELLED";
+
+export type ConsultOption = {
+  kind: "concern" | "speciality";
+  slug: string;
+  name: string;
+  hindiName: string | null;
+  icon: string | null;
+  speciality: { slug: string; name: string };
+  feePaise: number;
+  doctorsOnline: number;
+};
+
+export type ConsultOptions = {
+  enabled: boolean;
+  acceptTimeoutMin: number;
+  doctorsOnline: number;
+  options: ConsultOption[];
+};
+
+export type ConsultListItem = {
+  id: string;
+  status: ConsultStatus;
+  topic: string;
+  feePaise: number;
+  doctorName: string | null;
+  createdAt: string;
+  endedAt: string | null;
+  followUpOpen: boolean;
+  unread: number;
+};
+
+export type ConsultMessage = {
+  id: string;
+  kind: "text" | "file" | "system";
+  fromDoctor: boolean;
+  body: string | null;
+  file: { name: string; contentType: string; sizeBytes: number; url: string } | null;
+  read: boolean;
+  at: string;
+};
+
+export type ConsultRoom = {
+  id: string;
+  role: "patient" | "doctor" | "admin";
+  status: ConsultStatus;
+  topic: string;
+  speciality: { name: string; slug: string };
+  symptoms: string | null;
+  feePaise: number;
+  patientName: string | null;
+  forFamily: { name: string; relationship: string } | null;
+  doctor: { slug: string; name: string; yearsExperience: number | null; photoUrl: string | null } | null;
+  queuedAt: string | null;
+  expiresAt: string | null;
+  acceptedAt: string | null;
+  endedAt: string | null;
+  followUpUntil: string | null;
+  followUpOpen: boolean;
+  summary: string | null;
+  cancelReason: string | null;
+  appointmentId: string | null;
+  call: { active: boolean } | null;
+  prescription: {
+    id: string;
+    notes: string | null;
+    items: Array<{ medicineName: string; dosage: string; frequency: string; duration: string; instructions: string | null }>;
+  } | null;
+  payment: { id: string; status: string; refundedPaise: number } | null;
+  canWrite: boolean;
+  writeReason: string | null;
+  canCancel: boolean;
+  canEnd: boolean;
+  messages: ConsultMessage[];
+};
+
+export type DoctorInstantSettings = {
+  enabled: boolean;
+  online: boolean;
+  onlineUntil: string | null;
+  startMin: number | null;
+  endMin: number | null;
+  minFeePaise: number | null;
+  followUpFreeDays: number;
+  approved: boolean;
+  specialities: string[];
+};
+
+export type DoctorInstantItem = {
+  id: string;
+  status: ConsultStatus;
+  topic: string;
+  speciality: string;
+  symptoms: string | null;
+  feePaise: number;
+  doctorSharePaise: number;
+  patientName: string;
+  forFamily: boolean;
+  queuedAt: string | null;
+  expiresAt: string | null;
+  acceptedAt: string | null;
+  endedAt: string | null;
+  followUpUntil: string | null;
+  lastMessage: { body: string; fromDoctor: boolean; at: string } | null;
+  unread: number;
+};
+
+export type DoctorInstantQueue = {
+  settings: DoctorInstantSettings;
+  queue: DoctorInstantItem[];
+  active: DoctorInstantItem[];
+  followUps: DoctorInstantItem[];
+};

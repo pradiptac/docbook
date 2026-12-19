@@ -15,6 +15,7 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
   const sections: Section[] = [
     make("hero"),
     make("trustCounters"),
+    make("consultTiles"),
     make("specialityTicker"),
     make("careNeeds", (s) => {
       s.design.background = "white";

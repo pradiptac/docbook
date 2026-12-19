@@ -76,6 +76,20 @@ export function settingOptions(key: string): SettingOption[] | null {
         { value: "false", label: "Off: bucket.host style (AWS, R2, Wasabi)" },
         { value: "true", label: "On: host/bucket style (MinIO, some self-hosted)" },
       ];
+    case "consult.enabled":
+      return [
+        { value: "true", label: "On: patients can start instant consults (default)" },
+        { value: "false", label: "Off: hide instant consults" },
+      ];
+    case "consult.default_fee_paise":
+      return [0, 14_900, 19_900, 24_900, 29_900, 39_900, 49_900, 59_900, 69_900, 79_900, 99_900].map((p) => ({
+        value: String(p),
+        label: p === 0 ? "Free" : `₹${p / 100}${p === 39_900 ? " (default)" : ""}`,
+      }));
+    case "consult.accept_timeout_min":
+      return [5, 10, 15, 20, 30].map((m) => ({ value: String(m), label: `${m} minutes${m === 10 ? " (default)" : ""}` }));
+    case "consult.doctor_share_pct":
+      return [50, 60, 70, 75, 80, 85, 90].map((p) => ({ value: String(p), label: `${p}% to the doctor${p === 80 ? " (default)" : ""}` }));
     case "whatsapp.channel":
       return [
         { value: "sms", label: "SMS" },
@@ -112,6 +126,11 @@ export const SETTINGS_SECTIONS = [
     id: "payments",
     label: "Payments & Billing",
     description: "Gateway keys, platform fee, and invoice seller block.",
+  },
+  {
+    id: "consult",
+    label: "Instant consults",
+    description: "Default price, how long patients wait before a refund, and the doctor's share.",
   },
   {
     id: "ai",
@@ -205,6 +224,10 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "storage.reports_folder": "Reports folder (lab reports, scans, discharge)",
   "storage.prescriptions_folder": "Prescriptions folder",
   "storage.other_folder": "Other files folder (bills, other)",
+  "consult.enabled": "Instant consults",
+  "consult.default_fee_paise": "Default price (when no speciality or problem price is set)",
+  "consult.accept_timeout_min": "Refund if no doctor accepts within",
+  "consult.doctor_share_pct": "Doctor's share of the price",
   "security.api_rate_limit": "API rate limit",
   "security.api_rate_window_ms": "API rate window (ms)",
   "security.oauth_access_token_ttl_sec": "OAuth access token TTL (sec)",
@@ -239,6 +262,7 @@ export const FORM_SECTIONS = new Set([
   "sms",
   "whatsapp",
   "payments",
+  "consult",
   "ai",
   "storage",
   "security",

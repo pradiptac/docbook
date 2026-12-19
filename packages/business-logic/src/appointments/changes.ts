@@ -341,10 +341,57 @@ export async function refundVisit(
   reason: string,
   provider?: PaymentProvider,
 ): Promise<RefundOutcome> {
+  const { outcome: out, heldBefore: paidBefore } = await refundHeldPayments(
+    db,
+    { appointmentId },
+    percent,
+    actorUserId,
+    reason,
+    { appointmentId },
+    provider,
+  );
+  if (out.refundedPaise > 0 || out.failed) {
+    await db.appointment.update({
+      where: { id: appointmentId },
+      data: {
+        paymentStatus: out.failed || out.pending
+          ? "REFUND_PENDING"
+          : out.refundedPaise >= paidBefore
+            ? "REFUNDED"
+            : "PARTIALLY_REFUNDED",
+      },
+    });
+    await db.auditLog.create({
+      data: {
+        actorId: actorUserId,
+        action: "appointment.refunded",
+        entityType: "appointment",
+        entityId: appointmentId,
+        metadata: { percent, refundedPaise: out.refundedPaise, pending: out.pending, failed: out.failed },
+      },
+    });
+  }
+  return out;
+}
+
+/**
+ * Refunds `percent` of what is still held on the matching paid payments,
+ * through the payment provider. Shared by visit cancels and instant-consult
+ * refunds. A provider error is recorded (audit row) instead of thrown.
+ */
+export async function refundHeldPayments(
+  db: PrismaClient,
+  where: { appointmentId?: string; instantConsultId?: string },
+  percent: number,
+  actorUserId: string | null,
+  reason: string,
+  notes: Record<string, string>,
+  provider?: PaymentProvider,
+): Promise<{ outcome: RefundOutcome; heldBefore: number }> {
   const out: RefundOutcome = { refundedPaise: 0, pending: false, failed: false };
-  if (percent <= 0) return out;
+  if (percent <= 0) return { outcome: out, heldBefore: 0 };
   const payments = await db.payment.findMany({
-    where: { appointmentId, status: { in: ["PAID", "PARTIALLY_REFUNDED"] } },
+    where: { ...where, status: { in: ["PAID", "PARTIALLY_REFUNDED"] } },
     include: { refunds: { where: { status: { not: "FAILED" } }, select: { amountPaise: true } } },
   });
   for (const p of payments) {
@@ -357,7 +404,7 @@ export async function refundVisit(
       const r = await (provider ?? getPaymentProvider()).createRefund({
         providerPaymentId: p.providerPaymentId,
         amountPaise,
-        notes: { reason: reason.slice(0, 200), appointmentId },
+        notes: { reason: reason.slice(0, 200), ...notes },
       });
       const processed = r.status === "processed";
       await db.refund.create({
@@ -385,38 +432,17 @@ export async function refundVisit(
           action: "payment.refund_failed",
           entityType: "payment",
           entityId: p.id,
-          metadata: { appointmentId, amountPaise, error: String(err).slice(0, 300) },
+          metadata: { ...notes, amountPaise, error: String(err).slice(0, 300) },
         },
       });
     }
   }
-  if (out.refundedPaise > 0 || out.failed) {
-    // What was still held before this refund (earlier refunds already left).
-    const paidBefore = payments.reduce(
-      (s, p) => s + p.amountPaise - p.refunds.reduce((r, x) => r + x.amountPaise, 0),
-      0,
-    );
-    await db.appointment.update({
-      where: { id: appointmentId },
-      data: {
-        paymentStatus: out.failed || out.pending
-          ? "REFUND_PENDING"
-          : out.refundedPaise >= paidBefore
-            ? "REFUNDED"
-            : "PARTIALLY_REFUNDED",
-      },
-    });
-    await db.auditLog.create({
-      data: {
-        actorId: actorUserId,
-        action: "appointment.refunded",
-        entityType: "appointment",
-        entityId: appointmentId,
-        metadata: { percent, refundedPaise: out.refundedPaise, pending: out.pending, failed: out.failed },
-      },
-    });
-  }
-  return out;
+  // What was still held before this refund (earlier refunds already left).
+  const heldBefore = payments.reduce(
+    (s, p) => s + p.amountPaise - p.refunds.reduce((r, x) => r + x.amountPaise, 0),
+    0,
+  );
+  return { outcome: out, heldBefore };
 }
 
 /* ---------------- Cancel ---------------- */

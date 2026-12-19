@@ -496,6 +496,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/consults",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: instant consults with `?status=&limit=&offset=` and counts per status."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/consults/prices",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: instant consult price per speciality and per problem, plus the platform settings."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/consults/prices",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Set or clear one price: `{ kind: \"speciality\" | \"concern\", id, feePaise | null }`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/consults/sweep",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: run the accept-timeout sweep now (the worker runs it every minute)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/councils",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -2558,6 +2602,111 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/consults",
+    "area": "Consults",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The signed-in patient's instant consults, newest first."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/consults",
+    "area": "Consults",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Start an instant consult for a concern or speciality. Returns the consult and a checkout (pay it at /pay/{paymentId}); a free price queues at once. One open consult per patient: 409 CONSULT_ALREADY_OPEN with `consultId`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/consults/{id}",
+    "area": "Consults",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Consult room state and messages (patient, assigned doctor or Super Admin). Poll every few seconds."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/consults/{id}/accept",
+    "area": "Consults",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor accepts a waiting consult. Only the first doctor wins (409 ALREADY_TAKEN for the rest)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/consults/{id}/attachments",
+    "area": "Consults",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Multipart `file`: a photo (JPG, PNG, WebP) or PDF up to 10 MB, checked by its bytes."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/consults/{id}/attachments/{messageId}",
+    "area": "Consults",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The attachment file, for the consult's patient, its doctor or a Super Admin."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/consults/{id}/call",
+    "area": "Consults",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor upgrades the chat to an audio or video call: body `{ mode: \"audio\" | \"video\" }`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/consults/{id}/cancel",
+    "area": "Consults",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Patient cancels before a doctor joins; a paid consult is refunded in full."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/consults/{id}/end",
+    "area": "Consults",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor ends the consult: `{ summary, advice?, items? }`. Items become the e-prescription."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/consults/{id}/messages",
+    "area": "Consults",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Send a text message in the consult (while active, or in the free follow-up window)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/consults/options",
+    "area": "Consults",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: concerns and specialities with their instant consult price and doctors online now."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/departments",
     "area": "Departments",
     "access": "Public",
@@ -2843,6 +2992,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "List or read my entitlements"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/instant-consults",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor: instant consult settings, waiting requests they can take, active chats and open follow-ups."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/instant-consults/settings",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor: opt-in, online state, hours, minimum price and free follow-up days."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/instant-consults/settings",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Change any of `enabled`, `onlineHours` (0 = offline), `startMin`, `endMin`, `minFeePaise`, `followUpFreeDays`."
   },
   {
     "method": "GET",

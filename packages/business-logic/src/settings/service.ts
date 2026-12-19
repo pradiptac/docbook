@@ -212,6 +212,21 @@ export async function upsertSystemSetting(
   return row;
 }
 
+/** Instant consult settings: whole numbers in a sensible range. */
+function validateConsultSetting(key: string, v: string): string | null {
+  if (key === "consult.enabled") return v === "true" || v === "false" ? null : "Choose on or off.";
+  const n = Number(v);
+  const range: Record<string, [number, number, string]> = {
+    "consult.default_fee_paise": [0, 500_000_00, "Enter a price in paise (0 to 5,00,000 rupees)."],
+    "consult.accept_timeout_min": [2, 60, "Choose 2 to 60 minutes."],
+    "consult.doctor_share_pct": [0, 100, "Choose 0 to 100 percent."],
+  };
+  const r = range[key];
+  if (!r) return null;
+  if (!Number.isInteger(n) || n < r[0] || n > r[1]) return r[2];
+  return null;
+}
+
 /** Store download links: https only, on the store's own host. */
 const STORE_URL_HOSTS: Record<string, string[]> = {
   "general.play_store_url": ["play.google.com"],
@@ -251,6 +266,7 @@ export function validateSettingValue(
   if (!v) return null;
   if (key.startsWith("storage.")) return validateStorageSetting(key, v);
   if (key === "general.android_apk_url") return validateApkUrl(v);
+  if (key.startsWith("consult.")) return validateConsultSetting(key, v);
   const hosts = STORE_URL_HOSTS[key];
   if (hosts) {
     let url: URL;
@@ -352,6 +368,12 @@ export const SETTINGS_DEFS = {
     { key: "storage.reports_folder" },
     { key: "storage.prescriptions_folder" },
     { key: "storage.other_folder" },
+  ],
+  consult: [
+    { key: "consult.enabled" },
+    { key: "consult.default_fee_paise" },
+    { key: "consult.accept_timeout_min" },
+    { key: "consult.doctor_share_pct" },
   ],
   ai: [
     {

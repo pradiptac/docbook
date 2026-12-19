@@ -22,6 +22,7 @@ type PaymentPayload = {
   provider: string;
   providerOrderId?: string | null;
   appointmentId?: string | null;
+  instantConsultId?: string | null;
 };
 
 type LoadResult =
@@ -52,6 +53,10 @@ async function loadPayment(paymentId: string): Promise<LoadResult> {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function consultHref(id: string) {
+  return `/patient/consults/${encodeURIComponent(id)}`;
+}
 
 function confirmedHref(appointmentId: string) {
   return `/book/confirmed?id=${encodeURIComponent(appointmentId)}&paid=1`;
@@ -100,8 +105,14 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       if (result.kind === "ok") {
         setPayment(result.payment);
         if (result.payment.status === "PAID") {
-          setMessage("Payment received. Taking you to your booking…");
-          if (result.payment.appointmentId) {
+          setMessage(
+            result.payment.instantConsultId
+              ? "Payment received. Finding a doctor for you…"
+              : "Payment received. Taking you to your booking…",
+          );
+          if (result.payment.instantConsultId) {
+            router.push(consultHref(result.payment.instantConsultId));
+          } else if (result.payment.appointmentId) {
             router.push(confirmedHref(result.payment.appointmentId));
           } else {
             router.refresh();
@@ -166,7 +177,7 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       currency: payment.currency,
       order_id: payment.providerOrderId,
       name: brandName,
-      description: "Appointment payment",
+      description: payment.instantConsultId ? "Online consultation" : "Appointment payment",
       handler() {
         void waitForCapture();
       },
@@ -193,7 +204,7 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       />
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 py-10">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
-          Pay for appointment
+          {payment?.instantConsultId ? "Pay for online consult" : "Pay for appointment"}
         </h1>
         {error ? (
           <p className="text-sm text-destructive" role="alert">
@@ -214,7 +225,11 @@ export function PayPageClient({ brandName }: { brandName: string }) {
               <StatusBadge status={payment.status} />
             </div>
             {paid ? (
-              payment.appointmentId ? (
+              payment.instantConsultId ? (
+                <Link href={consultHref(payment.instantConsultId)} className="uv-btn-primary h-10 w-fit">
+                  Open your consult
+                </Link>
+              ) : payment.appointmentId ? (
                 <Link
                   href={confirmedHref(payment.appointmentId)}
                   className="uv-btn-primary h-10 w-fit"

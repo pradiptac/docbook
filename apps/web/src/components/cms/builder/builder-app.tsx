@@ -57,6 +57,7 @@ import {
   Users,
   X,
   type LucideIcon,
+  MessageCircle,
 } from "lucide-react";
 import { LOCALE_LABELS, LOCALES, type Locale } from "@docbook/i18n";
 import {
@@ -138,6 +139,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   smartphone: Smartphone,
   "heart-pulse": HeartPulse,
   "briefcase-medical": BriefcaseMedical,
+  "message-circle": MessageCircle,
 };
 
 function SectionGlyph({ def, className }: { def?: SectionDef; className?: string }) {
