@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { Webhook } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 type Endpoint = {
   id: string;
@@ -248,7 +250,11 @@ export function WebhooksManager({ basePath }: { basePath: string }) {
       <section className="uv-panel flex flex-col gap-3 p-6 text-sm">
         <h2 className="font-heading text-lg font-medium">Endpoints</h2>
         {endpoints.length === 0 ? (
-          <p className="text-muted-foreground">No webhooks yet.</p>
+          <EmptyState
+            icon={<Webhook aria-hidden />}
+            title="No webhooks yet"
+            description="Add an https endpoint above to receive booking events in your own systems."
+          />
         ) : (
           <ul className="flex flex-col gap-4">
             {endpoints.map((ep) => (

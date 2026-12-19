@@ -2,18 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useTransition } from "react";
+import { Badge } from "@/components/ui/badge";
 
 export type DemoKind = "doctors" | "clinics";
 
 /** Small "Demo" pill for seed/QA profiles in admin tables. */
 export function DemoBadge() {
   return (
-    <span
+    <Badge
+      tone="info"
       title="Demo/QA data: hidden from public search and the sitemap"
-      className="ml-1.5 inline-flex h-5 shrink-0 items-center rounded-full bg-amber-100 px-2 text-[11px] font-semibold text-amber-800 align-middle"
+      className="ml-1.5 align-middle"
     >
       Demo
-    </span>
+    </Badge>
   );
 }
 

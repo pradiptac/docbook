@@ -6,6 +6,7 @@ import {
   PhoneField,
   phoneFieldError,
 } from "@/components/forms/phone-field";
+import { CatalogSelect, LanguagePicker } from "@/components/admin/catalog-fields";
 
 type UserMode = "existing" | "invite";
 
@@ -24,7 +25,7 @@ export function DoctorCreateForm() {
   const [registrationNumber, setRegistrationNumber] = useState("");
   const [registrationYear, setRegistrationYear] = useState("");
   const [yearsExperience, setYearsExperience] = useState("0");
-  const [languages, setLanguages] = useState("English");
+  const [languages, setLanguages] = useState<string[]>(["English"]);
   const [approveImmediately, setApproveImmediately] = useState(true);
 
   async function submit(e: React.FormEvent) {
@@ -41,10 +42,11 @@ export function DoctorCreateForm() {
 
     const year = Number(registrationYear);
     const years = Number(yearsExperience);
-    const langs = languages
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const langs = languages;
+    if (langs.length === 0) {
+      setError("Pick at least one language.");
+      return;
+    }
 
     const body = {
       user:
@@ -201,12 +203,12 @@ export function DoctorCreateForm() {
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className="uv-label">Registration council</span>
-            <input
-              className="uv-field h-10"
+            <CatalogSelect
+              source="/api/v1/registration-councils"
               value={registrationCouncil}
-              onChange={(e) => setRegistrationCouncil(e.target.value)}
+              onChange={setRegistrationCouncil}
+              placeholder="Select a council"
               required
-              minLength={2}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
@@ -231,15 +233,11 @@ export function DoctorCreateForm() {
               required
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="uv-label">Languages (comma-separated)</span>
-            <input
-              className="uv-field h-10"
-              value={languages}
-              onChange={(e) => setLanguages(e.target.value)}
-              required
-            />
-          </label>
+          <LanguagePicker
+            className="sm:col-span-2"
+            value={languages}
+            onChange={setLanguages}
+          />
         </div>
         <label className="inline-flex items-center gap-2 text-sm">
           <input

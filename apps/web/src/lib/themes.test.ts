@@ -15,7 +15,7 @@ const css = readFileSync(
 );
 
 function block(selector: string) {
-  const start = css.indexOf(selector);
+  const start = css.indexOf(`${selector} {`);
   if (start < 0) throw new Error(`missing selector ${selector}`);
   const open = css.indexOf("{", start);
   const close = css.indexOf("}", open);

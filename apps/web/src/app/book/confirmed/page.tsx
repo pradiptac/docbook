@@ -12,6 +12,7 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { CalendarCheck, Clock3 } from "lucide-react";
 
 function formatIst(iso: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -83,53 +84,79 @@ async function Content({
       : null;
   const awaitingPayment = paymentStatus === "PENDING";
 
+  const place = appointment.practiceLocation
+    ? `${appointment.practiceLocation.name}, ${appointment.practiceLocation.city}`
+    : appointment.clinicBranch
+      ? `${appointment.clinicBranch.name}, ${appointment.clinicBranch.city}`
+      : null;
+
   return (
-    <div className="flex flex-col gap-8">
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          {awaitingPayment ? "Slot held" : "Booking confirmed"}
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          {awaitingPayment ? "Almost there" : "You\u2019re all set"}
-        </h1>
-        <p className="text-muted-foreground">
-          {appointment.doctor.displayName}, {formatIst(appointment.startsAt)}
-        </p>
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
+      <div className="uv-fade-up flex items-start gap-4">
+        <span
+          aria-hidden
+          className={
+            awaitingPayment
+              ? "inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-info-soft text-info"
+              : "inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink"
+          }
+        >
+          {awaitingPayment ? <Clock3 className="size-6" /> : <CalendarCheck className="size-6" />}
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="text-xs font-medium text-muted-foreground">
+            {awaitingPayment ? "Slot held" : "Booking confirmed"}
+          </p>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+            {awaitingPayment ? "Almost there" : "You\u2019re all set"}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {appointment.doctor.displayName}, {formatIst(appointment.startsAt)}
+          </p>
+        </div>
       </div>
 
-      <section className="uv-fade-up-delay uv-panel flex flex-col gap-2 p-6 text-sm">
-        <p className="flex items-center gap-2">
-          Status: <StatusBadge status={appointment.status} />
-        </p>
-        {appointment.familyMember ? (
-          <p>Patient: {appointment.familyMember.fullName}</p>
-        ) : null}
-        {appointment.practiceLocation ? (
-          <p>
-            {appointment.practiceLocation.name},{" "}
-            {appointment.practiceLocation.city}
-          </p>
-        ) : null}
-        {appointment.clinicBranch ? (
-          <p>
-            {appointment.clinicBranch.name}, {appointment.clinicBranch.city}
-          </p>
-        ) : null}
+      <section className="uv-fade-up-delay uv-panel flex flex-col p-0 text-sm">
+        <dl className="divide-y divide-border">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <dt className="text-muted-foreground">Status</dt>
+            <dd>
+              <StatusBadge status={appointment.status} />
+            </dd>
+          </div>
+          {appointment.familyMember ? (
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <dt className="text-muted-foreground">Patient</dt>
+              <dd className="text-right font-medium">{appointment.familyMember.fullName}</dd>
+            </div>
+          ) : null}
+          {place ? (
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <dt className="text-muted-foreground">Where</dt>
+              <dd className="text-right font-medium">{place}</dd>
+            </div>
+          ) : null}
+          {appointment.feePaise != null ? (
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <dt className="text-muted-foreground">Fee</dt>
+              <dd className="text-right font-medium">
+                ₹{(appointment.feePaise / 100).toFixed(0)}
+                {paymentStatus === "PAID"
+                  ? " \u00b7 Paid online"
+                  : paymentStatus === "NOT_REQUIRED"
+                    ? " \u00b7 Pay at the clinic"
+                    : null}
+              </dd>
+            </div>
+          ) : null}
+        </dl>
         {change && change.policy.patientCanCancel && fullUntil && change.options.paidPaise > 0 ? (
-          <p className="text-sm text-muted-foreground">{t("engage.vcFreeUntil", { when: fullUntil })}</p>
-        ) : null}
-        {appointment.feePaise != null ? (
-          <p>
-            Fee: ₹{(appointment.feePaise / 100).toFixed(0)}
-            {paymentStatus === "PAID"
-              ? " \u00b7 Paid online"
-              : paymentStatus === "NOT_REQUIRED"
-                ? " \u00b7 Pay at the clinic"
-                : null}
+          <p className="border-t border-border px-4 py-3 text-muted-foreground">
+            {t("engage.vcFreeUntil", { when: fullUntil })}
           </p>
         ) : null}
         {awaitingPayment ? (
-          <div className="mt-1 flex flex-wrap items-center gap-3 rounded-lg bg-warning-soft px-3 py-2">
+          <div className="m-3 mt-0 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warning-soft px-3 py-2.5 text-warning">
             <span>Payment pending — finish paying to keep this slot.</span>
             {pendingPayment ? (
               <Link
@@ -143,7 +170,7 @@ async function Content({
         ) : null}
       </section>
 
-      <div className="uv-fade-up-delay-2 flex flex-wrap gap-3">
+      <div className="uv-fade-up-delay-2 flex flex-wrap gap-2">
         <Link href="/patient/appointments" className="uv-btn-primary h-10">
           View appointments
         </Link>

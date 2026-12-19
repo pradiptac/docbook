@@ -247,7 +247,7 @@ export function ImageField({
               <button type="button" className="flex-1 rounded-lg border border-neutral-200 py-1.5 text-xs font-medium hover:bg-neutral-50" onClick={() => setLibrary(true)}>
                 Library
               </button>
-              <button type="button" className="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50" onClick={() => onChange(null)}>
+              <button type="button" className="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive-soft" onClick={() => onChange(null)}>
                 Remove
               </button>
             </div>
@@ -270,7 +270,7 @@ export function ImageField({
         </div>
       )}
       {library ? <MediaPickerDialog onClose={() => setLibrary(false)} onPick={fromLibrary} /> : null}
-      {error ? <p className="mt-1 text-xs text-red-700">{error}</p> : null}
+      {error ? <p className="mt-1 text-xs text-destructive">{error}</p> : null}
       <ImageCropUpload
         label={def.label}
         hideTrigger
@@ -497,7 +497,7 @@ function ListField({ def, value, onChange, ctx }: { def: Extract<FieldDef, { kin
                 >
                   <Copy className="size-3.5" aria-hidden />
                 </button>
-                <button type="button" aria-label="Delete" className="rounded p-1 text-neutral-500 hover:bg-red-50 hover:text-red-700" onClick={() => onChange(list.filter((_, k) => k !== i))}>
+                <button type="button" aria-label="Delete" className="rounded p-1 text-neutral-500 hover:bg-destructive-soft hover:text-destructive" onClick={() => onChange(list.filter((_, k) => k !== i))}>
                   <Trash2 className="size-3.5" aria-hidden />
                 </button>
               </div>

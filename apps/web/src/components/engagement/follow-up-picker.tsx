@@ -61,7 +61,7 @@ export function FollowUpPicker({
         className={cn(
           "inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-xs font-medium transition-colors",
           due
-            ? "bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+            ? "bg-success-soft text-success hover:bg-success/15"
             : "border border-dashed border-brand/40 text-brand hover:bg-brand-soft",
         )}
       >
@@ -82,7 +82,7 @@ export function FollowUpPicker({
             onClick={() => setDays(p.days)}
             className={cn(
               "h-7 rounded-full px-3 text-xs font-medium transition-colors",
-              days === p.days ? "bg-brand text-white" : "bg-background text-foreground ring-1 ring-border hover:ring-brand/40",
+              days === p.days ? "bg-brand text-on-brand" : "bg-background text-foreground ring-1 ring-border hover:ring-brand/40",
             )}
           >
             {p.label}

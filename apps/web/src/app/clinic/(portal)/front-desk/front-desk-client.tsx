@@ -24,7 +24,7 @@ function Token({ r, tone }: { r: Row; tone: "now" | "wait" | "booked" }) {
       <span className="min-w-0 flex-1 truncate">{r.name}</span>
       {r.walkIn ? <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">walk-in</span> : null}
       {r.checkedInForm ? <span className="rounded bg-brand-soft px-1 text-[10px] text-brand">form</span> : null}
-      {r.late ? <span className="rounded bg-amber-50 px-1 text-[10px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">late</span> : null}
+      {r.late ? <span className="rounded bg-warning-soft px-1 text-[10px] text-warning">late</span> : null}
       {tone === "booked" ? <span className="text-xs tabular-nums text-muted-foreground">{time(r.startsAt)}</span> : null}
     </li>
   );
@@ -149,7 +149,7 @@ export function FrontDeskClient({ initial }: { initial: FrontDeskBoard }) {
                   }}
                 />
                 {d.doctor.runningLateMin ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning">
                     <Clock className="size-3" aria-hidden /> {d.doctor.runningLateMin} min late
                   </span>
                 ) : null}

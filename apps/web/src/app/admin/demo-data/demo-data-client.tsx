@@ -142,7 +142,7 @@ export function DemoDataClient({ rows }: { rows: DemoProfileRow[] }) {
           <button
             type="submit"
             disabled={busy || confirm !== "PURGE" || purgeable.length === 0}
-            className="h-10 rounded-[10px] bg-destructive px-4 text-sm font-semibold text-white disabled:opacity-40"
+            className="uv-btn-danger h-10 px-4 font-semibold disabled:opacity-40"
           >
             {busy ? "Purging…" : "Purge demo data"}
           </button>

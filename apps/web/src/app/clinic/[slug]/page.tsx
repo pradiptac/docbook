@@ -68,9 +68,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const ghostButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-lg border border-black/15 bg-white px-4 text-sm font-semibold text-neutral-950 transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950";
+  "inline-flex h-10 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const smallBookClass =
-  "inline-flex h-10 items-center justify-center rounded-lg bg-neutral-950 px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950";
+  "uv-btn-primary h-10 rounded-lg px-5 text-sm font-semibold";
 
 async function Content({ params }: Props) {
   await connection();
@@ -103,22 +103,22 @@ async function Content({ params }: Props) {
   const doctorCountLabel = `${bookable.length} doctor${bookable.length === 1 ? "" : "s"} taking bookings`;
 
   const bookingCard = (
-    <div className="flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-5 sm:p-6">
+    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div>
-        <p className="text-sm text-neutral-600">Book at this clinic</p>
-        <p className="text-xl font-semibold tracking-[-0.02em] text-neutral-950">
+        <p className="text-sm text-muted-foreground">Book at this clinic</p>
+        <p className="text-xl font-semibold tracking-[-0.02em] text-foreground">
           {bookable.length > 0 ? doctorCountLabel : "No doctors listed yet"}
         </p>
       </div>
       {bookable.length > 0 ? (
-        <ul className="flex flex-col divide-y divide-black/5">
+        <ul className="flex flex-col divide-y divide-border/60">
           {bookable.slice(0, 3).map((row) => (
             <li key={row.associationId} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-neutral-950">
+                <p className="truncate text-sm font-semibold text-foreground">
                   {row.doctor.displayName ?? row.doctor.slug}
                 </p>
-                <p className="truncate text-xs text-neutral-600">
+                <p className="truncate text-xs text-muted-foreground">
                   {row.doctor.specialities.map((s) => s.name).join(", ") || "Doctor"}
                 </p>
               </div>
@@ -136,7 +136,7 @@ async function Content({ params }: Props) {
       >
         See all doctors
       </a>
-      <p className="text-center text-xs text-neutral-500">
+      <p className="text-center text-xs text-muted-foreground">
         Free for patients. Times shown in IST.
       </p>
     </div>
@@ -159,14 +159,14 @@ async function Content({ params }: Props) {
       <ViewBeacon kind="clinic" slug={clinic.slug} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
-          <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-5 sm:flex-row sm:items-start sm:p-6">
+          <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-start sm:p-6">
             <ProfileAvatar initials={initialsOf(clinic.name, "Cl")} photoUrl={logoUrl} square />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-[29px]">
+              <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[29px]">
                 {clinic.name}
               </h1>
               {clinic.legalName && clinic.legalName !== clinic.name ? (
-                <p className="text-[15px] text-neutral-700">{clinic.legalName}</p>
+                <p className="text-[15px] text-foreground/75">{clinic.legalName}</p>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <ProfileBadge tone="brand">
@@ -189,7 +189,7 @@ async function Content({ params }: Props) {
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5">
                 <RatingInline average={reviews.averageRating} count={reviews.count} />
                 {primary ? (
-                  <span className="inline-flex items-center gap-1 text-sm text-neutral-700">
+                  <span className="inline-flex items-center gap-1 text-sm text-foreground/75">
                     <MapPin className="size-3.5" aria-hidden />
                     {primary.city}, {primary.state}
                   </span>
@@ -203,7 +203,7 @@ async function Content({ params }: Props) {
           {clinic.description || clinic.contactPhone || clinic.contactEmail || clinic.websiteUrl ? (
             <ProfileSection title="About">
               {clinic.description ? (
-                <p className="text-pretty text-[15px] leading-relaxed text-neutral-700">
+                <p className="text-pretty text-[15px] leading-relaxed text-foreground/75">
                   {clinic.description.trim()}
                 </p>
               ) : null}
@@ -211,15 +211,15 @@ async function Content({ params }: Props) {
                 {clinic.contactPhone ? (
                   <a
                     href={`tel:${clinic.contactPhone}`}
-                    className="inline-flex w-fit items-center gap-2 text-sm text-neutral-800 underline-offset-4 hover:underline"
+                    className="inline-flex w-fit items-center gap-2 text-sm text-foreground/85 underline-offset-4 hover:underline"
                   >
-                    <Phone className="size-4 text-neutral-500" aria-hidden />
+                    <Phone className="size-4 text-muted-foreground" aria-hidden />
                     {clinic.contactPhone}
                   </a>
                 ) : clinic.contactEmail ? (
                   <a
                     href={`mailto:${clinic.contactEmail}`}
-                    className="inline-flex w-fit items-center gap-2 text-sm text-neutral-800 underline-offset-4 hover:underline"
+                    className="inline-flex w-fit items-center gap-2 text-sm text-foreground/85 underline-offset-4 hover:underline"
                   >
                     {clinic.contactEmail}
                   </a>
@@ -229,9 +229,9 @@ async function Content({ params }: Props) {
                     href={clinic.websiteUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex w-fit items-center gap-2 text-sm text-neutral-800 underline-offset-4 hover:underline"
+                    className="inline-flex w-fit items-center gap-2 text-sm text-foreground/85 underline-offset-4 hover:underline"
                   >
-                    <Globe className="size-4 text-neutral-500" aria-hidden />
+                    <Globe className="size-4 text-muted-foreground" aria-hidden />
                     Website
                   </a>
                 ) : null}
@@ -241,9 +241,9 @@ async function Content({ params }: Props) {
 
           <ProfileSection title="Doctors" id="doctors">
             {bookable.length === 0 ? (
-              <p className="text-sm text-neutral-600">No bookable doctors listed yet.</p>
+              <p className="text-sm text-muted-foreground">No bookable doctors listed yet.</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-black/5">
+              <ul className="flex flex-col divide-y divide-border/60">
                 {bookable.map((row) => (
                   <li
                     key={row.associationId}
@@ -251,15 +251,15 @@ async function Content({ params }: Props) {
                   >
                     <span
                       aria-hidden
-                      className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--info-soft,#E6F0FF)] text-sm font-semibold text-[var(--info,#1F4E8C)]"
+                      className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-ink"
                     >
                       {initialsOf(row.doctor.displayName)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[15px] font-semibold text-neutral-950">
+                      <p className="text-[15px] font-semibold text-foreground">
                         {row.doctor.displayName ?? row.doctor.slug}
                       </p>
-                      <p className="text-sm text-neutral-600">
+                      <p className="text-sm text-muted-foreground">
                         {row.doctor.specialities.map((s) => s.name).join(", ") || "Doctor"}
                       </p>
                       <RatingInline
@@ -267,7 +267,7 @@ async function Content({ params }: Props) {
                         count={row.doctor.reviewCount}
                         compact
                       />
-                      <p className="text-sm text-neutral-600">
+                      <p className="text-sm text-muted-foreground">
                         {row.branch.name}, {row.branch.city}
                       </p>
                     </div>
@@ -287,16 +287,16 @@ async function Content({ params }: Props) {
 
           <ProfileSection title="Branches">
             {branches.length === 0 ? (
-              <p className="text-sm text-neutral-600">Branch details shared at booking.</p>
+              <p className="text-sm text-muted-foreground">Branch details shared at booking.</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-black/5">
+              <ul className="flex flex-col divide-y divide-border/60">
                 {branches.map((b) => (
                   <li key={b.id} className="py-4 first:pt-0 last:pb-0">
-                    <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-neutral-950">
+                    <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-foreground">
                       {b.name}
                       {b.isPrimary ? <ProfileBadge>Main branch</ProfileBadge> : null}
                     </p>
-                    <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                       {b.addressLine1}
                       {b.addressLine2 ? `, ${b.addressLine2}` : ""}
                       <br />
@@ -306,7 +306,7 @@ async function Content({ params }: Props) {
                       {b.contactPhone ? (
                         <a
                           href={`tel:${b.contactPhone}`}
-                          className="inline-flex min-h-10 items-center text-sm text-neutral-800 underline-offset-4 hover:underline"
+                          className="inline-flex min-h-10 items-center text-sm text-foreground/85 underline-offset-4 hover:underline"
                         >
                           {b.contactPhone}
                         </a>
@@ -319,7 +319,7 @@ async function Content({ params }: Props) {
                           }
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-h-10 items-center text-sm font-semibold text-[var(--db-brand,#0F6E6A)] underline-offset-4 hover:underline"
+                          className="inline-flex min-h-10 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline"
                         >
                           Get directions
                         </a>
@@ -344,7 +344,7 @@ async function Content({ params }: Props) {
           ) : null}
 
           {isOwner ? (
-            <div className="overflow-hidden rounded-2xl border border-black/10 bg-white">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
               <PromoGallery
                 slug={clinic.slug}
                 titleName={clinic.name}
@@ -390,7 +390,7 @@ export default async function PublicClinicPage({ params }: Props) {
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-[var(--db-canvas,#F6F7F8)]">
+    <div className="flex min-h-full flex-1 flex-col bg-canvas">
       <AppHeader title="Clinic" backHref="/search" />
       <div className="hidden md:block">
         <SiteHeader compact variant="app" />
@@ -398,7 +398,7 @@ export default async function PublicClinicPage({ params }: Props) {
       <main className="flex flex-1 flex-col">
         <Suspense
           fallback={
-            <p className="px-4 py-12 text-neutral-600">Loading clinic…</p>
+            <p className="px-4 py-12 text-muted-foreground">Loading clinic…</p>
           }
         >
           <Content params={params} />

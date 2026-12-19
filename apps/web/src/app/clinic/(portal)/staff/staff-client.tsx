@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { ArrowLeft, KeyRound, Mail, UserPlus, Users } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { fmtDate, getStatusMeta } from "@/lib/status";
 
 type StaffRow = {
   membershipId: string;
@@ -68,34 +73,33 @@ export function ClinicStaffClient() {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <p className="uv-label">
-          {t("portal.clinicLabel")}
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          {t("portal.staff")}
-        </h1>
-        <p className="text-muted-foreground">
-          {t("portal.staffSupport")}
-        </p>
-        <Link href="/clinic" className="text-sm text-primary underline">
-          {t("common.back")}
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow={t("portal.clinicLabel")}
+        title={t("portal.staff")}
+        description={t("portal.staffSupport")}
+        actions={
+          <Link href="/clinic" className="uv-btn-ghost h-9 text-sm">
+            <ArrowLeft className="size-4" aria-hidden />
+            {t("common.back")}
+          </Link>
+        }
+      />
 
       {tokenOnce ? (
-        <section className="uv-panel mt-6 border border-primary/30 p-5 text-sm">
-          <p className="font-medium">{t("portal.shareInviteToken")}</p>
-          <p className="mt-2 break-all font-mono text-xs">{tokenOnce}</p>
-          <p className="mt-2 text-muted-foreground">
-            Accept at{" "}
-            <code className="text-xs">POST /api/v1/clinics/invitations/accept</code>
+        <section className="mt-5 flex flex-col gap-2 rounded-[10px] border border-brand/25 bg-brand-soft/50 p-4 text-sm">
+          <p className="inline-flex items-center gap-2 font-medium text-brand-ink">
+            <KeyRound className="size-4" aria-hidden />
+            {t("portal.shareInviteToken")}
+          </p>
+          <p className="break-all rounded-lg bg-card px-3 py-2 font-mono text-xs ring-1 ring-border">{tokenOnce}</p>
+          <p className="text-xs text-muted-foreground">
+            This one-time code is shown only once. Share it privately with your staff member so they can join the clinic.
           </p>
         </section>
       ) : null}
 
-      <section className="uv-panel mt-6 flex flex-col gap-3 p-5">
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
+      <section className="uv-panel mt-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
+        <label className="flex flex-1 flex-col gap-1.5 text-sm font-medium">
           Staff email
           <input
             className="uv-field"
@@ -113,32 +117,82 @@ export function ClinicStaffClient() {
           onClick={invite}
           disabled={pending || !email.includes("@")}
         >
+          <UserPlus className="size-4" aria-hidden />
           {t("portal.inviteStaff")}
         </button>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </section>
+      {error ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
 
-      <section className="uv-panel mt-6 p-5 text-sm">
-        <h2 className="font-heading text-lg font-medium">{t("portal.members")}</h2>
-        <ul className="mt-3 flex flex-col gap-2">
-          {staff.map((s) => (
-            <li key={s.membershipId}>
-              {s.user.name}, {s.user.email}, {s.role}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <section className="uv-panel flex flex-col gap-3 p-4 text-sm">
+          <h2 className="font-heading text-base font-semibold">{t("portal.members")}</h2>
+          {staff.length === 0 ? (
+            <EmptyState
+              className="py-8"
+              icon={<Users aria-hidden />}
+              title="No team members yet"
+              description="Invite your front-desk staff by email to share the clinic workload."
+            />
+          ) : (
+            <ul className="divide-y divide-border">
+              {staff.map((s) => (
+                <li key={s.membershipId} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <span
+                    aria-hidden
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink"
+                  >
+                    {initials(s.user.name || s.user.email)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{s.user.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{s.user.email}</p>
+                  </div>
+                  <StatusBadge status={s.role} dot={false} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section className="uv-panel mt-6 p-5 text-sm">
-        <h2 className="font-heading text-lg font-medium">{t("portal.invitations")}</h2>
-        <ul className="mt-3 flex flex-col gap-2">
-          {invitations.map((i) => (
-            <li key={i.id}>
-              {i.email}, {i.status}, expires {i.expiresAt}
-            </li>
-          ))}
-        </ul>
-      </section>
+        <section className="uv-panel flex flex-col gap-3 p-4 text-sm">
+          <h2 className="font-heading text-base font-semibold">{t("portal.invitations")}</h2>
+          {invitations.length === 0 ? (
+            <EmptyState
+              className="py-8"
+              icon={<Mail aria-hidden />}
+              title="No pending invitations"
+              description="Invitations you send appear here until they are accepted or expire."
+            />
+          ) : (
+            <ul className="divide-y divide-border">
+              {invitations.map((i) => (
+                <li key={i.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{i.email}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {getStatusMeta(i.role).label} · expires {fmtDate(i.expiresAt)}
+                    </p>
+                  </div>
+                  <StatusBadge status={i.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </>
   );
+}
+
+function initials(name: string) {
+  return name
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join("");
 }

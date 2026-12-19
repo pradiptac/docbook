@@ -69,7 +69,7 @@ export function DoctorDayBar({ runningLate }: { runningLate: number | null }) {
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-            <Clock3 className="size-4 text-amber-600" aria-hidden />
+            <Clock3 className="size-4 text-brand" aria-hidden />
             Running late?
           </span>
           {LATE.map((m) => (
@@ -81,8 +81,8 @@ export function DoctorDayBar({ runningLate }: { runningLate: number | null }) {
               className={cn(
                 "h-8 rounded-full px-3 text-xs font-medium transition-colors",
                 late === m
-                  ? "bg-amber-500 text-white"
-                  : "bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-200",
+                  ? "bg-brand text-on-brand"
+                  : "bg-brand-soft text-brand-ink hover:bg-brand/15",
               )}
             >
               {m} min
@@ -93,7 +93,7 @@ export function DoctorDayBar({ runningLate }: { runningLate: number | null }) {
               type="button"
               disabled={busy}
               onClick={() => void setRunningLate(null)}
-              className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-emerald-700 ring-1 ring-emerald-500/30 hover:bg-emerald-500/10 dark:text-emerald-300"
+              className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-success ring-1 ring-success/30 hover:bg-success-soft"
             >
               <TimerReset className="size-3.5" aria-hidden />
               On time now

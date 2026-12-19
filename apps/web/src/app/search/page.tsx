@@ -94,7 +94,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
 
 export default function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-[#F6F7F8]">
+    <div className="flex min-h-full flex-1 flex-col bg-canvas">
       <PageShell width="xl" chrome="app">
         <Suspense fallback={<SearchResultsSkeleton />}>
           <Content searchParams={searchParams} />

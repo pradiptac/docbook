@@ -190,7 +190,7 @@ export function NotificationBell() {
       >
         <Bell className={cn("size-[18px]", unread ? "db-bell-ring" : "")} strokeWidth={1.8} aria-hidden />
         {unread > 0 ? (
-          <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-background">
+          <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-semibold leading-none text-on-brand ring-2 ring-background">
             {unread > 99 ? "99+" : unread}
           </span>
         ) : null}

@@ -140,7 +140,7 @@ export function PublicAddressCard({
           <div
             className={cn(
               "flex items-center overflow-hidden rounded-xl border bg-white transition focus-within:ring-4",
-              status === "bad" ? "border-red-300 focus-within:ring-red-100" : status === "ok" ? "border-emerald-400 focus-within:ring-emerald-100" : "border-black/10 focus-within:border-teal-600 focus-within:ring-teal-600/15",
+              status === "bad" ? "border-destructive/40 focus-within:ring-destructive/15" : status === "ok" ? "border-success/50 focus-within:ring-success/15" : "border-black/10 focus-within:border-teal-600 focus-within:ring-teal-600/15",
             )}
           >
             <span className="hidden shrink-0 select-none bg-neutral-50 px-3 py-2.5 text-sm text-neutral-500 sm:block">{prefix}</span>
@@ -162,13 +162,13 @@ export function PublicAddressCard({
               {status === "checking" ? (
                 <Loader2 className="size-4 animate-spin text-neutral-400" />
               ) : status === "ok" ? (
-                <Check className="size-4 text-emerald-600" />
+                <Check className="size-4 text-success" />
               ) : status === "bad" ? (
-                <X className="size-4 text-red-600" />
+                <X className="size-4 text-destructive" />
               ) : null}
             </span>
           </div>
-          <p id={`slug-${kind}-status`} role="status" className={cn("min-h-5 text-xs", status === "bad" ? "text-red-700" : status === "ok" ? "text-emerald-700" : "text-muted-foreground")}>
+          <p id={`slug-${kind}-status`} role="status" className={cn("min-h-5 text-xs", status === "bad" ? "text-destructive" : status === "ok" ? "text-success" : "text-muted-foreground")}>
             {status === "checking"
               ? "Checking…"
               : status && check
@@ -190,7 +190,7 @@ export function PublicAddressCard({
               ))}
             </div>
           ) : null}
-          {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           <div className="flex gap-2">
             <button type="submit" disabled={status !== "ok"} className="uv-btn-primary h-10 w-fit disabled:opacity-50">
               Save address

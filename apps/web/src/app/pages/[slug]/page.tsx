@@ -73,7 +73,7 @@ export default async function PublicCmsPage({ params }: Props) {
   const jsonLd = cmsWebPageJsonLd(page);
 
   return (
-    <div className="relative flex min-h-full flex-1 flex-col bg-[#F8F4ED] text-neutral-950">
+    <div className="relative flex min-h-full flex-1 flex-col bg-cream text-foreground">
       <SiteHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
         <script

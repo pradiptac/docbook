@@ -30,7 +30,7 @@ export function StatCard({
         {change != null ? (
           <span
             className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium ${
-              good ? "bg-brand-soft text-brand" : "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+              good ? "bg-brand-soft text-brand" : "bg-warning-soft text-warning"
             }`}
           >
             {change >= 0 ? <TrendingUp className="size-3" aria-hidden /> : <TrendingDown className="size-3" aria-hidden />}

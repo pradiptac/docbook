@@ -103,7 +103,7 @@ export function VisitMessages({ appointmentId, labels = "patient" }: { appointme
               <div key={m.id} className={`flex flex-col gap-0.5 ${mine ? "items-end" : "items-start"}`}>
                 <div
                   className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
-                    mine ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-muted"
+                    mine ? "rounded-br-md bg-brand text-on-brand" : "rounded-bl-md bg-muted"
                   }`}
                 >
                   {m.body}

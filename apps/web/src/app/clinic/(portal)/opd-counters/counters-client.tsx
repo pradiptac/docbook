@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { LayoutGrid } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 type Counter = {
   id: string;
@@ -106,7 +108,13 @@ export function CountersClient({
       ) : null}
       <ul className="flex flex-col gap-3">
         {initialCounters.length === 0 ? (
-          <li className="text-sm text-muted-foreground">No OPD counters.</li>
+          <li>
+            <EmptyState
+              icon={<LayoutGrid aria-hidden />}
+              title="No OPD counters yet"
+              description="Create a counter above to run a token queue at your front desk."
+            />
+          </li>
         ) : (
           initialCounters.map((c) => (
             <li

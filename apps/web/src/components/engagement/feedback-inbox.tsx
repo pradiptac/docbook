@@ -34,7 +34,7 @@ const day = (iso: string) =>
 function scoreTone(s: number) {
   if (s >= 9) return "bg-brand-soft text-brand";
   if (s >= 7) return "bg-muted text-foreground";
-  return "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300";
+  return "bg-info-soft text-info";
 }
 
 /** Post-visit 0–10 scores with a follow-up loop for the low ones. */
@@ -83,7 +83,7 @@ export function FeedbackInbox({ scope, basePath, filter, nps, open, items, showD
           <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label="Promoters, passives and detractors">
             <span className="bg-brand" style={{ width: `${pct(nps.promoters)}%` }} />
             <span className="bg-brand/30" style={{ width: `${pct(passive)}%` }} />
-            <span className="bg-amber-400" style={{ width: `${pct(nps.detractors)}%` }} />
+            <span className="bg-info/45" style={{ width: `${pct(nps.detractors)}%` }} />
           </div>
           <div className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
             <span>Loved it (9–10): {nps.promoters}</span>

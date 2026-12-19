@@ -97,7 +97,7 @@ export function NotificationPrefsForm({
           aria-live="polite"
           className={cn(
             "shrink-0 text-xs font-medium transition-opacity",
-            state === "saved" ? "text-emerald-600 opacity-100" : "opacity-0",
+            state === "saved" ? "text-success opacity-100" : "opacity-0",
           )}
         >
           {t("engage.savedOk")}

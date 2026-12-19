@@ -128,3 +128,23 @@ A partner key or OAuth token may call only these; everything else returns 403
 - Test a real Razorpay payment on a device (3-D Secure, UPI hand-off).
 - Health record, medicine and inbox links still open the website in the
   system browser, which isn't signed in.
+
+## Phase 3 — design (web 0.8.0)
+
+- `dark:` utilities now follow the Midnight Dark theme; pages with a
+  hard-coded light background (search, video visits, CMS pages) use theme
+  tokens, so headings no longer vanish in dark mode.
+- Status chips use `Badge` tones and warning/success/info tokens instead of
+  raw amber/emerald/red, so all five themes stay calm and readable.
+- Text on brand colour uses `text-on-brand`; raw status codes became
+  readable badges; empty lists show an `EmptyState`.
+- Browser `window.confirm` replaced by an accessible in-app `ConfirmDialog`
+  (soft `uv-btn-danger` only for truly destructive actions).
+- Search, booking and public doctor/clinic pages: ~340 hard-coded colours
+  moved to tokens; brand avatars; one primary button style.
+- Admin: registration council, languages and state are dropdowns from the
+  catalogue (PIN code fills city/state); fees and plan prices are entered in
+  ₹; subscription grants pick a doctor or clinic by name; payments and audit
+  use the shared data table with search, filters and CSV.
+- Patient prescriptions and booking confirmation got compact card layouts;
+  clinic staff lists are readable; NPS scores use calm tones.

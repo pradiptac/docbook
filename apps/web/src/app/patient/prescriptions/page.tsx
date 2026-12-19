@@ -10,6 +10,10 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { RemindMeButton } from "@/components/engagement/remind-me-button";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { fmtDateTime } from "@/lib/status";
+import { ArrowLeft, Pill, Stethoscope } from "lucide-react";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -31,44 +35,74 @@ async function Content() {
   const withReminders = new Set(rows.filter((p) => p.items.some((i) => itemIds.has(i.id))).map((p) => p.id));
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Your care
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Prescriptions
-        </h1>
-        <p className="text-muted-foreground">
-          Medicines issued after your visits.
-        </p>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        className="uv-fade-up"
+        eyebrow="Your care"
+        title="Prescriptions"
+        description="Medicines issued after your visits."
+        actions={
+          <Link href="/patient" className="uv-btn-ghost h-9 text-sm">
+            <ArrowLeft className="size-4" aria-hidden />
+            Patient home
+          </Link>
+        }
+      />
 
       {rows.length === 0 ? (
-        <p className="text-muted-foreground">No prescriptions yet.</p>
+        <EmptyState
+          icon={<Pill aria-hidden />}
+          title="No prescriptions yet"
+          description="When a doctor writes a prescription after your visit, it shows up here."
+          action={
+            <Link href="/search" className="uv-btn-primary h-9 text-sm">
+              Find a doctor
+            </Link>
+          }
+        />
       ) : (
         <ul className="uv-fade-up-delay flex flex-col gap-3">
           {rows.map((p) => (
-            <li key={p.id} className="uv-panel flex flex-col gap-2 p-5 text-sm">
-              <p className="font-heading text-lg font-medium">
-                {p.doctor.displayName ?? p.doctor.slug}
-              </p>
-              <p className="text-muted-foreground">
-                {new Date(p.createdAt).toLocaleString("en-IN", {
-                  timeZone: "Asia/Kolkata",
-                })}
-              </p>
-              <ul className="text-muted-foreground">
+            <li key={p.id} className="uv-panel flex flex-col gap-3 p-4 text-sm">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-hidden
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink"
+                  >
+                    <Stethoscope className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">
+                      {p.doctor.displayName ?? p.doctor.slug}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {fmtDateTime(p.createdAt)}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {p.items.length} {p.items.length === 1 ? "medicine" : "medicines"}
+                </span>
+              </div>
+              <ul className="divide-y divide-border rounded-lg border border-border">
                 {p.items.map((i) => (
-                  <li key={i.id}>
-                    <span className="text-foreground">{i.medicineName}</span> —{" "}
-                    {i.dosage}, {i.frequency}, {i.duration}
-                    {i.instructions ? ` (${i.instructions})` : ""}
+                  <li key={i.id} className="flex items-start gap-2.5 px-3 py-2">
+                    <Pill className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden />
+                    <div className="min-w-0">
+                      <p className="font-medium text-foreground">{i.medicineName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[i.dosage, i.frequency, i.duration].filter(Boolean).join(" · ")}
+                        {i.instructions ? ` · ${i.instructions}` : ""}
+                      </p>
+                    </div>
                   </li>
                 ))}
               </ul>
-              {p.notes ? <p className="text-muted-foreground">{p.notes}</p> : null}
-              <div className="flex flex-wrap gap-2 pt-1">
+              {p.notes ? (
+                <p className="rounded-lg bg-muted px-3 py-2 text-muted-foreground">{p.notes}</p>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
                 <RemindMeButton prescriptionId={p.id} initiallyOn={withReminders.has(p.id)} />
                 {p.appointmentId ? (
                   <Link href={`/patient/visit/${p.appointmentId}`} className="uv-btn-ghost h-9 text-sm">
@@ -80,10 +114,6 @@ async function Content() {
           ))}
         </ul>
       )}
-
-      <Link href="/patient" className="uv-btn-ghost h-10 w-fit">
-        Back to patient home
-      </Link>
     </div>
   );
 }

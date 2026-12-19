@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listAuditLogs, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { PageHeader } from "@/components/ui/page-header";
+import { AuditTable, type AuditRow } from "./audit-table";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -15,35 +17,26 @@ async function Content() {
 
   const logs = await listAuditLogs(prisma, { take: 100 });
 
+  const initial: AuditRow[] = logs.map((log) => ({
+    id: log.id,
+    action: log.action,
+    entityType: log.entityType,
+    entityId: log.entityId,
+    actorName: log.actor?.name ?? null,
+    actorEmail: log.actor?.email ?? null,
+    createdAt: log.createdAt.toISOString(),
+  }));
+
   return (
     <>
-      <div className="uv-fade-up flex flex-col gap-2">
-        <p className="uv-label">
-          Super Admin
-        </p>
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Audit logs
-        </h1>
-        <p className="text-muted-foreground">
-          Sensitive admin and domain actions recorded server-side.
-        </p>
-      </div>
-      <section className="uv-fade-up-delay flex flex-col gap-2">
-        {logs.map((log) => (
-          <article key={log.id} className="uv-panel p-4 text-sm">
-            <p className="font-medium">{log.action}</p>
-            <p className="text-muted-foreground">
-              {log.entityType}
-              {log.entityId ? `, ${log.entityId}` : ""}
-              {", "}
-              {log.actor
-                ? `${log.actor.name} <${log.actor.email}>`
-                : "system"}
-              {", "}
-              {new Date(log.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
-            </p>
-          </article>
-        ))}
+      <PageHeader
+        className="uv-fade-up"
+        eyebrow="Super Admin"
+        title="Audit logs"
+        description="Sensitive admin and domain actions recorded server-side. Showing the latest 100."
+      />
+      <section className="uv-fade-up-delay">
+        <AuditTable initial={initial} />
       </section>
     </>
   );

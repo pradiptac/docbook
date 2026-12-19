@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getPlatformAnalytics, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { DayBars } from "@/components/analytics/usage-bars";
 
 async function Content() {
@@ -62,10 +63,10 @@ async function Content() {
           <h2 className="font-heading text-lg font-medium">Payments</h2>
           <ul className="text-sm text-muted-foreground">
             {data.payments.map((p) => (
-              <li key={p.status} className="flex justify-between gap-2">
-                <span>{p.status}</span>
-                <span>
-                  {p.count}, ₹{(p.amountPaise / 100).toFixed(0)}
+              <li key={p.status} className="flex items-center justify-between gap-2 py-0.5">
+                <StatusBadge status={p.status} />
+                <span className="tabular-nums">
+                  {p.count} · ₹{(p.amountPaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
                 </span>
               </li>
             ))}
