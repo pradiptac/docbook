@@ -20,6 +20,8 @@ function toHeaderBranding(
     platformName: branding.platformName,
     logoUrl: branding.logoUrl,
     logoDarkUrl: branding.logoDarkUrl,
+    playStoreUrl: branding.playStoreUrl,
+    appStoreUrl: branding.appStoreUrl,
   };
 }
 
