@@ -2,6 +2,7 @@ import type { PrismaClient } from "@docbook/database";
 import { listUserDeviceTokens } from "../devices/service";
 import { getPushProvider } from "../notifications/push-provider";
 import { istMinuteOfDay } from "./dates";
+import { sendWhatsAppTemplate, type WhatsAppTemplateKey } from "./whatsapp";
 
 export type InboxKind =
   | "appointment"
@@ -16,6 +17,7 @@ export type InboxKind =
   | "feedback"
   | "summary"
   | "inventory"
+  | "vaccine"
   | "system";
 
 export type InboxItemInput = {
@@ -33,6 +35,8 @@ export type NotificationPrefs = {
   sms: boolean;
   push: boolean;
   whatsapp: boolean;
+  /** News from clinics/doctors the patient has visited. */
+  announcements: boolean;
   quietStartMin: number | null;
   quietEndMin: number | null;
 };
@@ -42,6 +46,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   sms: true,
   push: true,
   whatsapp: false,
+  announcements: true,
   quietStartMin: null,
   quietEndMin: null,
 };
@@ -67,6 +72,7 @@ export async function getNotificationPrefs(
     sms: row.sms,
     push: row.push,
     whatsapp: row.whatsapp,
+    announcements: row.announcements,
     quietStartMin: row.quietStartMin,
     quietEndMin: row.quietEndMin,
   };
@@ -85,7 +91,7 @@ export async function updateNotificationPrefs(
   patch: Partial<NotificationPrefs>,
 ): Promise<NotificationPrefs> {
   const data: Partial<NotificationPrefs> = {};
-  for (const k of ["email", "sms", "push", "whatsapp"] as const) {
+  for (const k of ["email", "sms", "push", "whatsapp", "announcements"] as const) {
     if (typeof patch[k] === "boolean") data[k] = patch[k];
   }
   if ("quietStartMin" in patch) data.quietStartMin = clampMinute(patch.quietStartMin);
@@ -141,9 +147,24 @@ export async function addInboxItem(
 export async function notifyUser(
   db: PrismaClient,
   input: InboxItemInput,
-  options: { push?: boolean; inbox?: boolean; now?: Date } = {},
+  options: {
+    push?: boolean;
+    inbox?: boolean;
+    now?: Date;
+    /** Also send this approved WhatsApp template if the user opted in. */
+    whatsapp?: { template: WhatsAppTemplateKey; params: string[] };
+  } = {},
 ): Promise<void> {
   if (options.inbox !== false) await addInboxItem(db, input);
+  if (options.whatsapp) {
+    try {
+      if (await channelEnabled(db, input.userId, "whatsapp", options.now)) {
+        await sendWhatsAppTemplate(db, { userId: input.userId, kind: input.kind, ...options.whatsapp });
+      }
+    } catch {
+      /* best effort */
+    }
+  }
   if (options.push === false) return;
   try {
     if (!(await channelEnabled(db, input.userId, "push", options.now))) return;

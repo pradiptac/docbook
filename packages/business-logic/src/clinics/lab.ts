@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@docbook/database";
+import { appLink } from "../engagement/whatsapp";
 import { AuthorizationError } from "../authz/permissions";
 import { requireOwnedClinic } from "./service";
 import { addHealthRecord } from "../engagement/health-record";
@@ -194,12 +195,16 @@ export async function attachLabResult(
     where: { id: order.id },
     data: { status: "RESULT_READY", resultAt: new Date(), resultRecordId: record.id, sampleAt: order.sampleAt ?? new Date() },
   });
-  await notifyUser(db, {
-    userId: order.patientUserId,
-    kind: "health",
-    title: "Your lab report is ready",
-    body: `${title}. It's saved in your health record.`,
-    href: "/patient/health",
-  });
+  await notifyUser(
+    db,
+    {
+      userId: order.patientUserId,
+      kind: "health",
+      title: "Your lab report is ready",
+      body: `${title}. It's saved in your health record.`,
+      href: "/patient/health",
+    },
+    { whatsapp: { template: "report_ready", params: [title, appLink("/patient/health")] } },
+  );
   return { id: order.id, status: "RESULT_READY", recordId: record.id };
 }

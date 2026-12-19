@@ -3,6 +3,7 @@ import { sendDueAppointmentReminders } from "../notifications/reminders";
 import { sendDueFollowUpReminders } from "./follow-ups";
 import { sendMedicineReminders } from "./medicines";
 import { sendVisitNudges } from "./visits";
+import { sendVaccineReminders } from "./vaccines";
 import { sendDoctorWeekly, sendFeedbackRequests, sendInventoryAlerts, sendOwnerSummaries } from "./digests";
 
 export type SweepStep = (db: PrismaClient, now: Date) => Promise<Record<string, number>>;
@@ -32,6 +33,7 @@ export async function runEngagementSweep(
     ["inventory", async (d, n) => sendInventoryAlerts(d, n)],
     ["ownerSummaries", async (d, n) => sendOwnerSummaries(d, n)],
     ["doctorWeekly", async (d, n) => sendDoctorWeekly(d, n)],
+    ["vaccines", async (d, n) => sendVaccineReminders(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
   ];
   for (const [name, step] of steps) {

@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { appLink } from "./whatsapp";
 import { AuthorizationError } from "../authz/permissions";
 import { dateOnly, istDateString } from "./dates";
 import { notifyUser } from "./inbox";
@@ -420,7 +421,7 @@ export async function sendRecall(
       body: note || "It's been a while since your last visit. Book a time that suits you.",
       href: `/book/${d.slug}`,
     },
-    { now },
+    { now, whatsapp: { template: "follow_up", params: [name, note || "It's time for your check-up.", appLink(`/book/${d.slug}`)] } },
   );
   return { ok: true as const };
 }

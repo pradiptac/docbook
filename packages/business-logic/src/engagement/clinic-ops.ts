@@ -4,6 +4,7 @@ import { getMemberClinic, requireOwnedClinic } from "../clinics/service";
 import { transitionQueueAppointment } from "../appointments/queue";
 import { istDateString, istDayRange } from "./dates";
 import { notifyUser } from "./inbox";
+import { onDutyToday } from "./roster";
 
 const DAY = 86_400_000;
 
@@ -116,7 +117,8 @@ export async function frontDeskBoard(db: PrismaClient, userId: string, now = new
     noShow: doctors.reduce((s, d) => s + d.noShow, 0),
   };
   const lobby = clinic.branches.filter((b) => b.isActive).map((b) => ({ name: b.name, href: `/lobby/${clinic.slug}/${b.slug}` }));
-  return { clinic: { name: clinic.name, slug: clinic.slug }, doctors, totals, lobby, at: now.toISOString() };
+  const onDuty = await onDutyToday(db, clinic.id, now).catch(() => []);
+  return { clinic: { name: clinic.name, slug: clinic.slug }, doctors, totals, lobby, onDuty, at: now.toISOString() };
 }
 
 /**
@@ -157,7 +159,13 @@ export async function callNextToken(db: PrismaClient, userId: string, doctorProf
       body: "The doctor is ready to see you.",
       href: `/patient/check-in/${next.id}`,
     },
-    { now },
+    {
+      now,
+      whatsapp: {
+        template: "visit_call",
+        params: [next.tokenNumber != null ? `Token ${next.tokenNumber}` : "Your turn", "Please go in now"],
+      },
+    },
   );
   const upNext = waiting[1];
   if (upNext) {

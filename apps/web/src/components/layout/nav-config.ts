@@ -38,6 +38,12 @@ import {
   Contact,
   IndianRupee,
   Smile,
+  Syringe,
+  MessagesSquare,
+  Megaphone,
+  CalendarClock,
+  BookUser,
+  MessageCircle,
   MonitorPlay,
 } from "lucide-react";
 
@@ -97,6 +103,8 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/earnings", label: "Earnings", icon: IndianRupee },
       { href: "/doctor/reviews", label: "Reviews", icon: MessageSquareReply },
       { href: "/doctor/feedback", label: "Feedback", icon: Smile },
+      { href: "/doctor/messages", label: "Messages", icon: MessagesSquare },
+      { href: "/doctor/announcements", label: "Announcements", icon: Megaphone },
     ],
   },
   {
@@ -131,6 +139,9 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/front-desk", label: "Front desk", icon: MonitorPlay },
       { href: "/clinic/insights", label: "Today's summary", icon: TrendingUp, ownerOnly: true },
       { href: "/clinic/feedback", label: "Feedback", icon: Smile, ownerOnly: true },
+      { href: "/clinic/patients", label: "Patients", icon: BookUser },
+      { href: "/clinic/roster", label: "Roster", icon: CalendarClock },
+      { href: "/clinic/announcements", label: "Announcements", icon: Megaphone, ownerOnly: true },
       {
         href: "/clinic/appointments",
         label: "OPD queue",
@@ -254,6 +265,12 @@ const PATIENT_NAV: NavGroup[] = [
         icon: AlarmClock,
       },
       {
+        href: "/patient/vaccines",
+        label: "Vaccines",
+        labelKey: "engage.vaccines",
+        icon: Syringe,
+      },
+      {
         href: "/patient/prescriptions",
         label: "Prescriptions",
         labelKey: "engage.prescriptions",
@@ -360,6 +377,7 @@ const ADMIN_NAV: NavGroup[] = [
         icon: CreditCard,
       },
       { href: "/admin/jobs", label: "Jobs", icon: Server },
+      { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle },
     ],
   },
   {

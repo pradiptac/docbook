@@ -27,6 +27,21 @@ export default function HomeScreen() {
           onPress={() => router.push("/(app)/appointments")}
         />
         <Button
+          label="Today's medicines"
+          variant="ghost"
+          onPress={() => router.push("/(app)/medicines")}
+        />
+        <Button
+          label="Health record"
+          variant="ghost"
+          onPress={() => router.push("/(app)/health")}
+        />
+        <Button
+          label="Vaccines"
+          variant="ghost"
+          onPress={() => router.push("/(app)/vaccines")}
+        />
+        <Button
           label="Family members"
           variant="ghost"
           onPress={() => router.push("/(app)/family")}
