@@ -8,6 +8,8 @@ import { clinicPortalGate } from "@/lib/clinic-portal";
 import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { SectionSelect } from "@/components/settings/section-select";
+import { ProfileImageCard } from "@/components/media/profile-image-card";
+import { initialsOf } from "@/lib/format-ist";
 import { ApiKeysManager } from "../api-keys/api-keys-manager";
 import { OauthClientsManager } from "../oauth-clients/oauth-clients-manager";
 import { WebhooksManager } from "../webhooks/webhooks-manager";
@@ -83,13 +85,30 @@ async function Content({
   let body: ReactNode = null;
   if (section === "profile") {
     body = (
-      <div className="uv-panel flex flex-col gap-3 p-5">
-        <p className="text-sm text-muted-foreground">
-          Update clinic organization, branding, and branches in onboarding.
-        </p>
-        <Link href="/register/clinic" className="uv-btn-primary h-10 w-fit">
-          Open clinic profile
-        </Link>
+      <div className="flex flex-col gap-4">
+        <div className="uv-panel p-5">
+          <ProfileImageCard
+            endpoint="/api/v1/clinics/me/logo"
+            label="Logo"
+            description="Shown on your clinic page, in search and on booking pages. A square logo on a plain background works best."
+            initials={initialsOf(clinic.name, "Cl")}
+            hasImage={Boolean(clinic.logoObjectKey)}
+            shape="square"
+            aspectPresets={[
+              { id: "1:1", label: "1:1", aspect: 1 },
+              { id: "3:1", label: "3:1", aspect: 3 },
+              { id: "free", label: "Free", aspect: null },
+            ]}
+          />
+        </div>
+        <div className="uv-panel flex flex-col gap-3 p-5">
+          <p className="text-sm text-muted-foreground">
+            Update clinic organization, branding, and branches in onboarding.
+          </p>
+          <Link href="/register/clinic" className="uv-btn-primary h-10 w-fit">
+            Open clinic profile
+          </Link>
+        </div>
       </div>
     );
   } else if (section === "opd") {

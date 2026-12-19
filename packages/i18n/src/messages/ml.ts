@@ -56,6 +56,7 @@ export const ml: MessageTree = {
     footerPatients: "രോഗികൾ",
     footerProviders: "ഡോക്ടർമാരും ക്ലിനിക്കുകളും",
     footerHelp: "സഹായം",
+    getTheApp: "ആപ്പ് ഡൗൺലോഡ് ചെയ്യുക",
     supportLink: "പിന്തുണ",
     apiDocs: "API ഡോക്യുമെന്റേഷൻ",
     rights: "© Docbook",

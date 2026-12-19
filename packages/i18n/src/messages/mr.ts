@@ -56,6 +56,7 @@ export const mr: MessageTree = {
     footerPatients: "रुग्ण",
     footerProviders: "डॉक्टर आणि क्लिनिक",
     footerHelp: "मदत",
+    getTheApp: "ॲप डाउनलोड करा",
     supportLink: "सहाय्य",
     apiDocs: "API दस्तऐवज",
     rights: "© Docbook",

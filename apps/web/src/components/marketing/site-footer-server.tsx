@@ -10,6 +10,8 @@ export async function SiteFooterServer() {
       tagline={branding.tagline}
       logoUrl={branding.logoUrl}
       logoDarkUrl={branding.logoDarkUrl}
+      playStoreUrl={branding.playStoreUrl}
+      appStoreUrl={branding.appStoreUrl}
     />
   );
 }

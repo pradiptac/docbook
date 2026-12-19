@@ -10,6 +10,8 @@ import { ApiKeysManager } from "@/app/clinic/(portal)/api-keys/api-keys-manager"
 import { OauthClientsManager } from "@/app/clinic/(portal)/oauth-clients/oauth-clients-manager";
 import { WebhooksManager } from "@/app/clinic/(portal)/webhooks/webhooks-manager";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { ProfileImageCard } from "@/components/media/profile-image-card";
+import { initialsOf } from "@/lib/format-ist";
 
 const SECTIONS = [
   {
@@ -72,13 +74,24 @@ async function Content({
   let body: ReactNode = null;
   if (section === "profile") {
     body = (
-      <div className="uv-panel flex flex-col gap-3 p-5">
-        <p className="text-sm text-muted-foreground">
-          Edit display name, credentials, and practice details.
-        </p>
-        <Link href="/register/doctor" className="uv-btn-primary h-10 w-fit">
-          Open doctor profile
-        </Link>
+      <div className="flex flex-col gap-4">
+        <div className="uv-panel p-5">
+          <ProfileImageCard
+            endpoint="/api/v1/doctors/me/photo"
+            label="Profile photo"
+            description="Shown on your public profile, in search and on booking pages. A square, well-lit head-and-shoulders photo works best."
+            initials={initialsOf(doctor.displayName ?? ctx.me.user.name)}
+            hasImage={Boolean(doctor.photoObjectKey)}
+          />
+        </div>
+        <div className="uv-panel flex flex-col gap-3 p-5">
+          <p className="text-sm text-muted-foreground">
+            Edit display name, credentials, and practice details.
+          </p>
+          <Link href="/register/doctor" className="uv-btn-primary h-10 w-fit">
+            Open doctor profile
+          </Link>
+        </div>
       </div>
     );
   } else if (section === "schedule") {

@@ -1,3 +1,69 @@
+import { LOCALE_LABELS, LOCALES } from "@docbook/i18n";
+import { DOCBOOK_THEMES } from "@/lib/themes";
+
+export type SettingOption = { value: string; label: string };
+
+/** Commonly used zones first; the rest come from the browser's IANA list. */
+const PREFERRED_TIMEZONES: SettingOption[] = [
+  { value: "Asia/Kolkata", label: "India Standard Time (Asia/Kolkata)" },
+  { value: "Asia/Dubai", label: "Gulf Standard Time (Asia/Dubai)" },
+  { value: "Asia/Singapore", label: "Singapore (Asia/Singapore)" },
+  { value: "Europe/London", label: "UK (Europe/London)" },
+  { value: "America/New_York", label: "US Eastern (America/New_York)" },
+  { value: "UTC", label: "UTC" },
+];
+
+function allTimezones(): SettingOption[] {
+  const preferred = new Set(PREFERRED_TIMEZONES.map((o) => o.value));
+  let zones: string[] = [];
+  try {
+    zones = (
+      Intl as unknown as { supportedValuesOf?: (k: string) => string[] }
+    ).supportedValuesOf?.("timeZone") ?? [];
+  } catch {
+    zones = [];
+  }
+  return [
+    ...PREFERRED_TIMEZONES,
+    ...zones
+      .filter((z) => !preferred.has(z))
+      .map((z) => ({ value: z, label: z.replace(/_/g, " ") })),
+  ];
+}
+
+/**
+ * Settings picked from a fixed list instead of typed. An empty value means
+ * "not set" (falls back to the environment or the built-in default).
+ */
+export function settingOptions(key: string): SettingOption[] | null {
+  switch (key) {
+    case "general.timezone":
+      return allTimezones();
+    case "general.default_locale":
+      return LOCALES.map((code) => ({
+        value: code,
+        label:
+          code === "en"
+            ? LOCALE_LABELS[code].native
+            : `${LOCALE_LABELS[code].native} (${LOCALE_LABELS[code].english})`,
+      }));
+    case "general.default_theme":
+      return DOCBOOK_THEMES.map((t) => ({ value: t.id, label: t.label }));
+    case "general.maintenance_mode":
+      return [
+        { value: "false", label: "Off — site is live" },
+        { value: "true", label: "On — show maintenance banner" },
+      ];
+    case "whatsapp.channel":
+      return [
+        { value: "sms", label: "SMS" },
+        { value: "whatsapp", label: "WhatsApp" },
+      ];
+    default:
+      return null;
+  }
+}
+
 export const SETTINGS_SECTIONS = [
   {
     id: "general",
@@ -73,8 +139,10 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "general.timezone": "Default timezone",
   "general.default_locale": "Default locale",
   "general.default_theme": "Default theme",
-  "general.maintenance_mode": "Maintenance mode (true/false)",
+  "general.maintenance_mode": "Maintenance mode",
   "general.maintenance_banner": "Maintenance banner",
+  "general.play_store_url": "Google Play app link",
+  "general.app_store_url": "Apple App Store app link",
   "general.logo_url": "Light logo URL",
   "general.logo_dark_url": "Dark logo URL",
   "general.favicon_url": "Favicon URL",
@@ -113,6 +181,9 @@ export const BRANDING_ASSET_FIELD_KEYS = new Set([
 
 /** Shown as input placeholders. Keep aligned with OPENAI_DEFAULT_* in business-logic. */
 export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
+  "general.play_store_url":
+    "https://play.google.com/store/apps/details?id=…",
+  "general.app_store_url": "https://apps.apple.com/in/app/…/id…",
   "ai.openai_base_url": "https://api.openai.com/v1",
   "ai.openai_model": "gpt-4o-mini",
 };

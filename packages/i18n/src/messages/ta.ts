@@ -56,6 +56,7 @@ export const ta: MessageTree = {
     footerPatients: "நோயாளிகள்",
     footerProviders: "மருத்துவர்கள் மற்றும் கிளினிக்குகள்",
     footerHelp: "உதவி",
+    getTheApp: "ஆப்பைப் பதிவிறக்குங்கள்",
     supportLink: "ஆதரவு",
     apiDocs: "API ஆவணங்கள்",
     rights: "© Docbook",
