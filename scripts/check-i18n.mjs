@@ -12,38 +12,112 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const messagesDir = path.join(__dirname, "../packages/i18n/src/messages");
 
+/**
+ * Tokenize a TS source slice: strings (with escapes decoded), template
+ * literals, identifiers and punctuation. Comments and whitespace are dropped,
+ * so values wrapped onto the next line (or split with `+`) parse the same as
+ * one-line values.
+ */
+function tokenize(src) {
+  const tokens = [];
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (/\s/.test(ch)) {
+      i++;
+    } else if (src.startsWith("//", i)) {
+      const nl = src.indexOf("\n", i);
+      i = nl < 0 ? src.length : nl;
+    } else if (src.startsWith("/*", i)) {
+      const close = src.indexOf("*/", i + 2);
+      i = close < 0 ? src.length : close + 2;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      let value = "";
+      let j = i + 1;
+      while (j < src.length && src[j] !== ch) {
+        if (src[j] === "\\" && j + 1 < src.length) {
+          value += src[j + 1] === "n" ? "\n" : src[j + 1];
+          j += 2;
+        } else {
+          value += src[j];
+          j++;
+        }
+      }
+      tokens.push({ type: "string", value });
+      i = j + 1;
+    } else if (/[A-Za-z0-9_$]/.test(ch)) {
+      let j = i;
+      while (j < src.length && /[A-Za-z0-9_$.]/.test(src[j])) j++;
+      tokens.push({ type: "ident", value: src.slice(i, j) });
+      i = j;
+    } else {
+      tokens.push({ type: "punct", value: ch });
+      i++;
+    }
+  }
+  return tokens;
+}
+
 /** Extract leaf string keys from the exported catalog object literal. */
 function flattenKeys(source) {
   const keys = new Map();
   // Prefer the runtime export (`export const xx`) over the MessageTree type.
   const exportIdx = source.search(/export const \w+/);
   const body = exportIdx >= 0 ? source.slice(exportIdx) : source;
-  const stack = [];
-  for (const raw of body.split("\n")) {
-    const line = raw.replace(/\r$/, "");
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")) {
-      continue;
-    }
-    const open = trimmed.match(/^([A-Za-z0-9_]+):\s*\{$/);
-    if (open) {
-      stack.push(open[1]);
-      continue;
-    }
-    const leaf = trimmed.match(/^([A-Za-z0-9_]+):\s*(["'`])([\s\S]*)$/);
-    if (leaf) {
-      const quote = leaf[2];
-      let value = leaf[3];
-      // Trim trailing comment / comma and closing quote.
-      const end = value.indexOf(quote);
-      value = end >= 0 ? value.slice(0, end) : value;
-      keys.set([...stack, leaf[1]].join("."), value);
-      continue;
-    }
-    if (trimmed === "}," || trimmed === "}") {
-      if (stack.length) stack.pop();
+  const eq = body.indexOf("=");
+  const tokens = tokenize(body.slice(eq + 1));
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+
+  /** Skip an unknown expression up to the next `,` or `}` at this depth. */
+  function skipExpression() {
+    let depth = 0;
+    while (pos < tokens.length) {
+      const t = peek();
+      if (t.type === "punct") {
+        if (depth === 0 && (t.value === "," || t.value === "}")) return;
+        if ("{[(".includes(t.value)) depth++;
+        if ("}])".includes(t.value)) depth--;
+      }
+      pos++;
     }
   }
+
+  function parseObject(prefix) {
+    next(); // {
+    while (pos < tokens.length) {
+      const t = next();
+      if (!t) return;
+      if (t.type === "punct" && t.value === "}") return;
+      if (t.type === "punct" && t.value === ",") continue;
+      if (t.type !== "ident" && t.type !== "string") {
+        throw new Error(`Unexpected token "${t.value}" in ${prefix.join(".") || "root"}`);
+      }
+      const key = [...prefix, t.value];
+      const colon = next();
+      if (!colon || colon.value !== ":") {
+        throw new Error(`Expected ":" after key ${key.join(".")}`);
+      }
+      const v = peek();
+      if (v?.type === "punct" && v.value === "{") {
+        parseObject(key);
+      } else if (v?.type === "string") {
+        let value = next().value;
+        // Concatenated strings: "a" + "b"
+        while (peek()?.value === "+" && tokens[pos + 1]?.type === "string") {
+          pos++;
+          value += next().value;
+        }
+        keys.set(key.join("."), value);
+        skipExpression();
+      } else {
+        skipExpression();
+      }
+    }
+  }
+
+  if (peek()?.value === "{") parseObject([]);
   return keys;
 }
 

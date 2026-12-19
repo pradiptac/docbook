@@ -23,7 +23,7 @@ async function Content() {
       "SUPER_ADMIN",
     ]);
   } catch {
-    redirect("/login");
+    redirect("/forbidden");
   }
 
   return (

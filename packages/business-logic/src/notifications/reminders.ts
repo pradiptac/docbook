@@ -52,6 +52,9 @@ export async function sendDueAppointmentReminders(
   let sent24h = 0;
   let sent2h = 0;
 
+  // Visits that will never get this reminder (no phone, opted out, no plan)
+  // are marked handled, so they don't fill every batch and starve the rest.
+  let skipped: string[] = [];
   const due24 = await db.appointment.findMany({
     where: {
       status: "CONFIRMED",
@@ -63,13 +66,14 @@ export async function sendDueAppointmentReminders(
       patient: { select: { id: true, phone: true } },
       clinicBranch: { select: { clinicId: true } },
     },
+    orderBy: { startsAt: "asc" },
     take: 100,
   });
 
   for (const appt of due24) {
     const phone = appt.patient.phone?.trim();
-    if (!phone) continue;
-    if (!(await channelEnabled(db, appt.patient.id, "sms", now))) continue;
+    if (!phone) { skipped.push(appt.id); continue; }
+    if (!(await channelEnabled(db, appt.patient.id, "sms", now))) { skipped.push(appt.id); continue; }
 
     const doctorOk = await hasFeature(
       db,
@@ -80,7 +84,7 @@ export async function sendDueAppointmentReminders(
     const clinicOk = clinicId
       ? await hasFeature(db, { kind: "clinic", clinicId }, "sms_reminders")
       : false;
-    if (!doctorOk && !clinicOk) continue;
+    if (!doctorOk && !clinicOk) { skipped.push(appt.id); continue; }
 
     const { body } = await resolveReminderBody(db, "appointment_reminder_24h", {
       doctorName: appt.doctor.displayName ?? appt.doctor.slug,
@@ -108,6 +112,10 @@ export async function sendDueAppointmentReminders(
     }
   }
 
+  if (skipped.length) {
+    await db.appointment.updateMany({ where: { id: { in: skipped } }, data: { reminder24hSentAt: now } });
+  }
+  skipped = [];
   const due2 = await db.appointment.findMany({
     where: {
       status: "CONFIRMED",
@@ -119,13 +127,14 @@ export async function sendDueAppointmentReminders(
       patient: { select: { id: true, phone: true } },
       clinicBranch: { select: { clinicId: true } },
     },
+    orderBy: { startsAt: "asc" },
     take: 100,
   });
 
   for (const appt of due2) {
     const phone = appt.patient.phone?.trim();
-    if (!phone) continue;
-    if (!(await channelEnabled(db, appt.patient.id, "sms", now))) continue;
+    if (!phone) { skipped.push(appt.id); continue; }
+    if (!(await channelEnabled(db, appt.patient.id, "sms", now))) { skipped.push(appt.id); continue; }
     const doctorOk = await hasFeature(
       db,
       { kind: "doctor", doctorProfileId: appt.doctor.id },
@@ -135,7 +144,7 @@ export async function sendDueAppointmentReminders(
     const clinicOk = clinicId
       ? await hasFeature(db, { kind: "clinic", clinicId }, "sms_reminders")
       : false;
-    if (!doctorOk && !clinicOk) continue;
+    if (!doctorOk && !clinicOk) { skipped.push(appt.id); continue; }
 
     const { body } = await resolveReminderBody(db, "appointment_reminder_2h", {
       doctorName: appt.doctor.displayName ?? appt.doctor.slug,
@@ -163,5 +172,8 @@ export async function sendDueAppointmentReminders(
     }
   }
 
+  if (skipped.length) {
+    await db.appointment.updateMany({ where: { id: { in: skipped } }, data: { reminder2hSentAt: now } });
+  }
   return { sent24h, sent2h };
 }

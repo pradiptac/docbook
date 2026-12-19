@@ -24,7 +24,7 @@ async function Content() {
       "SUPER_ADMIN",
     ]);
   } catch {
-    redirect("/login");
+    redirect("/forbidden");
   }
 
   const members = (await listFamilyMembers(prisma, ctx.me.user.id)).map(

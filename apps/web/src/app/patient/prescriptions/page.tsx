@@ -17,7 +17,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["PATIENT", "SUPER_ADMIN"]);
   } catch {
-    redirect("/login");
+    redirect("/forbidden");
   }
 
   const rows = (

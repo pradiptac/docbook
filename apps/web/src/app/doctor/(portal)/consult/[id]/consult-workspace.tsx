@@ -527,6 +527,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                   <input
                     className="uv-input col-span-2 h-9 text-sm font-medium sm:col-span-1"
                     placeholder={`Medicine ${i + 1}`}
+                    aria-label={`Medicine ${i + 1} name`}
                     value={l.medicineName}
                     list="rx-favourites"
                     onChange={(e) => {
@@ -535,13 +536,13 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                       setLine(i, fav && !l.dosage ? { ...fav, instructions: fav.instructions ?? "" } : { medicineName: v });
                     }}
                   />
-                  <input className="uv-input h-9 text-sm" placeholder="Dose" value={l.dosage} onChange={(e) => setLine(i, { dosage: e.target.value })} />
-                  <select className="uv-input h-9 text-sm" value={l.frequency} onChange={(e) => setLine(i, { frequency: e.target.value })}>
+                  <input className="uv-input h-9 text-sm" placeholder="Dose" aria-label={`Medicine ${i + 1} dose`} value={l.dosage} onChange={(e) => setLine(i, { dosage: e.target.value })} />
+                  <select className="uv-input h-9 text-sm" aria-label={`Medicine ${i + 1} frequency`} value={l.frequency} onChange={(e) => setLine(i, { frequency: e.target.value })}>
                     {[...new Set([l.frequency, ...FREQ])].filter(Boolean).map((f) => (
                       <option key={f}>{f}</option>
                     ))}
                   </select>
-                  <select className="uv-input h-9 text-sm" value={l.duration} onChange={(e) => setLine(i, { duration: e.target.value })}>
+                  <select className="uv-input h-9 text-sm" aria-label={`Medicine ${i + 1} duration`} value={l.duration} onChange={(e) => setLine(i, { duration: e.target.value })}>
                     {[...new Set([l.duration, ...DUR])].filter(Boolean).map((d) => (
                       <option key={d}>{d}</option>
                     ))}
@@ -557,6 +558,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                   <input
                     className="uv-input col-span-2 h-8 text-xs sm:col-span-4"
                     placeholder="Instructions (e.g. after food)"
+                    aria-label={`Medicine ${i + 1} instructions`}
                     value={l.instructions ?? ""}
                     onChange={(e) => setLine(i, { instructions: e.target.value })}
                   />

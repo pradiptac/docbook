@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Check, ChevronDown, Undo2 } from "lucide-react";
 import type { MessageKey } from "@docbook/i18n";
 import { useT } from "@/components/i18n/locale-provider";
+import { istDateKey } from "@/lib/format-ist";
 
 type Item = {
   key: string;
@@ -50,7 +51,7 @@ export function VaccineTracker({ initial }: { initial: Subject[] }) {
   const [error, setError] = useState<string | null>(null);
 
   const s = subjects.find((x) => x.key === active) ?? subjects[0]!;
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const today = useMemo(() => istDateKey(), []);
 
   async function mark(item: Item, givenOn: string | null) {
     setBusy(true);

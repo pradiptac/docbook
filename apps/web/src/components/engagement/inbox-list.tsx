@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
-import { InboxIcon, timeAgo, type InboxItem } from "./notification-bell";
+import { InboxIcon, TimeAgo, type InboxItem } from "./notification-bell";
 
 export function InboxList({
   initial,
@@ -95,7 +95,7 @@ export function InboxList({
                   {item.body ? <span className="text-sm text-muted-foreground">{item.body}</span> : null}
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1.5">
-                  <span className="text-xs text-muted-foreground">{timeAgo(item.createdAt)}</span>
+                  <span className="text-xs text-muted-foreground"><TimeAgo iso={item.createdAt} /></span>
                   {!item.read ? <span className="size-2 rounded-full bg-brand" aria-hidden /> : null}
                 </span>
               </>

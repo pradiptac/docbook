@@ -11,20 +11,9 @@ import {
   Title,
 } from "@/components/ui";
 import { api } from "@/lib/api";
+import { formatIst } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
-
-function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
-}
 
 export default function DoctorAppointmentsScreen() {
   const { roles } = useSession();

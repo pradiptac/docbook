@@ -15,7 +15,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["PATIENT", "DOCTOR", "CLINIC_OWNER", "CLINIC_STAFF", "SUPER_ADMIN"]);
   } catch {
-    redirect("/login");
+    redirect("/forbidden");
   }
   const members = await listFamilyMembers(prisma, ctx.me.user.id).catch(() => []);
   const family = members.map((m) => ({

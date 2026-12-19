@@ -40,7 +40,7 @@ async function Content() {
                 ? `${log.actor.name} <${log.actor.email}>`
                 : "system"}
               {", "}
-              {new Date(log.createdAt).toLocaleString("en-IN")}
+              {new Date(log.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
             </p>
           </article>
         ))}

@@ -452,6 +452,8 @@ export function BookClient({
       if (opts?.andConfirm) {
         await confirmHold(held);
       }
+    } catch {
+      setError("Network problem. Check your connection and try again.");
     } finally {
       setPending(false);
     }
@@ -767,6 +769,15 @@ export function BookClient({
                     ? "Try another location, or check back later."
                     : "Check back later or explore other doctors."}
                 </p>
+                <WaitlistJoin
+                  slug={slug}
+                  days={days}
+                  initialDate={date || days[0]}
+                  practiceLocationId={selectedContext?.practiceLocationId ?? null}
+                  associationId={selectedContext?.associationId ?? null}
+                  isAuthed={isAuthed}
+                  loginNext={loginNext}
+                />
                 <Link href="/search" className="mt-2 text-sm font-semibold text-neutral-950 underline underline-offset-4">
                   Find another doctor
                 </Link>
@@ -775,7 +786,17 @@ export function BookClient({
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/15 px-6 py-10 text-center">
                 <CalendarX className="size-6 text-neutral-500" aria-hidden />
                 <p className="font-semibold text-neutral-950">No open times on {formatIstDay(dayAnchor(date))}</p>
-                <p className="text-sm text-neutral-600">Pick another day above.</p>
+                <p className="text-sm text-neutral-600">Pick another day above, or join the waitlist.</p>
+                <WaitlistJoin
+                  key={date}
+                  slug={slug}
+                  days={days}
+                  initialDate={date}
+                  practiceLocationId={selectedContext?.practiceLocationId ?? null}
+                  associationId={selectedContext?.associationId ?? null}
+                  isAuthed={isAuthed}
+                  loginNext={loginNext}
+                />
               </div>
             ) : availability ? (
               <>
@@ -930,6 +951,111 @@ export function BookClient({
             )}
           </div>
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Empty-day action: ask to be told when a time opens (POST /api/v1/waitlist). */
+function WaitlistJoin({
+  slug,
+  days,
+  initialDate,
+  practiceLocationId,
+  associationId,
+  isAuthed,
+  loginNext,
+}: {
+  slug: string;
+  days: string[];
+  initialDate: string;
+  practiceLocationId: string | null;
+  associationId: string | null;
+  isAuthed: boolean;
+  loginNext: string;
+}) {
+  const router = useRouter();
+  const [preferredDate, setPreferredDate] = useState(
+    days.includes(initialDate) ? initialDate : days[0],
+  );
+  const [state, setState] = useState<"idle" | "pending" | "joined">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  async function join() {
+    if (!isAuthed) {
+      router.push(`/login?next=${encodeURIComponent(loginNext)}`);
+      return;
+    }
+    setState("pending");
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/waitlist", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          doctorSlug: slug,
+          preferredDate,
+          practiceLocationId: practiceLocationId ?? undefined,
+          associationId: associationId ?? undefined,
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
+        setError(body?.message ?? "Could not join the waitlist. Please try again.");
+        setState("idle");
+        return;
+      }
+      setState("joined");
+    } catch {
+      setError("Network problem. Check your connection and try again.");
+      setState("idle");
+    }
+  }
+
+  if (state === "joined") {
+    return (
+      <p className="mt-2 rounded-xl bg-teal-50 px-4 py-2 text-sm text-teal-900" role="status">
+        You&apos;re on the waitlist for {formatIstDay(dayAnchor(preferredDate))}. We&apos;ll let you know
+        if a time opens up.{" "}
+        <Link href="/patient/waitlist" className="font-semibold underline underline-offset-4">
+          View waitlist
+        </Link>
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-2 flex flex-col items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <label className="sr-only" htmlFor="waitlist-date">
+          Preferred day
+        </label>
+        <select
+          id="waitlist-date"
+          className="uv-input h-10 w-auto text-sm"
+          value={preferredDate}
+          onChange={(e) => setPreferredDate(e.target.value)}
+        >
+          {days.map((d) => (
+            <option key={d} value={d}>
+              {formatIstDay(dayAnchor(d))}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="uv-btn-secondary h-10 disabled:opacity-50"
+          disabled={state === "pending"}
+          onClick={() => void join()}
+        >
+          {state === "pending" ? "Joining…" : "Join waitlist"}
+        </button>
+      </div>
+      <p className="text-xs text-neutral-600">We&apos;ll notify you if a time opens up that day.</p>
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
       ) : null}
     </div>
   );

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import type {
   AvailabilityResponse,
   BookingContexts,
@@ -9,8 +9,8 @@ import type {
 import { ApiClientError } from "@docbook/api-client";
 import {
   Button,
+  Chip,
   ErrorText,
-  Field,
   Muted,
   Panel,
   Screen,
@@ -18,27 +18,40 @@ import {
 } from "@/components/ui";
 import { api } from "@/lib/api";
 import {
+  formatCalendarDate,
+  formatIst,
+  formatIstTime,
+  istIsoDate,
+} from "@/lib/format";
+import {
   appointmentNeedsPayment,
-  payForAppointment,
+  payScreenHref,
+  startAppointmentPayment,
 } from "@/lib/payments";
+import { loginHref } from "@/lib/return-path";
+import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 
-function tomorrowIsoDate() {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
+const DAYS_AHEAD = 14;
+
+const RELATIONSHIP_LABELS: Record<string, string> = {
+  SELF: "Self",
+  PARENT: "Parent",
+  SPOUSE: "Spouse",
+  CHILD: "Child",
+  OTHER: "Other",
+};
+
+function dayLabel(ymd: string, index: number) {
+  if (index === 0) return "Today";
+  if (index === 1) return "Tomorrow";
+  return formatCalendarDate(ymd);
 }
 
-function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <Text style={{ fontWeight: "600", color: colors.ink }}>{children}</Text>
+  );
 }
 
 export default function BookScreen() {
@@ -52,10 +65,15 @@ export default function BookScreen() {
   const slug = params.slug;
   const rescheduleId =
     typeof params.rescheduleId === "string" ? params.rescheduleId : undefined;
+  const { loading: sessionLoading, me } = useSession();
 
+  const days = useMemo(
+    () => Array.from({ length: DAYS_AHEAD }, (_, i) => istIsoDate(i)),
+    [],
+  );
   const [contexts, setContexts] = useState<BookingContexts | null>(null);
   const [family, setFamily] = useState<FamilyMemberDto[]>([]);
-  const [date, setDate] = useState(tomorrowIsoDate());
+  const [date, setDate] = useState(() => istIsoDate(1));
   const [locationId, setLocationId] = useState<string | null>(null);
   const [associationId, setAssociationId] = useState<string | null>(null);
   const [familyMemberId, setFamilyMemberId] = useState<string | undefined>();
@@ -65,13 +83,18 @@ export default function BookScreen() {
   const [availability, setAvailability] = useState<AvailabilityResponse | null>(
     null,
   );
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
+  const [slotsVersion, setSlotsVersion] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [heldId, setHeldId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const slotsRequest = useRef(0);
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || !me) return;
     let cancelled = false;
     (async () => {
       try {
@@ -126,37 +149,51 @@ export default function BookScreen() {
     return () => {
       cancelled = true;
     };
-  }, [slug, params.locationId, params.associationId, params.modality]);
+  }, [slug, me, params.locationId, params.associationId, params.modality]);
 
-  const canLoadSlots = useMemo(
-    () => Boolean(slug && date && (locationId || associationId)),
-    [slug, date, locationId, associationId],
-  );
+  // Slots follow the chosen place and day: refetch on change, drop stale picks.
+  useEffect(() => {
+    setSelectedSlot(null);
+    setAvailability(null);
+    setSlotsError(null);
+    if (!slug || !me || !date || (!locationId && !associationId)) return;
+    const requestId = ++slotsRequest.current;
+    setSlotsLoading(true);
+    api
+      .getAvailability(slug, { date, locationId, associationId })
+      .then((res) => {
+        if (requestId === slotsRequest.current) setAvailability(res);
+      })
+      .catch((err: unknown) => {
+        if (requestId !== slotsRequest.current) return;
+        setSlotsError(
+          err instanceof ApiClientError
+            ? err.message
+            : "Could not load times. Check your connection.",
+        );
+      })
+      .finally(() => {
+        if (requestId === slotsRequest.current) setSlotsLoading(false);
+      });
+  }, [slug, me, date, locationId, associationId, slotsVersion]);
+
+  if (!sessionLoading && !me && slug) {
+    const qs = new URLSearchParams();
+    if (rescheduleId) qs.set("rescheduleId", rescheduleId);
+    if (typeof params.locationId === "string") qs.set("locationId", params.locationId);
+    if (typeof params.associationId === "string") {
+      qs.set("associationId", params.associationId);
+    }
+    if (typeof params.modality === "string") qs.set("modality", params.modality);
+    const suffix = qs.toString() ? `?${qs}` : "";
+    return (
+      <Redirect href={loginHref(`/book/${encodeURIComponent(slug)}${suffix}`)} />
+    );
+  }
 
   const offersTelemedicine = Boolean(contexts?.doctor?.offersTelemedicine);
-
-  async function loadSlots() {
-    if (!slug || !canLoadSlots) return;
-    setBusy(true);
-    setError(null);
-    setSelectedSlot(null);
-    try {
-      const res = await api.getAvailability(slug, {
-        date,
-        locationId,
-        associationId,
-      });
-      setAvailability(res);
-    } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Could not load availability.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
+  const placeCount =
+    (contexts?.locations.length ?? 0) + (contexts?.associations.length ?? 0);
 
   async function joinWaitlist() {
     if (!slug || !date || (!locationId && !associationId)) return;
@@ -170,11 +207,10 @@ export default function BookScreen() {
         ...(locationId ? { practiceLocationId: locationId } : {}),
         ...(associationId ? { associationId } : {}),
       });
-      setMessage("Added to waitlist. We will notify you if a slot opens.");
       router.push("/(app)/waitlist");
     } catch (err) {
       setError(
-        err instanceof ApiClientError ? err.message : "Waitlist join failed.",
+        err instanceof ApiClientError ? err.message : "Could not join the waitlist.",
       );
     } finally {
       setBusy(false);
@@ -195,8 +231,7 @@ export default function BookScreen() {
           ...(associationId ? { associationId } : {}),
           reason: "Rescheduled from mobile",
         });
-        setMessage(`Rescheduled to ${formatIst(selectedSlot)}`);
-        router.replace("/(app)/appointments");
+        router.replace("/(app)/appointments?notice=rescheduled");
         return;
       }
 
@@ -210,32 +245,50 @@ export default function BookScreen() {
         ...(familyMemberId ? { familyMemberId } : {}),
       });
       const fee = hold.feePaise ?? availability.feePaise;
-      const needsPay = appointmentNeedsPayment(hold.paymentStatus, fee);
       // Online-fee visits are confirmed by the payment itself, not before it.
-      const confirmed = needsPay ? hold : await api.confirmHold(hold.id);
-
-      if (needsPay) {
-        const result = await payForAppointment(confirmed.id);
-        if (result.mode === "sandbox" || result.mode === "already_paid") {
-          setMessage(
-            `Booked & paid for ${formatIst(confirmed.startsAt)}`,
-          );
-        } else {
-          setMessage(
-            `Visit held for ${formatIst(confirmed.startsAt)}. Finish payment within 15 minutes (Pay now on My visits) to keep this slot.`,
-          );
-        }
-      } else {
-        setMessage(`Booked for ${formatIst(confirmed.startsAt)}`);
+      if (!appointmentNeedsPayment(hold.paymentStatus, fee)) {
+        await api.confirmHold(hold.id);
+        router.replace("/(app)/appointments?notice=booked");
+        return;
       }
-      router.replace("/(app)/appointments");
+
+      setHeldId(hold.id);
+      try {
+        const result = await startAppointmentPayment(hold.id);
+        if (result.mode === "razorpay") {
+          router.replace(payScreenHref(result.paymentId));
+        } else {
+          router.replace("/(app)/appointments?notice=paid");
+        }
+      } catch (err) {
+        setError(
+          `${formatIst(hold.startsAt)} is held for you, but payment couldn't start${
+            err instanceof ApiClientError ? ` (${err.message})` : ""
+          }. Finish payment within 15 minutes from My visits to keep this slot.`,
+        );
+      }
     } catch (err) {
+      if (
+        err instanceof ApiClientError &&
+        (err.status === 409 || err.code === "SLOT_UNAVAILABLE")
+      ) {
+        // The time was just taken: show fresh times.
+        setSlotsVersion((v) => v + 1);
+      }
       setError(
-        err instanceof ApiClientError ? err.message : "Booking failed.",
+        err instanceof ApiClientError ? err.message : "Booking failed. Please try again.",
       );
     } finally {
       setBusy(false);
     }
+  }
+
+  if (sessionLoading || !me) {
+    return (
+      <Screen style={{ alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator color={colors.primary} />
+      </Screen>
+    );
   }
 
   return (
@@ -243,178 +296,174 @@ export default function BookScreen() {
       <Title>{rescheduleId ? "Reschedule visit" : "Book visit"}</Title>
       <Muted>
         {rescheduleId
-          ? "Pick a new slot. Your previous visit will move to the new time."
-          : "Confirm a slot. Fees open Razorpay; unfinished payments stay on My visits as Pay now."}
+          ? "Pick a new time. Your visit moves to the new slot."
+          : "Pick a time. Visits with an online fee are confirmed once paid."}
       </Muted>
-      <ErrorText>{error}</ErrorText>
-      {message ? <Text style={{ color: colors.primary }}>{message}</Text> : null}
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 48 }}>
         {offersTelemedicine && !rescheduleId ? (
           <Panel>
-            <Text style={{ fontWeight: "600", color: colors.ink }}>
-              Visit type
-            </Text>
-            <Pressable onPress={() => setModality("IN_PERSON")}>
-              <Text
-                style={{
-                  color:
-                    modality === "IN_PERSON" ? colors.primary : colors.muted,
-                  fontWeight: modality === "IN_PERSON" ? "700" : "400",
-                }}
-              >
-                In person
-              </Text>
-            </Pressable>
-            <Pressable onPress={() => setModality("TELEMEDICINE")}>
-              <Text
-                style={{
-                  color:
-                    modality === "TELEMEDICINE"
-                      ? colors.primary
-                      : colors.muted,
-                  fontWeight: modality === "TELEMEDICINE" ? "700" : "400",
-                }}
-              >
-                Video consult
-              </Text>
-            </Pressable>
+            <SectionLabel>Visit type</SectionLabel>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              <Chip
+                label="In person"
+                selected={modality === "IN_PERSON"}
+                onPress={() => setModality("IN_PERSON")}
+              />
+              <Chip
+                label="Video consult"
+                selected={modality === "TELEMEDICINE"}
+                onPress={() => setModality("TELEMEDICINE")}
+              />
+            </View>
           </Panel>
         ) : null}
 
         <Panel>
-          <Text style={{ fontWeight: "600", color: colors.ink }}>Location</Text>
-          {contexts?.locations.map((loc) => (
-            <Pressable
-              key={loc.id}
-              onPress={() => {
-                setLocationId(loc.id);
-                setAssociationId(null);
-              }}
-            >
-              <Text
-                style={{
-                  color:
-                    locationId === loc.id ? colors.primary : colors.muted,
-                  fontWeight: locationId === loc.id ? "700" : "400",
+          <SectionLabel>Location</SectionLabel>
+          {!contexts && !error ? <ActivityIndicator color={colors.primary} /> : null}
+          {contexts && placeCount === 0 ? (
+            <Muted>This doctor has no bookable locations yet.</Muted>
+          ) : null}
+          <View style={{ gap: 8 }}>
+            {contexts?.locations.map((loc) => (
+              <Chip
+                key={loc.id}
+                label={`${loc.name} · ${loc.city}`}
+                selected={locationId === loc.id}
+                onPress={() => {
+                  setLocationId(loc.id);
+                  setAssociationId(null);
                 }}
-              >
-                {loc.name} · {loc.city}
-              </Text>
-            </Pressable>
-          ))}
-          {contexts?.associations.map((assoc) => (
-            <Pressable
-              key={assoc.id}
-              onPress={() => {
-                setAssociationId(assoc.id);
-                setLocationId(null);
-              }}
-            >
-              <Text
-                style={{
-                  color:
-                    associationId === assoc.id ? colors.primary : colors.muted,
-                  fontWeight: associationId === assoc.id ? "700" : "400",
+              />
+            ))}
+            {contexts?.associations.map((assoc) => (
+              <Chip
+                key={assoc.id}
+                label={`${assoc.clinicName} · ${assoc.branch.name}`}
+                selected={associationId === assoc.id}
+                onPress={() => {
+                  setAssociationId(assoc.id);
+                  setLocationId(null);
                 }}
-              >
-                {assoc.clinicName} · {assoc.branch.name}
-              </Text>
-            </Pressable>
-          ))}
+              />
+            ))}
+          </View>
         </Panel>
 
         {family.length > 0 && !rescheduleId ? (
           <Panel>
-            <Text style={{ fontWeight: "600", color: colors.ink }}>
-              Patient
-            </Text>
-            <Pressable onPress={() => setFamilyMemberId(undefined)}>
-              <Text
-                style={{
-                  color: !familyMemberId ? colors.primary : colors.muted,
-                  fontWeight: !familyMemberId ? "700" : "400",
-                }}
-              >
-                Myself
-              </Text>
-            </Pressable>
-            {family.map((m) => (
-              <Pressable key={m.id} onPress={() => setFamilyMemberId(m.id)}>
-                <Text
-                  style={{
-                    color:
-                      familyMemberId === m.id ? colors.primary : colors.muted,
-                    fontWeight: familyMemberId === m.id ? "700" : "400",
-                  }}
-                >
-                  {m.fullName} ({m.relationship})
-                </Text>
-              </Pressable>
-            ))}
+            <SectionLabel>Patient</SectionLabel>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              <Chip
+                label="Myself"
+                selected={!familyMemberId}
+                onPress={() => setFamilyMemberId(undefined)}
+              />
+              {family.map((m) => (
+                <Chip
+                  key={m.id}
+                  label={`${m.fullName} (${RELATIONSHIP_LABELS[m.relationship] ?? m.relationship})`}
+                  selected={familyMemberId === m.id}
+                  onPress={() => setFamilyMemberId(m.id)}
+                />
+              ))}
+            </View>
           </Panel>
         ) : null}
 
         <Panel>
-          <Text style={{ fontWeight: "600", color: colors.ink }}>
-            Date (YYYY-MM-DD, IST calendar)
-          </Text>
-          <Field value={date} onChangeText={setDate} autoCapitalize="none" />
-          <Button
-            label="Load slots"
-            variant="ghost"
-            onPress={() => void loadSlots()}
-            loading={busy}
-            disabled={!canLoadSlots}
-          />
+          <SectionLabel>Day</SectionLabel>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {days.map((d, i) => (
+              <Chip
+                key={d}
+                label={dayLabel(d, i)}
+                accessibilityLabel={formatCalendarDate(d, { year: true })}
+                selected={date === d}
+                onPress={() => setDate(d)}
+              />
+            ))}
+          </ScrollView>
+          <Muted>Times are in India time (IST).</Muted>
         </Panel>
 
-        {availability ? (
-          <Panel>
-            <Text style={{ fontWeight: "600", color: colors.ink }}>
-              Slots ({availability.slots.length})
-            </Text>
-            {availability.slots.length === 0 ? (
-              <>
-                <Muted>No open slots for this date.</Muted>
-                {!rescheduleId ? (
-                  <Button
-                    label="Join waitlist"
-                    variant="ghost"
-                    onPress={() => void joinWaitlist()}
-                    loading={busy}
-                  />
-                ) : null}
-              </>
-            ) : (
-              availability.slots.map((slot) => (
-                <Pressable
+        <Panel>
+          <SectionLabel>
+            {availability
+              ? `Times · ${formatCalendarDate(date)}`
+              : "Times"}
+          </SectionLabel>
+          {slotsLoading ? <ActivityIndicator color={colors.primary} /> : null}
+          {slotsError ? (
+            <>
+              <ErrorText>{slotsError}</ErrorText>
+              <Button
+                label="Try again"
+                variant="ghost"
+                onPress={() => setSlotsVersion((v) => v + 1)}
+              />
+            </>
+          ) : null}
+          {!slotsLoading && !slotsError && !availability && placeCount > 0 ? (
+            <Muted>Choose a location to see times.</Muted>
+          ) : null}
+          {availability && availability.slots.length === 0 ? (
+            <>
+              <Muted>No open times on this day. Try another day.</Muted>
+              {!rescheduleId ? (
+                <Button
+                  label="Join waitlist for this day"
+                  variant="ghost"
+                  onPress={() => void joinWaitlist()}
+                  loading={busy}
+                />
+              ) : null}
+            </>
+          ) : null}
+          {availability && availability.slots.length > 0 ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {availability.slots.map((slot) => (
+                <Chip
                   key={slot.startsAt}
+                  label={formatIstTime(slot.startsAt)}
+                  accessibilityLabel={formatIst(slot.startsAt)}
+                  selected={selectedSlot === slot.startsAt}
                   onPress={() => setSelectedSlot(slot.startsAt)}
-                >
-                  <Text
-                    style={{
-                      color:
-                        selectedSlot === slot.startsAt
-                          ? colors.primary
-                          : colors.ink,
-                      fontWeight:
-                        selectedSlot === slot.startsAt ? "700" : "400",
-                      paddingVertical: 4,
-                    }}
-                  >
-                    {formatIst(slot.startsAt)}
-                  </Text>
-                </Pressable>
-              ))
-            )}
-            <Button
-              label={rescheduleId ? "Confirm reschedule" : "Confirm booking"}
-              onPress={() => void book()}
-              loading={busy}
-              disabled={!selectedSlot}
-            />
-          </Panel>
-        ) : null}
+                />
+              ))}
+            </View>
+          ) : null}
+          {availability?.feePaise ? (
+            <Muted>{`Consultation fee ₹${(availability.feePaise / 100).toFixed(0)}`}</Muted>
+          ) : null}
+        </Panel>
+
+        <ErrorText>{error}</ErrorText>
+        {message ? <Text style={{ color: colors.primary }}>{message}</Text> : null}
+        {heldId && error ? (
+          <Button
+            label="Go to My visits"
+            variant="ghost"
+            onPress={() => router.replace("/(app)/appointments")}
+          />
+        ) : (
+          <Button
+            label={
+              rescheduleId
+                ? "Confirm new time"
+                : selectedSlot
+                  ? `Book ${formatIst(selectedSlot)}`
+                  : "Choose a time"
+            }
+            onPress={() => void book()}
+            loading={busy}
+            disabled={!selectedSlot}
+          />
+        )}
       </ScrollView>
     </Screen>
   );

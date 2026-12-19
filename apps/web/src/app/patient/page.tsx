@@ -46,7 +46,7 @@ async function PatientHomeContent() {
       "SUPER_ADMIN",
     ]);
   } catch {
-    redirect("/login");
+    redirect("/forbidden");
   }
 
   const brand =

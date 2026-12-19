@@ -200,7 +200,7 @@ export function LabClient({ orders, patients }: { orders: LabBoardOrder[]; patie
                 {matches.map((p) => (
                   <option key={`${p.userId}:${p.appointmentId}`} value={`${p.userId}:${p.appointmentId}`}>
                     {p.name}
-                    {p.phone ? ` · ${p.phone}` : ""} · {new Date(p.lastVisit).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                    {p.phone ? ` · ${p.phone}` : ""} · {new Date(p.lastVisit).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}
                   </option>
                 ))}
               </select>
@@ -250,7 +250,7 @@ export function LabClient({ orders, patients }: { orders: LabBoardOrder[]; patie
                 setCustom("");
               }}
             >
-              <input className="uv-input h-9 max-w-xs text-sm" placeholder="Other test" value={custom} onChange={(e) => setCustom(e.target.value)} />
+              <input className="uv-input h-9 max-w-xs text-sm" placeholder="Other test" aria-label="Other test name" value={custom} onChange={(e) => setCustom(e.target.value)} />
               <button type="submit" className="uv-btn-ghost h-9">
                 Add
               </button>

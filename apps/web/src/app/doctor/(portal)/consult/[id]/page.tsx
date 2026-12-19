@@ -12,7 +12,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   try {
     requireRoles(ctx.roles, ["DOCTOR", "SUPER_ADMIN"]);
   } catch {
-    redirect("/login");
+    redirect("/forbidden");
   }
   const ws = await loadConsultWorkspace(prisma, ctx.me.user.id, id).catch(() => null);
   if (!ws) notFound();

@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Script from "next/script";
 import { ClientDeskShell } from "@/components/layout/client-desk-shell";
 import { usePaymentsAvailable } from "@/components/payments/use-payments-available";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 declare global {
   interface Window {
@@ -19,7 +21,41 @@ type PaymentPayload = {
   currency: string;
   provider: string;
   providerOrderId?: string | null;
+  appointmentId?: string | null;
 };
+
+type LoadResult =
+  | { kind: "ok"; payment: PaymentPayload }
+  | { kind: "unauthenticated" }
+  | { kind: "error"; message: string };
+
+async function loadPayment(paymentId: string): Promise<LoadResult> {
+  try {
+    const res = await fetch(
+      `/api/v1/payments/${encodeURIComponent(paymentId)}`,
+      { cache: "no-store" },
+    );
+    if (res.status === 401) return { kind: "unauthenticated" };
+    const body = (await res.json().catch(() => null)) as
+      | (PaymentPayload & { message?: string })
+      | null;
+    if (!res.ok || !body) {
+      return { kind: "error", message: body?.message ?? "Payment not found." };
+    }
+    return { kind: "ok", payment: body };
+  } catch {
+    return {
+      kind: "error",
+      message: "Could not reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function confirmedHref(appointmentId: string) {
+  return `/book/confirmed?id=${encodeURIComponent(appointmentId)}&paid=1`;
+}
 
 export function PayPageClient({ brandName }: { brandName: string }) {
   const params = useParams<{ paymentId: string }>();
@@ -29,63 +65,98 @@ export function PayPageClient({ brandName }: { brandName: string }) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [payment, setPayment] = useState<PaymentPayload | null>(null);
-  const [publicKey, setPublicKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [scriptReady, setScriptReady] = useState(false);
+  const [scriptFailed, setScriptFailed] = useState(false);
+
+  const publicKey =
+    payments?.publicKey ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? null;
+  const isSandbox = payment?.provider === "sandbox";
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const res = await fetch(
-        `/api/v1/payments/${encodeURIComponent(paymentId)}`,
-      );
-      const body = (await res.json().catch(() => null)) as
-        | (PaymentPayload & { message?: string })
-        | null;
-      if (cancelled) return;
-      if (res.status === 401) {
-        router.replace(
-          `/login?next=${encodeURIComponent(`/pay/${paymentId}`)}`,
-        );
+    let alive = true;
+    void loadPayment(paymentId).then((result) => {
+      if (!alive) return;
+      if (result.kind === "unauthenticated") {
+        router.replace(`/login?next=${encodeURIComponent(`/pay/${paymentId}`)}`);
         return;
       }
-      if (!res.ok) {
-        setError(body?.message ?? "Payment not found.");
+      if (result.kind === "error") {
+        setError(result.message);
         return;
       }
-      setPayment(body);
-      setPublicKey(
-        payments?.publicKey ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? null,
-      );
-    })();
+      setPayment(result.payment);
+    });
     return () => {
-      cancelled = true;
+      alive = false;
     };
-  }, [paymentId, payments?.publicKey, router]);
+  }, [paymentId, router]);
+
+  /** The webhook confirms the payment; poll a few times before giving up. */
+  async function waitForCapture() {
+    setMessage("Confirming your payment…");
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const result = await loadPayment(paymentId);
+      if (result.kind === "ok") {
+        setPayment(result.payment);
+        if (result.payment.status === "PAID") {
+          setMessage("Payment received. Taking you to your booking…");
+          if (result.payment.appointmentId) {
+            router.push(confirmedHref(result.payment.appointmentId));
+          } else {
+            router.refresh();
+          }
+          return;
+        }
+      }
+      await sleep(1500);
+    }
+    setBusy(false);
+    setMessage(
+      "We're still confirming your payment. This can take a minute — refresh this page shortly.",
+    );
+  }
 
   async function openCheckout() {
+    if (!payment) return;
     setError(null);
     setMessage(null);
     if (payments && !payments.available) {
       setError(payments.message ?? "Online payments are unavailable.");
       return;
     }
-    if (!payment?.providerOrderId) {
-      setError("Missing provider order id.");
+    if (!payment.providerOrderId) {
+      setError("This payment is missing its order reference. Please book again.");
       return;
     }
-    if (payment.provider === "sandbox" || !publicKey || !window.Razorpay) {
-      const cap = await fetch(
-        `/api/v1/payments/${encodeURIComponent(paymentId)}/simulate-capture`,
-        { method: "POST" },
-      );
-      if (!cap.ok) {
-        const err = (await cap.json().catch(() => null)) as {
-          message?: string;
-        } | null;
-        setError(err?.message ?? "Sandbox capture failed.");
+
+    setBusy(true);
+    if (isSandbox) {
+      try {
+        const cap = await fetch(
+          `/api/v1/payments/${encodeURIComponent(paymentId)}/simulate-capture`,
+          { method: "POST" },
+        );
+        if (!cap.ok) {
+          const err = (await cap.json().catch(() => null)) as {
+            message?: string;
+          } | null;
+          setError(err?.message ?? "Test payment could not be completed.");
+          setBusy(false);
+          return;
+        }
+      } catch {
+        setError("Could not reach the server. Please try again.");
+        setBusy(false);
         return;
       }
-      setMessage("Payment captured (sandbox).");
-      router.refresh();
+      await waitForCapture();
+      return;
+    }
+
+    if (!publicKey || !window.Razorpay) {
+      setError("The payment window hasn't loaded yet. Please try again in a moment.");
+      setBusy(false);
       return;
     }
 
@@ -97,17 +168,28 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       name: brandName,
       description: "Appointment payment",
       handler() {
-        setMessage("Payment submitted. Waiting for webhook confirmation…");
+        void waitForCapture();
+      },
+      modal: {
+        ondismiss() {
+          setBusy(false);
+        },
       },
     });
     rzp.open();
   }
+
+  const paid = payment?.status === "PAID";
+  const paymentsOff = payments != null && !payments.available;
+  const checkoutNotReady = !isSandbox && (!scriptReady || !publicKey);
 
   return (
     <ClientDeskShell>
       <Script
         src="https://checkout.razorpay.com/v1/checkout.js"
         strategy="lazyOnload"
+        onReady={() => setScriptReady(true)}
+        onError={() => setScriptFailed(true)}
       />
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 py-10">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
@@ -119,30 +201,57 @@ export function PayPageClient({ brandName }: { brandName: string }) {
           </p>
         ) : null}
         {message ? (
-          <p className="text-sm text-muted-foreground">{message}</p>
+          <p className="text-sm text-muted-foreground" role="status">
+            {message}
+          </p>
         ) : null}
         {payment ? (
           <div className="uv-panel flex flex-col gap-3 p-5">
-            <p className="text-sm text-muted-foreground">
-              Status: {payment.status}, provider {payment.provider}
-            </p>
-            <p className="text-lg font-medium">
-              ₹{(payment.amountPaise / 100).toFixed(2)} {payment.currency}
-            </p>
-            <button
-              type="button"
-              className="uv-btn-primary h-10 w-fit disabled:opacity-50"
-              onClick={() => void openCheckout()}
-              disabled={
-                payment.status === "PAID" ||
-                (payments != null && !payments.available)
-              }
-            >
-              {payment.status === "PAID" ? "Paid" : "Pay now"}
-            </button>
-            {payments && !payments.available ? (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-lg font-medium">
+                ₹{(payment.amountPaise / 100).toFixed(2)} {payment.currency}
+              </p>
+              <StatusBadge status={payment.status} />
+            </div>
+            {paid ? (
+              payment.appointmentId ? (
+                <Link
+                  href={confirmedHref(payment.appointmentId)}
+                  className="uv-btn-primary h-10 w-fit"
+                >
+                  View your booking
+                </Link>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  This payment is complete.
+                </p>
+              )
+            ) : (
+              <button
+                type="button"
+                className="uv-btn-primary h-10 w-fit disabled:opacity-50"
+                onClick={() => void openCheckout()}
+                disabled={busy || paymentsOff || checkoutNotReady}
+                aria-busy={busy}
+              >
+                {busy
+                  ? "Processing…"
+                  : checkoutNotReady && !scriptFailed
+                    ? "Preparing secure checkout…"
+                    : isSandbox
+                      ? "Pay now (test mode)"
+                      : "Pay now"}
+              </button>
+            )}
+            {!paid && !isSandbox && scriptFailed ? (
               <p className="text-sm text-muted-foreground">
-                {payments.message}
+                We couldn&apos;t load the secure payment window. Check your
+                connection and refresh the page.
+              </p>
+            ) : null}
+            {paymentsOff ? (
+              <p className="text-sm text-muted-foreground">
+                {payments?.message}
               </p>
             ) : null}
           </div>

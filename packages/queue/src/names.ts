@@ -18,4 +18,6 @@ export type EmailRetryJob = {
 
 export type WebhookDeliveryJob = {
   deliveryDbId: string;
+  /** Set on a manual replay so it gets a fresh job id (a fixed id would be a no-op). */
+  replayAt?: number;
 };

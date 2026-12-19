@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslator } from "@/lib/i18n/server-t";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
   getAppointmentForPatient,
@@ -11,6 +11,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 function formatIst(iso: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -41,7 +42,7 @@ async function Content({
       "SUPER_ADMIN",
     ]);
   } catch {
-    redirect("/login");
+    redirect("/forbidden");
   }
 
   const { id } = await searchParams;
@@ -60,18 +61,36 @@ async function Content({
         timeZone: "Asia/Kolkata",
       })
     : null;
-  const appointment = toAppointmentDto(
-    await getAppointmentForPatient(prisma, ctx.me.user.id, id),
+  const row = await getAppointmentForPatient(prisma, ctx.me.user.id, id).catch(
+    () => null,
   );
+  if (!row) notFound();
+  const appointment = toAppointmentDto(row);
+  const paymentStatus = appointment.paymentStatus;
+  const pendingPayment =
+    paymentStatus === "PENDING"
+      ? await prisma.payment
+          .findFirst({
+            where: {
+              appointmentId: appointment.id,
+              payerUserId: ctx.me.user.id,
+              status: { in: ["CREATED", "PENDING"] },
+            },
+            orderBy: { createdAt: "desc" },
+            select: { id: true },
+          })
+          .catch(() => null)
+      : null;
+  const awaitingPayment = paymentStatus === "PENDING";
 
   return (
     <div className="flex flex-col gap-8">
       <div className="uv-fade-up flex flex-col gap-2">
         <p className="uv-label">
-          Booking confirmed
+          {awaitingPayment ? "Slot held" : "Booking confirmed"}
         </p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          You&apos;re all set
+          {awaitingPayment ? "Almost there" : "You\u2019re all set"}
         </h1>
         <p className="text-muted-foreground">
           {appointment.doctor.displayName}, {formatIst(appointment.startsAt)}
@@ -79,8 +98,8 @@ async function Content({
       </div>
 
       <section className="uv-fade-up-delay uv-panel flex flex-col gap-2 p-6 text-sm">
-        <p>
-          Status: <strong>{appointment.status}</strong>
+        <p className="flex items-center gap-2">
+          Status: <StatusBadge status={appointment.status} />
         </p>
         {appointment.familyMember ? (
           <p>Patient: {appointment.familyMember.fullName}</p>
@@ -100,7 +119,27 @@ async function Content({
           <p className="text-sm text-muted-foreground">{t("engage.vcFreeUntil", { when: fullUntil })}</p>
         ) : null}
         {appointment.feePaise != null ? (
-          <p>Fee: ₹{(appointment.feePaise / 100).toFixed(0)} (pay at clinic)</p>
+          <p>
+            Fee: ₹{(appointment.feePaise / 100).toFixed(0)}
+            {paymentStatus === "PAID"
+              ? " \u00b7 Paid online"
+              : paymentStatus === "NOT_REQUIRED"
+                ? " \u00b7 Pay at the clinic"
+                : null}
+          </p>
+        ) : null}
+        {awaitingPayment ? (
+          <div className="mt-1 flex flex-wrap items-center gap-3 rounded-lg bg-warning-soft px-3 py-2">
+            <span>Payment pending — finish paying to keep this slot.</span>
+            {pendingPayment ? (
+              <Link
+                href={`/pay/${encodeURIComponent(pendingPayment.id)}`}
+                className="uv-btn-primary h-9"
+              >
+                Pay now
+              </Link>
+            ) : null}
+          </div>
         ) : null}
       </section>
 

@@ -1,24 +1,54 @@
 import { useCallback, useState } from "react";
-import { ScrollView, Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import type { FamilyMemberDto } from "@docbook/api-client";
-import { ApiClientError } from "@docbook/api-client";
+import {
+  ApiClientError,
+  FAMILY_RELATIONSHIPS,
+  type FamilyMemberDto,
+  type FamilyRelationship,
+} from "@docbook/api-client";
 import {
   Button,
   ErrorText,
   Field,
   Muted,
   Panel,
-  Screen,
+  ScrollScreen,
   Title,
 } from "@/components/ui";
 import { api } from "@/lib/api";
+import { formatCalendarDate, istIsoDate, isValidYmd } from "@/lib/format";
 import { colors } from "@/lib/theme";
+
+const RELATIONSHIP_LABELS: Record<string, string> = {
+  SELF: "Self",
+  PARENT: "Parent",
+  SPOUSE: "Spouse",
+  CHILD: "Child",
+  OTHER: "Other",
+};
+
+/** Auto-insert dashes so "20150304" reads as "2015-03-04". */
+function maskDob(input: string) {
+  const digits = input.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+}
+
+function dobError(value: string): string | null {
+  if (!value) return null;
+  if (!isValidYmd(value)) return "Enter date of birth as YYYY-MM-DD.";
+  if (value > istIsoDate()) return "Date of birth can't be in the future.";
+  if (value < "1900-01-01") return "Check the year of birth.";
+  return null;
+}
 
 export default function FamilyScreen() {
   const [rows, setRows] = useState<FamilyMemberDto[]>([]);
   const [fullName, setFullName] = useState("");
-  const [relationship, setRelationship] = useState("CHILD");
+  const [relationship, setRelationship] = useState<FamilyRelationship>("CHILD");
+  const [dob, setDob] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -41,57 +71,112 @@ export default function FamilyScreen() {
     }, [load]),
   );
 
+  const dobProblem = dob.length === 10 ? dobError(dob) : null;
+  const dobIncomplete = dob.length > 0 && dob.length < 10;
+
   async function add() {
+    const problem = dobError(dob);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       await api.createFamilyMember({
         fullName: fullName.trim(),
         relationship,
+        ...(dob ? { dateOfBirth: dob } : {}),
       });
       setFullName("");
+      setDob("");
       await load();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Create failed.");
+      setError(err instanceof ApiClientError ? err.message : "Could not add member.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Screen>
+    <ScrollScreen>
       <Title>Family</Title>
-      <Muted>Book for dependents using the shared family API.</Muted>
+      <Muted>Add the people you book visits for.</Muted>
       <Panel>
         <Field
           placeholder="Full name"
           value={fullName}
           onChangeText={setFullName}
+          autoComplete="name"
         />
+        <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "600" }}>
+          Relationship
+        </Text>
+        <View
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+          accessibilityRole="radiogroup"
+        >
+          {FAMILY_RELATIONSHIPS.map((value) => {
+            const active = value === relationship;
+            return (
+              <Pressable
+                key={value}
+                onPress={() => setRelationship(value)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+                style={{
+                  minHeight: 40,
+                  paddingHorizontal: 14,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  justifyContent: "center",
+                  borderColor: active ? colors.primary : colors.border,
+                  backgroundColor: active ? colors.primarySoft : "#fff",
+                }}
+              >
+                <Text
+                  style={{
+                    color: active ? colors.primary : colors.ink,
+                    fontWeight: active ? "700" : "500",
+                  }}
+                >
+                  {RELATIONSHIP_LABELS[value]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "600" }}>
+          Date of birth (optional)
+        </Text>
         <Field
-          placeholder="Relationship (e.g. CHILD)"
-          value={relationship}
-          onChangeText={setRelationship}
-          autoCapitalize="characters"
+          placeholder="YYYY-MM-DD"
+          value={dob}
+          onChangeText={(v) => setDob(maskDob(v))}
+          keyboardType="number-pad"
+          maxLength={10}
         />
+        {dobProblem ? <ErrorText>{dobProblem}</ErrorText> : null}
+        <Muted>Used for age-based reminders such as vaccines.</Muted>
         <Button
           label="Add member"
           onPress={() => void add()}
           loading={busy}
-          disabled={fullName.trim().length < 2}
+          disabled={fullName.trim().length < 2 || dobIncomplete || Boolean(dobProblem)}
         />
       </Panel>
       <ErrorText>{error}</ErrorText>
-      <ScrollView contentContainerStyle={{ gap: 8 }}>
-        {rows.map((row) => (
-          <Panel key={row.id}>
-            <Text style={{ fontWeight: "600", color: colors.ink }}>
-              {row.fullName}
-            </Text>
-            <Text style={{ color: colors.muted }}>{row.relationship}</Text>
-          </Panel>
-        ))}
-      </ScrollView>
-    </Screen>
+      {rows.map((row) => (
+        <Panel key={row.id} style={{ gap: 4 }}>
+          <Text style={{ fontWeight: "600", color: colors.ink }}>{row.fullName}</Text>
+          <Text style={{ color: colors.muted }}>
+            {RELATIONSHIP_LABELS[row.relationship] ?? row.relationship}
+            {row.dateOfBirth
+              ? ` · Born ${formatCalendarDate(row.dateOfBirth, { weekday: false, year: true })}`
+              : ""}
+          </Text>
+        </Panel>
+      ))}
+    </ScrollScreen>
   );
 }

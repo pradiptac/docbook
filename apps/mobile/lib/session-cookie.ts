@@ -1,6 +1,9 @@
 import * as SecureStore from "expo-secure-store";
+import type { MeResponse } from "@docbook/shared-types";
 
 const COOKIE_KEY = "docbook_cookie";
+const SESSION_CACHE_KEY = "docbook_session_data";
+const ME_CACHE_KEY = "docbook_me";
 const SESSION_COOKIE = "better-auth.session_token";
 
 type CookieJar = Record<
@@ -33,5 +36,28 @@ export async function persistSessionToken(
 }
 
 export async function clearSessionCookieJar() {
-  await SecureStore.setItemAsync(COOKIE_KEY, "{}");
+  await Promise.all([
+    SecureStore.setItemAsync(COOKIE_KEY, "{}"),
+    SecureStore.setItemAsync(SESSION_CACHE_KEY, "{}"),
+    SecureStore.deleteItemAsync(ME_CACHE_KEY),
+  ]);
+}
+
+/** Last good /me payload, so an offline start keeps the user signed in. */
+export async function readCachedMe(): Promise<MeResponse | null> {
+  try {
+    const raw = await SecureStore.getItemAsync(ME_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as MeResponse) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeCachedMe(me: MeResponse | null) {
+  try {
+    if (me) await SecureStore.setItemAsync(ME_CACHE_KEY, JSON.stringify(me));
+    else await SecureStore.deleteItemAsync(ME_CACHE_KEY);
+  } catch {
+    // cache is best-effort
+  }
 }

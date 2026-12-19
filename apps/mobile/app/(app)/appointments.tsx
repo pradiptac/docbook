@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Linking, RefreshControl, ScrollView, Text } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import type { AppointmentDto } from "@docbook/api-client";
 import { ApiClientError } from "@docbook/api-client";
 import {
@@ -12,24 +12,15 @@ import {
   Title,
 } from "@/components/ui";
 import { api } from "@/lib/api";
+import { formatIst, formatIstTime } from "@/lib/format";
 import {
   appointmentNeedsPayment,
-  payForAppointment,
+  isAwaitingPayment,
+  payScreenHref,
   paymentLabel,
+  startAppointmentPayment,
 } from "@/lib/payments";
 import { colors } from "@/lib/theme";
-
-function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
-}
 
 function canCancel(status: string) {
   return (
@@ -52,10 +43,24 @@ function canJoinVideo(row: AppointmentDto) {
   );
 }
 
+const NOTICES: Record<string, string> = {
+  booked: "Your visit is booked.",
+  paid: "Payment received — your visit is confirmed.",
+  rescheduled: "Your visit has moved to the new time.",
+};
+
 export default function AppointmentsScreen() {
+  const { notice } = useLocalSearchParams<{ notice?: string }>();
   const [rows, setRows] = useState<AppointmentDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof notice === "string" && NOTICES[notice]) {
+      setMessage(NOTICES[notice]);
+      router.setParams({ notice: undefined });
+    }
+  }, [notice]);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -103,18 +108,18 @@ export default function AppointmentsScreen() {
     setError(null);
     setMessage(null);
     try {
-      const result = await payForAppointment(row.id);
-      if (result.mode === "sandbox" || result.mode === "already_paid") {
-        setMessage("Payment complete.");
-      } else {
-        setMessage(
-          "If you finished Razorpay, pull to refresh. Otherwise tap Pay again.",
-        );
+      const result = await startAppointmentPayment(row.id);
+      if (result.mode === "razorpay") {
+        router.push(payScreenHref(result.paymentId));
+        return;
       }
+      setMessage("Payment received — your visit is confirmed.");
       await load();
     } catch (err) {
       setError(
-        err instanceof ApiClientError ? err.message : "Payment failed.",
+        err instanceof ApiClientError
+          ? `Payment couldn't start: ${err.message}`
+          : "Payment couldn't start. Check your connection and tap Pay now again.",
       );
     } finally {
       setBusyId(null);
@@ -205,6 +210,22 @@ export default function AppointmentsScreen() {
                 {paymentLabel(row.paymentStatus)}
                 {fee ? ` · ${fee}` : ""}
               </Muted>
+              {isAwaitingPayment(row) ? (
+                <Text
+                  style={{
+                    color: colors.ink,
+                    backgroundColor: colors.primarySoft,
+                    borderRadius: 10,
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    fontSize: 14,
+                  }}
+                >
+                  {row.expiresAt
+                    ? `Finish payment by ${formatIstTime(row.expiresAt)} to keep this slot.`
+                    : "Finish payment within 15 minutes to keep this slot."}
+                </Text>
+              ) : null}
               {canJoinVideo(row) ? (
                 <Button
                   label="Join video"

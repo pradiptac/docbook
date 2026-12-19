@@ -5,6 +5,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { AnimatedSplash } from "@/components/animated-splash";
 import { SessionProvider, useSession } from "@/lib/session";
 import { LocaleProvider } from "@/lib/i18n/locale";
+import { ensureDefaultNotificationChannel } from "@/lib/push";
 import { colors } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -15,6 +16,11 @@ function RootNavigator() {
   const { loading } = useSession();
   const [splashVisible, setSplashVisible] = useState(true);
   const [nativeHidden, setNativeHidden] = useState(false);
+
+  useEffect(() => {
+    // Android needs a channel before any notification (or token prompt).
+    ensureDefaultNotificationChannel().catch(() => null);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +58,10 @@ function RootNavigator() {
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
         <Stack.Screen name="book/[slug]" options={{ title: "Book visit" }} />
         <Stack.Screen name="doctor/[slug]" options={{ title: "Doctor" }} />
+        <Stack.Screen
+          name="pay/[paymentId]"
+          options={{ title: "Payment", gestureEnabled: false }}
+        />
       </Stack>
       {splashVisible && nativeHidden ? (
         <AnimatedSplash ready={!loading} onFinished={onSplashFinished} />

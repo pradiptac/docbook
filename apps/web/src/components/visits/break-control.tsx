@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Coffee, TimerReset, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 
 export type BreakInfo = { startedAt: string; until: string | null; reason: string | null; reasonLabel: string | null };
 
@@ -39,6 +40,7 @@ export function BreakControl({
   const router = useRouter();
   const [brk, setBrk] = useState<BreakInfo | null>(initial);
   const [open, setOpen] = useState(false);
+  const dialogRef = useDialogKeys(open, () => setOpen(false));
   const [minutes, setMinutes] = useState<number | null>(15);
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -162,6 +164,7 @@ export function BreakControl({
         ? createPortal(
             <div className="fixed inset-0 z-[70] flex items-end justify-center bg-foreground/30 p-0 sm:items-center sm:p-4" onClick={() => setOpen(false)}>
               <div
+                ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="break-title"

@@ -147,7 +147,7 @@ export function ApiKeysManager({ listPath }: { listPath: string }) {
                     scopes: {k.scopes.join(", ")}
                     {k.revokedAt ? ", revoked" : ""}
                     {k.lastUsedAt
-                      ? `, last used ${new Date(k.lastUsedAt).toLocaleString()}`
+                      ? `, last used ${new Date(k.lastUsedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
                       : ", never used"}
                   </p>
                 </div>

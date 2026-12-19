@@ -6,10 +6,10 @@ import { ApiClientError, type InboxItem } from "@docbook/api-client";
 import { Button, ErrorText, Muted, Screen, Title } from "@/components/ui";
 import { api } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/config";
+import { formatIstShort } from "@/lib/format";
 import { colors } from "@/lib/theme";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const when = formatIstShort;
 
 /** In-app routes we have native screens for; everything else opens the website. */
 function openHref(href: string | null) {
@@ -66,7 +66,17 @@ export default function InboxScreen() {
             label="Mark all as read"
             variant="ghost"
             onPress={() => {
-              void api.markInboxRead().then(load);
+              setError(null);
+              void api
+                .markInboxRead()
+                .then(load)
+                .catch((err: unknown) =>
+                  setError(
+                    err instanceof ApiClientError
+                      ? err.message
+                      : "Could not mark notifications as read. Try again.",
+                  ),
+                );
             }}
           />
         ) : null}

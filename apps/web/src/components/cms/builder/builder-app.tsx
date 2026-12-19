@@ -73,6 +73,7 @@ import {
   type SectionDef,
 } from "@docbook/business-logic/page-builder";
 import { cn } from "@/lib/utils";
+import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import { RENDERABLE_TYPES } from "../renderable";
 import { FieldEditor, FieldLabel, Segmented, Toggle, inputCls } from "./field-editors";
 
@@ -196,7 +197,7 @@ function summary(s: Section, locale: Locale): string {
 
 function fmtTime(iso: string | Date | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 }
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -990,6 +991,7 @@ function AddGallery({
 }) {
   const [q, setQ] = useState("");
   const [shared, setShared] = useState<SharedBlock[]>([]);
+  const dialogRef = useDialogKeys(true, onClose);
   useEffect(() => {
     let alive = true;
     fetch("/api/v1/admin/cms/shared")
@@ -1011,7 +1013,7 @@ function AddGallery({
   const groups = [...new Set(defs.map((d) => d.group))];
   return (
     <div className="absolute inset-0 z-20 flex justify-center overflow-auto bg-neutral-900/30 p-6 backdrop-blur-[2px]" onClick={onClose}>
-      <div role="dialog" aria-label="Add a section" className="h-fit w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Add a section" className="h-fit w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center gap-3">
           <h2 className="text-lg font-semibold">Add a section</h2>
           <div className="relative ml-auto w-64">
@@ -1809,9 +1811,10 @@ function ChecksPanel({ issues, doc, onSelect }: { issues: DocIssue[]; doc: PageD
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const dialogRef = useDialogKeys(true, onClose);
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-neutral-900/40 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1 hover:bg-neutral-100">

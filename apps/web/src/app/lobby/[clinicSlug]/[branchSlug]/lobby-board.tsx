@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useMounted } from "@/lib/hooks/use-mounted";
+import { getStatusMeta } from "@/lib/status";
 
 export type LobbyPayload = {
   clinic: { name: string; slug: string };
@@ -54,6 +56,7 @@ export function LobbyBoard({
   const [updatedAt, setUpdatedAt] = useState(() => new Date());
   const [error, setError] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
+  const mounted = useMounted();
 
   const refresh = useCallback(async () => {
     const params = new URLSearchParams();
@@ -160,7 +163,7 @@ export function LobbyBoard({
                   {r.tokenNumber != null ? `#${r.tokenNumber}` : "—"}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {r.doctorName}, {formatIst(r.startsAt)}, {r.status}
+                  {r.doctorName}, {formatIst(r.startsAt)}, {getStatusMeta(r.status).label}
                 </span>
               </li>
             ))
@@ -171,8 +174,9 @@ export function LobbyBoard({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <p>
           Live board, updates every {POLL_MS / 1000}s
-          {paused ? " (paused while tab hidden)" : ""}, last{" "}
-          {formatClock(updatedAt)} IST. Patient names are not shown.
+          {paused ? " (paused while tab hidden)" : ""}
+          {mounted ? `, last ${formatClock(updatedAt)} IST` : ""}. Patient
+          names are not shown.
         </p>
         <button
           type="button"

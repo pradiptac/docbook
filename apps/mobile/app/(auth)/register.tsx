@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, Redirect, router } from "expo-router";
+import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -16,6 +16,7 @@ import {
 import { DocbookLogo } from "@/components/docbook-logo";
 import { Button, ErrorText, Field, Muted, Screen, Title } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
+import { safeReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 import { useT } from "@/lib/i18n/locale";
@@ -24,7 +25,9 @@ const STEPS = ["name", "contact", "password"] as const;
 type Step = (typeof STEPS)[number];
 
 export default function RegisterScreen() {
-  const { me, refresh, loading } = useSession();
+  const { me, completeSignIn, loading } = useSession();
+  const params = useLocalSearchParams<{ next?: string }>();
+  const next = safeReturnPath(params.next) ?? "/(app)";
   const t = useT();
   const [step, setStep] = useState<Step>("name");
   const [name, setName] = useState("");
@@ -40,7 +43,7 @@ export default function RegisterScreen() {
     [stepIndex],
   );
 
-  if (!loading && me) return <Redirect href="/(app)" />;
+  if (!loading && me) return <Redirect href={next} />;
 
   async function onSubmit() {
     setBusy(true);
@@ -61,8 +64,8 @@ export default function RegisterScreen() {
         setError(result.error.message ?? "Registration failed.");
         return;
       }
-      await refresh();
-      router.replace("/(app)");
+      await completeSignIn();
+      router.replace(next);
     } catch (err) {
       setError(
         err instanceof ApiClientError
@@ -91,8 +94,8 @@ export default function RegisterScreen() {
         );
         return;
       }
-      await refresh();
-      router.replace("/(app)");
+      await completeSignIn();
+      router.replace(next);
     } catch (err) {
       setError(
         err instanceof Error
@@ -267,7 +270,11 @@ export default function RegisterScreen() {
           ) : null}
 
           <Link
-            href="/(auth)/login"
+            href={
+              params.next
+                ? `/(auth)/login?next=${encodeURIComponent(params.next)}`
+                : "/(auth)/login"
+            }
             style={{ color: colors.primary, marginTop: 8, fontSize: 16 }}
           >
             {t("auth.alreadyHaveAccount")}

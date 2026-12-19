@@ -73,3 +73,58 @@ A partner key or OAuth token may call only these; everything else returns 403
 - Seed overwrites admin-edited catalogue rows (I9): don't run `db:seed` on deploy.
 - Hard deletes cascade to payments/prescriptions (I11); erasure anonymises instead.
 - `pnpm audit` highs come from Prisma CLI tooling and an unused mysql2 peer.
+
+## Phase 2 — functionality (web 0.7.2)
+
+### Server
+- Token numbers are handed out under a per-doctor, per-day lock (L15); queue
+  transitions such as "call next" claim the visit first, so a double click
+  can't apply twice (L16).
+- Reschedules only apply if nobody moved the visit meanwhile (L17).
+- Bookings respect a clinic's "can receive bookings" switch and closed
+  branches (L14).
+- Manual refunds can't exceed what is still held (L20); refund status math
+  counts earlier refunds (L19).
+- Plan usage months follow India time (L22). This month's counters restart
+  once at the switch.
+- Webhook replays get a fresh job (L13).
+- Reminders for visits that can never be reminded no longer fill every batch
+  and starve the rest (L11).
+
+### Web
+- Pay page: sandbox only for sandbox orders, waits for Razorpay to load,
+  shows progress, re-checks the payment and lands on the confirmation (W2/W3).
+- Confirmation page says "Paid online", "Pay at the clinic" or "Payment
+  pending" with a Pay now link; missing visits show a 404 (W4/W5).
+- App-wide `error.tsx` and `global-error.tsx` with a calm retry (W4).
+- Join waitlist from a fully booked day (W13).
+- Confirm steps for data erasure and ABHA unlink; no double submits (W7/W16).
+- All dates in India time; no hydration flicker on clocks and "time ago"
+  (W8–W10, W20).
+- Dialogs close on Escape, trap focus and return it (W12).
+- Error and retry states on medicines, health records, notifications and
+  media library (W11, W14, W22); booking and assistant handle network errors
+  (W17); support form validates (W21); missing labels added (W18/W19).
+- Wrong role goes to /forbidden instead of the login page (W15).
+- Video visits release the camera and mic on leave (W23).
+- The i18n checker now reads wrapped values (W24).
+
+### Mobile
+- Signed-in in-app payment screen (WebView) that returns to My visits; stable
+  payment key per visit; "Finish payment by …" with Pay now for held visits.
+- Production API URL by default and per EAS profile; Android notification
+  channel; logout always clears the session.
+- Offline start keeps you signed in, with a calm offline banner; sign-in
+  errors are shown.
+- Booking needs sign-in (with return path); times reload on day/place change;
+  day chips in India time.
+- Family: date of birth and a relationship picker; scrollable forms;
+  India-time dates everywhere; client types match the API.
+
+### Needs you (mobile)
+- Run `npx eas-cli@latest init` in `apps/mobile` and commit the projectId.
+- Make a new development build: the in-app payment screen uses
+  `react-native-webview`, so Expo Go is no longer enough.
+- Test a real Razorpay payment on a device (3-D Secure, UPI hand-off).
+- Health record, medicine and inbox links still open the website in the
+  system browser, which isn't signed in.

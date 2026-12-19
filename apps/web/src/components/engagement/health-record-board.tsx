@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { MessageKey } from "@docbook/i18n";
 import { useT } from "@/components/i18n/locale-provider";
+import { istDateKey } from "@/lib/format-ist";
 
 type RecordRow = {
   id: string;
@@ -88,16 +89,42 @@ function Sparkline({ points }: { points: number[] }) {
   );
 }
 
+async function fetchRecords(member: string): Promise<Data | null> {
+  try {
+    const res = await fetch(`/api/v1/me/health-records?member=${encodeURIComponent(member)}`, { cache: "no-store" });
+    if (!res.ok) return null;
+    return (await res.json()) as Data;
+  } catch {
+    return null;
+  }
+}
+
+/** Runs a mutation and reports whether it succeeded (network errors count as failure). */
+async function mutate(url: string, init: RequestInit): Promise<boolean> {
+  try {
+    const res = await fetch(url, init);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function HealthRecordBoard({ family }: { family: FamilyOption[] }) {
   const t = useT();
   const [tab, setTab] = useState<"timeline" | "files" | "vitals">("timeline");
   const [member, setMember] = useState("all");
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async (m: string) => {
-    const res = await fetch(`/api/v1/me/health-records?member=${encodeURIComponent(m)}`, { cache: "no-store" });
-    if (res.ok) setData((await res.json()) as Data);
+    const next = await fetchRecords(m);
+    if (next) {
+      setData(next);
+      setLoadFailed(false);
+    } else {
+      setLoadFailed(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -161,7 +188,14 @@ export function HealthRecordBoard({ family }: { family: FamilyOption[] }) {
         </p>
       ) : null}
 
-      {!data ? (
+      {!data && loadFailed ? (
+        <div className="uv-panel flex flex-col items-start gap-2 p-4 text-sm">
+          <p className="text-muted-foreground">Couldn&apos;t load your health record right now.</p>
+          <button type="button" className="uv-btn-secondary h-9" onClick={() => void load(member)}>
+            Try again
+          </button>
+        </div>
+      ) : !data ? (
         <p className="text-sm text-muted-foreground">…</p>
       ) : tab === "timeline" ? (
         <Timeline items={data.timeline} memberName={memberName} />
@@ -237,13 +271,17 @@ function Files({
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = istDateKey();
 
   async function upload(form: HTMLFormElement) {
     onError(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/v1/me/health-records", { method: "POST", body: new FormData(form) });
+      const res = await fetch("/api/v1/me/health-records", { method: "POST", body: new FormData(form) }).catch(() => null);
+      if (!res) {
+        onError(t("engage.saveFailed"));
+        return;
+      }
       if (!res.ok) {
         const j = (await res.json().catch(() => null)) as { message?: string } | null;
         onError(j?.message ?? t("engage.saveFailed"));
@@ -258,17 +296,21 @@ function Files({
   }
 
   async function patch(id: string, body: Record<string, unknown>) {
-    await fetch(`/api/v1/me/health-records/${id}`, {
+    onError(null);
+    const ok = await mutate(`/api/v1/me/health-records/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (!ok) onError(t("engage.saveFailed"));
     await onChange();
   }
 
   async function remove(id: string) {
     if (!window.confirm(t("engage.hDeleteConfirm"))) return;
-    await fetch(`/api/v1/me/health-records/${id}`, { method: "DELETE" });
+    onError(null);
+    const ok = await mutate(`/api/v1/me/health-records/${id}`, { method: "DELETE" });
+    if (!ok) onError(t("engage.saveFailed"));
     await onChange();
   }
 
@@ -436,7 +478,11 @@ function Vitals({
           context: f.get("context"),
           familyMemberId: f.get("familyMemberId") || null,
         }),
-      });
+      }).catch(() => null);
+      if (!res) {
+        onError(t("engage.saveFailed"));
+        return;
+      }
       if (!res.ok) {
         const j = (await res.json().catch(() => null)) as { message?: string } | null;
         onError(j?.message ?? t("engage.saveFailed"));
@@ -450,7 +496,9 @@ function Vitals({
   }
 
   async function remove(id: string) {
-    await fetch(`/api/v1/me/vitals/${id}`, { method: "DELETE" });
+    onError(null);
+    const ok = await mutate(`/api/v1/me/vitals/${id}`, { method: "DELETE" });
+    if (!ok) onError(t("engage.saveFailed"));
     await onChange();
   }
 

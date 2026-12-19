@@ -42,7 +42,7 @@ async function Content() {
                 {p.providerOrderId ? `, order ${p.providerOrderId}` : ""}
                 {p.refundCount ? `, refunds ${p.refundCount}` : ""}
                 {", "}
-                {new Date(p.createdAt).toLocaleString("en-IN")}
+                {new Date(p.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
               </p>
             </article>
           ))

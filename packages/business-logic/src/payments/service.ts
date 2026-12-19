@@ -893,7 +893,20 @@ export async function initiateRefund(
     );
   }
 
-  const amountPaise = opts.amountPaise ?? payment.amountPaise;
+  // Never refund more than is still held on this payment.
+  const prior = await db.refund.aggregate({
+    where: { paymentId: payment.id, status: { not: "FAILED" } },
+    _sum: { amountPaise: true },
+  });
+  const remaining = payment.amountPaise - (prior._sum.amountPaise ?? 0);
+  const amountPaise = opts.amountPaise ?? remaining;
+  if (!Number.isInteger(amountPaise) || amountPaise <= 0 || amountPaise > remaining) {
+    throw new AuthorizationError(
+      "INVALID_AMOUNT",
+      `Refund must be between ₹0.01 and ₹${(remaining / 100).toFixed(2)}.`,
+      400,
+    );
+  }
   const result = await provider.createRefund({
     providerPaymentId: payment.providerPaymentId,
     amountPaise,

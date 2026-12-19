@@ -165,7 +165,7 @@ export function FrontpageCmsEditor({
         </span>
         <span>Version {version}</span>
         {publishedAt ? (
-          <span>Published {new Date(publishedAt).toLocaleString("en-IN")}</span>
+          <span>Published {new Date(publishedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
         ) : (
           <span>Not published yet — live site keeps the built-in homepage.</span>
         )}

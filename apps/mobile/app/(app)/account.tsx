@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { Button, Muted, Panel, Screen, Title } from "@/components/ui";
+import { useState } from "react";
+import { Button, Muted, Panel, ScrollScreen, Title } from "@/components/ui";
 import { API_BASE_URL } from "@/lib/config";
 import { LOCALES, LOCALE_LABELS, useLocale, useT } from "@/lib/i18n/locale";
 import { useSession } from "@/lib/session";
@@ -10,9 +11,10 @@ export default function AccountScreen() {
   const { me, roles, signOut } = useSession();
   const { locale, setLocale } = useLocale();
   const t = useT();
+  const [signingOut, setSigningOut] = useState(false);
 
   return (
-    <Screen>
+    <ScrollScreen>
       <Title>{t("patient.accountTitle")}</Title>
       <Panel>
         <Text style={{ fontWeight: "600", color: colors.ink }}>
@@ -77,13 +79,19 @@ export default function AccountScreen() {
       <Button
         label={t("patient.signOut")}
         variant="danger"
+        loading={signingOut}
         onPress={() => {
           void (async () => {
-            await signOut();
-            router.replace("/(auth)/login");
+            setSigningOut(true);
+            try {
+              await signOut();
+            } finally {
+              setSigningOut(false);
+              router.replace("/(auth)/login");
+            }
           })();
         }}
       />
-    </Screen>
+    </ScrollScreen>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Redirect, router } from "expo-router";
+import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { ApiClientError } from "@docbook/api-client";
 import {
@@ -7,9 +7,17 @@ import {
   toE164IndianMobile,
 } from "@docbook/validation";
 import { DocbookLogo } from "@/components/docbook-logo";
-import { Button, ErrorText, Field, Muted, Screen, Title } from "@/components/ui";
+import {
+  Button,
+  ErrorText,
+  Field,
+  Muted,
+  ScrollScreen,
+  Title,
+} from "@/components/ui";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { safeReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/session";
 import { persistSessionToken } from "@/lib/session-cookie";
 import { colors } from "@/lib/theme";
@@ -17,7 +25,9 @@ import { colors } from "@/lib/theme";
 type Mode = "email" | "phone";
 
 export default function LoginScreen() {
-  const { me, refresh, loading } = useSession();
+  const { me, completeSignIn, loading } = useSession();
+  const params = useLocalSearchParams<{ next?: string }>();
+  const next = safeReturnPath(params.next) ?? "/(app)";
   const [mode, setMode] = useState<Mode>("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,7 +38,7 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!loading && me) return <Redirect href="/(app)" />;
+  if (!loading && me) return <Redirect href={next} />;
 
   function fail(err: unknown, fallback: string) {
     setError(
@@ -52,8 +62,8 @@ export default function LoginScreen() {
         setError(result.error.message ?? "Sign in failed.");
         return;
       }
-      await refresh();
-      router.replace("/(app)");
+      await completeSignIn();
+      router.replace(next);
     } catch (err) {
       fail(err, "Sign in failed.");
     } finally {
@@ -107,8 +117,8 @@ export default function LoginScreen() {
         res.sessionMaxAge,
         res.sessionCookieName,
       );
-      await refresh();
-      router.replace("/(app)");
+      await completeSignIn();
+      router.replace(next);
     } catch (err) {
       fail(err, "OTP verification failed.");
     } finally {
@@ -131,8 +141,8 @@ export default function LoginScreen() {
         );
         return;
       }
-      await refresh();
-      router.replace("/(app)");
+      await completeSignIn();
+      router.replace(next);
     } catch (err) {
       fail(
         err,
@@ -144,7 +154,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <Screen>
+    <ScrollScreen>
       <View style={{ alignItems: "flex-start", marginBottom: 4 }}>
         <DocbookLogo size={56} />
       </View>
@@ -255,9 +265,16 @@ export default function LoginScreen() {
         loading={busy}
       />
 
-      <Link href="/(auth)/register" style={{ color: colors.primary, marginTop: 8 }}>
+      <Link
+        href={
+          params.next
+            ? `/(auth)/register?next=${encodeURIComponent(params.next)}`
+            : "/(auth)/register"
+        }
+        style={{ color: colors.primary, marginTop: 8 }}
+      >
         Create a free patient account
       </Link>
-    </Screen>
+    </ScrollScreen>
   );
 }

@@ -60,16 +60,42 @@ function Ring({ value }: { value: number }) {
   );
 }
 
+async function fetchDashboard(): Promise<Dashboard | null> {
+  try {
+    const res = await fetch("/api/v1/me/medicines", { cache: "no-store" });
+    if (!res.ok) return null;
+    return (await res.json()) as Dashboard;
+  } catch {
+    return null;
+  }
+}
+
+async function send(url: string, init: RequestInit): Promise<boolean> {
+  try {
+    const res = await fetch(url, init);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function MedicineBoard() {
   const t = useT();
   const [data, setData] = useState<Dashboard | null>(null);
   const [adding, setAdding] = useState(false);
   const [times, setTimes] = useState<string[]>(["08:00", "20:00"]);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/v1/me/medicines", { cache: "no-store" });
-    if (res.ok) setData((await res.json()) as Dashboard);
+    const next = await fetchDashboard();
+    if (next) {
+      setData(next);
+      setLoadFailed(false);
+    } else {
+      setLoadFailed(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -77,24 +103,33 @@ export function MedicineBoard() {
     return () => clearTimeout(id);
   }, [load]);
 
-  async function dose(s: Slot, status: "taken" | "skipped" | "undo") {
+  function setSlotStatus(s: Slot, next: Slot["status"]) {
     setData((d) =>
       d
         ? {
             ...d,
             today: d.today.map((x) =>
-              x.reminderId === s.reminderId && x.time === s.time
-                ? { ...x, status: status === "undo" ? "due" : status }
-                : x,
+              x.reminderId === s.reminderId && x.time === s.time ? { ...x, status: next } : x,
             ),
           }
         : d,
     );
-    await fetch("/api/v1/me/medicines/dose", {
+  }
+
+  async function dose(s: Slot, status: "taken" | "skipped" | "undo") {
+    setActionError(null);
+    setSlotStatus(s, status === "undo" ? "due" : status);
+    const ok = await send("/api/v1/me/medicines/dose", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ reminderId: s.reminderId, slot: s.time, status }),
     });
+    if (!ok) {
+      // Roll back the optimistic mark.
+      setSlotStatus(s, s.status);
+      setActionError(t("engage.saveFailed"));
+      return;
+    }
     await load();
   }
 
@@ -105,7 +140,11 @@ export function MedicineBoard() {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ medicineName: f.get("name"), dosage: f.get("dosage"), days: f.get("days"), times }),
-    });
+    }).catch(() => null);
+    if (!res) {
+      setError(t("engage.saveFailed"));
+      return;
+    }
     if (!res.ok) {
       const j = (await res.json().catch(() => null)) as { message?: string } | null;
       setError(j?.message ?? t("engage.saveFailed"));
@@ -117,26 +156,46 @@ export function MedicineBoard() {
   }
 
   async function toggle(r: Reminder) {
-    await fetch(`/api/v1/me/medicines/${r.id}`, {
+    setActionError(null);
+    const ok = await send(`/api/v1/me/medicines/${r.id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ active: !r.active }),
     });
+    if (!ok) setActionError(t("engage.saveFailed"));
     await load();
   }
 
   async function remove(r: Reminder) {
     if (!window.confirm(t("engage.mDeleteConfirm", { name: r.medicineName }))) return;
-    await fetch(`/api/v1/me/medicines/${r.id}`, { method: "DELETE" });
+    setActionError(null);
+    const ok = await send(`/api/v1/me/medicines/${r.id}`, { method: "DELETE" });
+    if (!ok) setActionError(t("engage.saveFailed"));
     await load();
   }
 
-  if (!data) return <p className="text-sm text-muted-foreground">…</p>;
+  if (!data) {
+    return loadFailed ? (
+      <div className="uv-panel flex flex-col items-start gap-2 p-4 text-sm">
+        <p className="text-muted-foreground">Couldn&apos;t load your medicines right now.</p>
+        <button type="button" className="uv-btn-secondary h-9" onClick={() => void load()}>
+          Try again
+        </button>
+      </div>
+    ) : (
+      <p className="text-sm text-muted-foreground">…</p>
+    );
+  }
 
   const done = data.today.filter((s) => s.status === "taken").length;
 
   return (
     <div className="flex flex-col gap-5">
+      {actionError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {actionError}
+        </p>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <section className="uv-panel flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between gap-2">
@@ -291,6 +350,7 @@ export function MedicineBoard() {
                     <Clock className="size-3.5 text-muted-foreground" aria-hidden />
                     <input
                       type="time"
+                      aria-label={`${t("engage.mWhen")} ${i + 1}`}
                       value={tm}
                       onChange={(e) => setTimes((prev) => prev.map((x, j) => (j === i ? e.target.value : x)))}
                       className="uv-input h-8 w-[6.5rem] px-2 text-xs"

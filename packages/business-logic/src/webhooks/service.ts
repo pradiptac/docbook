@@ -436,8 +436,12 @@ export async function listDoctorEndpointDeliveries(
 async function scheduleDelivery(
   db: PrismaClient,
   deliveryDbId: string,
+  replay = false,
 ): Promise<void> {
-  const queued = await enqueueWebhookDelivery({ deliveryDbId }).catch(
+  const queued = await enqueueWebhookDelivery({
+    deliveryDbId,
+    ...(replay ? { replayAt: Date.now() } : {}),
+  }).catch(
     () => false,
   );
   if (!queued && !isQueueEnabled()) {
@@ -747,6 +751,6 @@ export async function replayWebhookDelivery(
       completedAt: null,
     },
   });
-  await scheduleDelivery(db, deliveryDbId);
+  await scheduleDelivery(db, deliveryDbId, true);
   return { deliveryId: delivery.deliveryId };
 }

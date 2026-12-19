@@ -5,6 +5,7 @@ import * as WebBrowser from "expo-web-browser";
 import { ApiClientError, type HealthRecordItem } from "@docbook/api-client";
 import { Button, ErrorText, Muted, Screen, Title } from "@/components/ui";
 import { api } from "@/lib/api";
+import { formatCalendarDate } from "@/lib/format";
 import { API_BASE_URL } from "@/lib/config";
 import { colors } from "@/lib/theme";
 
@@ -69,7 +70,7 @@ export default function HealthScreen() {
               <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "600" }}>{KIND[r.kind] ?? r.kind}</Text>
             </View>
             <Text style={{ color: colors.muted, fontSize: 12 }}>
-              {r.recordDate}
+              {formatCalendarDate(r.recordDate, { weekday: false, year: true })}
               {r.source === "clinic" ? " · from your clinic" : ""}
               {r.sharedWithDoctors ? " · shared with your doctors" : ""}
             </Text>
