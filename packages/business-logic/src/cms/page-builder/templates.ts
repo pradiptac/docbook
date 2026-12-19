@@ -14,6 +14,7 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
   // invitation to doctors and clinics follows the patient content.
   const sections: Section[] = [
     make("hero"),
+    make("trustCounters"),
     make("specialityTicker"),
     make("careNeeds", (s) => {
       s.design.background = "white";
@@ -24,7 +25,6 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
       s.design.background = "white";
       s.design.spacing = "spacious";
     }),
-    make("stats"),
     make("cities"),
     make("trust"),
   ];

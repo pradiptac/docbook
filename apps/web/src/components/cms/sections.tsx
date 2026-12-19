@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   Baby,
   BadgeCheck,
+  CalendarCheck,
   Bone,
   Brain,
   CalendarClock,
@@ -17,6 +18,7 @@ import {
   Minus,
   Smile,
   Sparkles,
+  Star,
   Stethoscope,
   Venus,
   X,
@@ -25,8 +27,11 @@ import { prisma } from "@docbook/database";
 import {
   getHomeShowcaseDoctors,
   getHomeStats,
+  getTrustCounters,
   listSpecialities,
+  visibleTrustCounters,
   type HomeStatKey,
+  type TrustCounterKey,
 } from "@docbook/business-logic";
 import type { CmsImageValue, CmsLinkValue, Section } from "@docbook/business-logic/page-builder";
 import type { MessageKey } from "@docbook/i18n";
@@ -142,6 +147,15 @@ const loadStats = cache(async () => {
     return await getHomeStats(prisma);
   } catch {
     return [];
+  }
+});
+
+const loadTrust = cache(async () => {
+  await connection();
+  try {
+    return await getTrustCounters(prisma);
+  } catch {
+    return null;
   }
 });
 
@@ -452,6 +466,85 @@ function Stats({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   return (
     <Suspense fallback={null}>
       <StatsInner s={s} ctx={ctx} />
+    </Suspense>
+  );
+}
+
+// ── Trust counters ──────────────────────────────────────────────────────
+
+const TRUST_META: Record<TrustCounterKey, { label: MessageKey; icon: IconType }> = {
+  verifiedDoctors: { label: "discover.trustDoctors", icon: BadgeCheck },
+  completedVisits: { label: "discover.trustVisits", icon: CalendarCheck },
+  cities: { label: "discover.trustCities", icon: MapPin },
+  averageRating: { label: "discover.trustRating", icon: Star },
+};
+
+/** Rounds down to a tidy figure ("1,200+") so a counter never overstates. */
+function tidyCount(value: number): string {
+  const step = value >= 1000 ? 100 : value >= 100 ? 10 : 1;
+  const n = Math.floor(value / step) * step;
+  return `${n.toLocaleString("en-IN")}${n < value ? "+" : ""}`;
+}
+
+async function TrustCountersInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const counters = await loadTrust();
+  if (!counters) return null;
+  const shown = visibleTrustCounters(counters, {
+    verifiedDoctors: num(s.props.minDoctors, 10),
+    completedVisits: num(s.props.minVisits, 100),
+    cities: num(s.props.minCities, 3),
+    averageRating: num(s.props.minReviews, 25),
+  });
+  if (!shown.length) return null;
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="discover.trustTitle" subtitleFallbackKey="discover.trustSubtitle" />
+      <dl
+        className={cn(
+          "grid gap-3 text-left",
+          shown.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : shown.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2",
+          s.design.animation !== "none" && "db-stagger",
+        )}
+      >
+        {shown.map((c, i) => {
+          const meta = TRUST_META[c.key];
+          const Icon = meta.icon;
+          return (
+            <div
+              key={c.key}
+              style={{ ["--i" as string]: i }}
+              className="flex items-center gap-3 cms-rounded bg-[var(--cms-accent-soft)]/60 px-4 py-3.5 ring-1 ring-[var(--cms-accent)]/10"
+            >
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <div className="flex min-w-0 flex-col-reverse">
+                <dt className="truncate text-[13px] text-[var(--cms-muted)]">
+                  <Translated id={meta.label} />
+                </dt>
+                <dd className="font-sans text-2xl font-semibold tracking-[-0.02em] text-[var(--cms-ink)] tabular-nums">
+                  {c.key === "averageRating" ? (
+                    <>
+                      {c.value.toFixed(1)}
+                      <span className="text-base font-medium text-[var(--cms-muted)]">/5</span>
+                    </>
+                  ) : (
+                    tidyCount(c.value)
+                  )}
+                </dd>
+              </div>
+            </div>
+          );
+        })}
+      </dl>
+    </SectionShell>
+  );
+}
+
+function TrustCounters({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  return (
+    <Suspense fallback={null}>
+      <TrustCountersInner s={s} ctx={ctx} />
     </Suspense>
   );
 }
@@ -996,6 +1089,7 @@ export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: Render
   specialityTicker: Ticker,
   specialityGrid: SpecialityGrid,
   stats: Stats,
+  trustCounters: TrustCounters,
   doctorCarousel: Doctors,
   cities: Cities,
   steps: Steps,

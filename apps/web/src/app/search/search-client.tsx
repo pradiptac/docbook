@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Building2, MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { Building2, HeartHandshake, MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { RatingInline } from "@/components/profile/profile-parts";
 import {
@@ -22,6 +22,8 @@ type DoctorResult = {
   specialities: Array<{ id: string; name: string; slug: string }>;
   primaryLocation: { id: string; name: string; city: string; state: string } | null;
   nextAvailableAt: string | null;
+  /** Paid promotion that is active now; always labelled on the card. */
+  isFeatured?: boolean;
 };
 
 type ClinicResult = {
@@ -45,7 +47,19 @@ type Filters = {
   q: string;
   city: string;
   speciality: string;
+  /** Problem or body area the speciality came from (slug), shown as a note. */
+  concern: string;
 } & DoctorFilters;
+
+/** Problem or body area read from the typed words or a /find-by-problem tile. */
+export type SearchConcern = {
+  slug: string;
+  /** "tooth pain" */
+  label: string;
+  /** "dentists" */
+  noun: string;
+  speciality: string;
+};
 
 const AVAILABLE_OPTIONS: Array<{ value: Available; label: string }> = [
   { value: "", label: "Any time" },
@@ -71,6 +85,7 @@ const RATING_OPTIONS = [
 function setDoctorParams(params: URLSearchParams, f: Filters) {
   if (f.tab !== "doctors") return;
   if (f.speciality) params.set("speciality", f.speciality);
+  if (f.speciality && f.concern) params.set("concern", f.concern);
   if (f.available) params.set("available", f.available);
   if (f.maxFeePaise) params.set("maxFeePaise", f.maxFeePaise);
   if (f.minRating) params.set("minRating", f.minRating);
@@ -161,6 +176,7 @@ export function SearchClient({
   pinCode = null,
   languages = [],
   initialDoctorFilters = EMPTY_DOCTOR_FILTERS,
+  initialConcern = null,
 }: {
   specialities: Speciality[];
   initialTab?: Tab;
@@ -171,12 +187,14 @@ export function SearchClient({
   pinCode?: string | null;
   languages?: string[];
   initialDoctorFilters?: DoctorFilters;
+  initialConcern?: SearchConcern | null;
 }) {
   const [filters, setFilters] = useState<Filters>({
     tab: initialTab,
     q: initialQuery,
     city: initialCity,
     speciality: initialSpeciality,
+    concern: initialConcern?.slug ?? "",
     ...initialDoctorFilters,
   });
   const [sort, setSort] = useState<Sort>("relevance");
@@ -251,7 +269,7 @@ export function SearchClient({
   function clearFilters() {
     setSort("relevance");
     setPinNote(null);
-    apply({ q: "", city: "", speciality: "", ...EMPTY_DOCTOR_FILTERS });
+    apply({ q: "", city: "", speciality: "", concern: "", ...EMPTY_DOCTOR_FILTERS });
   }
 
   const sortedDoctors = useMemo(
@@ -265,6 +283,12 @@ export function SearchClient({
 
   const specialityName =
     specialities.find((s) => s.slug === filters.speciality)?.name ?? null;
+  const concernActive = Boolean(
+    initialConcern &&
+      filters.tab === "doctors" &&
+      filters.concern === initialConcern.slug &&
+      filters.speciality === initialConcern.speciality,
+  );
   const hasFilters = Boolean(
     filters.q || filters.city || filters.speciality || doctorFilterCount(filters),
   );
@@ -296,7 +320,7 @@ export function SearchClient({
         }
         apply({ tab });
       }}
-      onSpeciality={(speciality) => apply({ speciality })}
+      onSpeciality={(speciality) => apply({ speciality, concern: "" })}
       languages={languages}
       onDoctorFilters={(patch) => apply(patch)}
       onSort={setSort}
@@ -390,7 +414,7 @@ export function SearchClient({
             {specialityName && filters.tab === "doctors" ? (
               <button
                 type="button"
-                onClick={() => apply({ speciality: "" })}
+                onClick={() => apply({ speciality: "", concern: "" })}
                 className="inline-flex h-9 min-w-0 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-medium text-brand-ink"
               >
                 <span className="truncate">{specialityName}</span>
@@ -399,6 +423,27 @@ export function SearchClient({
               </button>
             ) : null}
           </div>
+
+          {concernActive && initialConcern ? (
+            <p
+              className="db-fade-in flex items-center gap-2.5 rounded-2xl bg-brand-soft px-4 py-2.5 text-sm text-brand-ink"
+              role="status"
+            >
+              <HeartHandshake className="size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1">
+                Showing <strong className="font-semibold">{initialConcern.noun}</strong> for{" "}
+                <strong className="font-semibold">{initialConcern.label}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => apply({ speciality: "", concern: "" })}
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <X className="size-3.5" aria-hidden />
+                Show all doctors
+              </button>
+            </p>
+          ) : null}
 
           {filters.tab === "doctors" ? (
             <AvailabilityChips
@@ -762,6 +807,14 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
           <Link href={`/doctor/${d.slug}`} className={stretchedLink}>
             {d.displayName ?? d.slug}
           </Link>
+          {d.isFeatured ? (
+            <span
+              className="ml-2 inline-flex translate-y-[-2px] items-center rounded-full bg-info-soft px-2 py-0.5 align-middle text-[11px] font-semibold text-info"
+              title="A promoted listing. It is shown higher, but ratings and reviews are never changed."
+            >
+              Featured
+            </span>
+          ) : null}
         </h2>
         <p className="text-sm text-muted-foreground">
           {speciality}

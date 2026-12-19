@@ -2,7 +2,7 @@ import type { MessageKey } from "@docbook/i18n";
 import type { FieldDef, SectionDef } from "./types";
 import { careNeedsStarter, providerBandStarter } from "./starters";
 
-const ICON_OPTIONS = [
+export const ICON_OPTIONS = [
   { value: "search", label: "Search" },
   { value: "calendar", label: "Calendar" },
   { value: "check", label: "Check mark" },
@@ -244,6 +244,29 @@ export const SECTION_DEFS: SectionDef[] = [
           { kind: "text", key: "suffix", label: "After the number (e.g. + or %)", max: 4 },
           { kind: "text", key: "label", label: "Label", localized: true, max: 60 },
         ],
+      },
+    ],
+  },
+  {
+    type: "trustCounters",
+    name: "Trust counters",
+    description: "Live verified doctors, completed visits, cities and average rating. Each figure stays hidden until it reaches its minimum.",
+    group: "data",
+    icon: "badge-check",
+    designDefaults: { background: "white", spacing: "compact" },
+    fields: [
+      title("discover.trustTitle"),
+      subtitle,
+      { kind: "number", key: "minDoctors", label: "Show verified doctors from", min: 0, max: 100000, default: 10 },
+      { kind: "number", key: "minVisits", label: "Show completed visits from", min: 0, max: 10000000, default: 100 },
+      { kind: "number", key: "minCities", label: "Show cities from", min: 0, max: 1000, default: 3 },
+      {
+        kind: "number",
+        key: "minReviews",
+        label: "Show average rating from this many reviews",
+        min: 0,
+        max: 100000,
+        default: 25,
       },
     ],
   },

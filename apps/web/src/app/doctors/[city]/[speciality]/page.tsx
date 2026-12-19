@@ -6,10 +6,13 @@ import { prisma } from "@docbook/database";
 import {
   CITY_TEMPLATE_SLUG,
   fillTemplateVars,
+  getDirectory,
   getPublishedBuilderDoc,
   getSeoPageByPath,
   searchDoctors,
 } from "@docbook/business-logic";
+import { JsonLdScript } from "@/components/seo/json-ld";
+import { breadcrumbJsonLd, itemListJsonLd } from "@/lib/structured-data";
 import { CmsPageRenderer } from "@/components/cms/page-renderer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooterServer } from "@/components/marketing/site-footer-server";
@@ -52,15 +55,35 @@ export default async function CitySpecialityPage({ params }: Params) {
   await connection();
   const { city, speciality } = await params;
   const cityLabel = titleCase(city);
-  const specialityLabel = titleCase(speciality);
+  const catalogue = await prisma.speciality
+    .findUnique({ where: { slug: speciality }, select: { name: true } })
+    .catch(() => null);
+  const specialityLabel = catalogue?.name ?? titleCase(speciality);
+  // Match on the slug (or a name such as "ENT") so directory links always resolve.
   const { results: doctors } = await searchDoctors(prisma, {
     city: cityLabel,
-    speciality: specialityLabel,
+    speciality: catalogue ? speciality : specialityLabel,
     limit: 24,
   }).catch(() => ({
     results: [] as Awaited<ReturnType<typeof searchDoctors>>["results"],
   }));
   if (doctors.length === 0) notFound();
+
+  // Breadcrumb through the city hub when the directory knows this city.
+  const hub = (await getDirectory(prisma).catch(() => null))?.cities.find((c) => c.citySlug === city) ?? null;
+  const path = `/doctors/${city}/${speciality}`;
+  const structured = [
+    breadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Cities", path: "/cities" },
+      ...(hub ? [{ name: hub.city, path: `/india/${hub.state.slug}/${hub.citySlug}` }] : []),
+      { name: `${specialityLabel} in ${hub?.city ?? cityLabel}`, path },
+    ]),
+    itemListJsonLd(
+      `${specialityLabel} doctors in ${hub?.city ?? cityLabel}`,
+      doctors.map((d) => ({ name: d.displayName ?? d.slug, path: `/doctor/${d.slug}` })),
+    ),
+  ];
 
   // Admins can design this page once in the builder (city × speciality template).
   const template = await getPublishedBuilderDoc(prisma, CITY_TEMPLATE_SLUG).catch(() => null);
@@ -71,7 +94,12 @@ export default async function CitySpecialityPage({ params }: Params) {
         doc={fillTemplateVars(template.doc, vars)}
         slug={CITY_TEMPLATE_SLUG}
         vars={vars}
-        before={<SiteHeader />}
+        before={
+          <>
+            <JsonLdScript data={structured} />
+            <SiteHeader />
+          </>
+        }
         after={<SiteFooterServer />}
       />
     );
@@ -79,6 +107,15 @@ export default async function CitySpecialityPage({ params }: Params) {
 
   return (
     <PageShell>
+      <JsonLdScript data={structured} />
+      {hub ? (
+        <Link
+          href={`/india/${hub.state.slug}/${hub.citySlug}`}
+          className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          ← All doctors in {hub.city}
+        </Link>
+      ) : null}
       <div className="uv-fade-up flex flex-col gap-3">
         <p className="uv-label">Find care</p>
         <h1 className="font-heading text-4xl font-semibold tracking-tight">

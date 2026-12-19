@@ -347,6 +347,11 @@ const ADMIN_NAV: NavGroup[] = [
         icon: Building2,
       },
       { href: "/admin/users", label: "Users", icon: Users },
+      {
+        href: "/admin/health-concerns",
+        label: "Problems & body areas",
+        icon: HeartPulse,
+      },
     ],
   },
   {

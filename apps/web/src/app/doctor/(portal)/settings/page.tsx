@@ -2,7 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getDoctorByUserId, getDoctorVisitPolicy, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { getDoctorByUserId, getDoctorProfileExtras, getDoctorVisitPolicy, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { ProfileDetailsEditor } from "@/components/doctor/profile-details-editor";
 import { VisitPolicyCard } from "@/components/visits/visit-policy-card";
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
@@ -20,6 +21,11 @@ const SECTIONS = [
     id: "profile",
     label: "Profile",
     description: "Professional profile and onboarding.",
+  },
+  {
+    id: "details",
+    label: "Profile details",
+    description: "Education, experience, memberships, awards and questions patients ask, shown on your public page.",
   },
   {
     id: "schedule",
@@ -108,6 +114,13 @@ async function Content({
           </Link>
         </div>
       </div>
+    );
+  } else if (section === "details") {
+    body = (
+      <ProfileDetailsEditor
+        endpoint="/api/v1/me/profile-details"
+        initial={await getDoctorProfileExtras(prisma, doctor.id)}
+      />
     );
   } else if (section === "schedule") {
     body = (

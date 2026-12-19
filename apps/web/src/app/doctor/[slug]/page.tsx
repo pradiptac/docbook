@@ -18,7 +18,19 @@ import {
   resolveLandingTemplate,
   toReviewDto,
   activeRunningLate,
+  getDoctorProfileExtras,
+  listSimilarDoctors,
 } from "@docbook/business-logic";
+import { JsonLdScript } from "@/components/seo/json-ld";
+import { absoluteUrl, physicianJsonLd } from "@/lib/structured-data";
+import { ShareControl } from "@/components/profile/share-control";
+import {
+  AtAGlance,
+  CareerTimeline,
+  MembershipsAndAwards,
+  ProfileFaq,
+  SimilarDoctors,
+} from "@/components/profile/profile-extras";
 import { getCurrentUserContext } from "@/lib/session";
 import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { loadPlatformBranding } from "@/lib/platform-branding";
@@ -92,7 +104,19 @@ async function Content({ params, searchParams }: Props) {
     loadPlatformBranding(),
   ]);
   if (!doctor) notFound();
-  const reviews = await listDoctorReviews(prisma, slug);
+  const primarySpeciality = doctor.specialities[0]?.speciality ?? null;
+  const primaryCity = doctor.locations[0]?.city ?? null;
+  const [reviews, extras, similar] = await Promise.all([
+    listDoctorReviews(prisma, slug),
+    getDoctorProfileExtras(prisma, doctor.id),
+    doctor.isDemo
+      ? Promise.resolve([])
+      : listSimilarDoctors(prisma, {
+          doctorId: doctor.id,
+          specialitySlug: primarySpeciality?.slug ?? null,
+          city: primaryCity,
+        }).catch(() => []),
+  ]);
   const ctx = await getCurrentUserContext();
   const isOwner = Boolean(
     ctx?.me.user.id && doctor.userId === ctx.me.user.id,
@@ -183,6 +207,29 @@ async function Content({ params, searchParams }: Props) {
     };
   });
 
+  const profilePath = `/doctor/${doctor.slug}`;
+  const structured = physicianJsonLd({
+    name,
+    path: profilePath,
+    specialities: doctor.specialities.map((s) => s.speciality.name),
+    description: doctor.bio,
+    image: photoUrl,
+    address: primary
+      ? {
+          line1: primary.addressLine1,
+          line2: primary.addressLine2,
+          city: primary.city,
+          state: primary.state,
+          pinCode: primary.pinCode,
+        }
+      : null,
+    feePaise: doctor.consultationFeePaise,
+    averageRating: reviews.averageRating,
+    reviewCount: reviews.count,
+    languages: doctor.languages,
+    faqs: extras.faqs,
+  });
+
   return (
     <div
       className={`mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16 ${
@@ -191,6 +238,7 @@ async function Content({ params, searchParams }: Props) {
       data-landing-template={template?.key ?? "doctor-classic"}
     >
       <ViewBeacon kind="doctor" slug={doctor.slug} />
+      {doctor.isDemo ? null : <JsonLdScript data={structured} />}
       <div
         className={`grid items-start gap-6 lg:gap-8 ${
           heroStyle === "split"
@@ -244,8 +292,23 @@ async function Content({ params, searchParams }: Props) {
                   </span>
                 ) : null}
               </div>
+              <div className="mt-2">
+                <ShareControl
+                  url={absoluteUrl(profilePath)}
+                  title={name}
+                  text={`${name}, ${specialityLabel}${primary ? ` in ${primary.city}` : ""}. Book on ${branding.platformName}:`}
+                />
+              </div>
             </div>
           </header>
+
+          <AtAGlance
+            yearsExperience={doctor.yearsExperience}
+            video={doctor.offersTelemedicine}
+            inClinic={doctor.locations.length > 0}
+            feePaise={doctor.consultationFeePaise}
+            languages={doctor.languages}
+          />
 
           <div className="lg:hidden">{bookingCard}</div>
 
@@ -280,6 +343,9 @@ async function Content({ params, searchParams }: Props) {
               </ul>
             </ProfileSection>
           ) : null}
+
+          <CareerTimeline extras={extras} />
+          <MembershipsAndAwards extras={extras} />
 
           <ProfileSection title="Where to visit">
             {doctor.locations.length === 0 ? (
@@ -324,6 +390,12 @@ async function Content({ params, searchParams }: Props) {
                 renderReport={(id) => <ReportReviewButton reviewId={id} kind="doctor" />}
               />
             </ProfileSection>
+          ) : null}
+
+          <ProfileFaq faqs={extras.faqs} />
+
+          {primarySpeciality && primaryCity ? (
+            <SimilarDoctors doctors={similar} city={primaryCity} speciality={primarySpeciality.name} />
           ) : null}
 
           {isOwner ? (

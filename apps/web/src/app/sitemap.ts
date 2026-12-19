@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { cmsPagePublicPath } from "@docbook/business-logic";
+import { cmsPagePublicPath, getDirectory } from "@docbook/business-logic";
 
 function siteUrl() {
   return (
@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const base = siteUrl();
 
-  const [doctors, clinics, cmsPages, seoPages] = await Promise.all([
+  const [doctors, clinics, cmsPages, seoPages, directory] = await Promise.all([
     prisma.doctorProfile.findMany({
       where: { verificationStatus: "APPROVED", isDemo: false },
       select: { slug: true, updatedAt: true },
@@ -41,6 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { path: true, updatedAt: true },
       take: 2000,
     }),
+    getDirectory(prisma).catch(() => ({ cities: [], specialities: [] })),
   ]);
 
   const staticEntries: MetadataRoute.Sitemap = [
@@ -48,7 +49,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/search`, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/for-doctors`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/for-clinics`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/find-by-problem`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/cities`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${base}/specialities`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${base}/how-it-works`, changeFrequency: "monthly", priority: 0.5 },
   ];
+
+  // Directory hubs: each city, and each speciality page inside it.
+  const directoryEntries: MetadataRoute.Sitemap = directory.cities.flatMap((c) => [
+    {
+      url: `${base}/india/${c.state.slug}/${c.citySlug}`,
+      changeFrequency: "daily" as const,
+      priority: 0.7,
+    },
+    ...c.specialities.map((s) => ({
+      url: `${base}/doctors/${c.citySlug}/${s.slug}`,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
+    })),
+  ]);
 
   const cmsEntries: MetadataRoute.Sitemap = cmsPages
     .filter((p) => (p.publishedData as { builder?: { seo?: { noindex?: unknown } } } | null)?.builder?.seo?.noindex !== true)
@@ -75,6 +94,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const merged: MetadataRoute.Sitemap = [];
   for (const entry of [
     ...staticEntries,
+    ...directoryEntries,
     ...cmsEntries,
     ...seoExtra,
     ...doctors.map((d) => ({
