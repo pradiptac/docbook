@@ -82,3 +82,53 @@ export function isValidYmd(value: string) {
     dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d
   );
 }
+
+/** "₹500" from paise. */
+export function rupees(paise: number | null | undefined) {
+  if (paise == null) return "—";
+  const r = paise / 100;
+  return `₹${Number.isInteger(r) ? r.toLocaleString("en-IN") : r.toFixed(2)}`;
+}
+
+/** "9:30 am" from minutes after midnight. */
+export function minuteLabel(min: number) {
+  const h = Math.floor(min / 60) % 24;
+  const m = min % 60;
+  const ampm = h < 12 ? "am" : "pm";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+}
+
+/** Next `count` IST calendar days starting `from` days from today. */
+export function istDays(count: number, from = 0) {
+  return Array.from({ length: count }, (_, i) => istIsoDate(from + i));
+}
+
+/** "Today" / "Tomorrow" / "Mon, 21 Dec" for an IST calendar date. */
+export function dayChipLabel(ymd: string) {
+  if (ymd === istIsoDate(0)) return "Today";
+  if (ymd === istIsoDate(1)) return "Tomorrow";
+  if (ymd === istIsoDate(-1)) return "Yesterday";
+  return formatCalendarDate(ymd);
+}
+
+/** Friendly status label for an appointment status code. */
+export function statusLabel(status: string) {
+  const map: Record<string, string> = {
+    HELD: "Awaiting payment",
+    PENDING_CONFIRMATION: "Awaiting confirmation",
+    CONFIRMED: "Confirmed",
+    CHECKED_IN: "Checked in",
+    IN_CONSULTATION: "With the doctor",
+    COMPLETED: "Completed",
+    CANCELLED: "Cancelled",
+    NO_SHOW: "Missed",
+    EXPIRED: "Expired",
+  };
+  return map[status] ?? status.replace(/_/g, " ").toLowerCase();
+}
+
+/** IST calendar date (YYYY-MM-DD) of an instant. */
+export function istYmdOf(iso: string) {
+  return ymdFmt.format(new Date(iso));
+}

@@ -1,0 +1,64 @@
+import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { API_BASE_URL } from "./config";
+import { docbookPath, isAllowedPortalPath, webScreenHref } from "./web-session";
+
+/** Web page → native screen, where the app has one. */
+const NATIVE: Array<[RegExp, (m: RegExpExecArray) => string]> = [
+  [/^\/patient\/visit\/([^/?#]+)/, (m) => `/visit/${m[1]}`],
+  [/^\/patient\/check-in\/([^/?#]+)/, (m) => `/check-in/${m[1]}`],
+  [/^\/patient\/feedback\/([^/?#]+)/, (m) => `/feedback/${m[1]}`],
+  [/^\/patient\/appointments/, () => "/(app)/appointments"],
+  [/^\/patient\/prescriptions/, () => "/prescriptions"],
+  [/^\/patient\/invoices/, () => "/invoices"],
+  [/^\/patient\/reviews/, () => "/reviews"],
+  [/^\/patient\/medicines/, () => "/medicines"],
+  [/^\/patient\/health/, () => "/health"],
+  [/^\/patient\/vaccines/, () => "/vaccines"],
+  [/^\/patient\/family/, () => "/family"],
+  [/^\/patient\/waitlist/, () => "/waitlist"],
+  [/^\/patient\/abha/, () => "/abha"],
+  [/^\/patient\/privacy/, () => "/privacy"],
+  [/^\/patient\/(settings|account)/, () => "/account"],
+  [/^\/patient\/?$/, () => "/(app)"],
+  [/^\/doctor\/messages\?visit=([^&#]+)/, (m) => `/messages/${m[1]}`],
+  [/^\/doctor\/messages/, () => "/(app)/doctor-messages"],
+  [/^\/doctor\/(appointments|queue)/, () => "/(app)/doctor-appointments"],
+  [/^\/doctor\/schedule-exceptions/, () => "/schedule-exceptions"],
+  [/^\/doctor\/reviews/, () => "/manage-reviews?kind=doctor"],
+  [/^\/doctor\/prescriptions/, () => "/prescriptions"],
+  [/^\/doctor\/?$/, () => "/(app)/doctor-home"],
+  [/^\/clinic\/front-desk/, () => "/(app)/front-desk"],
+  [/^\/clinic\/appointments/, () => "/(app)/clinic-queue"],
+  [/^\/clinic\/roster/, () => "/roster"],
+  [/^\/clinic\/lab-orders/, () => "/lab-orders"],
+  [/^\/clinic\/patients\/?$/, () => "/clinic-patients"],
+  [/^\/clinic\/reviews/, () => "/manage-reviews?kind=clinic"],
+];
+
+/** Opens a Docbook link (from the inbox, timeline …) in the best place. */
+export function openDocbookHref(href: string | null | undefined, title = "Docbook") {
+  if (!href) return;
+  const path = docbookPath(href);
+  if (path == null) {
+    void WebBrowser.openBrowserAsync(href);
+    return;
+  }
+  for (const [re, to] of NATIVE) {
+    const m = re.exec(path);
+    if (m) {
+      router.push(to(m));
+      return;
+    }
+  }
+  if (isAllowedPortalPath(path)) {
+    router.push(webScreenHref(path, title));
+    return;
+  }
+  void WebBrowser.openBrowserAsync(`${API_BASE_URL}${path}`);
+}
+
+/** Opens a signed-in web page inside the app. */
+export function openWebPage(path: string, title: string) {
+  router.push(webScreenHref(path, title));
+}

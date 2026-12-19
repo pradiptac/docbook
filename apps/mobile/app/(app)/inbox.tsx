@@ -1,25 +1,14 @@
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
+import { useFocusEffect } from "expo-router";
 import { ApiClientError, type InboxItem } from "@docbook/api-client";
 import { Button, ErrorText, Muted, Screen, Title } from "@/components/ui";
 import { api } from "@/lib/api";
-import { API_BASE_URL } from "@/lib/config";
+import { openDocbookHref } from "@/lib/routes";
 import { formatIstShort } from "@/lib/format";
 import { colors } from "@/lib/theme";
 
 const when = formatIstShort;
-
-/** In-app routes we have native screens for; everything else opens the website. */
-function openHref(href: string | null) {
-  if (!href) return;
-  if (href.startsWith("/patient/medicines")) return router.push("/(app)/medicines");
-  if (href.startsWith("/patient/health")) return router.push("/(app)/health");
-  if (href.startsWith("/patient/vaccines")) return router.push("/(app)/vaccines");
-  if (href.startsWith("/patient/appointments")) return router.push("/(app)/appointments");
-  void WebBrowser.openBrowserAsync(href.startsWith("http") ? href : `${API_BASE_URL}${href}`);
-}
 
 export default function InboxScreen() {
   const [items, setItems] = useState<InboxItem[]>([]);
@@ -53,13 +42,12 @@ export default function InboxScreen() {
       setUnread((n) => Math.max(0, n - 1));
       void api.markInboxRead([item.id]).catch(() => null);
     }
-    openHref(item.href);
+    openDocbookHref(item.href, item.title);
   }
 
   return (
     <Screen>
       <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />} contentContainerStyle={{ gap: 10 }}>
-        <Title>Notifications</Title>
         <Muted>{unread ? `${unread} unread` : "You're all caught up."}</Muted>
         {unread ? (
           <Button

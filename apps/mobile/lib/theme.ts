@@ -8,6 +8,11 @@ export const colors = {
   splashBg: "#e8f5f1",
   border: "#d5e3de",
   danger: "#b42318",
+  dangerSoft: "#fdecea",
+  amber: "#92400e",
+  amberSoft: "#fef3c7",
+  mint: "#ecfdf5",
+  greySoft: "#eef2f1",
 };
 
 export const spacing = {

@@ -1,18 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
-import { Linking, RefreshControl, ScrollView, Text } from "react-native";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import type { AppointmentDto } from "@docbook/api-client";
-import { ApiClientError } from "@docbook/api-client";
 import {
   Button,
+  ButtonRow,
+  ChipRow,
   ErrorText,
-  Muted,
+  LinkButton,
+  Notice,
   Panel,
+  Pill,
   Screen,
-  Title,
+  StateView,
+  statusTone,
 } from "@/components/ui";
 import { api } from "@/lib/api";
-import { formatIst, formatIstTime } from "@/lib/format";
+import { formatIst, formatIstTime, rupees, statusLabel } from "@/lib/format";
 import {
   appointmentNeedsPayment,
   isAwaitingPayment,
@@ -20,40 +24,27 @@ import {
   paymentLabel,
   startAppointmentPayment,
 } from "@/lib/payments";
+import { canJoinVideo, joinVideoVisit } from "@/lib/video";
 import { colors } from "@/lib/theme";
+import { useErrorHandler, useLoad } from "@/lib/use-load";
 
-function canCancel(status: string) {
-  return (
-    status === "HELD" ||
-    status === "CONFIRMED" ||
-    status === "PENDING_CONFIRMATION"
-  );
-}
-
-function canReschedule(status: string) {
-  return status === "HELD" || status === "CONFIRMED";
-}
-
-function canJoinVideo(row: AppointmentDto) {
-  return (
-    row.modality === "TELEMEDICINE" &&
-    (row.status === "CONFIRMED" ||
-      row.status === "CHECKED_IN" ||
-      row.status === "IN_CONSULTATION")
-  );
-}
+const UPCOMING = new Set(["HELD", "PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"]);
 
 const NOTICES: Record<string, string> = {
   booked: "Your visit is booked.",
-  paid: "Payment received — your visit is confirmed.",
+  paid: "Payment received. Your visit is confirmed.",
   rescheduled: "Your visit has moved to the new time.",
+  cancelled: "Your visit was cancelled.",
 };
 
 export default function AppointmentsScreen() {
   const { notice } = useLocalSearchParams<{ notice?: string }>();
-  const [rows, setRows] = useState<AppointmentDto[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [message, setMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const handle = useErrorHandler();
+  const visits = useLoad(() => api.listMyAppointments(), [], { fallback: "Could not load your visits." });
 
   useEffect(() => {
     if (typeof notice === "string" && NOTICES[notice]) {
@@ -61,51 +52,18 @@ export default function AppointmentsScreen() {
       router.setParams({ notice: undefined });
     }
   }, [notice]);
-  const [refreshing, setRefreshing] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setRefreshing(true);
-    setError(null);
-    try {
-      setRows(await api.listMyAppointments());
-    } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Could not load appointments.",
-      );
-    } finally {
-      setRefreshing(false);
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-
-  async function cancel(id: string) {
-    setBusyId(id);
-    setError(null);
-    setMessage(null);
-    try {
-      await api.cancelAppointment(id, "Cancelled from mobile");
-      setMessage("Visit cancelled.");
-      await load();
-    } catch (err) {
-      setError(
-        err instanceof ApiClientError ? err.message : "Cancel failed.",
-      );
-    } finally {
-      setBusyId(null);
-    }
-  }
+  const { upcoming, past } = useMemo(() => {
+    const rows = visits.data ?? [];
+    const up = rows.filter((r) => UPCOMING.has(r.status)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const done = rows.filter((r) => !UPCOMING.has(r.status)).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+    return { upcoming: up, past: done };
+  }, [visits.data]);
+  const rows = tab === "upcoming" ? upcoming : past;
 
   async function pay(row: AppointmentDto) {
     setBusyId(row.id);
-    setError(null);
+    setActionError(null);
     setMessage(null);
     try {
       const result = await startAppointmentPayment(row.id);
@@ -113,155 +71,102 @@ export default function AppointmentsScreen() {
         router.push(payScreenHref(result.paymentId));
         return;
       }
-      setMessage("Payment received — your visit is confirmed.");
-      await load();
+      setMessage("Payment received. Your visit is confirmed.");
+      await visits.reload();
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? `Payment couldn't start: ${err.message}`
-          : "Payment couldn't start. Check your connection and tap Pay now again.",
-      );
+      setActionError(handle(err, "Payment couldn't start. Check your connection and tap Pay now again."));
     } finally {
       setBusyId(null);
     }
   }
 
-  async function joinVideo(row: AppointmentDto) {
+  async function video(row: AppointmentDto) {
     setBusyId(row.id);
-    setError(null);
-    setMessage(null);
+    setActionError(null);
     try {
-      const session = await api.joinVideo(row.id);
-      const url = session.videoJoinUrl;
-      if (!url) {
-        setError("Video room is not ready yet. Try again shortly.");
-        return;
-      }
-      const canOpen = await Linking.canOpenURL(url);
-      if (!canOpen) {
-        setError("Could not open the video link on this device.");
-        return;
-      }
-      await Linking.openURL(url);
-      setMessage("Opening video consult…");
+      await joinVideoVisit(row.id);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError ? err.message : "Could not join video.",
-      );
+      setActionError(handle(err, "Could not join the video visit."));
     } finally {
       setBusyId(null);
     }
-  }
-
-  function openReschedule(row: AppointmentDto) {
-    const slug = row.doctor?.slug;
-    if (!slug) {
-      setError("Missing doctor profile for reschedule.");
-      return;
-    }
-    const qs = new URLSearchParams({ rescheduleId: row.id });
-    if (row.practiceLocationId) qs.set("locationId", row.practiceLocationId);
-    if (row.associationId) qs.set("associationId", row.associationId);
-    if (row.modality === "TELEMEDICINE") qs.set("modality", "TELEMEDICINE");
-    router.push(`/book/${encodeURIComponent(slug)}?${qs.toString()}`);
   }
 
   return (
-    <Screen style={{ paddingBottom: 0 }}>
-      <Title>My visits</Title>
-      <Muted>Upcoming and past bookings. Pay, join video, or reschedule here.</Muted>
-      <Button
-        label="Waitlist"
-        variant="ghost"
-        onPress={() => router.push("/(app)/waitlist")}
-      />
-      <ErrorText>{error}</ErrorText>
-      {message ? (
-        <Text style={{ color: colors.primary, marginBottom: 4 }}>{message}</Text>
-      ) : null}
+    <Screen style={{ paddingBottom: 0, paddingTop: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <ChipRow
+          options={[
+            { value: "upcoming", label: `Upcoming${upcoming.length ? ` (${upcoming.length})` : ""}` },
+            { value: "past", label: "Past" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        <LinkButton label="Waitlist" onPress={() => router.push("/waitlist")} />
+      </View>
+      {message ? <Notice>{message}</Notice> : null}
+      <ErrorText>{actionError}</ErrorText>
       <ScrollView
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void load()} />
-        }
+        refreshControl={<RefreshControl refreshing={visits.refreshing} onRefresh={() => void visits.reload()} />}
         contentContainerStyle={{ gap: 10, paddingBottom: 40 }}
       >
-        {rows.length === 0 ? <Muted>No appointments yet.</Muted> : null}
-        {rows.map((row) => {
-          const unpaid = appointmentNeedsPayment(
-            row.paymentStatus,
-            row.feePaise,
-          );
-          const fee =
-            row.feePaise != null
-              ? `₹${(row.feePaise / 100).toFixed(0)}`
-              : null;
-          const modalityLabel =
-            row.modality === "TELEMEDICINE" ? " · Video" : "";
-          return (
-            <Panel key={row.id}>
-              <Text style={{ fontWeight: "600", color: colors.ink }}>
-                {row.doctor?.displayName ?? "Doctor"} · {row.status}
-                {modalityLabel}
-              </Text>
-              <Text style={{ color: colors.muted }}>
-                {formatIst(row.startsAt)}
-              </Text>
-              <Muted>
-                {paymentLabel(row.paymentStatus)}
-                {fee ? ` · ${fee}` : ""}
-              </Muted>
-              {isAwaitingPayment(row) ? (
-                <Text
-                  style={{
-                    color: colors.ink,
-                    backgroundColor: colors.primarySoft,
-                    borderRadius: 10,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    fontSize: 14,
-                  }}
-                >
-                  {row.expiresAt
-                    ? `Finish payment by ${formatIstTime(row.expiresAt)} to keep this slot.`
-                    : "Finish payment within 15 minutes to keep this slot."}
+        <StateView
+          loading={visits.loading}
+          error={visits.error}
+          onRetry={() => void visits.reload()}
+          empty={rows.length === 0}
+          emptyText={tab === "upcoming" ? "No upcoming visits." : "Past visits will show here."}
+          emptyAction={
+            tab === "upcoming" ? (
+              <Button label="Find a doctor" onPress={() => router.push("/(app)/search")} />
+            ) : undefined
+          }
+        >
+          {rows.map((row) => {
+            const unpaid = appointmentNeedsPayment(row.paymentStatus, row.feePaise);
+            const busy = busyId === row.id;
+            return (
+              <Panel key={row.id} style={{ gap: 8 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Text style={{ fontWeight: "700", color: colors.ink, fontSize: 16, flex: 1 }} numberOfLines={1}>
+                    {row.doctor?.displayName ?? "Doctor"}
+                  </Text>
+                  <Pill label={statusLabel(row.status)} tone={isAwaitingPayment(row) ? "amber" : statusTone(row.status)} />
+                </View>
+                <Text style={{ color: colors.ink }}>
+                  {formatIst(row.startsAt)}
+                  {row.modality === "TELEMEDICINE" ? " · Video" : ""}
                 </Text>
-              ) : null}
-              {canJoinVideo(row) ? (
-                <Button
-                  label="Join video"
-                  onPress={() => void joinVideo(row)}
-                  loading={busyId === row.id}
-                  disabled={busyId != null && busyId !== row.id}
-                />
-              ) : null}
-              {unpaid ? (
-                <Button
-                  label="Pay now"
-                  onPress={() => void pay(row)}
-                  loading={busyId === row.id}
-                  disabled={busyId != null && busyId !== row.id}
-                />
-              ) : null}
-              {canReschedule(row.status) && row.doctor?.slug ? (
-                <Button
-                  label="Reschedule"
-                  variant="ghost"
-                  onPress={() => openReschedule(row)}
-                  disabled={busyId != null}
-                />
-              ) : null}
-              {canCancel(row.status) ? (
-                <Button
-                  label="Cancel"
-                  variant="danger"
-                  onPress={() => void cancel(row.id)}
-                  loading={busyId === row.id && !unpaid}
-                  disabled={busyId != null && busyId !== row.id}
-                />
-              ) : null}
-            </Panel>
-          );
-        })}
+                <Text style={{ color: colors.muted, fontSize: 13 }}>
+                  {[
+                    row.familyMember?.fullName ? `For ${row.familyMember.fullName}` : null,
+                    row.clinicBranch?.name ?? row.practiceLocation?.name ?? null,
+                    row.feePaise ? `${rupees(row.feePaise)} · ${paymentLabel(row.paymentStatus)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+                {isAwaitingPayment(row) ? (
+                  <Notice tone="amber" icon="time-outline">
+                    {row.expiresAt
+                      ? `Finish payment by ${formatIstTime(row.expiresAt)} to keep this slot.`
+                      : "Finish payment within 15 minutes to keep this slot."}
+                  </Notice>
+                ) : null}
+                <ButtonRow>
+                  {unpaid && UPCOMING.has(row.status) ? (
+                    <Button label="Pay now" compact flex loading={busy} disabled={busyId != null && !busy} onPress={() => void pay(row)} />
+                  ) : null}
+                  {canJoinVideo(row) ? (
+                    <Button label="Join video" compact flex loading={busy} disabled={busyId != null && !busy} onPress={() => void video(row)} />
+                  ) : null}
+                  <Button label="Details" variant="ghost" compact flex onPress={() => router.push(`/visit/${row.id}`)} />
+                </ButtonRow>
+              </Panel>
+            );
+          })}
+        </StateView>
       </ScrollView>
     </Screen>
   );
