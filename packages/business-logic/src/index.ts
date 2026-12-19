@@ -111,3 +111,4 @@ export * from "./settings/service";
 export * from "./settings/branding";
 export * from "./settings/openai";
 export * from "./media/profile-images";
+export * from "./cms/images";
