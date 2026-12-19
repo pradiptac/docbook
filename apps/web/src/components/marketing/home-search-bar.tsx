@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { MapPin, Search, Stethoscope } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 
@@ -28,6 +28,7 @@ export function HomeSearchBar({ specialities }: { specialities: Speciality[] }) 
           <SpecialityInput
             specialities={specialities}
             placeholder={t("home.searchWhatPlaceholder")}
+            tryTemplate={t("home.searchTry", { term: "{term}" })}
           />
         </span>
       </label>
@@ -100,12 +101,73 @@ function Highlight({ text, query }: { text: string; query: string }) {
  * specialities when empty, best matches while typing). Free text still
  * submits as-is, so doctor names and symptoms keep working.
  */
+/**
+ * Types real speciality names into the empty search box's placeholder
+ * ("Try “Cardiology”"), erases them and moves on. Stops while the box is
+ * focused or filled, when the tab is hidden, and for reduced motion.
+ */
+function useTypewriterPlaceholder(
+  terms: string[],
+  base: string,
+  tryTemplate: string,
+  active: boolean,
+): string {
+  const tryLabel = (term: string) => tryTemplate.replace("{term}", term);
+  const [text, setText] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!active || terms.length === 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let term = 0;
+    let chars = 0;
+    let phase: "type" | "hold" | "erase" = "type";
+    const tick = () => {
+      if (document.hidden) {
+        timer = setTimeout(tick, 500);
+        return;
+      }
+      const word = terms[term % terms.length] ?? "";
+      if (phase === "type") {
+        chars += 1;
+        setText(tryLabel(word.slice(0, chars)));
+        if (chars >= word.length) phase = "hold";
+        // Slightly uneven rhythm reads as typing rather than a ticker.
+        timer = setTimeout(tick, phase === "hold" ? 1700 : 55 + Math.random() * 60);
+      } else if (phase === "hold") {
+        phase = "erase";
+        timer = setTimeout(tick, 30);
+      } else {
+        chars -= 1;
+        setText(chars > 0 ? tryLabel(word.slice(0, chars)) : base);
+        if (chars <= 0) {
+          phase = "type";
+          term += 1;
+          timer = setTimeout(tick, 450);
+        } else {
+          timer = setTimeout(tick, 28);
+        }
+      }
+    };
+    timer = setTimeout(tick, 1600);
+    return () => {
+      clearTimeout(timer);
+      setText(null);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- tryLabel derives from tryTemplate
+  }, [active, terms, base, tryTemplate]);
+
+  return active ? (text ?? base) : base;
+}
+
 function SpecialityInput({
   specialities,
   placeholder,
+  tryTemplate,
 }: {
   specialities: Speciality[];
   placeholder: string;
+  tryTemplate: string;
 }) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -114,6 +176,16 @@ function SpecialityInput({
   const [active, setActive] = useState(-1);
   const options = useMemo(() => suggest(specialities, value), [specialities, value]);
   const showList = open && options.length > 0;
+  const terms = useMemo(
+    () => specialities.slice(0, 8).map((s) => s.name),
+    [specialities],
+  );
+  const animatedPlaceholder = useTypewriterPlaceholder(
+    terms,
+    placeholder,
+    tryTemplate,
+    !open && value === "",
+  );
 
   function choose(s: Speciality) {
     setValue(s.name);
@@ -136,7 +208,7 @@ function SpecialityInput({
         }
         autoComplete="off"
         enterKeyHint="search"
-        placeholder={placeholder}
+        placeholder={animatedPlaceholder}
         value={value}
         onChange={(e) => {
           setValue(e.target.value);

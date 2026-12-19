@@ -55,6 +55,7 @@ export * from "./appointments/queue";
 export * from "./appointments/time";
 export * from "./discovery/service";
 export * from "./discovery/booking-contexts";
+export * from "./discovery/home-showcase";
 export * from "./patients/family";
 export * from "./payments/provider";
 export * from "./payments/service";

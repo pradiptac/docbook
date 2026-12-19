@@ -54,6 +54,22 @@ export type MessageTree = {
     footerProviders: string;
     footerHelp: string;
     getTheApp: string;
+    searchTry: string;
+    moreSpecialities: string;
+    pauseTicker: string;
+    playTicker: string;
+    statsTitle: string;
+    statDoctors: string;
+    statClinics: string;
+    statCities: string;
+    statAppointments: string;
+    meetDoctors: string;
+    featured: string;
+    yearsExperience: string;
+    reviewsCount: string;
+    bookNow: string;
+    prevDoctors: string;
+    nextDoctors: string;
     supportLink: string;
     apiDocs: string;
     rights: string;
@@ -393,6 +409,22 @@ export const en: MessageTree = {
     footerProviders: "Doctors and clinics",
     footerHelp: "Help",
     getTheApp: "Get the app",
+    searchTry: "Try “{term}”",
+    moreSpecialities: "More specialities",
+    pauseTicker: "Pause scrolling",
+    playTicker: "Play scrolling",
+    statsTitle: "{brand} in numbers",
+    statDoctors: "Verified doctors",
+    statClinics: "Partner clinics",
+    statCities: "Cities",
+    statAppointments: "Appointments booked",
+    meetDoctors: "Meet our doctors",
+    featured: "Featured",
+    yearsExperience: "{n} yrs experience",
+    reviewsCount: "{n} reviews",
+    bookNow: "Book",
+    prevDoctors: "Previous doctors",
+    nextDoctors: "Next doctors",
     supportLink: "Support",
     apiDocs: "API docs",
     rights: "© Docbook",

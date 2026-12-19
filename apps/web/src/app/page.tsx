@@ -22,7 +22,10 @@ import {
 import { prisma } from "@docbook/database";
 import {
   getFrontpageCms,
+  getHomeShowcaseDoctors,
+  getHomeStats,
   listSpecialities,
+  type HomeStatKey,
 } from "@docbook/business-logic";
 import type { MessageKey } from "@docbook/i18n";
 import { Translated } from "@/components/i18n/translated";
@@ -38,10 +41,13 @@ import {
   StepIllustration,
 } from "@/components/marketing/home-illustrations";
 import { SiteFooterServer } from "@/components/marketing/site-footer-server";
-import {
-  cmsWebPageJsonLd,
-  metadataFromCmsPage,
-} from "@/lib/cms-metadata";
+import { SpecialityTicker } from "@/components/marketing/home-motion/speciality-ticker";
+import { FlashlightGrid } from "@/components/marketing/home-motion/flashlight-grid";
+import { AnimatedStats } from "@/components/marketing/home-motion/animated-stats";
+import { DoctorCarousel } from "@/components/marketing/home-motion/doctor-carousel";
+import { StepsProgress } from "@/components/marketing/home-motion/steps-progress";
+import { Magnetic } from "@/components/marketing/home-motion/magnetic";
+import { cmsWebPageJsonLd, metadataFromCmsPage } from "@/lib/cms-metadata";
 
 type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 
@@ -129,27 +135,108 @@ async function PopularSpecialityTiles() {
       : all.slice(0, 10).map((s) => ({ ...s, icon: Stethoscope as IconType }));
 
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-      {tiles.map(({ id, name, slug, icon: Icon }) => (
-        <li key={id}>
-          <Link
-            href={`/search?speciality=${encodeURIComponent(slug)}`}
-            className="db-press group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 rounded-2xl bg-[#E6F0FF] p-4 text-neutral-950 hover:bg-[#D9E8FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
-          >
-            <span className="inline-flex size-10 items-center justify-center rounded-full bg-white text-[#1F4FB8] transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:transform-none">
-              <Icon className="size-5" aria-hidden />
-            </span>
-            <span className="text-[15px] font-semibold leading-snug">{name}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <FlashlightGrid>
+      <ul className="db-stagger grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {tiles.map(({ id, name, slug, icon: Icon }, i) => (
+          <li key={id} className="db-flash" style={{ ["--i" as string]: i }}>
+            <Link
+              href={`/search?speciality=${encodeURIComponent(slug)}`}
+              className="db-press group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 rounded-2xl bg-[#E6F0FF] p-4 text-neutral-950 hover:bg-[#D9E8FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+            >
+              <span className="inline-flex size-10 items-center justify-center rounded-full bg-white text-[#1F4FB8] transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:transform-none">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <span className="text-[15px] font-semibold leading-snug">
+                {name}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </FlashlightGrid>
+  );
+}
+
+const STAT_LABELS: Record<HomeStatKey, MessageKey> = {
+  doctors: "home.statDoctors",
+  clinics: "home.statClinics",
+  cities: "home.statCities",
+  appointments: "home.statAppointments",
+};
+
+const loadStats = cache(async () => {
+  await connection();
+  try {
+    return await getHomeStats(prisma);
+  } catch {
+    return [];
+  }
+});
+
+const loadShowcaseDoctors = cache(async () => {
+  await connection();
+  try {
+    return await getHomeShowcaseDoctors(prisma);
+  } catch {
+    return [];
+  }
+});
+
+/** Specialities not already shown as tiles, as a moving strip under the hero. */
+async function HomeTicker() {
+  const all = await loadSpecialities();
+  const tileSlugs = new Set(POPULAR_SPECIALITIES.map((p) => p.slug));
+  const rest = all.filter((s) => !tileSlugs.has(s.slug));
+  if (rest.length < 6) return null;
+  return <SpecialityTicker items={rest} />;
+}
+
+/** "In numbers" band; hidden until the platform has numbers worth showing. */
+async function HomeStatsBand() {
+  const stats = await loadStats();
+  if (stats.length === 0) return null;
+  return (
+    <section className="pb-16 sm:pb-20" data-reveal>
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <h2 className="mb-8 font-sans text-2xl font-semibold tracking-[-0.02em] text-neutral-950 sm:text-[28px]">
+          <BrandedTranslated id="home.statsTitle" />
+        </h2>
+        <AnimatedStats
+          items={stats.map((s) => ({
+            key: s.key,
+            value: s.value,
+            label: STAT_LABELS[s.key],
+          }))}
+        />
+      </div>
+    </section>
+  );
+}
+
+/** Doctor carousel; needs at least three approved doctors to look like a row. */
+async function HomeDoctors() {
+  const doctors = await loadShowcaseDoctors();
+  if (doctors.length < 3) return null;
+  return (
+    <section className="pb-16 sm:pb-20" data-reveal>
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div className="-mb-12 max-w-[calc(100%-6.5rem)]">
+          <h2 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-neutral-950 sm:text-[28px]">
+            <Translated id="home.meetDoctors" />
+          </h2>
+        </div>
+        <DoctorCarousel doctors={doctors} />
+      </div>
+    </section>
   );
 }
 
 function SpecialityTilesSkeleton() {
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-hidden>
+    <ul
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+      aria-hidden
+    >
       {Array.from({ length: 10 }, (_, i) => (
         <li key={i} className="db-shimmer min-h-[6.5rem] rounded-2xl" />
       ))}
@@ -188,7 +275,10 @@ async function HomeCmsBody() {
   const html = published?.bodyHtml ?? page.bodyHtml ?? "";
   if (!html.trim()) return null;
   return (
-    <section className="border-t border-black/5 bg-white/40 py-16 sm:py-20" data-reveal>
+    <section
+      className="border-t border-black/5 bg-white/40 py-16 sm:py-20"
+      data-reveal
+    >
       <div
         className="prose prose-neutral mx-auto max-w-3xl px-4 text-[15px] leading-relaxed sm:px-6 [&_a]:underline [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:my-3"
         dangerouslySetInnerHTML={{ __html: html }}
@@ -225,15 +315,24 @@ export default function HomePage() {
       </Suspense>
 
       <main className="flex flex-1 flex-col">
-        <section id="search" className="relative isolate overflow-hidden scroll-mt-20">
-          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <section
+          id="search"
+          className="relative isolate overflow-hidden scroll-mt-20"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10"
+          >
             <div className="absolute left-[8%] top-[-6rem] size-[26rem] rounded-full bg-[radial-gradient(closest-side,#FFF0B3,transparent)] opacity-80 blur-2xl" />
             <div className="absolute right-[6%] top-[2rem] size-[24rem] rounded-full bg-[radial-gradient(closest-side,#FFD9E4,transparent)] opacity-80 blur-2xl" />
             <div className="absolute bottom-[-8rem] left-1/2 size-[30rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,#D8E7FF,transparent)] opacity-90 blur-2xl" />
           </div>
 
           {/* Side illustrations only where there is room beside the search bar. */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 hidden xl:block">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 hidden xl:block"
+          >
             <div className="db-hero-in-d2 absolute left-[max(2rem,calc(50%-37rem))] top-24 w-[11.5rem]">
               <HeroBookingCard className="db-ill-float h-auto w-full -rotate-3 drop-shadow-sm" />
             </div>
@@ -244,12 +343,17 @@ export default function HomePage() {
 
           <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-5 px-4 pb-20 pt-14 text-center sm:gap-6 sm:px-6 sm:pb-24 sm:pt-20">
             <p className="db-hero-in font-sans text-[3.25rem] font-semibold leading-none tracking-[-0.045em] text-neutral-950 sm:text-7xl">
-              <Suspense fallback={<span className="invisible">{"\u00a0"}</span>}>
+              <Suspense
+                fallback={<span className="invisible">{"\u00a0"}</span>}
+              >
                 <HeroBrand />
               </Suspense>
             </p>
             <h1 className="db-hero-in-d1 max-w-2xl font-sans text-[32px] font-normal leading-[1.15] tracking-[-0.025em] text-balance text-neutral-900 sm:text-[42px]">
-              <TranslatedEmphasis id="home.heroTitle" strongClassName="font-semibold text-neutral-950" />
+              <TranslatedEmphasis
+                id="home.heroTitle"
+                strongClassName="font-semibold text-neutral-950"
+              />
             </h1>
             <p className="db-hero-in-d1 max-w-xl text-base text-pretty text-neutral-600 sm:text-lg">
               <Translated id="home.support" />
@@ -261,6 +365,12 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <div className="-mt-10 pb-4 sm:-mt-12">
+          <Suspense fallback={null}>
+            <HomeTicker />
+          </Suspense>
+        </div>
 
         <section className="py-16 sm:py-20" data-reveal>
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
@@ -274,6 +384,14 @@ export default function HomePage() {
           </div>
         </section>
 
+        <Suspense fallback={null}>
+          <HomeStatsBand />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <HomeDoctors />
+        </Suspense>
+
         <section className="pb-16 sm:pb-20" data-reveal>
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <SectionHeading title="home.topCities" />
@@ -284,7 +402,10 @@ export default function HomePage() {
                     href={`/search?city=${encodeURIComponent(city)}`}
                     className="flex min-h-14 items-center gap-3 rounded-2xl border border-black/10 bg-white px-4 py-3 text-[15px] font-medium text-neutral-900 transition-colors hover:border-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
                   >
-                    <MapPin className="size-4 shrink-0 text-neutral-500" aria-hidden />
+                    <MapPin
+                      className="size-4 shrink-0 text-neutral-500"
+                      aria-hidden
+                    />
                     {city}
                   </Link>
                 </li>
@@ -293,29 +414,33 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="border-y border-black/5 bg-white/50 py-16 sm:py-24" data-reveal>
+        <section
+          className="border-y border-black/5 bg-white/50 py-16 sm:py-24"
+          data-reveal
+        >
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <SectionHeading title="home.howItWorks" />
-            <ol className="grid gap-8 sm:grid-cols-3 sm:gap-6">
-              {STEPS.map((step, i) => (
-                <li key={step.title} className="flex flex-col gap-3">
-                  <div className="mb-1 flex h-32 items-center justify-center rounded-2xl bg-[#F8F4ED] ring-1 ring-black/5">
-                    <StepIllustration kind={step.art} className="h-24 w-auto" />
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-sm font-semibold text-white">
-                      {i + 1}
-                    </span>
+            <StepsProgress
+              steps={STEPS.map((step) => ({
+                key: step.title,
+                content: (
+                  <>
+                    <div className="mb-1 flex h-32 items-center justify-center rounded-2xl bg-[#F8F4ED] ring-1 ring-black/5">
+                      <StepIllustration
+                        kind={step.art}
+                        className="h-24 w-auto"
+                      />
+                    </div>
                     <h3 className="font-sans text-lg font-semibold tracking-[-0.01em] text-neutral-950">
                       <Translated id={step.title} />
                     </h3>
-                  </div>
-                  <p className="max-w-xs text-[15px] leading-relaxed text-neutral-600">
-                    <Translated id={step.body} />
-                  </p>
-                </li>
-              ))}
-            </ol>
+                    <p className="max-w-xs text-[15px] leading-relaxed text-neutral-600">
+                      <Translated id={step.body} />
+                    </p>
+                  </>
+                ),
+              }))}
+            />
           </div>
         </section>
 
@@ -323,7 +448,10 @@ export default function HomePage() {
           <ul className="mx-auto grid w-full max-w-6xl gap-x-6 gap-y-5 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
             {TRUST.map(({ icon: Icon, label }) => (
               <li key={label} className="flex items-start gap-3">
-                <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                <Icon
+                  className="mt-0.5 size-5 shrink-0 text-primary"
+                  aria-hidden
+                />
                 <span className="text-[15px] leading-snug text-neutral-800">
                   <Translated id={label} />
                 </span>
@@ -338,7 +466,10 @@ export default function HomePage() {
 
         <section className="px-4 pb-20 sm:px-6 sm:pb-24" data-reveal>
           <div className="relative isolate mx-auto w-full max-w-6xl overflow-hidden rounded-3xl bg-[#F1E8DA] px-6 py-14 text-center sm:px-12 sm:py-16">
-            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 -z-10"
+            >
               <div className="absolute -left-16 -top-24 size-80 rounded-full bg-[radial-gradient(closest-side,#FFE9A8,transparent)] opacity-70 blur-2xl" />
               <div className="absolute -bottom-28 -right-10 size-96 rounded-full bg-[radial-gradient(closest-side,#D8E7FF,transparent)] opacity-80 blur-2xl" />
               <CtaPulseLine className="absolute inset-x-0 bottom-5 h-16 w-full sm:bottom-8" />
@@ -350,12 +481,14 @@ export default function HomePage() {
               <BrandedTranslated id="home.ctaBody" />
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                href="/search"
-                className="inline-flex h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-7 text-[15px] font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:w-auto"
-              >
-                <Translated id="home.ctaFindDoctor" />
-              </Link>
+              <Magnetic className="w-full sm:w-auto">
+                <Link
+                  href="/search"
+                  className="inline-flex h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-7 text-[15px] font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:w-auto"
+                >
+                  <Translated id="home.ctaFindDoctor" />
+                </Link>
+              </Magnetic>
               <Link
                 href="/register/clinic"
                 className="inline-flex h-12 w-full items-center justify-center rounded-full border border-black/15 bg-white px-7 text-[15px] font-semibold text-neutral-950 transition-colors hover:border-black/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:w-auto"
