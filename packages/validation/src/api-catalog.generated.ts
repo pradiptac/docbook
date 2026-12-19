@@ -3038,6 +3038,32 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/affected-visits",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Upcoming visits (14 days) that fall in time the signed-in doctor blocked or a running break."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/affected-visits",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, CLINIC_OWNER, CLINIC_STAFF, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "CLINIC_OWNER",
+      "CLINIC_STAFF",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Bulk change: `{ action: \"move_next\" | \"cancel\", ids: string[], note? }`. move_next = next free time for each; cancel = cancel with a full refund. Patients are told."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/announcements",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (DOCTOR, CLINIC_OWNER, SUPER_ADMIN)",
@@ -3061,6 +3087,33 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "`{ scope, title, body, href?, audience: all|recent|branch, months?, branchId? }`"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/break",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Current short break for the signed-in doctor, or `?doctorProfileId=` for a clinic's doctor."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/break",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Start a short break: `{ minutes: 10 | 15 | 30 | 45 | 60 | null, reason?: \"emergency\" | \"ward\" | \"personal\" | \"lunch\", doctorProfileId? }`. `minutes: null` means until they're back. Patients due in the window get a gentle notice."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/break",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "End the break now (\"I'm back\"). `?doctorProfileId=` for a clinic's doctor."
   },
   {
     "method": "GET",

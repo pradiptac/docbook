@@ -2,6 +2,7 @@ import type { AppointmentStatus, PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { todayIstDateString } from "../appointments/queue";
 import { istWallToUtc, parseIsoDate } from "../appointments/time";
+import { activeBreak } from "../engagement/breaks";
 
 const LOBBY_STATUSES: AppointmentStatus[] = [
   "CONFIRMED",
@@ -53,7 +54,7 @@ export async function getPublicBranchLobby(
       status: { in: LOBBY_STATUSES },
     },
     include: {
-      doctor: { select: { displayName: true, slug: true } },
+      doctor: { select: { id: true, displayName: true, slug: true, breakStartedAt: true, breakUntil: true, breakReason: true } },
     },
     orderBy: [{ tokenNumber: "asc" }, { startsAt: "asc" }],
   });
@@ -67,6 +68,11 @@ export async function getPublicBranchLobby(
       state: branch.state,
     },
     date: day,
+    // Doctors on a short break right now: the lobby shows a calm "back around" note.
+    breaks: [...new Map(rows.map((r) => [r.doctor.id, r.doctor])).values()].flatMap((d) => {
+      const b = activeBreak(d);
+      return b ? [{ doctorName: d.displayName ?? d.slug, until: b.until }] : [];
+    }),
     results: rows.map((r) => ({
       id: r.id,
       status: r.status,

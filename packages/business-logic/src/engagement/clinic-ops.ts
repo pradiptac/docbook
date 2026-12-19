@@ -5,6 +5,7 @@ import { transitionQueueAppointment } from "../appointments/queue";
 import { istDateString, istDayRange } from "./dates";
 import { notifyUser } from "./inbox";
 import { onDutyToday } from "./roster";
+import { activeBreak, type BreakState } from "./breaks";
 
 const DAY = 86_400_000;
 
@@ -47,6 +48,9 @@ export async function frontDeskBoard(db: PrismaClient, userId: string, now = new
           displayName: true,
           runningLateMin: true,
           runningLateUntil: true,
+          breakStartedAt: true,
+          breakUntil: true,
+          breakReason: true,
           appointmentDurationMin: true,
           user: { select: { name: true } },
         },
@@ -56,7 +60,7 @@ export async function frontDeskBoard(db: PrismaClient, userId: string, now = new
   const byDoctor = new Map<
     string,
     {
-      doctor: { id: string; slug: string; name: string; runningLateMin: number | null };
+      doctor: { id: string; slug: string; name: string; runningLateMin: number | null; onBreak: BreakState | null };
       current: (typeof rows)[number] | null;
       waiting: (typeof rows)[number][];
       booked: (typeof rows)[number][];
@@ -70,7 +74,13 @@ export async function frontDeskBoard(db: PrismaClient, userId: string, now = new
       const late =
         r.doctor.runningLateMin && r.doctor.runningLateUntil && r.doctor.runningLateUntil > now ? r.doctor.runningLateMin : null;
       g = {
-        doctor: { id: r.doctor.id, slug: r.doctor.slug, name: r.doctor.displayName?.trim() || r.doctor.user.name, runningLateMin: late },
+        doctor: {
+          id: r.doctor.id,
+          slug: r.doctor.slug,
+          name: r.doctor.displayName?.trim() || r.doctor.user.name,
+          runningLateMin: late,
+          onBreak: activeBreak(r.doctor, now),
+        },
         current: null,
         waiting: [],
         booked: [],
@@ -141,6 +151,24 @@ export async function callNextToken(db: PrismaClient, userId: string, doctorProf
   });
   const current = today.find((a) => a.status === "IN_CONSULTATION");
   const waiting = today.filter((a) => a.status === "CHECKED_IN");
+  if (waiting.length) {
+    const doc = await db.doctorProfile.findUnique({
+      where: { id: doctorProfileId },
+      select: { displayName: true, breakStartedAt: true, breakUntil: true, breakReason: true, user: { select: { name: true } } },
+    });
+    const brk = doc ? activeBreak(doc, now) : null;
+    if (brk) {
+      const name = doc!.displayName?.trim() || doc!.user.name;
+      const back = brk.until
+        ? ` until about ${new Date(brk.until).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}`
+        : "";
+      throw new AuthorizationError(
+        "DOCTOR_ON_BREAK",
+        `${name} is on a short break${back}. Calling resumes when they're back; tap "Back now" if they have returned.`,
+        409,
+      );
+    }
+  }
   if (!waiting.length) {
     if (!current) throw new AuthorizationError("QUEUE_EMPTY", "Nobody is waiting for this doctor.", 409);
     // Last patient of the line: just finish the visit.

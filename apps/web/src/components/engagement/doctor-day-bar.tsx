@@ -58,7 +58,7 @@ export function DoctorDayBar({ runningLate }: { runningLate: number | null }) {
     const affected = Number(r.affectedAppointments ?? 0);
     setMsg(
       affected
-        ? `Time blocked. ${affected} booked visit${affected === 1 ? "" : "s"} still stand; please call or reschedule.`
+        ? `Time blocked. ${affected} booked visit${affected === 1 ? "" : "s"} still stand. Move or cancel them in the list below.`
         : "Time blocked. New bookings will skip it.",
     );
     router.refresh();
