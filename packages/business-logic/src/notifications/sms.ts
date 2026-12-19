@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@docbook/database";
 import type { NotifiableAppointment } from "./service";
 import { getSmsProvider, type SmsProvider } from "./sms-provider";
+import { channelEnabled } from "../engagement/inbox";
 
 function formatIst(d: Date) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -18,6 +19,8 @@ function preferWhatsApp() {
 }
 
 async function loadPhone(db: PrismaClient, userId: string) {
+  // Respect the user's text-message choice and quiet hours.
+  if (!(await channelEnabled(db, userId, "sms"))) return null;
   const user = await db.user.findUnique({
     where: { id: userId },
     select: { phone: true },

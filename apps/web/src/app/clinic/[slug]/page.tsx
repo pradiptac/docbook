@@ -148,6 +148,8 @@ async function Content({ params }: Props) {
       rating: dto.rating,
       patientName: dto.patient.name,
       comment: dto.comment,
+      replyText: r.replyText,
+      replyFrom: clinic.name,
     };
   });
 

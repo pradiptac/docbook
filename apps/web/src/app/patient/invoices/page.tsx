@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { listInvoicesForUser } from "@docbook/business-logic";
-import { PageShell } from "@/components/layout/page-shell";
+import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { requireAuthedUser } from "@/lib/api-auth";
 
 function formatInr(paise: number) {

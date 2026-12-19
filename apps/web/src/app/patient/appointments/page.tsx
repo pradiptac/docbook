@@ -8,7 +8,7 @@ import {
   toAppointmentDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { AppointmentActions } from "./appointment-actions";
 

@@ -144,7 +144,14 @@ export function ReviewList({
   reviews,
   renderReport,
 }: {
-  reviews: Array<{ id: string; rating: number; patientName: string; comment: string | null }>;
+  reviews: Array<{
+    id: string;
+    rating: number;
+    patientName: string;
+    comment: string | null;
+    replyText?: string | null;
+    replyFrom?: string;
+  }>;
   renderReport: (id: string) => ReactNode;
 }) {
   return (
@@ -163,6 +170,14 @@ export function ReviewList({
           </div>
           {r.comment ? (
             <p className="mt-1.5 text-sm leading-relaxed text-neutral-700">{r.comment}</p>
+          ) : null}
+          {r.replyText ? (
+            <div className="mt-3 rounded-xl border-l-2 border-[var(--db-brand,#0F6E6A)] bg-[var(--db-brand-soft,#E7F1F0)]/60 px-3.5 py-2.5">
+              <p className="text-xs font-semibold text-[var(--db-brand-ink,#0A4F4C)]">
+                {r.replyFrom ? `Reply from ${r.replyFrom}` : "Reply"}
+              </p>
+              <p className="mt-0.5 text-sm leading-relaxed text-neutral-700">{r.replyText}</p>
+            </div>
           ) : null}
         </li>
       ))}

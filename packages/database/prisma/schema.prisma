@@ -52,6 +52,10 @@ model User {
   webhookEndpointsCreated WebhookEndpoint[] @relation("WebhookEndpointCreator")
   auditLogs         AuditLog[]         @relation("AuditActor")
   systemSettingsUpdated SystemSetting[] @relation("SystemSettingUpdater")
+  inAppNotifications InAppNotification[]
+  notificationPreference NotificationPreference?
+  savedDoctors      SavedDoctor[]
+  followUps         FollowUp[]
 
   @@unique([email])
   @@unique([phone])
@@ -258,6 +262,9 @@ model DoctorProfile {
   isDemo               Boolean              @default(false)
   promotedUntil        DateTime?
   promoteRank          Int                  @default(0)
+  /// "Running late" notice: minutes behind schedule, shown until runningLateUntil.
+  runningLateMin       Int?
+  runningLateUntil     DateTime?
   /// Optional no-show deposit required at hold (paise).
   noShowDepositPaise   Int?
   /// Cancellation fee within policy window (paise).
@@ -298,6 +305,8 @@ model DoctorProfile {
   abdmCareContexts AbdmCareContext[]
   apiKeys         ApiKey[]
   oauthClients    OauthClient[]
+  savedBy         SavedDoctor[]
+  followUps       FollowUp[]
   webhookEndpoints WebhookEndpoint[]
 
   @@index([verificationStatus])
@@ -1053,6 +1062,9 @@ model DoctorReview {
   moderationNote  String?
   moderatedAt     DateTime?
   moderatedById   String?
+  /// Public reply from the doctor or clinic.
+  replyText       String?
+  repliedAt       DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -1080,6 +1092,9 @@ model ClinicReview {
   moderationNote String?
   moderatedAt   DateTime?
   moderatedById String?
+  /// Public reply from the doctor or clinic.
+  replyText       String?
+  repliedAt       DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -1969,4 +1984,85 @@ model SlugRedirect {
   @@unique([kind, oldSlug])
   @@index([kind, targetId])
   @@map("slug_redirect")
+}
+
+/// In-app notification shown in the header bell and /notifications.
+model InAppNotification {
+  id        String    @id @default(cuid())
+  userId    String
+  /// appointment | reminder | follow_up | review | running_late | system
+  kind      String    @default("system")
+  title     String
+  body      String?
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("in_app_notification")
+}
+
+/// Per-user channel choices. Missing row = defaults (all on except WhatsApp).
+model NotificationPreference {
+  userId        String   @id
+  email         Boolean  @default(true)
+  sms           Boolean  @default(true)
+  push          Boolean  @default(true)
+  whatsapp      Boolean  @default(false)
+  /// Quiet hours in IST minutes from midnight; SMS/push/WhatsApp wait until they end.
+  quietStartMin Int?
+  quietEndMin   Int?
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preference")
+}
+
+/// A patient's saved ("my") doctors for quick rebooking.
+model SavedDoctor {
+  id              String   @id @default(cuid())
+  userId          String
+  doctorProfileId String
+  createdAt       DateTime @default(now())
+
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctor DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, doctorProfileId])
+  @@index([doctorProfileId])
+  @@map("saved_doctor")
+}
+
+enum FollowUpStatus {
+  OPEN
+  BOOKED
+  DISMISSED
+}
+
+/// Doctor-advised revisit ("come back in 2 weeks").
+model FollowUp {
+  id                  String         @id @default(cuid())
+  doctorProfileId     String
+  patientUserId       String
+  familyMemberId      String?
+  appointmentId       String?        @unique
+  dueDate             DateTime       @db.Date
+  note                String?
+  status              FollowUpStatus @default(OPEN)
+  remindedAt          DateTime?
+  bookedAppointmentId String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  doctor  DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  patient User          @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+
+  @@index([patientUserId, status])
+  @@index([doctorProfileId, dueDate])
+  @@index([status, dueDate])
+  @@map("follow_up")
 }

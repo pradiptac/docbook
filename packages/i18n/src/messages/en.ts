@@ -386,6 +386,53 @@ export type MessageTree = {
     languageHint: string;
     signOut: string;
   };
+  engage: {
+    notifications: string;
+    inboxSupport: string;
+    markAllRead: string;
+    inboxEmpty: string;
+    inboxEmptyHint: string;
+    seeAll: string;
+    prefsTitle: string;
+    prefsSupport: string;
+    chEmail: string;
+    chSms: string;
+    chPush: string;
+    chWhatsapp: string;
+    quietHours: string;
+    quietHoursHint: string;
+    quietFrom: string;
+    quietTo: string;
+    save: string;
+    savedOk: string;
+    yourDoctors: string;
+    yourDoctorsHint: string;
+    bookAgain: string;
+    lastVisit: string;
+    saveDoctor: string;
+    doctorSaved: string;
+    followUpsTitle: string;
+    followUpAround: string;
+    bookFollowUp: string;
+    dismiss: string;
+    overdue: string;
+    replyFrom: string;
+    runningLate: string;
+    menuHome: string;
+    menuMyCare: string;
+    menuAccount: string;
+    appointments: string;
+    videoVisits: string;
+    prescriptions: string;
+    invoices: string;
+    family: string;
+    reviews: string;
+    waitlist: string;
+    healthId: string;
+    privacy: string;
+    loadMore: string;
+    saveFailed: string;
+  };
 };
 
 export const en: MessageTree = {
@@ -796,5 +843,52 @@ export const en: MessageTree = {
     language: "App language",
     languageHint: "Choose Hindi, Tamil, or other Indian languages",
     signOut: "Sign out",
+  },
+  engage: {
+    notifications: "Notifications",
+    inboxSupport: "Bookings, reminders and updates from your doctors.",
+    markAllRead: "Mark all as read",
+    inboxEmpty: "You're all caught up",
+    inboxEmptyHint: "New bookings, reminders and replies will show up here.",
+    seeAll: "See all",
+    prefsTitle: "How we reach you",
+    prefsSupport: "Pick your channels. Booking confirmations by email are always sent.",
+    chEmail: "Email",
+    chSms: "Text messages (SMS)",
+    chPush: "App notifications",
+    chWhatsapp: "WhatsApp",
+    quietHours: "Quiet hours",
+    quietHoursHint: "No texts or app alerts in these hours. They still reach your inbox.",
+    quietFrom: "From",
+    quietTo: "To",
+    save: "Save",
+    savedOk: "Saved",
+    yourDoctors: "Your doctors",
+    yourDoctorsHint: "Saved and recently visited",
+    bookAgain: "Book again",
+    lastVisit: "Last visit {date}",
+    saveDoctor: "Save doctor",
+    doctorSaved: "Saved to your doctors",
+    followUpsTitle: "Follow-ups due",
+    followUpAround: "{doctor} asked to see {name} around {date}",
+    bookFollowUp: "Book follow-up",
+    dismiss: "Dismiss",
+    overdue: "Overdue",
+    replyFrom: "Reply from {name}",
+    runningLate: "Running about {min} min late today",
+    menuHome: "Home",
+    menuMyCare: "My care",
+    menuAccount: "Account",
+    appointments: "Appointments",
+    videoVisits: "Video visits",
+    prescriptions: "Prescriptions",
+    invoices: "Invoices",
+    family: "Family",
+    reviews: "My reviews",
+    waitlist: "Waitlist",
+    healthId: "ABHA health ID",
+    privacy: "Privacy",
+    loadMore: "Load more",
+    saveFailed: "Could not save. Please try again.",
   },
 };

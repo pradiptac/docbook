@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { listPrivacyRequests } from "@docbook/business-logic";
-import { PageShell } from "@/components/layout/page-shell";
+import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { requireAuthedUser } from "@/lib/api-auth";
 import { PrivacyClient } from "./privacy-client";
 

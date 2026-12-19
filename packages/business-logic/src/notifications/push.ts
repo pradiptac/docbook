@@ -1,5 +1,12 @@
 import type { PrismaClient } from "@docbook/database";
-import { listUserDeviceTokens } from "../devices/service";
+import { listUserDeviceTokens as listAllDeviceTokens } from "../devices/service";
+import { channelEnabled } from "../engagement/inbox";
+
+/** Device tokens, or none when the user turned push off or is in quiet hours. */
+async function listUserDeviceTokens(db: PrismaClient, userId: string) {
+  if (!(await channelEnabled(db, userId, "push"))) return [];
+  return listAllDeviceTokens(db, userId);
+}
 import type { NotifiableAppointment } from "./service";
 import { getPushProvider, type PushProvider } from "./push-provider";
 

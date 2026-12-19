@@ -8,6 +8,7 @@ import {
 } from "@/components/forms/phone-field";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { QueueTable } from "./queue-table";
+import { FollowUpPicker } from "@/components/engagement/follow-up-picker";
 
 export type QueueRow = {
   id: string;
@@ -65,11 +66,14 @@ export function QueueBoard({
   date,
   walkInTargets,
   mode,
+  followUps,
 }: {
   initial: QueueRow[];
   date: string;
   walkInTargets: WalkInTarget[];
   mode: "clinic" | "doctor";
+  /** appointmentId → follow-up due date; enables the follow-up control (doctor view). */
+  followUps?: Record<string, string>;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -197,6 +201,9 @@ export function QueueBoard({
   function renderRow(row: QueueRow) {
     const actions = ACTIONS[row.status] ?? [];
     const flashed = Boolean(flashIds[row.id]);
+    const canFollowUp =
+      followUps !== undefined &&
+      ["CHECKED_IN", "IN_CONSULTATION", "COMPLETED"].includes(row.status);
     return (
       <li
         key={row.id}
@@ -256,6 +263,11 @@ export function QueueBoard({
                 {a.label}
               </button>
             ))}
+          </div>
+        ) : null}
+        {canFollowUp ? (
+          <div className="flex flex-wrap gap-2">
+            <FollowUpPicker appointmentId={row.id} current={followUps?.[row.id] ?? null} />
           </div>
         ) : null}
       </li>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { signOutAction } from "../actions";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { getTranslator } from "@/lib/i18n/server-t";

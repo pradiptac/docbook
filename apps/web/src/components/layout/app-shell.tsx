@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
 import type { NavArea } from "./nav-config";
+import { MobileTabBar } from "./mobile-tab-bar";
 import { PortalTabBar } from "./portal-tab-bar";
 import { SideNav } from "./side-nav";
 import { SiteHeader } from "./site-header";
@@ -27,13 +28,16 @@ export function AppShell({
   width?: keyof typeof WIDTH;
 }) {
   const portalTabs = area === "doctor" || area === "clinic";
+  const patientTabs = area === "patient";
 
   return (
     <div
       className={`flex min-h-full flex-1 flex-col ${
         portalTabs
           ? "pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] md:pb-0"
-          : ""
+          : patientTabs
+            ? "uv-app-shell pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0"
+            : ""
       }`}
     >
       <SiteHeader variant="app" area={area} />
@@ -66,6 +70,11 @@ export function AppShell({
       {portalTabs ? (
         <Suspense fallback={null}>
           <PortalTabBar area={area} />
+        </Suspense>
+      ) : null}
+      {patientTabs ? (
+        <Suspense fallback={null}>
+          <MobileTabBar />
         </Suspense>
       ) : null}
     </div>

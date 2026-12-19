@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { BadgeCheck, CalendarClock, GraduationCap, Languages, MapPin, Video } from "lucide-react";
+import { BadgeCheck, CalendarClock, Clock3, GraduationCap, Languages, MapPin, Video } from "lucide-react";
+import { SaveDoctorButton } from "@/components/engagement/save-doctor-button";
 import { prisma } from "@docbook/database";
 import { ProfileBlocks } from "@/components/cms/profile-blocks";
 import {
@@ -15,6 +16,7 @@ import {
   listDoctorReviews,
   resolveLandingTemplate,
   toReviewDto,
+  activeRunningLate,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
@@ -127,6 +129,7 @@ async function Content({ params, searchParams }: Props) {
   const primary = doctor.locations[0] ?? null;
   const nextLabel = nextAvailableAt ? formatIstDateTime(nextAvailableAt) : null;
   const bookHref = `/book/${doctor.slug}`;
+  const runningLate = activeRunningLate(doctor);
   const photoUrl = doctor.photoObjectKey
     ? `/api/v1/doctors/${encodeURIComponent(doctor.slug)}/photo`
     : null;
@@ -174,6 +177,8 @@ async function Content({ params, searchParams }: Props) {
       rating: dto.rating,
       patientName: dto.patient.name,
       comment: dto.comment,
+      replyText: r.replyText,
+      replyFrom: name,
     };
   });
 
@@ -195,9 +200,18 @@ async function Content({ params, searchParams }: Props) {
           <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-black/10 bg-white p-5 sm:flex-row sm:items-start sm:p-6">
             <ProfileAvatar initials={initialsOf(name)} photoUrl={photoUrl} />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-[29px]">
-                {name}
-              </h1>
+              <div className="flex items-start justify-between gap-3">
+                <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-neutral-950 sm:text-[29px]">
+                  {name}
+                </h1>
+                {isOwner ? null : <SaveDoctorButton slug={doctor.slug} />}
+              </div>
+              {runningLate ? (
+                <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
+                  <Clock3 className="size-3.5" aria-hidden />
+                  Running about {runningLate} min late today
+                </p>
+              ) : null}
               <p className="text-[15px] text-neutral-700">{specialityLabel}</p>
               <div className="flex flex-wrap gap-2">
                 <ProfileBadge tone="brand">
