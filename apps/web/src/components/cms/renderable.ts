@@ -1,0 +1,23 @@
+/** Section types the site can draw today; the builder only offers these. */
+export const RENDERABLE_TYPES = [
+  "hero",
+  "announcement",
+  "specialityTicker",
+  "specialityGrid",
+  "stats",
+  "doctorCarousel",
+  "cities",
+  "steps",
+  "trust",
+  "features",
+  "bento",
+  "comparison",
+  "richText",
+  "imageText",
+  "faq",
+  "video",
+  "gallery",
+  "divider",
+  "cta",
+  "appDownload",
+] as const;

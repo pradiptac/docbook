@@ -18,13 +18,14 @@ export function metadataFromCmsPage(
     | "ogImageUrl"
     | "bodyHtml"
     | "status"
-  >,
+  > & { publishedData?: unknown },
   opts?: { absoluteTitle?: boolean },
 ): Metadata {
   const seo = resolveCmsSeoFields(page);
   const url = `${siteUrl}${seo.path === "/" ? "" : seo.path}`;
   const images = seo.ogImageUrl ? [{ url: seo.ogImageUrl }] : undefined;
-  const indexable = page.status === "PUBLISHED";
+  // Live as long as a published copy exists (newer draft edits don't unpublish).
+  const indexable = page.status === "PUBLISHED" || page.publishedData != null;
 
   return {
     title: opts?.absoluteTitle ? { absolute: seo.title } : seo.title,

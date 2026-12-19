@@ -175,7 +175,7 @@ export function DoctorCarousel({ doctors }: { doctors: HomeShowcaseDoctor[] }) {
                       </p>
                     ) : null}
                     {d.isFeatured ? (
-                      <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-[#E6F0FF] px-2 py-0.5 text-xs font-medium text-[#1F4FB8]">
+                      <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-[var(--cms-accent-soft,#E6F0FF)] px-2 py-0.5 text-xs font-medium text-[var(--cms-accent,#1F4FB8)]">
                         <BadgeCheck aria-hidden className="size-3.5" />{" "}
                         {t("home.featured")}
                       </span>
@@ -251,7 +251,7 @@ function DoctorAvatar({ doctor }: { doctor: HomeShowcaseDoctor }) {
   return (
     <span
       aria-hidden
-      className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[#E6F0FF] text-base font-semibold text-[#1F4FB8]"
+      className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft,#E6F0FF)] text-base font-semibold text-[var(--cms-accent,#1F4FB8)]"
     >
       {initials(doctor.name)}
     </span>

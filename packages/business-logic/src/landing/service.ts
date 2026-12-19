@@ -70,7 +70,7 @@ export function resolveCmsSeoFields(
   };
 }
 
-async function syncCmsPageToSeoTable(
+export async function syncCmsPageToSeoTable(
   db: PrismaClient,
   page: CmsPage,
 ): Promise<CmsSeoFields> {
@@ -714,6 +714,8 @@ export async function getPublishedCmsPage(
   slug: string,
 ): Promise<CmsPage | null> {
   const page = await db.cmsPage.findUnique({ where: { slug } });
-  if (!page || page.status !== "PUBLISHED" || !page.publishedData) return null;
+  // A published page stays live while newer draft edits are pending
+  // (status flips to DRAFT on save, publishedData keeps the live copy).
+  if (!page || !page.publishedData) return null;
   return page;
 }

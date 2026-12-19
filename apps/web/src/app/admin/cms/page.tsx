@@ -12,8 +12,10 @@ import { CmsSubTabs, CmsTabs } from "./cms-tabs";
 import { FrontpageCmsEditor } from "./frontpage-cms-editor";
 import { GeneralPagesManager } from "./general-pages-manager";
 import { LandingTemplatesManager } from "./landing-templates-manager";
+import { BuilderPages } from "./builder-pages";
 
 const CATEGORIES = [
+  { id: "builder", label: "Page builder" },
   { id: "landing", label: "Landing" },
   { id: "home", label: "Home" },
   { id: "general", label: "General" },
@@ -22,8 +24,8 @@ const CATEGORIES = [
 type CategoryId = (typeof CATEGORIES)[number]["id"];
 
 function parseCategory(raw: string | string[] | undefined): CategoryId {
-  const v = typeof raw === "string" ? raw : "landing";
-  return CATEGORIES.find((c) => c.id === v)?.id ?? "landing";
+  const v = typeof raw === "string" ? raw : "builder";
+  return CATEGORIES.find((c) => c.id === v)?.id ?? "builder";
 }
 
 function usageCount(
@@ -61,7 +63,27 @@ async function Content({
 
   let body: React.ReactNode = null;
 
-  if (category === "landing") {
+  if (category === "builder") {
+    await getFrontpageCms(prisma); // make sure the home page exists
+    const pages = await listCmsPages(prisma);
+    body = (
+      <BuilderPages
+        pages={pages
+          .map((p) => ({
+            slug: p.slug,
+            title: p.title,
+            category: p.category,
+            status: p.status,
+            version: p.version,
+            isPublished: p.publishedData != null,
+            usesBuilder: Boolean((p.draftData as { builder?: unknown } | null)?.builder),
+            updatedAt: p.updatedAt.toISOString(),
+            scheduledAt: p.scheduledAt ? p.scheduledAt.toISOString() : null,
+          }))
+          .sort((a, b) => (a.category === "home" ? -1 : b.category === "home" ? 1 : b.updatedAt.localeCompare(a.updatedAt)))}
+      />
+    );
+  } else if (category === "landing") {
     const landingTab = tab === "clinic" ? "clinic" : "doctor";
     const targetType = landingTab === "clinic" ? "CLINIC" : "DOCTOR";
     const templates = await listLandingTemplates(prisma, targetType);
@@ -106,6 +128,18 @@ async function Content({
             { id: "templates", label: "Home templates" },
           ]}
         />
+        {homeTab === "content" ? (
+          <a
+            href="/cms-builder/frontpage"
+            className="flex items-center justify-between gap-3 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-950 ring-1 ring-teal-700/15 hover:bg-teal-100/70"
+          >
+            <span>
+              <strong>New:</strong> design the home page visually with sections, live preview and scheduling.
+              The classic editor below only edits the old text block.
+            </span>
+            <span className="shrink-0 font-semibold">Open page builder →</span>
+          </a>
+        ) : null}
         {homeTab === "content" && frontpage ? (
           <FrontpageCmsEditor
             initialDraft={(frontpage.draftData as never) ?? {}}

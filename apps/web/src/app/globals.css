@@ -1384,3 +1384,120 @@
     transition: none !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * CMS page builder: theme tokens, section backgrounds and calm care motifs.
+ * Pages set data-canvas / data-accent / data-radius on .cms-page.
+ * ───────────────────────────────────────────────────────────────────────── */
+.cms-page {
+  --cms-canvas: #f3f9f7;
+  --cms-accent: #0e7c74;
+  --cms-accent-hover: #0a655e;
+  --cms-accent-soft: #dcf1ec;
+  --cms-accent-ink: #0b4f4a;
+  --cms-radius: 1.25rem;
+  --cms-ink: #0f2a28;
+  --cms-muted: #4b6461;
+  background: var(--cms-canvas);
+  color: var(--cms-ink);
+}
+.cms-page[data-canvas="white"] { --cms-canvas: #ffffff; }
+.cms-page[data-canvas="warm"] { --cms-canvas: #faf6ef; }
+.cms-page[data-accent="blue"] {
+  --cms-accent: #2563b8; --cms-accent-hover: #1d4f94; --cms-accent-soft: #e3edfb; --cms-accent-ink: #173f78;
+}
+.cms-page[data-accent="violet"] {
+  --cms-accent: #6553c8; --cms-accent-hover: #5242a8; --cms-accent-soft: #ece9fb; --cms-accent-ink: #3f3290;
+}
+.cms-page[data-accent="green"] {
+  --cms-accent: #2f7d4f; --cms-accent-hover: #256640; --cms-accent-soft: #e2f3e8; --cms-accent-ink: #1d5636;
+}
+.cms-page[data-radius="soft"] { --cms-radius: 0.75rem; }
+.cms-page[data-radius="sharp"] { --cms-radius: 0.375rem; }
+
+.cms-bg-white { background: #ffffff; }
+.cms-bg-mint { background: #e9f6f2; }
+.cms-bg-sky { background: #eaf3fb; }
+.cms-bg-warm { background: #fbf5ec; }
+.cms-bg-brand { background: var(--cms-accent-soft); }
+.cms-bg-dark { background: #0f2e2c; color: #eaf6f3; --cms-ink: #f4fbf9; --cms-muted: #b5cdc9; }
+.cms-bg-gradient {
+  background:
+    radial-gradient(40rem 22rem at 12% -10%, #d6f1ea 0%, transparent 70%),
+    radial-gradient(34rem 20rem at 92% 6%, #dcebfa 0%, transparent 70%),
+    radial-gradient(36rem 22rem at 50% 115%, #e9e6fb 0%, transparent 70%),
+    var(--cms-canvas);
+}
+
+/* Soft "plus" pattern: a gentle care motif, never clinical red. */
+.cms-care-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 17v10M17 22h10' stroke='%230e7c74' stroke-opacity='.09' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 80%);
+}
+
+.cms-rounded { border-radius: var(--cms-radius); }
+.cms-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  height: 3rem; padding: 0 1.75rem; border-radius: 999px;
+  font-size: 15px; font-weight: 600; transition: background-color .2s, border-color .2s, transform .2s;
+}
+.cms-btn:focus-visible { outline: 2px solid var(--cms-accent); outline-offset: 2px; }
+.cms-btn-primary { background: var(--cms-accent); color: #fff; }
+.cms-btn-primary:hover { background: var(--cms-accent-hover); }
+.cms-btn-ghost { background: #fff; color: var(--cms-ink); border: 1px solid rgb(15 42 40 / .14); }
+.cms-btn-ghost:hover { border-color: rgb(15 42 40 / .3); }
+.cms-bg-dark .cms-btn-ghost { background: transparent; color: #fff; border-color: rgb(255 255 255 / .3); }
+
+.cms-prose { font-size: 16px; line-height: 1.75; color: var(--cms-ink); }
+.cms-prose h2 { margin: 2rem 0 .75rem; font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.cms-prose h3 { margin: 1.5rem 0 .5rem; font-size: 1.25rem; font-weight: 600; }
+.cms-prose p { margin: .75rem 0; }
+.cms-prose a { color: var(--cms-accent); text-decoration: underline; text-underline-offset: 3px; }
+.cms-prose ul { list-style: disc; padding-left: 1.4rem; margin: .75rem 0; }
+.cms-prose ol { list-style: decimal; padding-left: 1.4rem; margin: .75rem 0; }
+.cms-prose blockquote { border-left: 3px solid var(--cms-accent); padding-left: 1rem; color: var(--cms-muted); }
+.cms-prose img { border-radius: var(--cms-radius); max-width: 100%; height: auto; }
+.cms-prose figure { margin: 1.5rem 0; }
+.cms-prose figcaption { font-size: 14px; color: var(--cms-muted); margin-top: .5rem; text-align: center; }
+.cms-prose table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+.cms-prose td, .cms-prose th { border: 1px solid rgb(15 42 40 / .12); padding: .5rem .75rem; }
+
+/* Floating care chips around the hero. */
+@keyframes cms-bob { from { transform: translateY(0) rotate(var(--r, 0deg)); } to { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+.cms-bob { animation: cms-bob 6s ease-in-out infinite alternate; }
+.cms-bob-slow { animation: cms-bob 8s ease-in-out -3s infinite alternate; }
+
+/* Parallax: background art drifts slower than the page while in view. */
+@supports (animation-timeline: view()) {
+  .cms-parallax-art {
+    animation: cms-parallax linear both;
+    animation-timeline: view();
+  }
+  @keyframes cms-parallax { from { transform: translateY(-24px); } to { transform: translateY(24px); } }
+}
+
+/* FAQ disclosure: smooth open where interpolate-size is supported. */
+.cms-faq details { interpolate-size: allow-keywords; }
+.cms-faq details::details-content { block-size: 0; overflow: hidden; transition: block-size .3s ease, content-visibility .3s allow-discrete; }
+.cms-faq details[open]::details-content { block-size: auto; }
+.cms-faq summary::-webkit-details-marker { display: none; }
+.cms-faq details[open] .cms-faq-icon { transform: rotate(45deg); }
+
+@keyframes cms-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.cms-marquee { animation: cms-marquee 40s linear infinite; }
+.cms-marquee:hover { animation-play-state: paused; }
+
+/* Builder preview: outline the hovered / selected section. */
+.cms-preview [data-section-id] { position: relative; }
+.cms-preview [data-section-id]:hover::after,
+.cms-preview [data-section-id][data-selected="true"]::after {
+  content: ""; position: absolute; inset: 2px; pointer-events: none; z-index: 40;
+  border: 2px solid #0e7c74; border-radius: 6px;
+}
+.cms-preview [data-section-id]:hover::after { border-style: dashed; opacity: .6; }
+.cms-preview [data-section-hidden="true"] { opacity: .45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-bob, .cms-bob-slow, .cms-marquee, .cms-parallax-art { animation: none !important; }
+  .cms-faq details::details-content { transition: none; }
+}

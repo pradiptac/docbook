@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
+import { cache } from "react";
 import {
-  getPublishedCmsPage,
+  getPublishedBuilderDoc,
   resolveCmsSeoFields,
 } from "@docbook/business-logic";
+import { CmsPageRenderer } from "@/components/cms/page-renderer";
 import { SiteFooterServer } from "@/components/marketing/site-footer-server";
 import { SiteHeader } from "@/components/layout/site-header";
 import {
@@ -15,20 +17,54 @@ import {
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** Published page (publishing a due scheduled version first). */
+const loadLive = cache(async (slug: string) => {
+  try {
+    const live = await getPublishedBuilderDoc(prisma, slug);
+    if (!live || live.page.category === "home") return null;
+    return live;
+  } catch {
+    return null;
+  }
+});
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const page = await getPublishedCmsPage(prisma, slug);
-  if (!page || page.category === "home") {
+  const live = await loadLive(slug);
+  if (!live) {
     return { title: "Page not found", robots: { index: false, follow: false } };
   }
-  return metadataFromCmsPage(page);
+  return metadataFromCmsPage(live.page);
 }
 
 export default async function PublicCmsPage({ params }: Props) {
   await connection();
   const { slug } = await params;
-  const page = await getPublishedCmsPage(prisma, slug);
-  if (!page || page.category === "home") notFound();
+  const live = await loadLive(slug);
+  if (!live) notFound();
+  const page = live.page;
+
+  const jsonLdBuilder = cmsWebPageJsonLd(page);
+  const builder = (page.publishedData as { builder?: unknown } | null)?.builder ? live : null;
+  if (builder) {
+    return (
+      <>
+        <CmsPageRenderer
+          doc={builder.doc}
+          before={
+            <>
+              <SiteHeader />
+              <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdBuilder) }}
+              />
+            </>
+          }
+          after={<SiteFooterServer />}
+        />
+      </>
+    );
+  }
 
   const seo = resolveCmsSeoFields(page);
   const published = page.publishedData as { bodyHtml?: string } | null;
