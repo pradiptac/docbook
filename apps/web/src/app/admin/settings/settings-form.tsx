@@ -7,6 +7,7 @@ import {
   BRANDING_ASSET_FIELD_KEYS,
   SETTINGS_FIELD_LABELS,
   SETTINGS_FIELD_PLACEHOLDERS,
+  settingOptions,
 } from "./settings-meta";
 
 function SourceBadge({ source }: { source: SettingFieldView["source"] }) {
@@ -20,6 +21,38 @@ function SourceBadge({ source }: { source: SettingFieldView["source"] }) {
     <span className="rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
       {label}
     </span>
+  );
+}
+
+/** Dropdown for list-based settings; keeps an unknown stored value selectable. */
+function SettingSelect({
+  value,
+  options,
+  envFallback,
+  onChange,
+}: {
+  value: string;
+  options: { value: string; label: string }[];
+  envFallback?: string | null;
+  onChange: (value: string) => void;
+}) {
+  const known = value === "" || options.some((o) => o.value === value);
+  return (
+    <select
+      className="uv-input h-10"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">
+        {envFallback ? `Not set — use environment (${envFallback})` : "Not set — use default"}
+      </option>
+      {!known ? <option value={value}>{value} (current)</option> : null}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -169,6 +202,15 @@ export function SettingsForm({
                   Clear stored secret
                 </label>
               </>
+            ) : settingOptions(f.key) ? (
+              <SettingSelect
+                value={drafts[f.key] ?? ""}
+                options={settingOptions(f.key)!}
+                envFallback={f.envFallback}
+                onChange={(value) =>
+                  setDrafts((d) => ({ ...d, [f.key]: value }))
+                }
+              />
             ) : (
               <input
                 className="uv-input h-10"
