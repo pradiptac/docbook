@@ -127,6 +127,65 @@ const ALIAS_MATCHERS = SPECIALITY_ALIASES.map((row) => ({
   ),
 }));
 
+/**
+ * Edit distance where swapping two adjacent letters counts as one edit
+ * (optimal string alignment), bailing out once it exceeds `max`.
+ */
+function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const at = (row: number[], j: number) => row[j] ?? Number.POSITIVE_INFINITY;
+  let prevPrev: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur: number[] = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let value = Math.min(at(prev, j) + 1, at(cur, j - 1) + 1, at(prev, j - 1) + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        value = Math.min(value, at(prevPrev, j - 2) + 1);
+      }
+      cur.push(value);
+      rowMin = Math.min(rowMin, value);
+    }
+    if (rowMin > max) return max + 1;
+    prevPrev = prev;
+    prev = cur;
+  }
+  return Math.min(at(prev, b.length), max + 1);
+}
+
+/**
+ * Typo-tolerant keys: single words of 7+ letters ("dermatolog", "dentist").
+ * Shorter keys stay exact-only so "rental" never reads as "dental".
+ */
+const FUZZY_KEYS = SPECIALITY_ALIASES.flatMap((row) =>
+  row.keys
+    .filter((k): k is string => typeof k === "string")
+    .filter((k) => k.length >= 7 && /^[a-z]+$/.test(k))
+    .map((key) => ({ key, slug: row.slug, max: key.length >= 10 ? 2 : 1 })),
+);
+
+function fuzzySpecialitySlugs(text: string): string[] {
+  const tokens = text.toLowerCase().match(/[a-z]{6,}/g) ?? [];
+  const slugs: string[] = [];
+  for (const token of tokens) {
+    for (const { key, slug, max } of FUZZY_KEYS) {
+      if (token[0] !== key[0] || slugs.includes(slug)) continue;
+      // Keys are prefixes ("cardiolog"), so compare against the token's
+      // start, allowing for one inserted or dropped letter.
+      for (const len of [key.length - 1, key.length, key.length + 1]) {
+        if (len > token.length) continue;
+        if (editDistance(token.slice(0, len), key, max) <= max) {
+          slugs.push(slug);
+          break;
+        }
+      }
+    }
+  }
+  return slugs;
+}
+
 /** Speciality slugs suggested by free text, most specific row first. */
 export function specialitySlugsForText(text: string): string[] {
   const slugs: string[] = [];
@@ -135,7 +194,8 @@ export function specialitySlugsForText(text: string): string[] {
       slugs.push(row.slug);
     }
   }
-  return slugs;
+  // Exact aliases win; only fall back to typo matching when nothing matched.
+  return slugs.length ? slugs : fuzzySpecialitySlugs(text);
 }
 
 const CITY_HINTS = [

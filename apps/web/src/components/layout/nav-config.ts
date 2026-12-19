@@ -227,6 +227,7 @@ const ADMIN_NAV: NavGroup[] = [
     label: "Platform",
     items: [
       { href: "/admin/cms", label: "CMS Pages", icon: FileText },
+      { href: "/admin/demo-data", label: "Demo data", icon: FlaskConical },
       { href: "/admin/settings", label: "Settings", icon: Settings },
     ],
   },

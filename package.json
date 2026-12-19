@@ -15,7 +15,8 @@
     "workers:dev": "pnpm --filter @docbook/workers dev",
     "workers:start": "pnpm --filter @docbook/workers start",
     "format": "prettier --write .",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

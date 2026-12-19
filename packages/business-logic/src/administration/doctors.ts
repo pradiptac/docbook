@@ -70,6 +70,7 @@ export async function listAdminDoctors(
         verificationStatus: true,
         consultationFeePaise: true,
         photoObjectKey: true,
+        isDemo: true,
         createdAt: true,
         user: { select: { email: true, phone: true, name: true } },
         specialities: {
@@ -124,6 +125,7 @@ export async function listAdminDoctors(
     verificationStatus: r.verificationStatus,
     consultationFeePaise: r.consultationFeePaise,
     photoObjectKey: r.photoObjectKey,
+    isDemo: r.isDemo,
     createdAt: r.createdAt,
     user: r.user,
     specialities: r.specialities.map((s) => s.speciality),

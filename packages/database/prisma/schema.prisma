@@ -252,6 +252,8 @@ model DoctorProfile {
   offersTelemedicine   Boolean              @default(false)
   /// Promoted / featured listing (D-053).
   isFeatured           Boolean              @default(false)
+  /// Seed/QA profile: hidden from search, listings and the sitemap; can be purged.
+  isDemo               Boolean              @default(false)
   promotedUntil        DateTime?
   promoteRank          Int                  @default(0)
   /// Optional no-show deposit required at hold (paise).
@@ -512,6 +514,8 @@ model Clinic {
   abdmFacilityId     String?
   /// Disposable partner playground clinic (D-051).
   isSandbox          Boolean              @default(false)
+  /// Seed/QA clinic: hidden from search, listings and the sitemap; can be purged.
+  isDemo             Boolean              @default(false)
   sandboxExpiresAt   DateTime?
   /// Optional OIDC issuer for clinic SSO (D-052).
   ssoIssuerUrl       String?

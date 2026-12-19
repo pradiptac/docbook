@@ -17,7 +17,8 @@ export type DoctorCard = Prisma.DoctorProfileGetPayload<{
 
 function nextIsoDates(count: number, now = new Date()): string[] {
   const out: string[] = [];
-  for (let i = 1; i <= 21 && out.length < count; i++) {
+  // Start at today: the slot engine drops past times and the notice window.
+  for (let i = 0; i <= 21 && out.length < count; i++) {
     const probe = new Date(now.getTime() + i * 86400_000);
     const parts = utcToIstParts(probe);
     const iso = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
@@ -30,6 +31,7 @@ export async function findNextAvailableSlot(
   db: PrismaClient,
   doctor: DoctorCard,
   now = new Date(),
+  days = 5,
 ): Promise<string | null> {
   const locationId = doctor.locations[0]?.id;
   if (
@@ -40,7 +42,7 @@ export async function findNextAvailableSlot(
   }
   if (!doctor.locations[0]) return null;
 
-  for (const date of nextIsoDates(5, now)) {
+  for (const date of nextIsoDates(days, now)) {
     try {
       const avail = await listAvailableSlots(db, {
         doctorSlug: doctor.slug,
@@ -53,6 +55,28 @@ export async function findNextAvailableSlot(
     }
   }
   return null;
+}
+
+const AVAILABLE_WINDOW_DAYS = { today: 1, tomorrow: 2, week: 7 } as const;
+/** Most doctors checked for an availability filter (each needs slot lookups). */
+const AVAILABLE_SCAN_LIMIT = 60;
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i] as T);
+      }
+    }),
+  );
+  return out;
 }
 
 export type DoctorSearchResult = {
@@ -105,6 +129,7 @@ export async function searchDoctors(
 }> {
   const where: Prisma.DoctorProfileWhereInput = {
     verificationStatus: "APPROVED",
+    isDemo: false,
   };
 
   if (query.q) {
@@ -135,31 +160,71 @@ export async function searchDoctors(
     };
   }
 
+  if (query.maxFeePaise != null) {
+    where.consultationFeePaise = { lte: query.maxFeePaise };
+  }
+  if (query.video) where.offersTelemedicine = true;
+  if (query.gender) where.gender = query.gender;
+  if (query.language) {
+    const lang = query.language.trim();
+    const titled = lang.charAt(0).toUpperCase() + lang.slice(1).toLowerCase();
+    where.languages = { hasSome: [...new Set([lang, titled, lang.toLowerCase()])] };
+  }
+  if (query.minRating != null) {
+    where.averageRating = { gte: query.minRating };
+  }
+
+  const orderBy: Prisma.DoctorProfileOrderByWithRelationInput[] = [
+    { isFeatured: "desc" },
+    { promoteRank: "asc" },
+    { displayName: "asc" },
+  ];
   const now = new Date();
-  const [total, rows] = await Promise.all([
-    db.doctorProfile.count({ where }),
-    db.doctorProfile.findMany({
+  const offset = query.offset ?? 0;
+  const nextMap = new Map<string, string | null>();
+  let total: number;
+  let rows: DoctorCard[];
+
+  if (query.available) {
+    // Availability needs the slot engine per doctor, so scan a bounded
+    // candidate set, keep doctors with a slot inside the window, then page.
+    const days = AVAILABLE_WINDOW_DAYS[query.available];
+    const candidates = await db.doctorProfile.findMany({
       where,
       include: doctorCardInclude,
-      orderBy: [
-        { isFeatured: "desc" },
-        { promoteRank: "asc" },
-        { displayName: "asc" },
-      ],
-      take: query.limit,
-      skip: query.offset ?? 0,
-    }),
-  ]);
+      orderBy,
+      take: AVAILABLE_SCAN_LIMIT,
+    });
+    const nexts = await mapWithConcurrency(candidates, 8, (doctor) =>
+      findNextAvailableSlot(db, doctor, now, days),
+    );
+    const matching = candidates.filter((doctor, i) => {
+      const next = nexts[i] ?? null;
+      nextMap.set(doctor.id, next);
+      return next != null;
+    });
+    total = matching.length;
+    rows = matching.slice(offset, offset + query.limit);
+  } else {
+    [total, rows] = await Promise.all([
+      db.doctorProfile.count({ where }),
+      db.doctorProfile.findMany({
+        where,
+        include: doctorCardInclude,
+        orderBy,
+        take: query.limit,
+        skip: offset,
+      }),
+    ]);
 
-  // Next-available is expensive (slot engine per doctor). Compute only for a
-  // small page so discovery stays fast under many APPROVED profiles.
-  const withNext = rows.slice(0, 5);
-  const nextMap = new Map<string, string | null>();
-  await Promise.all(
-    withNext.map(async (doctor) => {
-      nextMap.set(doctor.id, await findNextAvailableSlot(db, doctor));
-    }),
-  );
+    // Next-available is expensive (slot engine per doctor). Compute only for a
+    // small page so discovery stays fast under many APPROVED profiles.
+    await Promise.all(
+      rows.slice(0, 5).map(async (doctor) => {
+        nextMap.set(doctor.id, await findNextAvailableSlot(db, doctor, now));
+      }),
+    );
+  }
 
   const results = rows.map((doctor) => {
     const primary = doctor.locations[0] ?? null;
@@ -199,7 +264,7 @@ export async function searchDoctors(
     results,
     total,
     limit: query.limit,
-    offset: query.offset ?? 0,
+    offset,
   };
 }
 
@@ -231,6 +296,7 @@ export async function searchClinics(
 }> {
   const where: Prisma.ClinicWhereInput = {
     verificationStatus: "APPROVED",
+    isDemo: false,
   };
   if (query.q) {
     where.name = { contains: query.q, mode: "insensitive" };
@@ -310,7 +376,7 @@ export async function listClinicBookableDoctors(
       clinicId: clinic.id,
       status: "ACTIVE",
       permissions: { canReceiveBookings: true },
-      doctor: { verificationStatus: "APPROVED" },
+      doctor: { verificationStatus: "APPROVED", isDemo: false },
     },
     include: {
       branch: true,

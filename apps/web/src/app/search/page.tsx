@@ -2,11 +2,19 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getSeoPageByPath, listSpecialities } from "@docbook/business-logic";
+import {
+  getSeoPageByPath,
+  listSpecialities,
+  listSpokenLanguages,
+} from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { cityFromPin, matchSpeciality } from "@/lib/search-query";
-import { SearchClient, SearchResultsSkeleton } from "./search-client";
+import {
+  SearchClient,
+  SearchResultsSkeleton,
+} from "./search-client";
+import { parseDoctorFilters } from "./doctor-filters";
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
@@ -31,12 +39,22 @@ type SearchParams = Promise<{
   q?: string;
   city?: string;
   speciality?: string;
+  available?: string;
+  maxFeePaise?: string;
+  minRating?: string;
+  gender?: string;
+  language?: string;
+  video?: string;
 }>;
 
 async function Content({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const params = await searchParams;
-  const rows = await listSpecialities(prisma);
+  const [rows, languageRows] = await Promise.all([
+    listSpecialities(prisma),
+    listSpokenLanguages(prisma).catch(() => []),
+  ]);
+  const languages = languageRows.map((l) => l.name);
   const specialities = rows.map((s) => ({ id: s.id, name: s.name, slug: s.slug }));
   const tab = params.tab === "clinics" ? "clinics" : "doctors";
 
@@ -68,6 +86,8 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       initialCity={city}
       initialSpeciality={speciality}
       pinCode={pinCode}
+      languages={languages}
+      initialDoctorFilters={parseDoctorFilters(params)}
     />
   );
 }

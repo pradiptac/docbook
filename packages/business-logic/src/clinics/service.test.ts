@@ -29,6 +29,7 @@ describe("canSubmitClinic", () => {
       ssoClientId: null,
       ssoClientSecretEnc: null,
       isSandbox: false,
+      isDemo: false,
       sandboxExpiresAt: null,
       onboardingStep: "ORGANIZATION",
       verificationStatus: "DRAFT",

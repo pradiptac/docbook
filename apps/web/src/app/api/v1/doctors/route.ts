@@ -12,6 +12,12 @@ export async function GET(request: Request) {
     city: url.searchParams.get("city") ?? undefined,
     state: url.searchParams.get("state") ?? undefined,
     speciality: url.searchParams.get("speciality") ?? undefined,
+    maxFeePaise: url.searchParams.get("maxFeePaise") ?? undefined,
+    video: url.searchParams.get("video") ?? undefined,
+    gender: url.searchParams.get("gender") ?? undefined,
+    language: url.searchParams.get("language") ?? undefined,
+    minRating: url.searchParams.get("minRating") ?? undefined,
+    available: url.searchParams.get("available") ?? undefined,
     limit: url.searchParams.get("limit") ?? undefined,
     offset: url.searchParams.get("offset") ?? undefined,
   });

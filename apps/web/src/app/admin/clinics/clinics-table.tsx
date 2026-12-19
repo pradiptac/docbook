@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
+import { DemoBadge, useDemoFlag } from "@/components/admin/demo-flag";
 import {
   DataTable,
   type DataTableColumn,
@@ -19,6 +20,7 @@ export type AdminClinicRow = {
   facilityType: string;
   verificationStatus: string;
   isSandbox: boolean;
+  isDemo?: boolean;
   createdAt: string | Date;
   primaryBranch: { city: string; state: string; name: string } | null;
   owner: { id: string; name: string; email: string } | null;
@@ -39,6 +41,7 @@ export function AdminClinicsTable({
   pageSize: number;
 }) {
   const router = useRouter();
+  const { setDemo } = useDemoFlag("clinics");
   const columns: DataTableColumn<AdminClinicRow>[] = [
     {
       id: "clinic",
@@ -53,6 +56,7 @@ export function AdminClinicsTable({
           >
             {r.name}
           </Link>
+          {r.isDemo ? <DemoBadge /> : null}
           <p className="truncate text-xs text-muted-foreground">
             {r.legalName ?? `/${r.slug}`}
           </p>
@@ -135,6 +139,18 @@ export function AdminClinicsTable({
       emptyTitle="No clinics yet"
       filteredEmptyTitle="No clinics match"
       selectable
+      bulkActions={[
+        {
+          id: "mark-demo",
+          label: "Mark as demo",
+          onClick: (ids) => setDemo(ids, true),
+        },
+        {
+          id: "unmark-demo",
+          label: "Unmark demo",
+          onClick: (ids) => setDemo(ids, false),
+        },
+      ]}
       enableExport
       filters={[
         {
@@ -214,6 +230,12 @@ export function AdminClinicsTable({
                     Open public page
                   </Menu.Item>
                 ) : null}
+                <Menu.Item
+                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
+                  onClick={() => void setDemo([r.id], !r.isDemo)}
+                >
+                  {r.isDemo ? "Unmark demo data" : "Mark as demo data"}
+                </Menu.Item>
               </Menu.Popup>
             </Menu.Positioner>
           </Menu.Portal>

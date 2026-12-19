@@ -36,6 +36,7 @@ describe("canSubmitDoctor", () => {
       abdmFacilityId: null,
       offersTelemedicine: false,
       isFeatured: false,
+      isDemo: false,
       promotedUntil: null,
       promoteRank: 0,
       noShowDepositPaise: null,

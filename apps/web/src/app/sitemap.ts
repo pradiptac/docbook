@@ -16,12 +16,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [doctors, clinics, cmsPages, seoPages] = await Promise.all([
     prisma.doctorProfile.findMany({
-      where: { verificationStatus: "APPROVED" },
+      where: { verificationStatus: "APPROVED", isDemo: false },
       select: { slug: true, updatedAt: true },
       take: 5000,
     }),
     prisma.clinic.findMany({
-      where: { verificationStatus: "APPROVED" },
+      where: { verificationStatus: "APPROVED", isDemo: false },
       select: { slug: true, updatedAt: true },
       take: 5000,
     }),
