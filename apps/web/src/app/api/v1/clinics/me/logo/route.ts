@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { getObjectStore, requireOwnedClinic } from "@docbook/business-logic";
 import { jsonError, requireSessionUser } from "@/lib/api-auth";
+import { profileImageDelete, profileImagePut } from "@/lib/profile-image-route";
 
 /** Owner logo preview. */
 export async function GET() {
@@ -25,6 +26,40 @@ export async function GET() {
         "cache-control": "private, no-store",
       },
     });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+async function ownClinicTarget() {
+  const authz = await requireSessionUser(["CLINIC_OWNER", "SUPER_ADMIN"]);
+  if (authz instanceof Response) return authz;
+  const clinic = await requireOwnedClinic(prisma, authz.userId);
+  return {
+    target: { kind: "clinic_logo" as const, clinicId: clinic.id },
+    actor: { userId: authz.userId, isAdmin: false },
+  };
+}
+
+/** Replace the owned clinic's logo (multipart `file`). */
+export async function PUT(request: Request) {
+  await connection();
+  try {
+    const own = await ownClinicTarget();
+    if (own instanceof Response) return own;
+    return profileImagePut(request, own.target, own.actor);
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+/** Remove the owned clinic's logo. */
+export async function DELETE() {
+  await connection();
+  try {
+    const own = await ownClinicTarget();
+    if (own instanceof Response) return own;
+    return profileImageDelete(own.target, own.actor);
   } catch (error) {
     return jsonError(error);
   }

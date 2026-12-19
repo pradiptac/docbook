@@ -1,10 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { DemoBadge, useDemoFlag } from "@/components/admin/demo-flag";
+import {
+  ProfileImageDialog,
+  type ProfileImageDialogTarget,
+} from "@/components/admin/profile-image-dialog";
 import {
   DataTable,
   type DataTableColumn,
@@ -22,6 +27,7 @@ export type AdminDoctorRow = {
   verificationStatus: string;
   consultationFeePaise: number | null;
   isDemo?: boolean;
+  photoObjectKey?: string | null;
   createdAt: string | Date;
   user: { email: string; phone: string | null; name: string };
   specialities: { id: string; name: string }[];
@@ -48,6 +54,8 @@ export function AdminDoctorsTable({
 }) {
   const router = useRouter();
   const { setDemo } = useDemoFlag("doctors");
+  const [imageTarget, setImageTarget] =
+    useState<ProfileImageDialogTarget | null>(null);
   const columns: DataTableColumn<AdminDoctorRow>[] = [
     {
       id: "doctor",
@@ -157,104 +165,126 @@ export function AdminDoctorsTable({
   ];
 
   return (
-    <DataTable
-      tableId="admin.doctors"
-      columns={columns}
-      rows={doctors}
-      total={total}
-      page={page}
-      pageSize={pageSize}
-      rowKey={(r) => r.id}
-      searchPlaceholder="Search doctor, registration no., email"
-      emptyTitle="No doctors yet"
-      filteredEmptyTitle="No doctors match"
-      selectable
-      bulkActions={[
-        {
-          id: "mark-demo",
-          label: "Mark as demo",
-          onClick: (ids) => setDemo(ids, true),
-        },
-        {
-          id: "unmark-demo",
-          label: "Unmark demo",
-          onClick: (ids) => setDemo(ids, false),
-        },
-      ]}
-      enableExport
-      filters={[
-        {
-          id: "status",
-          label: "Verification",
-          options: [
-            { value: "DRAFT", label: "Draft" },
-            { value: "PENDING", label: "Pending" },
-            { value: "UNDER_REVIEW", label: "Under review" },
-            { value: "APPROVED", label: "Approved" },
-            { value: "REJECTED", label: "Rejected" },
-            { value: "SUSPENDED", label: "Suspended" },
-          ],
-        },
-      ]}
-      primaryAction={
-        <Link href="/admin/doctors/new" className="uv-btn-primary h-9 px-3 text-sm">
-          + New Doctor
-        </Link>
-      }
-      rowActions={(r) => (
-        <Menu.Root>
-          <Menu.Trigger
-            aria-label={`Actions for ${r.displayName ?? r.user.name}`}
-            className="db-press inline-flex size-9 items-center justify-center rounded-[8px] hover:bg-foreground/[.06]"
+    <>
+      <DataTable
+        tableId="admin.doctors"
+        columns={columns}
+        rows={doctors}
+        total={total}
+        page={page}
+        pageSize={pageSize}
+        rowKey={(r) => r.id}
+        searchPlaceholder="Search doctor, registration no., email"
+        emptyTitle="No doctors yet"
+        filteredEmptyTitle="No doctors match"
+        selectable
+        bulkActions={[
+          {
+            id: "mark-demo",
+            label: "Mark as demo",
+            onClick: (ids) => setDemo(ids, true),
+          },
+          {
+            id: "unmark-demo",
+            label: "Unmark demo",
+            onClick: (ids) => setDemo(ids, false),
+          },
+        ]}
+        enableExport
+        filters={[
+          {
+            id: "status",
+            label: "Verification",
+            options: [
+              { value: "DRAFT", label: "Draft" },
+              { value: "PENDING", label: "Pending" },
+              { value: "UNDER_REVIEW", label: "Under review" },
+              { value: "APPROVED", label: "Approved" },
+              { value: "REJECTED", label: "Rejected" },
+              { value: "SUSPENDED", label: "Suspended" },
+            ],
+          },
+        ]}
+        primaryAction={
+          <Link
+            href="/admin/doctors/new"
+            className="uv-btn-primary h-9 px-3 text-sm"
           >
-            <MoreHorizontal className="size-4" aria-hidden />
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Positioner align="end" sideOffset={4} className="z-50">
-              <Menu.Popup className="db-popover min-w-44 rounded-[12px] border border-border bg-popover p-1 shadow-med outline-none">
-                <Menu.Item
-                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
-                  onClick={() => router.push(`/admin/doctors/${r.id}`)}
-                >
-                  View / Manage
-                </Menu.Item>
-                <Menu.Item
-                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
-                  onClick={() =>
-                    router.push(`/admin/appointments?doctorId=${r.id}`)
-                  }
-                >
-                  View Appointments
-                </Menu.Item>
-                <Menu.Item
-                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
-                  onClick={() =>
-                    router.push(`/admin/doctors/${r.id}?tab=clinics`)
-                  }
-                >
-                  Clinics & availability
-                </Menu.Item>
-                {r.verificationStatus === "APPROVED" ? (
+            + New Doctor
+          </Link>
+        }
+        rowActions={(r) => (
+          <Menu.Root>
+            <Menu.Trigger
+              aria-label={`Actions for ${r.displayName ?? r.user.name}`}
+              className="db-press inline-flex size-9 items-center justify-center rounded-[8px] hover:bg-foreground/[.06]"
+            >
+              <MoreHorizontal className="size-4" aria-hidden />
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Positioner align="end" sideOffset={4} className="z-50">
+                <Menu.Popup className="db-popover min-w-44 rounded-[12px] border border-border bg-popover p-1 shadow-med outline-none">
+                  <Menu.Item
+                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
+                    onClick={() => router.push(`/admin/doctors/${r.id}`)}
+                  >
+                    View / Manage
+                  </Menu.Item>
                   <Menu.Item
                     className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
                     onClick={() =>
-                      window.open(`/doctor/${r.slug}`, "_blank", "noopener")
+                      router.push(`/admin/appointments?doctorId=${r.id}`)
                     }
                   >
-                    Open public page
+                    View Appointments
                   </Menu.Item>
-                ) : null}
-                <Menu.Item
-                  className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
-                  onClick={() => void setDemo([r.id], !r.isDemo)}
-                >
-                  {r.isDemo ? "Unmark demo data" : "Mark as demo data"}
-                </Menu.Item>
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
-      )}
-    />
+                  <Menu.Item
+                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
+                    onClick={() =>
+                      router.push(`/admin/doctors/${r.id}?tab=clinics`)
+                    }
+                  >
+                    Clinics & availability
+                  </Menu.Item>
+                  {r.verificationStatus === "APPROVED" ? (
+                    <Menu.Item
+                      className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
+                      onClick={() =>
+                        window.open(`/doctor/${r.slug}`, "_blank", "noopener")
+                      }
+                    >
+                      Open public page
+                    </Menu.Item>
+                  ) : null}
+                  <Menu.Item
+                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
+                    onClick={() =>
+                      setImageTarget({
+                        kind: "doctor",
+                        id: r.id,
+                        name: r.displayName ?? r.user.name,
+                        hasImage: Boolean(r.photoObjectKey),
+                      })
+                    }
+                  >
+                    Change photo
+                  </Menu.Item>
+                  <Menu.Item
+                    className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
+                    onClick={() => void setDemo([r.id], !r.isDemo)}
+                  >
+                    {r.isDemo ? "Unmark demo data" : "Mark as demo data"}
+                  </Menu.Item>
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
+        )}
+      />
+      <ProfileImageDialog
+        target={imageTarget}
+        onClose={() => setImageTarget(null)}
+      />
+    </>
   );
 }
