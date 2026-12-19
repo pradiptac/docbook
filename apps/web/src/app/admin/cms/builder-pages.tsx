@@ -45,7 +45,15 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
           const home = p.category === "home" || p.slug === "frontpage";
           const template = p.category === "template";
           const Icon = home ? Home : template ? MapPinned : p.category === "landing" ? Megaphone : FileText;
-          const path = home ? "/" : template ? "/doctors/{city}/{speciality}" : `/pages/${p.slug}`;
+          const path = home
+            ? "/"
+            : template
+              ? p.slug === "doctor-profile-template"
+                ? "Under every doctor profile"
+                : p.slug === "clinic-profile-template"
+                  ? "Under every clinic profile"
+                  : "/doctors/{city}/{speciality}"
+              : `/pages/${p.slug}`;
           return (
             <li key={p.slug} className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4">
               <div className="flex items-start gap-3">
@@ -62,7 +70,13 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
               </div>
               {template ? (
                 <p className="rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs text-sky-900">
-                  Template for every city × speciality page. Write <code>{"{city}"}</code> and <code>{"{speciality}"}</code> in any text; until it is published, those pages keep the simple list.
+                  {p.slug === "doctor-profile-template" ? (
+                    <>Shown under every doctor profile once published. Use <code>{"{doctor}"}</code>, <code>{"{speciality}"}</code> and <code>{"{city}"}</code> in any text.</>
+                  ) : p.slug === "clinic-profile-template" ? (
+                    <>Shown under every clinic profile once published. Use <code>{"{clinic}"}</code> and <code>{"{city}"}</code> in any text.</>
+                  ) : (
+                    <>Template for every city × speciality page. Write <code>{"{city}"}</code> and <code>{"{speciality}"}</code> in any text; until it is published, those pages keep the simple list.</>
+                  )}
                 </p>
               ) : null}
               <p className="text-xs text-neutral-500">

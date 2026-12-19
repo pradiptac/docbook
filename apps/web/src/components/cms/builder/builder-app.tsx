@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
+  FlaskConical,
   Building2,
   CalendarClock,
   Check,
@@ -97,7 +98,13 @@ export type BuilderInitial = {
 
 type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 type Device = "desktop" | "tablet" | "mobile";
-type LeftTab = "sections" | "page" | "history" | "checks";
+type LeftTab = "sections" | "page" | "test" | "insights" | "history" | "checks";
+
+/** Swap the live sections with variant B (the builder edits B "in place"). */
+function swapVariant(d: PageDoc): PageDoc {
+  if (!d.experiment) return d;
+  return { ...d, sections: d.experiment.variantB, experiment: { ...d.experiment, variantB: d.sections } };
+}
 
 const DEVICE_WIDTH: Record<Device, number | null> = { desktop: null, tablet: 820, mobile: 390 };
 
@@ -204,7 +211,8 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 export function BuilderApp({ initial }: { initial: BuilderInitial }) {
   const slug = initial.page.slug;
   const base = `/api/v1/admin/cms/builder/${encodeURIComponent(slug)}`;
-  const publicPath = initial.page.category === "home" || slug === "frontpage" ? "/" : `/pages/${slug}`;
+  const publicPath =
+    initial.page.category === "template" ? null : initial.page.category === "home" || slug === "frontpage" ? "/" : `/pages/${slug}`;
 
   const [doc, setDoc] = useState<PageDoc>(initial.draft);
   const [meta, setMeta] = useState(initial.page);
@@ -227,6 +235,10 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const docRef = useRef(doc);
+  // A/B: while editing version B, `doc` holds B as its sections; storage order is restored on save.
+  const editingBRef = useRef(false);
+  const [editingB, setEditingB] = useState(false);
+  const showingB = editingB && Boolean(doc.experiment);
   const updatedAtRef = useRef(meta.updatedAt);
   const saveTimer = useRef<number | null>(null);
   const inflight = useRef<Promise<void> | null>(null);
@@ -251,7 +263,8 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
       saveTimer.current = null;
     }
     if (inflight.current) await inflight.current;
-    const body = JSON.stringify({ doc: docRef.current, expectedUpdatedAt: updatedAtRef.current });
+    const stored = editingBRef.current ? swapVariant(docRef.current) : docRef.current;
+    const body = JSON.stringify({ doc: stored, expectedUpdatedAt: updatedAtRef.current });
     setSave("saving");
     const run = (async () => {
       try {
@@ -322,6 +335,21 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
     syncHist();
     scheduleSave();
   }, [scheduleSave]);
+
+  const switchVariant = useCallback(
+    (toB: boolean) => {
+      if (toB === editingBRef.current || !docRef.current.experiment) return;
+      const next = swapVariant(docRef.current);
+      pastRef.current = pastRef.current.map(swapVariant);
+      futureRef.current = futureRef.current.map(swapVariant);
+      editingBRef.current = toB;
+      setEditingB(toB);
+      docRef.current = next;
+      setDoc(next);
+      setSelectedId(null);
+    },
+    [],
+  );
 
   // ── section operations ──
   const patchSection = useCallback(
@@ -475,7 +503,7 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
     }
   };
 
-  const iframeSrc = `/cms-preview/${encodeURIComponent(slug)}?embed=1&locale=${locale}`;
+  const iframeSrc = `/cms-preview/${encodeURIComponent(slug)}?embed=1&locale=${locale}${showingB ? "&variant=b" : ""}`;
   const width = DEVICE_WIDTH[device];
 
   return (
@@ -538,10 +566,15 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
           </select>
         </div>
 
+        {showingB ? (
+          <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-900">Editing version B</span>
+        ) : null}
         <SaveBadge state={save} onRetry={() => void saveNow()} />
-        <a href={publicPath} target="_blank" rel="noreferrer" className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-sm text-neutral-700 hover:bg-neutral-100 lg:inline-flex">
+        {publicPath ? (
+          <a href={publicPath} target="_blank" rel="noreferrer" className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-sm text-neutral-700 hover:bg-neutral-100 lg:inline-flex">
           <ExternalLink className="size-4" aria-hidden /> Live page
         </a>
+        ) : null}
         <button type="button" onClick={copyPreviewLink} className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-sm text-neutral-700 hover:bg-neutral-100 lg:inline-flex">
           <Link2 className="size-4" aria-hidden /> Share preview
         </button>
@@ -560,10 +593,12 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
       <div className="flex min-h-0 flex-1">
         {/* ── left panel ── */}
         <aside className="flex w-72 shrink-0 flex-col border-r border-neutral-200 bg-white">
-          <nav className="grid grid-cols-4 border-b border-neutral-200 p-1" aria-label="Builder panels">
+          <nav className="grid grid-cols-6 border-b border-neutral-200 p-1" aria-label="Builder panels">
             {([
               ["sections", Rows3, "Sections"],
               ["page", Settings2, "Page"],
+              ["test", FlaskConical, "A/B"],
+              ["insights", BarChart3, "Insights"],
               ["history", History, "History"],
               ["checks", ListChecks, "Checks"],
             ] as const).map(([id, Icon, label]) => (
@@ -614,6 +649,42 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
                 }}
                 onCopyLink={copyPreviewLink}
               />
+            ) : leftTab === "test" ? (
+              <TestPanel
+                doc={doc}
+                editingB={showingB}
+                onSwitch={switchVariant}
+                onCreate={() =>
+                  update((d) => ({
+                    ...d,
+                    experiment: {
+                      enabled: false,
+                      split: 50,
+                      startedAt: null,
+                      variantB: d.sections.map((x) => ({ ...structuredClone(x), id: newId(), sharedId: null })),
+                    },
+                  }))
+                }
+                onChange={(patch) =>
+                  update((d) => (d.experiment ? { ...d, experiment: { ...d.experiment, ...patch } } : d), "experiment")
+                }
+                onEnd={(keep) => {
+                  if (keep === "b") {
+                    update((d) => ({ ...d, sections: showingB ? d.sections : (d.experiment?.variantB ?? d.sections), experiment: null }));
+                  } else {
+                    update((d) => ({ ...d, sections: showingB ? (d.experiment?.variantB ?? d.sections) : d.sections, experiment: null }));
+                  }
+                  if (editingBRef.current) {
+                    pastRef.current = pastRef.current.map(swapVariant);
+                    futureRef.current = futureRef.current.map(swapVariant);
+                  }
+                  editingBRef.current = false;
+                  setEditingB(false);
+                  flash(keep === "b" ? "Version B is now the page. Publish to make it live." : "Test ended. Publish to make it live.");
+                }}
+              />
+            ) : leftTab === "insights" ? (
+              <InsightsPanel base={base} doc={doc} editingB={showingB} />
             ) : leftTab === "history" ? (
               <HistoryPanel
                 base={base}
@@ -627,6 +698,8 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
                     afterState(state);
                     pastRef.current = [...pastRef.current, docRef.current];
                     syncHist();
+                    editingBRef.current = false;
+                    setEditingB(false);
                     docRef.current = state.draft;
                     setDoc(state.draft);
                     setSave("saved");
@@ -1381,6 +1454,253 @@ function PagePanel({
       <button type="button" onClick={onCopyLink} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-neutral-200 py-2 text-sm font-medium hover:bg-neutral-50">
         <Link2 className="size-4" aria-hidden /> Copy 7-day preview link
       </button>
+    </div>
+  );
+}
+
+function TestPanel({
+  doc,
+  editingB,
+  onSwitch,
+  onCreate,
+  onChange,
+  onEnd,
+}: {
+  doc: PageDoc;
+  editingB: boolean;
+  onSwitch: (toB: boolean) => void;
+  onCreate: () => void;
+  onChange: (patch: Partial<NonNullable<PageDoc["experiment"]>>) => void;
+  onEnd: (keep: "a" | "b") => void;
+}) {
+  const exp = doc.experiment;
+  if (!exp) {
+    return (
+      <div className="flex flex-col gap-3 p-4">
+        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+          <FlaskConical className="size-5" aria-hidden />
+        </span>
+        <p className="text-sm font-semibold">Test two versions of this page</p>
+        <p className="text-xs leading-relaxed text-neutral-600">
+          Make a copy of the page as version B, change what you want to test (a headline, a button, the order of sections),
+          and split visitors between both. Compare clicks and enquiries under Insights.
+        </p>
+        <button type="button" onClick={onCreate} className="rounded-lg bg-violet-700 py-2 text-sm font-semibold text-white hover:bg-violet-800">
+          Create version B
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-5 p-3">
+      <div>
+        <FieldLabel>You are editing</FieldLabel>
+        <Segmented
+          label="Version"
+          value={editingB ? "b" : "a"}
+          onChange={(v) => onSwitch(v === "b")}
+          options={[
+            { value: "a", label: "Version A" },
+            { value: "b", label: "Version B" },
+          ]}
+        />
+        <p className="mt-1.5 text-[11px] text-neutral-500">Sections, preview and checks follow the version you pick. Theme and settings are shared.</p>
+      </div>
+      <div className="rounded-xl border border-neutral-200 p-3">
+        <Toggle
+          id="exp-enabled"
+          checked={exp.enabled}
+          onChange={(v) => onChange({ enabled: v, startedAt: v && !exp.startedAt ? new Date().toISOString() : exp.startedAt })}
+          label="Run the test for visitors"
+        />
+        <div className="mt-3">
+          <FieldLabel htmlFor="exp-split" hint={`${exp.split}% see B`}>
+            Visitors shown version B
+          </FieldLabel>
+          <input
+            id="exp-split"
+            type="range"
+            min={10}
+            max={90}
+            step={5}
+            value={exp.split}
+            onChange={(e) => onChange({ split: Number(e.target.value) })}
+            className="w-full accent-violet-700"
+          />
+          <div className="flex justify-between text-[11px] text-neutral-500">
+            <span>A {100 - exp.split}%</span>
+            <span>B {exp.split}%</span>
+          </div>
+        </div>
+        <p className="mt-2 text-[11px] text-neutral-500">
+          {exp.enabled ? "Goes live when you publish. " : "Switch on, then publish to start. "}
+          Each visitor keeps the same version for 30 days.
+          {exp.startedAt ? ` Started ${fmtTime(exp.startedAt)}.` : ""}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        <FieldLabel>Finish the test</FieldLabel>
+        <button type="button" onClick={() => onEnd("b")} className="rounded-lg border border-violet-200 bg-violet-50 py-2 text-sm font-medium text-violet-900 hover:bg-violet-100">
+          Make version B the page
+        </button>
+        <button type="button" onClick={() => onEnd("a")} className="rounded-lg border border-neutral-200 py-2 text-sm font-medium hover:bg-neutral-50">
+          Keep version A, remove B
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type Insights = {
+  days: number;
+  variants: Array<{ variant: "a" | "b"; pageViews: number; clicks: number; leads: number }>;
+  sections: Array<{ sectionId: string; variant: "a" | "b"; views: number; clicks: number }>;
+  daily: Array<{ day: string; a: number; b: number }>;
+};
+
+const pct = (n: number, d: number) => (d > 0 ? `${((n / d) * 100).toFixed(n / d < 0.1 ? 1 : 0)}%` : "–");
+
+function InsightsPanel({ base, doc, editingB }: { base: string; doc: PageDoc; editingB: boolean }) {
+  const [days, setDays] = useState<"7" | "30" | "90">("30");
+  const [data, setData] = useState<Insights | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch(`${base}/insights?days=${days}`)
+      .then((r) => (r.ok ? (r.json() as Promise<Insights>) : Promise.reject(new Error("load"))))
+      .then((j) => {
+        if (!alive) return;
+        setData(j);
+        setFailed(false);
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [base, days]);
+
+  const variant = editingB ? "b" : "a";
+  const totals = data?.variants.reduce((a, v) => ({ views: a.views + v.pageViews, clicks: a.clicks + v.clicks, leads: a.leads + v.leads }), { views: 0, clicks: 0, leads: 0 });
+  const mine = data?.variants.find((v) => v.variant === variant);
+  const byId = new Map((data?.sections ?? []).filter((r) => r.variant === variant).map((r) => [r.sectionId, r]));
+  const maxDaily = Math.max(1, ...(data?.daily ?? []).map((d) => d.a + d.b));
+  const [a, b] = data ? data.variants : [];
+  const testing = Boolean(doc.experiment && (b?.pageViews ?? 0) > 0);
+
+  return (
+    <div className="flex flex-col gap-4 p-3">
+      <Segmented
+        label="Period"
+        value={days}
+        onChange={setDays}
+        options={[
+          { value: "7", label: "7 days" },
+          { value: "30", label: "30 days" },
+          { value: "90", label: "90 days" },
+        ]}
+      />
+      {failed ? <p className="text-sm text-red-700">Could not load insights.</p> : null}
+      {!data && !failed ? <Loader2 className="mx-auto size-5 animate-spin text-neutral-400" aria-hidden /> : null}
+      {data && totals ? (
+        <>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              ["Visits", totals.views],
+              ["Clicks", totals.clicks],
+              ["Enquiries", totals.leads],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl border border-neutral-200 p-2.5">
+                <p className="text-[11px] text-neutral-500">{label}</p>
+                <p className="text-lg font-semibold tabular-nums text-neutral-900">{Number(value).toLocaleString("en-IN")}</p>
+              </div>
+            ))}
+          </div>
+          <div>
+            <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-neutral-500">Visits per day</p>
+            <div className="flex h-14 items-end gap-px" role="img" aria-label={`Visits per day over the last ${data.days} days`}>
+              {data.daily.map((d) => (
+                <span
+                  key={d.day}
+                  title={`${d.day}: ${d.a + d.b} visits`}
+                  className="min-h-px flex-1 rounded-t-[2px] bg-teal-600/80 hover:bg-teal-800"
+                  style={{ height: `${((d.a + d.b) / maxDaily) * 100}%` }}
+                />
+              ))}
+            </div>
+          </div>
+          {testing && a && b ? (
+            <div className="rounded-xl border border-violet-200 p-3">
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-violet-900">A/B result</p>
+              <table className="w-full text-left text-xs">
+                <thead className="text-neutral-500">
+                  <tr>
+                    <th className="pb-1 font-medium" />
+                    <th className="pb-1 text-right font-medium">A</th>
+                    <th className="pb-1 text-right font-medium">B</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums text-neutral-800">
+                  <tr>
+                    <td className="py-0.5">Visits</td>
+                    <td className="text-right">{a.pageViews}</td>
+                    <td className="text-right">{b.pageViews}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-0.5">Clicks per visit</td>
+                    <td className="text-right">{a.pageViews ? (a.clicks / a.pageViews).toFixed(2) : "–"}</td>
+                    <td className="text-right">{b.pageViews ? (b.clicks / b.pageViews).toFixed(2) : "–"}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-0.5">Enquiry rate</td>
+                    <td className="text-right">{pct(a.leads, a.pageViews)}</td>
+                    <td className="text-right">{pct(b.leads, b.pageViews)}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p className="mt-2 text-[11px] text-neutral-600">
+                {a.pageViews < 100 || b.pageViews < 100
+                  ? "Too early to call: wait for at least 100 visits on each version."
+                  : (() => {
+                      const ra = (a.leads + a.clicks / 10) / a.pageViews;
+                      const rb = (b.leads + b.clicks / 10) / b.pageViews;
+                      const lift = ra > 0 ? ((rb - ra) / ra) * 100 : 0;
+                      return Math.abs(lift) < 5
+                        ? "No clear winner yet; the versions perform about the same."
+                        : `Version ${lift > 0 ? "B" : "A"} is ahead by about ${Math.abs(Math.round(lift))}%.`;
+                    })()}
+              </p>
+            </div>
+          ) : null}
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-neutral-500">
+              Sections{doc.experiment ? ` (version ${variant.toUpperCase()})` : ""}: seen by · click rate
+            </p>
+            <ul className="flex flex-col gap-2">
+              {doc.sections.map((s) => {
+                const r = byId.get(s.id);
+                const views = r?.views ?? 0;
+                const reach = mine?.pageViews ? Math.min(1, views / mine.pageViews) : 0;
+                return (
+                  <li key={s.id} className="text-xs">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate font-medium text-neutral-800">{getSectionDef(s.type)?.name ?? s.type}</span>
+                      <span className="shrink-0 tabular-nums text-neutral-600">
+                        {pct(views, mine?.pageViews ?? 0)} · {pct(r?.clicks ?? 0, views)}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-neutral-100" title={`${views} of ${mine?.pageViews ?? 0} visits reached this section; ${r?.clicks ?? 0} clicks`}>
+                      <div className="h-full rounded-full bg-teal-600" style={{ width: `${reach * 100}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {totals.views === 0 ? (
+              <p className="mt-3 text-[11px] text-neutral-500">No visits yet. Numbers appear after the page is published and visited. Counts are anonymous.</p>
+            ) : null}
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

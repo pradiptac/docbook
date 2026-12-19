@@ -5,8 +5,10 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { BadgeCheck, Building2, Globe, MapPin, Phone, Stethoscope } from "lucide-react";
 import { prisma } from "@docbook/database";
+import { ProfileBlocks } from "@/components/cms/profile-blocks";
 import {
   PROMO_TEMPLATES,
+  CLINIC_TEMPLATE_SLUG,
   getPublicClinicBySlug,
   listClinicBookableDoctors,
   listClinicReviews,
@@ -356,6 +358,8 @@ async function Content({ params }: Props) {
           {bookingCard}
         </aside>
       </div>
+
+      <ProfileBlocks templateSlug={CLINIC_TEMPLATE_SLUG} vars={{ clinic: clinic.name, city: primary?.city ?? "" }} />
 
       {bookable.length > 0 ? (
         <StickyBookBar

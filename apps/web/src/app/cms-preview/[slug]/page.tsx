@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
   CITY_TEMPLATE_SLUG,
+  CLINIC_TEMPLATE_SLUG,
+  DOCTOR_TEMPLATE_SLUG,
   fillTemplateVars,
   getBuilderPage,
   requireRoles,
@@ -54,15 +56,20 @@ export default async function CmsPreviewPage({ params, searchParams }: Props) {
   const embed = sp.embed === "1" && !viaToken;
   const locale = typeof sp.locale === "string" ? resolveLocale(sp.locale) : null;
 
-  // The city × speciality template previews with sample values.
-  const isTemplate = slug === CITY_TEMPLATE_SLUG;
-  const sample = { city: "Pune", speciality: "Dermatology", citySlug: "pune", specialitySlug: "dermatology" };
+  // Template pages preview with sample values.
+  const samples: Record<string, Record<string, string>> = {
+    [CITY_TEMPLATE_SLUG]: { city: "Pune", speciality: "Dermatology", citySlug: "pune", specialitySlug: "dermatology" },
+    [DOCTOR_TEMPLATE_SLUG]: { doctor: "Dr. Asha Rao", city: "Pune", speciality: "Dermatology" },
+    [CLINIC_TEMPLATE_SLUG]: { clinic: "Sunrise Family Clinic", city: "Pune" },
+  };
+  const sample = samples[slug];
   const page = (
     <CmsPageRenderer
-      doc={isTemplate ? fillTemplateVars(state.draft, sample) : state.draft}
+      doc={sample ? fillTemplateVars(state.draft, sample) : state.draft}
       preview={embed}
+      variant={sp.variant === "b" ? "b" : "a"}
       slug={slug}
-      vars={isTemplate ? sample : undefined}
+      vars={sample}
       before={
         <>
           {!embed ? (

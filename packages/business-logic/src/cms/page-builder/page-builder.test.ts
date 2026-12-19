@@ -136,3 +136,34 @@ describe("city template", () => {
     expect(doc.sections[0]!.props.eyebrow).toEqual({ en: 'Dermatology in Pune "West"' });
   });
 });
+
+import { aggregateCmsEvents, pickVariant } from "../page-builder-insights";
+
+describe("section analytics", () => {
+  it("counts one view per section and caps clicks, dropping unknown ids", () => {
+    const allowed = new Set(["__page", "s_1", "s_2"]);
+    const out = aggregateCmsEvents(
+      [
+        { sectionId: "__page", kind: "view" },
+        { sectionId: "s_1", kind: "view" },
+        { sectionId: "s_1", kind: "view" },
+        ...Array.from({ length: 9 }, () => ({ sectionId: "s_2", kind: "click" })),
+        { sectionId: "nope", kind: "view" },
+        { sectionId: "s_1", kind: "hover" },
+        "junk",
+      ],
+      allowed,
+    );
+    expect(out.get("s_1")).toEqual({ views: 1, clicks: 0 });
+    expect(out.get("s_2")).toEqual({ views: 0, clicks: 5 });
+    expect(out.has("nope")).toBe(false);
+    expect(out.get("__page")?.views).toBe(1);
+  });
+
+  it("keeps a visitor's variant and splits new visitors", () => {
+    expect(pickVariant("b", 0)).toBe("b");
+    expect(pickVariant(undefined, 30, 0.1)).toBe("b");
+    expect(pickVariant(undefined, 30, 0.5)).toBe("a");
+    expect(pickVariant("x", 100, 0.99)).toBe("b");
+  });
+});

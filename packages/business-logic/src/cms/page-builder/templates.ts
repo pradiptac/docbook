@@ -249,3 +249,42 @@ export function cityTemplateDoc(): PageDoc {
     ],
   });
 }
+
+/** Sections shown under every doctor profile; {doctor}, {city} and {speciality} are filled in. */
+export function doctorProfileTemplateDoc(): PageDoc {
+  return normalizeDoc({
+    theme: { ...DEFAULT_THEME },
+    sections: [
+      make("trust", (s) => {
+        s.design.spacing = "compact";
+      }),
+      make("faq", (s) => {
+        s.props.title = en("Booking with {doctor}");
+        s.props.items = [
+          { _id: "q1", q: en("How do I book an appointment with {doctor}?"), a: en("Choose an open slot on this page and confirm. You only sign in when you book.") },
+          { _id: "q2", q: en("Is there a booking fee?"), a: en("No. Booking is always free for patients; you pay the consultation fee only.") },
+          { _id: "q3", q: en("Can I reschedule?"), a: en("Yes. Open your visit from Visits and pick a new time, subject to the doctor's policy.") },
+        ];
+      }),
+    ],
+  });
+}
+
+/** Sections shown under every clinic profile; {clinic} and {city} are filled in. */
+export function clinicProfileTemplateDoc(): PageDoc {
+  return normalizeDoc({
+    theme: { ...DEFAULT_THEME },
+    sections: [
+      make("trust", (s) => {
+        s.design.spacing = "compact";
+      }),
+      make("faq", (s) => {
+        s.props.title = en("Visiting {clinic}");
+        s.props.items = [
+          { _id: "q1", q: en("How do I book at {clinic}?"), a: en("Pick a doctor at this clinic, choose an open slot and confirm.") },
+          { _id: "q2", q: en("Is there a booking fee?"), a: en("No. Booking is always free for patients.") },
+        ];
+      }),
+    ],
+  });
+}

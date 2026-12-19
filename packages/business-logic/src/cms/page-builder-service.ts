@@ -2,8 +2,8 @@ import { Prisma, type CmsPage, type PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { syncCmsPageToSeoTable, getFrontpageCms } from "../landing/service";
 import {
-  CITY_TEMPLATE_SLUG,
-  ensureCityTemplatePage,
+  ensureTemplatePage,
+  isTemplateSlug,
   pushSharedSections,
   resolveSharedSections,
   sanitizeDoc,
@@ -64,7 +64,7 @@ function sameDoc(a: PageDoc | null, b: PageDoc | null): boolean {
 
 async function loadPage(db: PrismaClient, slug: string): Promise<CmsPage> {
   if (slug === "frontpage") return getFrontpageCms(db);
-  if (slug === CITY_TEMPLATE_SLUG) return ensureCityTemplatePage(db);
+  if (isTemplateSlug(slug)) return ensureTemplatePage(db, slug);
   const page = await db.cmsPage.findUnique({ where: { slug } });
   if (!page) throw new AuthorizationError("CMS_PAGE_NOT_FOUND", "Page not found.", 404);
   return page;
@@ -354,7 +354,7 @@ export async function createBuilderPage(
   input: { slug: string; title: string; category: "general" | "landing"; templateId: string; actorId: string },
 ): Promise<BuilderPageState> {
   const slug = input.slug.trim().toLowerCase();
-  if (!SLUG_RE.test(slug) || slug === "frontpage" || slug === "city-speciality-template") {
+  if (!SLUG_RE.test(slug) || slug === "frontpage" || isTemplateSlug(slug)) {
     throw new AuthorizationError("VALIDATION_ERROR", "Use lowercase letters, numbers and dashes for the address.", 400);
   }
   if (await db.cmsPage.findUnique({ where: { slug } })) {
@@ -390,7 +390,7 @@ export async function createBuilderPage(
 }
 
 export async function deleteBuilderPage(db: PrismaClient, input: { slug: string; actorId: string }) {
-  if (input.slug === "frontpage" || input.slug === "city-speciality-template") {
+  if (input.slug === "frontpage" || isTemplateSlug(input.slug)) {
     throw new AuthorizationError("VALIDATION_ERROR", "This page cannot be deleted.", 400);
   }
   const page = await loadPage(db, input.slug);
