@@ -35,6 +35,7 @@ async function Content() {
           {t("portal.analyticsSupport")}
           {data.plan ? ` · ${data.plan.name}` : ""}
         </p>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- CSV file download, not a page */}
         <a
           href="/api/v1/doctors/me/analytics?format=csv"
           className="uv-btn-ghost h-9 w-fit text-sm"

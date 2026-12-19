@@ -14,27 +14,38 @@ type ReviewRow = {
   clinic?: { name: string; slug: string };
 };
 
+async function fetchReviews(flaggedOnly: boolean): Promise<ReviewRow[] | null> {
+  const res = await fetch(`/api/v1/admin/reviews${flaggedOnly ? "?flagged=1" : ""}`).catch(() => null);
+  if (!res?.ok) return null;
+  const body = (await res.json().catch(() => null)) as { results?: ReviewRow[] } | null;
+  return body?.results ?? [];
+}
+
 export function AdminReviewsClient() {
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    const res = await fetch(
-      `/api/v1/admin/reviews${flaggedOnly ? "?flagged=1" : ""}`,
-    );
-    if (!res.ok) {
+  const apply = useCallback((r: ReviewRow[] | null) => {
+    if (!r) {
       setError("Could not load reviews.");
       return;
     }
-    const body = (await res.json()) as { results: ReviewRow[] };
-    setRows(body.results);
-  }, [flaggedOnly]);
+    setError(null);
+    setRows(r);
+  }, []);
+
+  const load = useCallback(async () => apply(await fetchReviews(flaggedOnly)), [apply, flaggedOnly]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    void fetchReviews(flaggedOnly).then((r) => {
+      if (alive) apply(r);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [apply, flaggedOnly]);
 
   async function moderate(
     id: string,

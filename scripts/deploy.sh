@@ -23,8 +23,26 @@ export APP_COMMIT="$(git rev-parse --short HEAD)"
 pkg_version="$(node -p "require('./apps/web/package.json').version")"
 version="${pkg_version%.*}.${APP_BUILD}"
 
-echo "Building v${version} (${APP_COMMIT})"
-docker compose -f infrastructure/docker/docker-compose.yml --profile prod up -d --build
+compose=(docker compose -f infrastructure/docker/docker-compose.yml --profile prod)
 
-echo "Deployed v${version} (${APP_COMMIT})."
-echo "Next: apply database migrations if this release has any, then run pnpm smoke."
+echo "Building v${version} (${APP_COMMIT})"
+"${compose[@]}" build
+
+# Migrate before the new code goes live: new code reads new columns, so
+# starting it first breaks pages until someone migrates by hand.
+echo "Applying database migrations"
+"${compose[@]}" up -d postgres redis
+"${compose[@]}" run --rm --no-deps workers pnpm db:migrate
+
+"${compose[@]}" up -d
+
+# Wait for the new web container to answer before calling it deployed.
+for i in $(seq 1 30); do
+  if "${compose[@]}" exec -T web node -e "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
+    echo "Deployed v${version} (${APP_COMMIT}). Next: SMOKE_BASE_URL=<site> pnpm smoke"
+    exit 0
+  fi
+  sleep 2
+done
+echo "v${version} started but the health check did not pass in 60s. Check: docker logs docbook-web" >&2
+exit 1

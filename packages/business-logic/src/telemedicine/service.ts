@@ -63,6 +63,17 @@ export async function joinVideoConsult(
       404,
     );
   }
+  if (
+    appointment.patientUserId === actorUserId &&
+    appointment.paymentStatus === "PENDING" &&
+    (appointment.feePaise ?? 0) > 0
+  ) {
+    throw new AuthorizationError(
+      "PAYMENT_REQUIRED",
+      "Pay the consultation fee to join this video visit.",
+      402,
+    );
+  }
   if (appointment.modality !== "TELEMEDICINE") {
     throw new AuthorizationError(
       "NOT_TELEMEDICINE",

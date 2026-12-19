@@ -152,41 +152,95 @@ async function assertCanManageAppointment(
   );
 }
 
+/** True when the patient booked this doctor themselves at least once. */
+async function patientKnowsDoctor(
+  db: PrismaClient,
+  patientUserId: string,
+  doctorProfileId: string,
+): Promise<boolean> {
+  const visit = await db.appointment.findFirst({
+    where: { patientUserId, doctorProfileId, source: "SLOT" },
+    select: { id: true },
+  });
+  return Boolean(visit);
+}
+
+/**
+ * Desk staff can attach a walk-in to an existing account only when that
+ * patient has booked this doctor before. Otherwise a fresh desk record is
+ * made, so typing someone's email or phone never opens their health file.
+ */
 async function resolveOrCreatePatient(
   db: PrismaClient,
   input: CreateWalkInInput,
   actorUserId: string,
+  doctorProfileId: string,
 ): Promise<string> {
   if (input.patientUserId) {
     const user = await db.user.findUnique({
       where: { id: input.patientUserId },
       select: { id: true },
     });
-    if (!user) {
+    if (!user || !(await patientKnowsDoctor(db, user.id, doctorProfileId))) {
       throw new AuthorizationError(
         "PATIENT_NOT_FOUND",
-        "Patient user not found.",
+        "Patient not found among this doctor's patients.",
         404,
       );
     }
     return user.id;
   }
 
+  let emailTaken = false;
+  let phoneTaken = false;
   if (input.patientEmail) {
-    const byEmail = await db.user.findUnique({
+    const byEmail = await db.user.findFirst({
       where: { email: input.patientEmail.toLowerCase() },
       select: { id: true },
     });
-    if (byEmail) return byEmail.id;
+    if (byEmail) {
+      if (await patientKnowsDoctor(db, byEmail.id, doctorProfileId)) return byEmail.id;
+      emailTaken = true;
+    }
   }
 
   if (input.patientPhone) {
     const phone = input.patientPhone.replace(/\s+/g, "");
-    const byPhone = await db.user.findUnique({
+    const byPhone = await db.user.findFirst({
       where: { phone },
       select: { id: true },
     });
-    if (byPhone) return byPhone.id;
+    if (byPhone) {
+      if (await patientKnowsDoctor(db, byPhone.id, doctorProfileId)) return byPhone.id;
+      phoneTaken = true;
+    }
+  }
+
+  if (!input.patientName?.trim()) {
+    throw new AuthorizationError(
+      "VALIDATION_ERROR",
+      "Enter the patient's name.",
+      400,
+    );
+  }
+  if (emailTaken || phoneTaken) {
+    // Someone else's account uses these details: keep the desk record apart.
+    const id = randomUUID().replace(/-/g, "").slice(0, 24);
+    const email = `walkin.${id}@patients.local`;
+    await db.user.create({
+      data: { id, name: input.patientName.trim(), email, emailVerified: false, phone: null },
+    });
+    await provisionNewUser(db, { id, email, name: input.patientName.trim() });
+    await db.auditLog.create({
+      data: {
+        actorId: actorUserId,
+        action: "patient.desk_created",
+        entityType: "user",
+        entityId: id,
+        metadata: { source: "walk_in", separateFromExistingAccount: true },
+      },
+    });
+    return id;
   }
 
   const name = input.patientName!.trim();
@@ -422,14 +476,6 @@ export async function createWalkIn(
   actorUserId: string,
   input: CreateWalkInInput,
 ): Promise<AppointmentWithRelations> {
-  const existing = await db.appointment.findUnique({
-    where: { idempotencyKey: input.idempotencyKey },
-    include: appointmentInclude,
-  });
-  if (existing) {
-    return existing;
-  }
-
   const doctor = await db.doctorProfile.findUnique({
     where: { id: input.doctorProfileId },
     select: {
@@ -515,7 +561,24 @@ export async function createWalkIn(
     );
   }
 
-  const patientUserId = await resolveOrCreatePatient(db, input, actorUserId);
+  // Replay only after the actor has been checked against this doctor and
+  // place, and only for a walk-in at the same doctor.
+  const existing = await db.appointment.findUnique({
+    where: { idempotencyKey: input.idempotencyKey },
+    include: appointmentInclude,
+  });
+  if (existing) {
+    if (existing.doctorProfileId !== doctor.id || existing.source !== "WALK_IN") {
+      throw new AuthorizationError(
+        "IDEMPOTENCY_CONFLICT",
+        "This request key was already used for another visit.",
+        409,
+      );
+    }
+    return existing;
+  }
+
+  const patientUserId = await resolveOrCreatePatient(db, input, actorUserId, doctor.id);
   const { startsAt, endsAt } = await findWalkInStart(
     db,
     doctor.id,

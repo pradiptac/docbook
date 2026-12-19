@@ -178,7 +178,7 @@ export async function registryPatient(db: PrismaClient, userId: string, key: str
     return { patientUserId: u!, familyMemberId: f ? f : null };
   });
   const visits = await db.appointment.findMany({
-    where: { ...scope(clinic.id), OR: or },
+    where: { AND: [scope(clinic.id), { OR: or }] },
     orderBy: { startsAt: "desc" },
     take: 200,
     select: {

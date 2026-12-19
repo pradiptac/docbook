@@ -209,12 +209,10 @@ export default function BookScreen() {
         ...(associationId ? { associationId } : {}),
         ...(familyMemberId ? { familyMemberId } : {}),
       });
-      const confirmed = await api.confirmHold(hold.id);
-      const fee = confirmed.feePaise ?? availability.feePaise;
-      const needsPay = appointmentNeedsPayment(
-        confirmed.paymentStatus,
-        fee,
-      );
+      const fee = hold.feePaise ?? availability.feePaise;
+      const needsPay = appointmentNeedsPayment(hold.paymentStatus, fee);
+      // Online-fee visits are confirmed by the payment itself, not before it.
+      const confirmed = needsPay ? hold : await api.confirmHold(hold.id);
 
       if (needsPay) {
         const result = await payForAppointment(confirmed.id);
@@ -224,7 +222,7 @@ export default function BookScreen() {
           );
         } else {
           setMessage(
-            `Visit held for ${formatIst(confirmed.startsAt)}. If payment did not finish, use Pay now on My visits.`,
+            `Visit held for ${formatIst(confirmed.startsAt)}. Finish payment within 15 minutes (Pay now on My visits) to keep this slot.`,
           );
         }
       } else {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   clampIndianMobileInput,
@@ -29,19 +29,18 @@ export function RegisterForm({
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const prevStepIndex = useRef(0);
+  const [prevStepIndex, setPrevStepIndex] = useState(0);
+  const [stepMotion, setStepMotion] = useState<"db-step-forward" | "db-step-back">("db-step-forward");
 
   const stepIndex = STEPS.indexOf(step);
   const progress = useMemo(
     () => ((stepIndex + 1) / STEPS.length) * 100,
     [stepIndex],
   );
-  const stepMotion =
-    stepIndex >= prevStepIndex.current ? "db-step-forward" : "db-step-back";
-
-  useEffect(() => {
-    prevStepIndex.current = stepIndex;
-  }, [stepIndex]);
+  if (stepIndex !== prevStepIndex) {
+    setStepMotion(stepIndex > prevStepIndex ? "db-step-forward" : "db-step-back");
+    setPrevStepIndex(stepIndex);
+  }
 
   function nextFromName() {
     if (name.trim().length < 2) {

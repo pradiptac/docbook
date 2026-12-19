@@ -229,6 +229,7 @@ export function SearchClient({
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one search from the URL after mount
     void fetchResults(filters);
     // Initial search from URL params only; later searches are user-driven.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { NumberedStepper } from "./numbered-stepper";
 
 type Props = {
@@ -21,13 +21,12 @@ export function WizardShell({
   error,
   children,
 }: Props) {
-  const prevStep = useRef(stepIndex);
-  const direction =
-    stepIndex >= prevStep.current ? "db-step-forward" : "db-step-back";
-
-  useEffect(() => {
-    prevStep.current = stepIndex;
-  }, [stepIndex]);
+  const [prevStep, setPrevStep] = useState(stepIndex);
+  const [direction, setDirection] = useState<"db-step-forward" | "db-step-back">("db-step-forward");
+  if (stepIndex !== prevStep) {
+    setDirection(stepIndex > prevStep ? "db-step-forward" : "db-step-back");
+    setPrevStep(stepIndex);
+  }
 
   return (
     <div className="flex flex-col gap-5 pb-8">

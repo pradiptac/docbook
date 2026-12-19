@@ -39,10 +39,21 @@ export const auth = betterAuth({
         required: false,
         input: true,
       },
+      /** Set only by OTP sign-in; a typed phone is never treated as proven. */
+      phoneVerifiedAt: {
+        type: "date",
+        required: false,
+        input: false,
+      },
     },
   },
   databaseHooks: {
     user: {
+      update: {
+        // A phone changed from account settings is unproven again.
+        before: async (user) =>
+          "phone" in user ? { data: { ...user, phoneVerifiedAt: null } } : undefined,
+      },
       create: {
         after: async (user) => {
           await provisionNewUser(prisma, {

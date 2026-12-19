@@ -170,6 +170,8 @@ export function DataTable<T>({
   useEffect(() => {
     const prefs = loadPrefs(tableId);
     if (!prefs) return;
+    // Saved column/density prefs live in localStorage, so they can only be read after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (prefs.hidden) setHidden(new Set(prefs.hidden));
     if (prefs.density) setDensity(prefs.density);
   }, [tableId]);
@@ -190,9 +192,12 @@ export function DataTable<T>({
 
   // Clear selection when page / pageSize / filters change visible rows —
   // not on search-only URL echoes or unrelated searchParams identity churn.
-  useEffect(() => {
+  const selectionKey = `${page}|${pageSize}|${filterSig}`;
+  const [selectionFor, setSelectionFor] = useState(selectionKey);
+  if (selectionFor !== selectionKey) {
+    setSelectionFor(selectionKey);
     setSelected(new Set());
-  }, [page, pageSize, filterSig]);
+  }
 
   const replaceParams = useCallback(
     (patch: Record<string, string | null>) => {

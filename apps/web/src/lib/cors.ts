@@ -21,13 +21,19 @@ export function defaultAppOrigins(env: EnvLike = process.env): string[] {
     env.BETTER_AUTH_URL?.trim() ||
     env.NEXT_PUBLIC_APP_URL?.trim() ||
     "http://localhost:3000";
-  const origins = new Set<string>([
-    app,
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:8081",
-    "http://127.0.0.1:8081",
-  ]);
+  const origins = new Set<string>([app]);
+  // Local dev servers are trusted only outside production: in production any
+  // page on a visitor's own machine could otherwise make signed-in calls.
+  if (env.NODE_ENV !== "production") {
+    for (const o of [
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      "http://localhost:8081",
+      "http://127.0.0.1:8081",
+    ]) {
+      origins.add(o);
+    }
+  }
   return [...origins];
 }
 
@@ -37,7 +43,8 @@ export function resolveTrustedOrigins(env: EnvLike = process.env): string[] {
     ...defaultAppOrigins(env),
     ...parseCorsOrigins(env),
     "docbook://",
-    "exp://",
+    // Expo Go / dev builds only; the store app uses docbook://.
+    ...(env.NODE_ENV !== "production" ? ["exp://"] : []),
   ];
 }
 

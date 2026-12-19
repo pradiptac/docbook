@@ -20,6 +20,8 @@ export async function loadConsultWorkspace(db: PrismaClient, doctorUserId: strin
     },
   });
   if (!appt) throw new AuthorizationError("NOT_FOUND", "Appointment not found.", 404);
+  // A visit that never went ahead does not open the patient's history or files.
+  const opensFile = !["HELD", "CANCELLED", "EXPIRED"].includes(appt.status);
 
   const [history, followUp, records, vitals] = await Promise.all([
     db.appointment.findMany({
@@ -39,12 +41,12 @@ export async function loadConsultWorkspace(db: PrismaClient, doctorUserId: strin
     }),
     db.followUp.findFirst({ where: { appointmentId: appt.id, status: { not: "DISMISSED" } } }),
     db.healthRecord.findMany({
-      where: { ownerUserId: appt.patientUserId, familyMemberId: appt.familyMemberId, sharedWithDoctors: true },
+      where: { ownerUserId: opensFile ? appt.patientUserId : "__none__", familyMemberId: appt.familyMemberId, sharedWithDoctors: true },
       orderBy: { recordDate: "desc" },
       take: 12,
     }),
     db.vitalReading.findMany({
-      where: { ownerUserId: appt.patientUserId, familyMemberId: appt.familyMemberId },
+      where: { ownerUserId: opensFile ? appt.patientUserId : "__none__", familyMemberId: appt.familyMemberId },
       orderBy: { takenAt: "desc" },
       take: 60,
     }),

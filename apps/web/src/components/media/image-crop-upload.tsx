@@ -6,12 +6,13 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type ChangeEvent,
   type MutableRefObject,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import Cropper, { type Area, type MediaSize } from "react-easy-crop";
+import Cropper, { type Area } from "react-easy-crop";
 import { Dialog } from "@base-ui/react/dialog";
 import { RotateCcw, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -123,6 +124,8 @@ function rotatedSize(width: number, height: number, rotationRad: number) {
   };
 }
 
+const noopSubscribe = () => () => {};
+
 export function ImageCropUpload({
   label,
   description,
@@ -151,16 +154,17 @@ export function ImageCropUpload({
   const [croppedArea, setCroppedArea] = useState<Area | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
+  // True only in the browser (portal target exists), without a post-mount re-render.
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
 
   const aspect =
     aspectPresets.find((p) => p.id === aspectId)?.aspect ??
     aspectPresets[0]?.aspect ??
     1;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -286,9 +290,6 @@ export function ImageCropUpload({
                       onZoomChange={setZoom}
                       onRotationChange={setRotation}
                       onCropComplete={(_area, pixels) => setCroppedArea(pixels)}
-                      onMediaLoaded={(_media: MediaSize) => {
-                        /* keep defaults */
-                      }}
                       objectFit="contain"
                       showGrid
                     />

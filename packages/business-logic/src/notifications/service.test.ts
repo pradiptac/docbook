@@ -111,7 +111,7 @@ describe("notification service", () => {
     );
   });
 
-  it("skips enqueue when enqueueRetryOnFailure is false", async () => {
+  it("skips enqueue and fails the job when enqueueRetryOnFailure is false", async () => {
     vi.mocked(enqueueEmailRetry).mockClear();
     const provider = {
       name: "broken",
@@ -129,10 +129,14 @@ describe("notification service", () => {
       auditLog: { create: vi.fn(async () => ({})) },
     };
 
-    await notifyAppointmentConfirmed(db as never, fakeAppointment(), provider, {
-      enqueueRetryOnFailure: false,
-    });
+    // Inside the retry worker the error is rethrown so BullMQ's backoff retries.
+    await expect(
+      notifyAppointmentConfirmed(db as never, fakeAppointment(), provider, {
+        enqueueRetryOnFailure: false,
+      }),
+    ).rejects.toThrow("smtp down");
 
     expect(enqueueEmailRetry).not.toHaveBeenCalled();
+    expect(db.auditLog.create).toHaveBeenCalled();
   });
 });

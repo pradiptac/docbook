@@ -21,9 +21,11 @@ function parseJar(raw: string | null): CookieJar {
 export async function persistSessionToken(
   token: string,
   maxAgeSeconds = 7 * 24 * 60 * 60,
+  /** Server-given cookie name (it carries a __Secure- prefix over HTTPS). */
+  cookieName: string = SESSION_COOKIE,
 ) {
   const jar = parseJar(await SecureStore.getItemAsync(COOKIE_KEY));
-  jar[SESSION_COOKIE] = {
+  jar[cookieName] = {
     value: token,
     expires: new Date(Date.now() + maxAgeSeconds * 1000).toISOString(),
   };

@@ -87,6 +87,8 @@ export function RouteProgress() {
       document.removeEventListener("click", onClick, true);
       clearTimers();
     };
+    // Listener is attached once; start/clearTimers only touch refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

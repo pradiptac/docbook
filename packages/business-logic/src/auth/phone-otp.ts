@@ -1,4 +1,4 @@
-import { createHash, randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { PrismaClient } from "@docbook/database";
 import { toE164IndianMobile } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
@@ -90,23 +90,28 @@ export async function verifyPhoneOtp(
   if (!challenge) {
     throw new AuthorizationError("OTP_EXPIRED", "OTP expired or not found.", 400);
   }
-  if (challenge.attempts >= 5) {
+  // Count the attempt before comparing, atomically, so parallel guesses
+  // cannot all slip under the limit.
+  const counted = await db.phoneOtpChallenge.updateMany({
+    where: { id: challenge.id, consumedAt: null, attempts: { lt: 5 } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (counted.count !== 1) {
     throw new AuthorizationError("OTP_LOCKED", "Too many invalid attempts.", 429);
   }
 
   const ok = challenge.codeHash === hashCode(input.code.trim());
   if (!ok) {
-    await db.phoneOtpChallenge.update({
-      where: { id: challenge.id },
-      data: { attempts: { increment: 1 } },
-    });
     throw new AuthorizationError("OTP_INVALID", "Incorrect OTP.", 400);
   }
 
-  await db.phoneOtpChallenge.update({
-    where: { id: challenge.id },
+  const consumed = await db.phoneOtpChallenge.updateMany({
+    where: { id: challenge.id, consumedAt: null },
     data: { consumedAt: new Date() },
   });
+  if (consumed.count !== 1) {
+    throw new AuthorizationError("OTP_EXPIRED", "OTP expired or not found.", 400);
+  }
 
   return { phone, purpose, verified: true as const };
 }
@@ -118,10 +123,32 @@ export async function upsertUserForVerifiedPhone(
   name?: string,
 ) {
   const existing = await db.user.findFirst({ where: { phone } });
-  if (existing) return existing;
+  if (existing?.phoneVerifiedAt) return existing;
+  if (existing) {
+    // The number was typed into this account but never proven: proving it
+    // now must not open someone else's account. Release the claim instead.
+    await db.user.update({ where: { id: existing.id }, data: { phone: null } });
+    await db.auditLog.create({
+      data: {
+        actorId: null,
+        action: "user.unverified_phone_released",
+        entityType: "user",
+        entityId: existing.id,
+      },
+    });
+  }
 
   const email = `phone_${phone.replace(/\D/g, "")}@otp.docbook.local`;
-  const id = `otp_${createHash("sha256").update(phone).digest("hex").slice(0, 24)}`;
+  const taken = await db.user.findFirst({ where: { email }, select: { id: true, phone: true } });
+  if (taken) {
+    // An earlier OTP account for this number whose phone was released or changed.
+    return db.user.update({
+      where: { id: taken.id },
+      data: { phone, phoneVerifiedAt: new Date() },
+    });
+  }
+  // Random, so nobody can work out a patient's user id from their number.
+  const id = `otp_${randomBytes(12).toString("hex")}`;
 
   return db.$transaction(async (tx) => {
     const user = await tx.user.create({
@@ -131,6 +158,7 @@ export async function upsertUserForVerifiedPhone(
         email,
         emailVerified: true,
         phone,
+        phoneVerifiedAt: new Date(),
         createdAt: new Date(),
         updatedAt: new Date(),
       },

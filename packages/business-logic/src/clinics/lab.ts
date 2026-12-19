@@ -23,6 +23,31 @@ export async function createLabOrder(
       400,
     );
   }
+  if (clinic.verificationStatus !== "APPROVED") {
+    throw new AuthorizationError(
+      "CLINIC_NOT_APPROVED",
+      "Lab orders open once the clinic is approved.",
+      403,
+    );
+  }
+  // Only the clinic's own patients: a visit at one of its branches, and the
+  // named visit (if any) must be that patient's visit here.
+  const visit = await db.appointment.findFirst({
+    where: {
+      patientUserId: input.patientUserId,
+      clinicBranch: { clinicId: clinic.id },
+      ...(input.appointmentId ? { id: input.appointmentId } : {}),
+      status: { notIn: ["HELD", "CANCELLED", "EXPIRED"] },
+    },
+    select: { id: true },
+  });
+  if (!visit) {
+    throw new AuthorizationError(
+      "PATIENT_NOT_FOUND",
+      "This patient has no visit at your clinic.",
+      404,
+    );
+  }
   const order = await db.labOrder.create({
     data: {
       clinicId: clinic.id,

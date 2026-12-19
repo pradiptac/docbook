@@ -57,6 +57,16 @@ async function main() {
     processEngagementJob,
     { connection, concurrency: 1 },
   );
+  // BullMQ needs an "error" listener: without one a Redis hiccup is an
+  // unhandled error that can stop the process from taking jobs.
+  for (const [name, w] of [
+    ["hold-expiry", holdWorker],
+    ["email-retry", emailWorker],
+    ["webhook-delivery", webhookWorker],
+    ["engagement", engagementWorker],
+  ] as const) {
+    w.on("error", (err) => console.error(`[workers] ${name} worker error`, err));
+  }
   engagementWorker.on("failed", (job, err) => {
     console.error(
       `[docbook:workers] engagement-sweep ${job?.id} failed`,

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { assertPublicWebhookUrl } from "./public-host";
 import type { Prisma, PrismaClient } from "@docbook/database";
 import { enqueueWebhookDelivery, isQueueEnabled } from "@docbook/queue";
 import type {
@@ -597,8 +598,11 @@ export async function deliverWebhookOnce(
   let ok = false;
 
   try {
+    await assertPublicWebhookUrl(delivery.endpoint.url);
     const res = await fetch(delivery.endpoint.url, {
       method: "POST",
+      // A redirect could point at an internal address: never follow one.
+      redirect: "manual",
       headers: {
         "content-type": "application/json",
         "user-agent": "Docbook-Webhooks/1.0",

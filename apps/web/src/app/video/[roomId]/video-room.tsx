@@ -21,8 +21,10 @@ export function VideoRoom({
 }) {
   const localRef = useRef<HTMLDivElement>(null);
   const remoteRef = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState("Connecting…");
+  const [error, setError] = useState<string | null>(
+    appointmentId ? null : "Missing appointmentId. Open Join video from your visits.",
+  );
+  const [status, setStatus] = useState(appointmentId ? "Joining…" : "Idle");
   const [provider, setProvider] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
@@ -35,17 +37,11 @@ export function VideoRoom({
   } | null>(null);
 
   useEffect(() => {
-    if (!appointmentId) {
-      setError("Missing appointmentId. Open Join video from your visits.");
-      setStatus("Idle");
-      return;
-    }
+    if (!appointmentId) return;
 
     let cancelled = false;
 
     async function connect() {
-      setError(null);
-      setStatus("Joining…");
       try {
         const res = await fetch(
           `/api/v1/appointments/${encodeURIComponent(appointmentId!)}/video/join`,

@@ -230,14 +230,15 @@ export function SummernoteEditor({
     }
 
     void boot();
+    const textarea = textareaRef.current;
 
     return () => {
       cancelled = true;
       readyRef.current = false;
       const $ = window.jQuery;
-      if ($ && textareaRef.current) {
+      if ($ && textarea) {
         try {
-          $(textareaRef.current).summernote("destroy");
+          $(textarea).summernote("destroy");
         } catch {
           /* ignore teardown races */
         }

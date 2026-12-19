@@ -325,7 +325,33 @@ export async function listAvailableSlots(
     };
   }
 
-  const candidates = generateCandidateSlots(input.date, schedule, new Date());
+  // A partial-day exception (isClosed=false) sets that day's working hours:
+  // only slots inside [startMinute, endMinute) stay bookable.
+  const hours = await db.scheduleException.findFirst({
+    where: {
+      doctorProfileId: doctor.id,
+      date: dayDate,
+      isClosed: false,
+      startMinute: { not: null },
+      endMinute: { not: null },
+      OR: [
+        { practiceLocationId: null, associationId: null },
+        ...(schedule.practiceLocationId
+          ? [{ practiceLocationId: schedule.practiceLocationId }]
+          : []),
+        ...(schedule.associationId
+          ? [{ associationId: schedule.associationId }]
+          : []),
+      ],
+    },
+    orderBy: { updatedAt: "desc" },
+  });
+  const candidates = generateCandidateSlots(input.date, schedule, new Date()).filter((slot) => {
+    if (!hours) return true;
+    const start = utcToIstParts(slot.startsAt).minuteOfDay;
+    const end = start + Math.round((slot.endsAt.getTime() - slot.startsAt.getTime()) / 60_000);
+    return start >= hours.startMinute! && end <= hours.endMinute!;
+  });
   if (candidates.length === 0) {
     return {
       timezone: schedule.timezone,
@@ -509,7 +535,9 @@ export async function createHold(
   const online =
     (schedule.feePaise ?? 0) > 0 &&
     collectOnline(policy.paymentMode, input.payMode, getPaymentsAvailability().available);
-  const paymentStatus = depositPaise > 0 || online ? "PENDING" : "NOT_REQUIRED";
+  // Only an online fee is collected through checkout; the no-show deposit is
+  // recorded on the visit but not charged online, so it never blocks booking.
+  const paymentStatus = online ? "PENDING" : "NOT_REQUIRED";
 
   try {
     const created = await db.$transaction(async (tx) => {
@@ -611,8 +639,8 @@ export async function confirmHold(
     );
   }
   if (appointment.expiresAt && appointment.expiresAt.getTime() < Date.now()) {
-    await db.appointment.update({
-      where: { id: appointment.id },
+    await db.appointment.updateMany({
+      where: { id: appointment.id, status: "HELD" },
       data: { status: "EXPIRED" },
     });
     throw new AuthorizationError(
@@ -621,8 +649,40 @@ export async function confirmHold(
       410,
     );
   }
+  // A visit whose fee is paid online is confirmed by the payment itself
+  // (markAppointmentPaidOrRefund), never by the patient skipping checkout.
+  if (
+    appointment.paymentStatus === "PENDING" &&
+    (appointment.feePaise ?? 0) > 0
+  ) {
+    const { getPaymentsAvailability } = await import("../payments/provider");
+    if (getPaymentsAvailability().available) {
+      throw new AuthorizationError(
+        "PAYMENT_REQUIRED",
+        "Pay the consultation fee to confirm this visit.",
+        402,
+      );
+    }
+  }
 
   const confirmed = await db.$transaction(async (tx) => {
+    // Claim the hold atomically: a second confirm, an expiry sweep or a
+    // cancel that ran in between wins, and this one stops.
+    const claimed = await tx.appointment.updateMany({
+      where: {
+        id: appointment.id,
+        status: "HELD",
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+      data: { status: "CONFIRMED" },
+    });
+    if (claimed.count !== 1) {
+      throw new AuthorizationError(
+        "HOLD_EXPIRED",
+        "This hold is no longer available. Please pick another slot.",
+        409,
+      );
+    }
     const updated = await tx.appointment.update({
       where: { id: appointment.id },
       data: {
@@ -762,6 +822,19 @@ export async function cancelAppointment(
     : 0;
 
   const updated = await db.$transaction(async (tx) => {
+    // Claim the cancel atomically: when two cancels race, only one wins, so a
+    // refund can never run twice for the same visit.
+    const claimed = await tx.appointment.updateMany({
+      where: { id: appointment.id, status: priorStatus },
+      data: { status: "CANCELLED" },
+    });
+    if (claimed.count !== 1) {
+      throw new AuthorizationError(
+        "ALREADY_CHANGED",
+        "This visit was just changed. Refresh and try again.",
+        409,
+      );
+    }
     const row = await tx.appointment.update({
       where: { id: appointment.id },
       data: {
