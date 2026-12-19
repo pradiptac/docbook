@@ -1,4 +1,32 @@
+import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
+
+/**
+ * Build number shown in the footer version (v<major>.<minor>.<build>).
+ * Every deploy of new code gets a higher number: the deploy script passes
+ * APP_BUILD (commit count on main); host builds read it from git; builds
+ * without either fall back to the build time (YYMMDDHHmm, UTC).
+ */
+function git(cmd: string): string {
+  try {
+    return execSync(`git ${cmd}`, { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return "";
+  }
+}
+function resolveBuild(): { build: string; commit: string } {
+  const commit = process.env.APP_COMMIT?.trim() || git("rev-parse --short HEAD");
+  const fromEnv = process.env.APP_BUILD?.trim();
+  if (fromEnv && /^\d+$/.test(fromEnv)) return { build: fromEnv, commit };
+  const shallow = git("rev-parse --is-shallow-repository");
+  const count = shallow === "false" ? git("rev-list --count HEAD") : "";
+  if (/^\d+$/.test(count)) return { build: count, commit };
+  const stamp = new Date().toISOString().replace(/\D/g, "").slice(2, 12);
+  return { build: stamp, commit };
+}
+const appBuild = resolveBuild();
 
 /**
  * Baseline security headers for every response. The CSP only restricts
@@ -22,6 +50,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  env: {
+    NEXT_PUBLIC_APP_BUILD: appBuild.build,
+    NEXT_PUBLIC_APP_COMMIT: appBuild.commit,
+  },
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

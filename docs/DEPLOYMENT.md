@@ -22,13 +22,24 @@ cp .env.example .env
 #   NEXT_PUBLIC_APP_URL / BETTER_AUTH_URL (public origin behind Nginx)
 # Optional: RESEND_API_KEY + EMAIL_FROM for real email
 
-docker compose -f infrastructure/docker/docker-compose.yml --profile prod up -d --build
+scripts/deploy.sh   # pulls main, sets the build number, rebuilds the stack
 
 # Apply migrations & seed from a one-off container or CI job with DATABASE_URL
 # pointing at the compose postgres service, e.g.:
 #   DATABASE_URL=postgresql://docbook:docbook@localhost:5432/docbook?schema=public \
 #     pnpm db:migrate && pnpm db:seed
 ```
+
+### Version number
+
+The footer shows `v<major>.<minor>.<build>`. Major and minor come from `apps/web/package.json`; `<build>` is the number of commits on `main`, so every deploy of new code shows a higher version (hover it to see the commit). `scripts/deploy.sh` sets this for you. If you run `docker compose ... up --build` by hand, pass the numbers yourself:
+
+```bash
+APP_BUILD=$(git rev-list --count HEAD) APP_COMMIT=$(git rev-parse --short HEAD) \
+  docker compose -f infrastructure/docker/docker-compose.yml --profile prod up -d --build
+```
+
+Without them the build number falls back to the build time (`YYMMDDHHmm`, UTC), which still increases with each deploy.
 
 Nginx listens on **:80** and proxies to `web:3000`. TLS is stubbed in `infrastructure/docker/nginx.conf` (mount certs and enable the 443 server block).
 
