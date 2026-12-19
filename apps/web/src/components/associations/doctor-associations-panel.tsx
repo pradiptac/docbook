@@ -1,11 +1,20 @@
 "use client";
 
 import { useState, startTransition } from "react";
+import type { ClinicCandidate } from "@docbook/business-logic";
+import { Badge } from "@/components/ui/badge";
+import { SearchPicker } from "./search-picker";
+import {
+  ASSOCIATION_TYPES,
+  associationStatusMeta,
+  associationTypeLabel,
+} from "./association-meta";
 
 type Association = {
   id: string;
   status: string;
   type: string;
+  message?: string | null;
   clinic: { name: string; slug: string };
   branch: { name: string; slug: string };
 };
@@ -16,8 +25,11 @@ export function DoctorAssociationsPanel({
   initialRows: Association[];
 }) {
   const [rows, setRows] = useState(initialRows);
-  const [clinicSlug, setClinicSlug] = useState("");
+  const [clinic, setClinic] = useState<ClinicCandidate | null>(null);
   const [branchSlug, setBranchSlug] = useState("");
+  const [type, setType] = useState<string>("VISITING");
+  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -30,22 +42,30 @@ export function DoctorAssociationsPanel({
 
   async function requestJoin(e: React.FormEvent) {
     e.preventDefault();
+    if (!clinic || !branchSlug) {
+      setError("Choose a clinic and branch first.");
+      return;
+    }
     setPending(true);
     setError(null);
+    setNotice(null);
     try {
       const res = await fetch("/api/v1/doctors/me/associations/request", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          clinicSlug,
+          clinicSlug: clinic.slug,
           branchSlug,
-          type: "VISITING",
+          type,
+          message: message.trim() || undefined,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.message ?? "Request failed");
-      setClinicSlug("");
+      setNotice(`Request sent to ${clinic.name}.`);
+      setClinic(null);
       setBranchSlug("");
+      setMessage("");
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed");
@@ -83,33 +103,78 @@ export function DoctorAssociationsPanel({
         onSubmit={(e) => void requestJoin(e)}
       >
         <h2 className="text-lg font-medium">Request to join a clinic</h2>
+        <SearchPicker<ClinicCandidate>
+          label="Clinic"
+          placeholder="Search by clinic name, branch or city"
+          endpoint="/api/v1/doctors/me/associations/clinic-options"
+          emptyText="No approved clinic matches that search."
+          value={clinic}
+          onChange={(c) => {
+            setClinic(c);
+            setBranchSlug(c?.branches[0]?.slug ?? "");
+          }}
+          toOption={(c) => ({
+            id: c.slug,
+            title: c.name,
+            subtitle: c.branches
+              .map((b) => `${b.name}, ${b.city}`)
+              .join(" · "),
+          })}
+        />
+        {clinic ? (
+          <label className="flex flex-col gap-1 text-sm">
+            Branch
+            <select
+              required
+              className="uv-field"
+              value={branchSlug}
+              onChange={(e) => setBranchSlug(e.target.value)}
+            >
+              {clinic.branches.map((b) => (
+                <option key={b.slug} value={b.slug}>
+                  {b.name} — {b.city}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className="flex flex-col gap-1 text-sm">
-          Clinic slug
-          <input
-            required
+          Type of association
+          <select
             className="uv-field"
-            value={clinicSlug}
-            onChange={(e) => setClinicSlug(e.target.value)}
-          />
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+          >
+            {ASSOCIATION_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {associationTypeLabel(t)}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          Branch slug
-          <input
-            required
-            className="uv-field"
-            value={branchSlug}
-            onChange={(e) => setBranchSlug(e.target.value)}
+          Message to the clinic (optional)
+          <textarea
+            className="uv-field min-h-20"
+            maxLength={500}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
           />
         </label>
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || !clinic || !branchSlug}
           className="uv-btn-primary w-fit disabled:opacity-50"
         >
           Send request
         </button>
       </form>
 
+      {notice ? (
+        <p className="text-sm text-primary" role="status">
+          {notice}
+        </p>
+      ) : null}
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}
@@ -127,11 +192,18 @@ export function DoctorAssociationsPanel({
                 key={row.id}
                 className="flex flex-col gap-2 border-t border-border pt-3"
               >
-                <div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <strong>{row.clinic.name}</strong>
-                  {", "}
-                  {row.branch.name}, {row.status}, {row.type}
+                  <span className="text-muted-foreground">
+                    {row.branch.name} · {associationTypeLabel(row.type)}
+                  </span>
+                  <Badge tone={associationStatusMeta(row.status, "doctor").tone} dot>
+                    {associationStatusMeta(row.status, "doctor").label}
+                  </Badge>
                 </div>
+                {row.message ? (
+                  <p className="text-muted-foreground">“{row.message}”</p>
+                ) : null}
                 <div className="flex flex-wrap gap-2">
                   {row.status === "INVITED" ? (
                     <>
@@ -153,14 +225,14 @@ export function DoctorAssociationsPanel({
                       </button>
                     </>
                   ) : null}
-                  {row.status === "INVITED" || row.status === "REQUESTED" ? (
+                  {row.status === "REQUESTED" ? (
                     <button
                       type="button"
                       disabled={pending}
-                      className="rounded-lg border border-border px-2 py-1"
+                      className="uv-btn-secondary h-9 px-3 text-sm"
                       onClick={() => void act(row.id, "cancel")}
                     >
-                      Cancel
+                      Withdraw request
                     </button>
                   ) : null}
                 </div>
