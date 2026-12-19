@@ -1,4 +1,3 @@
-import { createHmac } from "node:crypto";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
@@ -8,6 +7,7 @@ import {
 import { verifyOtpSchema } from "@docbook/validation";
 import { jsonError } from "@/lib/api-auth";
 import { auth } from "@/lib/auth";
+import { sessionCookieFor } from "@/lib/session-cookie";
 
 /**
  * Phone OTP verify → Better Auth-compatible session cookie (D-052).
@@ -41,22 +41,10 @@ export async function POST(request: Request) {
     const session = await ctx.internalAdapter.createSession(user.id);
     if (!session) throw new Error("Could not create session");
     const token = session.token;
-    const cookieName = ctx.authCookies.sessionToken.name;
-    const opts = ctx.authCookies.sessionToken.attributes;
-    const signature = createHmac("sha256", ctx.secret).update(token).digest("base64");
-    const maxAge = ctx.sessionConfig.expiresIn;
-    const sameSite = String(opts.sameSite ?? "lax").toLowerCase();
-    const cookieValue = encodeURIComponent(`${token}.${signature}`);
-    const cookie = [
-      `${cookieName}=${cookieValue}`,
-      `Path=${opts.path ?? "/"}`,
-      "HttpOnly",
-      `SameSite=${sameSite === "none" ? "None" : sameSite === "strict" ? "Strict" : "Lax"}`,
-      `Max-Age=${maxAge}`,
-      opts.secure ? "Secure" : "",
-    ]
-      .filter(Boolean)
-      .join("; ");
+    const cookie = await sessionCookieFor(token);
+    const cookieName = cookie.name;
+    const cookieValue = cookie.value;
+    const maxAge = cookie.maxAge;
 
     return Response.json(
       {
@@ -78,7 +66,7 @@ export async function POST(request: Request) {
       {
         headers: {
           "cache-control": "no-store",
-          "set-cookie": cookie,
+          "set-cookie": cookie.header,
         },
       },
     );

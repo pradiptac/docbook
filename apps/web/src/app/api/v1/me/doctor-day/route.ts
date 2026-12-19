@@ -1,8 +1,16 @@
 import { prisma } from "@docbook/database";
-import { AuthorizationError, quickBlock, setRunningLate, type QuickBlockPreset } from "@docbook/business-logic";
+import { AuthorizationError, getRunningLate, quickBlock, setRunningLate, type QuickBlockPreset } from "@docbook/business-logic";
 import { meRoute, readJson } from "@/lib/me-route";
 
 const PRESETS: QuickBlockPreset[] = ["rest_of_today", "today", "tomorrow", "next_7_days"];
+
+/** Doctor's current "running late" notice: `{ runningLate: { minutes, until } }`. */
+export async function GET() {
+  return meRoute(
+    async (userId) => ({ runningLate: await getRunningLate(prisma, userId) }),
+    { roles: ["DOCTOR", "SUPER_ADMIN"] },
+  );
+}
 
 /**
  * Doctor's day controls.

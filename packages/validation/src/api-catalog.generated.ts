@@ -1616,6 +1616,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Phone OTP verify → Better Auth-compatible session cookie (D-052)."
   },
   {
+    "method": "POST",
+    "path": "/api/v1/auth/web-handoff",
+    "area": "Auth",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Signed-in app → one-time link that opens `next` in the in-app browser with an HttpOnly session cookie set by the server (so no script ever handles it). Body `{ next: \"/patient/invoices\" }`; returns `{ url, expiresInMs }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/auth/web-handoff/redeem",
+    "area": "Auth",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Uses a one-time app handoff code: sets the HttpOnly session cookie and redirects."
+  },
+  {
     "method": "GET",
     "path": "/api/auth/{all*}",
     "area": "Authentication",
@@ -3159,6 +3177,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Turn the weekly / daily summary email on or off: `{ on: boolean }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/doctor-day",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Doctor's current \"running late\" notice: `{ runningLate: { minutes, until } }`."
   },
   {
     "method": "POST",
