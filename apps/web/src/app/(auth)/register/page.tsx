@@ -34,6 +34,16 @@ export default function RegisterPage({
           >
             <Translated id="auth.signInTitle" />
           </Link>
+          <span className="mt-3 block">
+            <Translated id="nav.forProviders" />:{" "}
+            <Link href="/for-doctors" className="font-semibold text-foreground underline-offset-4 hover:underline">
+              <Translated id="home.doctor" />
+            </Link>
+            {" · "}
+            <Link href="/for-clinics" className="font-semibold text-foreground underline-offset-4 hover:underline">
+              <Translated id="home.clinic" />
+            </Link>
+          </span>
         </>
       }
     >

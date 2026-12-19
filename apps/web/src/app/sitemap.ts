@@ -46,6 +46,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/search`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${base}/for-doctors`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/for-clinics`, changeFrequency: "monthly", priority: 0.6 },
   ];
 
   const cmsEntries: MetadataRoute.Sitemap = cmsPages
