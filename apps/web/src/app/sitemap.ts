@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { cmsPagePublicPath, getDirectory } from "@docbook/business-logic";
+import { cmsPagePublicPath, getDirectory, listPublicArticleSlugs, listPublicQuestionSlugs } from "@docbook/business-logic";
 
 function siteUrl() {
   return (
@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const base = siteUrl();
 
-  const [doctors, clinics, cmsPages, seoPages, directory] = await Promise.all([
+  const [doctors, clinics, cmsPages, seoPages, directory, questions, articles] = await Promise.all([
     prisma.doctorProfile.findMany({
       where: { verificationStatus: "APPROVED", isDemo: false },
       select: { slug: true, updatedAt: true },
@@ -42,6 +42,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       take: 2000,
     }),
     getDirectory(prisma).catch(() => ({ cities: [], specialities: [] })),
+    listPublicQuestionSlugs(prisma).catch(() => []),
+    listPublicArticleSlugs(prisma).catch(() => []),
   ]);
 
   const staticEntries: MetadataRoute.Sitemap = [
@@ -54,6 +56,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/cities`, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}/specialities`, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}/how-it-works`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${base}/questions`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${base}/health`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${base}/health/write-for-us`, changeFrequency: "monthly", priority: 0.3 },
   ];
 
   // Directory hubs: each city, and each speciality page inside it.
@@ -103,6 +108,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: d.updatedAt,
       changeFrequency: "weekly" as const,
       priority: 0.8,
+    })),
+    ...articles.map((a) => ({
+      url: `${base}/health/${a.slug}`,
+      lastModified: a.updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+    ...questions.map((q) => ({
+      url: `${base}/questions/${q.slug}`,
+      lastModified: q.updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
     })),
     ...clinics.map((c) => ({
       url: `${base}/clinic/${c.slug}`,

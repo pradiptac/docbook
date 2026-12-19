@@ -62,6 +62,7 @@ model User {
   vitalReadings           VitalReading[]
   medicineReminders       MedicineReminder[]
   instantConsults         InstantConsult[]
+  healthQuestions         HealthQuestion[]
 
   @@unique([email])
   @@unique([phone])
@@ -355,6 +356,9 @@ model DoctorProfile {
   awards             DoctorAward[]
   profileFaqs        DoctorProfileFaq[]
   instantConsults    InstantConsult[]
+  healthAnswers      HealthAnswer[]
+  articlesAuthored   HealthArticle[]           @relation("ArticleAuthorDoctor")
+  articlesReviewed   HealthArticle[]           @relation("ArticleReviewerDoctor")
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
@@ -375,6 +379,8 @@ model Speciality {
   doctors         DoctorSpeciality[]
   concerns        HealthConcern[]
   instantConsults InstantConsult[]
+  healthQuestions HealthQuestion[]
+  healthArticles  HealthArticle[]
 
   @@index([isActive, sortOrder])
   @@map("speciality")
@@ -406,6 +412,7 @@ model HealthConcern {
   updatedAt       DateTime          @updatedAt
   speciality      Speciality        @relation(fields: [specialityId], references: [id], onDelete: Cascade)
   instantConsults InstantConsult[]
+  healthQuestions HealthQuestion[]
 
   @@index([isActive, kind, sortOrder])
   @@index([specialityId])
@@ -2143,6 +2150,8 @@ model SupportTicket {
   subject   String
   body      String
   status    SupportTicketStatus @default(OPEN)
+  /// Routing labels, e.g. "content" for guest article proposals.
+  tags      String[]            @default([])
   adminNote String?
   createdAt DateTime            @default(now())
   updatedAt DateTime            @updatedAt
@@ -2630,4 +2639,198 @@ model ConsultMessage {
 
   @@index([consultId, createdAt])
   @@map("consult_message")
+}
+
+// --- Phase 2: content and community ---
+
+enum HealthQuestionStatus {
+  /// Waiting for a moderator.
+  PENDING
+  /// Approved and open: doctors in the speciality can answer.
+  APPROVED
+  /// Approved with at least one visible doctor answer: has a public page.
+  ANSWERED
+  /// Turned down (or taken down later) by a moderator.
+  REJECTED
+}
+
+enum HealthAnswerStatus {
+  PUBLISHED
+  HIDDEN
+}
+
+/// Public health question from a signed-in patient. Moderated before doctors
+/// see it; public once a verified doctor answers. The asker's account is never
+/// exposed: public pages read only `askerFirstName`, which is null when the
+/// question was asked anonymously.
+model HealthQuestion {
+  id              String               @id @default(cuid())
+  slug            String               @unique
+  askerUserId     String
+  /// First name only, snapshotted at ask time; null when anonymous.
+  askerFirstName  String?
+  anonymous       Boolean              @default(false)
+  /// Asked for the patient themself (false: for someone else).
+  forSelf         Boolean              @default(true)
+  /// Age in years of the person the question is about.
+  ageYears        Int?
+  /// male | female | other | undisclosed
+  gender          String               @default("undisclosed")
+  title           String
+  details         String               @db.Text
+  specialityId    String
+  concernId       String?
+  status          HealthQuestionStatus @default(PENDING)
+  /// Emergency or self-harm words were found when asked.
+  emergencyFlag   Boolean              @default(false)
+  rejectionReason String?
+  moderatedById   String?
+  moderatedAt     DateTime?
+  answeredAt      DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  asker           User                 @relation(fields: [askerUserId], references: [id], onDelete: Cascade)
+  speciality      Speciality           @relation(fields: [specialityId], references: [id], onDelete: Restrict)
+  concern         HealthConcern?       @relation(fields: [concernId], references: [id], onDelete: SetNull)
+  answers         HealthAnswer[]
+
+  @@index([status, answeredAt])
+  @@index([specialityId, status])
+  @@index([askerUserId, createdAt])
+  @@map("health_question")
+}
+
+/// A verified doctor's answer to a health question (one per doctor, editable).
+model HealthAnswer {
+  id              String             @id @default(cuid())
+  questionId      String
+  doctorProfileId String
+  body            String             @db.Text
+  status          HealthAnswerStatus @default(PUBLISHED)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  question        HealthQuestion     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  doctor          DoctorProfile      @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, doctorProfileId])
+  @@index([doctorProfileId, createdAt])
+  @@map("health_answer")
+}
+
+enum HealthArticleStatus {
+  DRAFT
+  /// Sent by the author for editor review.
+  SUBMITTED
+  /// Sent back to the author with a note.
+  CHANGES_REQUESTED
+  PUBLISHED
+  /// Taken off the site.
+  ARCHIVED
+}
+
+/// Health article for /health. Written by a doctor (from the portal, approved
+/// by an editor) or by an editor. Body HTML is sanitised on every save.
+model HealthArticle {
+  id               String              @id @default(cuid())
+  slug             String              @unique
+  title            String
+  summary          String
+  bodyHtml         String              @db.Text
+  coverImageUrl    String?
+  coverAlt         String?
+  /// Doctor author; null for editorial articles.
+  authorDoctorId   String?
+  /// Account that created the article (doctor or editor).
+  createdById      String
+  /// "Medically reviewed by" doctor.
+  reviewerDoctorId String?
+  reviewedAt       DateTime?
+  specialityId     String?
+  /// Age groups: all | children | teens | adults | seniors | women
+  ageGroups        String[]            @default([])
+  /// Topic tags: health concern slugs.
+  topics           String[]            @default([])
+  readingMinutes   Int                 @default(1)
+  status           HealthArticleStatus @default(DRAFT)
+  /// Editor's note to the author when changes were requested.
+  reviewNote       String?
+  submittedAt      DateTime?
+  publishedAt      DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  authorDoctor     DoctorProfile?      @relation("ArticleAuthorDoctor", fields: [authorDoctorId], references: [id], onDelete: SetNull)
+  reviewerDoctor   DoctorProfile?      @relation("ArticleReviewerDoctor", fields: [reviewerDoctorId], references: [id], onDelete: SetNull)
+  speciality       Speciality?         @relation(fields: [specialityId], references: [id], onDelete: SetNull)
+
+  @@index([status, publishedAt])
+  @@index([authorDoctorId, status])
+  @@index([specialityId, status])
+  @@map("health_article")
+}
+
+enum NewsletterStatus {
+  /// Signed up; waiting for the confirmation click.
+  PENDING
+  ACTIVE
+  UNSUBSCRIBED
+}
+
+/// Newsletter subscriber. Only the email, choices and consent times are kept.
+model NewsletterSubscriber {
+  id             String           @id @default(cuid())
+  email          String           @unique
+  status         NewsletterStatus @default(PENDING)
+  /// Monthly patient digest (new articles and answered questions).
+  digest         Boolean          @default(true)
+  /// Quarterly product update for doctors and clinics.
+  productUpdates Boolean          @default(false)
+  /// When the sign-up form was sent (consent requested).
+  consentAt      DateTime         @default(now())
+  /// Last confirmation email, to throttle re-sends.
+  confirmSentAt  DateTime?
+  confirmedAt    DateTime?
+  unsubscribedAt DateTime?
+  updatedAt      DateTime         @updatedAt
+
+  @@index([status, digest])
+  @@index([status, productUpdates])
+  @@map("newsletter_subscriber")
+}
+
+enum NewsletterIssueKind {
+  DIGEST
+  PRODUCT_UPDATE
+}
+
+enum NewsletterIssueStatus {
+  /// Waiting for the worker to send.
+  QUEUED
+  SENDING
+  SENT
+  /// Nothing new to send this period.
+  SKIPPED
+  CANCELLED
+}
+
+/// One newsletter send. Digests are keyed by month so one period sends once.
+model NewsletterIssue {
+  id             String                @id @default(cuid())
+  kind           NewsletterIssueKind
+  /// "2026-12" for a digest; a unique key for product updates.
+  periodKey      String
+  subject        String
+  /// Product update text (plain text, blank lines split paragraphs).
+  body           String?               @db.Text
+  status         NewsletterIssueStatus @default(QUEUED)
+  /// Last subscriber id sent, so a send resumes in batches.
+  cursor         String?
+  recipientCount Int                   @default(0)
+  createdById    String?
+  createdAt      DateTime              @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  @@unique([kind, periodKey])
+  @@index([status, createdAt])
+  @@map("newsletter_issue")
 }

@@ -159,3 +159,81 @@ export function itemListJsonLd(name: string, items: Array<{ name: string; path: 
     })),
   };
 }
+
+/**
+ * QAPage for a public health question. The asker appears only as their first
+ * name (or "Anonymous"); each answer is credited to its doctor's profile.
+ */
+export function qaPageJsonLd(input: {
+  path: string;
+  title: string;
+  text: string;
+  askerName: string | null;
+  createdAt: string;
+  answers: Array<{ text: string; createdAt: string; doctorName: string; doctorPath: string; anchor: string }>;
+}): JsonLd {
+  const url = absoluteUrl(input.path);
+  const answers = input.answers.map((a) => ({
+    "@type": "Answer",
+    text: a.text,
+    dateCreated: a.createdAt,
+    url: `${url}#${a.anchor}`,
+    upvoteCount: 0,
+    author: { "@type": "Person", name: a.doctorName, url: absoluteUrl(a.doctorPath) },
+  }));
+  return {
+    "@context": "https://schema.org",
+    "@type": "QAPage",
+    mainEntity: {
+      "@type": "Question",
+      name: input.title,
+      text: input.text,
+      answerCount: answers.length,
+      dateCreated: input.createdAt,
+      author: { "@type": "Person", name: input.askerName ?? "Anonymous" },
+      ...(answers.length ? { suggestedAnswer: answers } : {}),
+    },
+  };
+}
+
+/** Health article as a MedicalWebPage (an Article subtype path Google reads for "reviewed by"). */
+export function healthArticleJsonLd(input: {
+  path: string;
+  title: string;
+  description: string;
+  image?: string | null;
+  publishedAt: string | null;
+  updatedAt: string;
+  authorName: string;
+  authorPath?: string | null;
+  reviewerName?: string | null;
+  reviewerPath?: string | null;
+  reviewedAt?: string | null;
+  speciality?: string | null;
+  publisherName: string;
+}): JsonLd {
+  const url = absoluteUrl(input.path);
+  const person = (name: string, path?: string | null) => ({
+    "@type": path ? "Physician" : "Organization",
+    name,
+    ...(path ? { url: absoluteUrl(path) } : {}),
+  });
+  return {
+    "@context": "https://schema.org",
+    "@type": ["MedicalWebPage", "Article"],
+    "@id": `${url}#article`,
+    url,
+    mainEntityOfPage: url,
+    headline: input.title.slice(0, 110),
+    name: input.title,
+    description: input.description,
+    ...(input.image ? { image: absoluteUrl(input.image) } : {}),
+    ...(input.publishedAt ? { datePublished: input.publishedAt } : {}),
+    dateModified: input.updatedAt,
+    author: person(input.authorName, input.authorPath),
+    ...(input.reviewerName ? { reviewedBy: person(input.reviewerName, input.reviewerPath), lastReviewed: input.reviewedAt ?? input.updatedAt } : {}),
+    ...(input.speciality ? { specialty: input.speciality } : {}),
+    publisher: { "@type": "Organization", name: input.publisherName, url: siteUrl() },
+    inLanguage: "en-IN",
+  };
+}

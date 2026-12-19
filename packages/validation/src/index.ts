@@ -22,6 +22,7 @@ export * from "./abdm";
 export * from "./assistant";
 export * from "./prescription";
 export * from "./consult";
+export * from "./community";
 export * from "./review";
 export * from "./waitlist";
 export * from "./api-key";

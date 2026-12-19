@@ -86,6 +86,22 @@ export function SiteHeaderBar({
           >
             {t("nav.findCare")}
           </Link>
+          {variant === "marketing" && !area ? (
+            <>
+              <Link
+                href="/questions"
+                className="hidden h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground lg:inline-flex"
+              >
+                {t("qa.navLabel")}
+              </Link>
+              <Link
+                href="/health"
+                className="hidden h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground lg:inline-flex"
+              >
+                {t("articles.navLabel")}
+              </Link>
+            </>
+          ) : null}
           {variant === "marketing" && !area ? <ProvidersMenu /> : null}
           <LanguageSwitcher compact />
           <ThemeSwitcher />
@@ -323,6 +339,16 @@ function MobileMenu({
             <Link href="/search" onClick={close} className={sheetLinkClass}>
               {t("nav.findCare")}
             </Link>
+            {area ? null : (
+              <>
+                <Link href="/questions" onClick={close} className={sheetLinkClass}>
+                  {t("qa.navLabel")}
+                </Link>
+                <Link href="/health" onClick={close} className={sheetLinkClass}>
+                  {t("articles.navLabel")}
+                </Link>
+              </>
+            )}
             {user ? (
               <>
                 {area ? null : (

@@ -1558,3 +1558,33 @@
   #share-poster, #share-poster * { visibility: visible; }
   #share-poster { position: absolute; left: 0; top: 0; width: 100%; }
 }
+
+/* Health articles (/health/[slug]): sanitised editor HTML on theme tokens, light and dark. */
+.article-prose { font-size: 17px; line-height: 1.8; color: var(--foreground); overflow-wrap: anywhere; }
+.article-prose > :first-child { margin-top: 0; }
+.article-prose h2 { margin: 2.25rem 0 .75rem; font-size: 1.5rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
+.article-prose h3 { margin: 1.75rem 0 .5rem; font-size: 1.2rem; font-weight: 650; line-height: 1.3; }
+.article-prose h4 { margin: 1.5rem 0 .4rem; font-size: 1.05rem; font-weight: 650; }
+.article-prose p { margin: .9rem 0; }
+.article-prose a { color: var(--db-brand); text-decoration: underline; text-underline-offset: 3px; }
+.article-prose ul { list-style: disc; padding-left: 1.4rem; margin: .9rem 0; }
+.article-prose ol { list-style: decimal; padding-left: 1.4rem; margin: .9rem 0; }
+.article-prose li { margin: .35rem 0; }
+.article-prose li::marker { color: var(--db-brand); }
+.article-prose blockquote { margin: 1.25rem 0; border-left: 3px solid var(--db-brand); background: var(--db-brand-soft); border-radius: 0 12px 12px 0; padding: .75rem 1rem; }
+.article-prose img { border-radius: 14px; max-width: 100%; height: auto; }
+.article-prose figure { margin: 1.5rem 0; }
+.article-prose figcaption { color: var(--muted-foreground) !important; }
+.article-prose hr { margin: 2rem 0; border-color: var(--border); }
+.article-prose table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 15px; }
+.article-prose th, .article-prose td { border: 1px solid var(--border); padding: .5rem .75rem; text-align: left; }
+.article-prose th { background: var(--muted); font-weight: 600; }
+.article-prose code { background: var(--muted); border-radius: 6px; padding: .1rem .35rem; font-size: .9em; }
+
+/* Summernote toolbar on the dark theme (doctor article editor and CMS). */
+[data-theme="docbook-dark"] .summernote-host .note-toolbar { background: var(--muted); border-color: var(--border); }
+[data-theme="docbook-dark"] .summernote-host .note-btn { background: var(--card); color: var(--foreground); border-color: var(--border); }
+[data-theme="docbook-dark"] .summernote-host .note-btn:hover,
+[data-theme="docbook-dark"] .summernote-host .note-btn.active { background: var(--accent); }
+[data-theme="docbook-dark"] .summernote-host .note-dropdown-menu { background: var(--popover); color: var(--popover-foreground); border-color: var(--border); }
+[data-theme="docbook-dark"] .summernote-host .note-statusbar { background: var(--muted); border-color: var(--border); }

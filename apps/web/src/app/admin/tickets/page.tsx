@@ -21,6 +21,7 @@ async function Content() {
     subject: r.subject,
     body: r.body,
     status: r.status,
+    tags: r.tags,
     adminNote: r.adminNote,
     createdAt: r.createdAt.toISOString(),
   }));
@@ -35,7 +36,7 @@ async function Content() {
           Support tickets
         </h1>
         <p className="text-muted-foreground">
-          Triage tickets submitted from `/support`.
+          Triage tickets from `/support`. Guest article proposals are tagged “content”.
         </p>
       </div>
       <section className="uv-fade-up-delay">
