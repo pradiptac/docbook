@@ -1,0 +1,1009 @@
+import { Suspense, cache, type ComponentType, type ReactNode } from "react";
+import { connection } from "next/server";
+import Link from "next/link";
+import {
+  Baby,
+  BadgeCheck,
+  Bone,
+  Brain,
+  CalendarClock,
+  Check,
+  Ear,
+  Eye,
+  HeartPulse,
+  IndianRupee,
+  Lock,
+  MapPin,
+  Minus,
+  Smile,
+  Sparkles,
+  Stethoscope,
+  Venus,
+  X,
+} from "lucide-react";
+import { prisma } from "@docbook/database";
+import {
+  getHomeShowcaseDoctors,
+  getHomeStats,
+  listSpecialities,
+  type HomeStatKey,
+} from "@docbook/business-logic";
+import type { CmsImageValue, CmsLinkValue, Section } from "@docbook/business-logic/page-builder";
+import type { MessageKey } from "@docbook/i18n";
+import { cn } from "@/lib/utils";
+import { Translated } from "@/components/i18n/translated";
+import { HomeSearchBar } from "@/components/marketing/home-search-bar";
+import { CtaPulseLine, StepIllustration } from "@/components/marketing/home-illustrations";
+import { SpecialityTicker } from "@/components/marketing/home-motion/speciality-ticker";
+import { FlashlightGrid } from "@/components/marketing/home-motion/flashlight-grid";
+import { AnimatedStats } from "@/components/marketing/home-motion/animated-stats";
+import { DoctorCarousel } from "@/components/marketing/home-motion/doctor-carousel";
+import { StepsProgress } from "@/components/marketing/home-motion/steps-progress";
+import { Magnetic } from "@/components/marketing/home-motion/magnetic";
+import { PlayGlyph, StoreBadge } from "@/components/marketing/site-footer";
+import { Smartphone } from "lucide-react";
+import { loadPlatformBranding } from "@/lib/platform-branding";
+import { CmsHtml, CmsText } from "./cms-text";
+import { CmsIcon } from "./cms-icons";
+import { ManualStats } from "./manual-stats";
+import { AnnouncementBar, VideoPlayer, type VideoSource } from "./cms-client";
+import { HeroCareArt, HeroSplitArt } from "./hero-art";
+import { SectionHeading, SectionShell, hasText, type RenderCtx } from "./section-shell";
+
+type IconType = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+type Item = Record<string, unknown>;
+
+// ── helpers ─────────────────────────────────────────────────────────────
+
+const str = (v: unknown, d = "") => (typeof v === "string" ? v : d);
+const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
+const items = (v: unknown): Item[] => (Array.isArray(v) ? (v as Item[]) : []);
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : typeof v === "string" && v ? [v] : [];
+function image(v: unknown): CmsImageValue | null {
+  const i = v as CmsImageValue | null;
+  return i && typeof i === "object" && typeof i.url === "string" && i.url ? i : null;
+}
+function link(v: unknown): CmsLinkValue | null {
+  const l = v as CmsLinkValue | null;
+  return l && typeof l === "object" && typeof l.href === "string" && l.href ? l : null;
+}
+
+function CmsImg({
+  img,
+  className,
+  sizes,
+  priority,
+}: {
+  img: CmsImageValue;
+  className?: string;
+  sizes?: string;
+  priority?: boolean;
+}) {
+  return (
+    // CMS images are already resized WebP from our own upload route.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={img.url}
+      alt={img.alt}
+      width={img.width || undefined}
+      height={img.height || undefined}
+      sizes={sizes}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      className={className}
+      style={{ objectPosition: `${img.focalX ?? 50}% ${img.focalY ?? 50}%` }}
+    />
+  );
+}
+
+function CmsButton({
+  value,
+  fallbackKey,
+  fallbackHref,
+  variant,
+  ctx,
+}: {
+  value: unknown;
+  fallbackKey?: MessageKey;
+  fallbackHref?: string;
+  variant: "primary" | "ghost";
+  ctx: RenderCtx;
+}) {
+  const l = link(value);
+  const href = l?.href || fallbackHref;
+  if (!href) return null;
+  const labelEmpty = !l || !hasText(l.label);
+  if (labelEmpty && !fallbackKey) return null;
+  return (
+    <Link href={href} className={cn("cms-btn w-full sm:w-auto", variant === "primary" ? "cms-btn-primary" : "cms-btn-ghost")}>
+      <CmsText value={l?.label} fallbackKey={fallbackKey} brand={ctx.brand} />
+    </Link>
+  );
+}
+
+// ── data loaders (request-scoped) ───────────────────────────────────────
+
+const loadSpecialities = cache(async () => {
+  await connection();
+  try {
+    const rows = await listSpecialities(prisma);
+    return rows.map((s) => ({ id: s.id, name: s.name, slug: s.slug }));
+  } catch {
+    return [];
+  }
+});
+
+const loadStats = cache(async () => {
+  await connection();
+  try {
+    return await getHomeStats(prisma);
+  } catch {
+    return [];
+  }
+});
+
+const loadDoctors = cache(async (key: string) => {
+  await connection();
+  const f = JSON.parse(key) as { limit: number; specialitySlug?: string; city?: string; slugs?: string[] };
+  try {
+    return await getHomeShowcaseDoctors(prisma, f.limit, f);
+  } catch {
+    return [];
+  }
+});
+
+const POPULAR: Array<{ slug: string; icon: IconType }> = [
+  { slug: "general-physician", icon: Stethoscope },
+  { slug: "dermatology", icon: Sparkles },
+  { slug: "pediatrics", icon: Baby },
+  { slug: "gynecology", icon: Venus },
+  { slug: "orthopedics", icon: Bone },
+  { slug: "dentistry", icon: Smile },
+  { slug: "ent", icon: Ear },
+  { slug: "cardiology", icon: HeartPulse },
+  { slug: "psychiatry", icon: Brain },
+  { slug: "ophthalmology", icon: Eye },
+];
+const ICON_BY_SLUG = new Map(POPULAR.map((p) => [p.slug, p.icon]));
+
+// ── Hero ────────────────────────────────────────────────────────────────
+
+async function HeroSearch() {
+  return <HomeSearchBar specialities={await loadSpecialities()} />;
+}
+
+function TrustChips({ dark }: { dark?: boolean }) {
+  const chips: Array<{ icon: IconType; label: MessageKey }> = [
+    { icon: BadgeCheck, label: "home.chipVerified" },
+    { icon: CalendarClock, label: "home.chipLiveSlots" },
+    { icon: IndianRupee, label: "home.chipFree" },
+  ];
+  return (
+    <ul className="flex flex-wrap items-center justify-center gap-2">
+      {chips.map(({ icon: Icon, label }) => (
+        <li
+          key={label}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium",
+            dark ? "bg-white/10 text-white ring-1 ring-white/20" : "bg-white/80 text-[var(--cms-accent-ink)] ring-1 ring-[var(--cms-accent)]/15 backdrop-blur",
+          )}
+        >
+          <Icon className="size-3.5" aria-hidden />
+          <Translated id={label} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function HeroCopy({ s, ctx, center, dark }: { s: Section; ctx: RenderCtx; center: boolean; dark?: boolean }) {
+  const p = s.props;
+  const showSearch = bool(p.showSearch, true);
+  return (
+    <div className={cn("flex w-full flex-col gap-5 sm:gap-6", center ? "items-center text-center" : "items-start text-left")}>
+      {bool(p.showBrand, true) ? (
+        <p className={cn("db-hero-in font-sans text-[3rem] font-semibold leading-none tracking-[-0.045em] sm:text-7xl", dark ? "text-white" : "text-[var(--cms-ink)]")}>
+          {ctx.brand}
+        </p>
+      ) : null}
+      {hasText(p.eyebrow) ? (
+        <span className={cn("db-hero-in inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold", dark ? "bg-white/10 text-white" : "bg-[var(--cms-accent-soft)] text-[var(--cms-accent-ink)]")}>
+          <HeartPulse className="size-4" aria-hidden />
+          <CmsText value={p.eyebrow} />
+        </span>
+      ) : null}
+      <h1 className={cn("db-hero-in-d1 max-w-2xl font-sans text-[32px] font-normal leading-[1.15] tracking-[-0.025em] text-balance sm:text-[44px]", dark ? "text-white" : "text-[var(--cms-ink)]/90")}>
+        <CmsText
+          value={p.headline}
+          fallbackKey="home.heroTitle"
+          brand={ctx.brand}
+          emphasis
+          strongClassName={dark ? "font-semibold text-white" : "font-semibold text-[var(--cms-accent-ink)]"}
+        />
+      </h1>
+      <p className={cn("db-hero-in-d1 max-w-xl text-base text-pretty sm:text-lg", dark ? "text-white/80" : "text-[var(--cms-muted)]")}>
+        <CmsText value={p.subheadline} fallbackKey="home.support" brand={ctx.brand} />
+      </p>
+      {showSearch ? (
+        <div className="db-hero-in-d2 mt-1 w-full max-w-3xl">
+          <Suspense fallback={<HomeSearchBar specialities={[]} />}>
+            <HeroSearch />
+          </Suspense>
+        </div>
+      ) : null}
+      {!showSearch || link(p.secondaryCta) ? (
+        <div className={cn("db-hero-in-d2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row", center && "justify-center")}>
+          {!showSearch ? <CmsButton value={p.primaryCta} fallbackKey="home.ctaFindDoctor" fallbackHref="/search" variant="primary" ctx={ctx} /> : null}
+          <CmsButton value={p.secondaryCta} variant="ghost" ctx={ctx} />
+        </div>
+      ) : null}
+      {bool(p.showTrustChips, true) ? (
+        <div className="db-hero-in-d2">
+          <TrustChips dark={dark} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Hero({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const variant = str(s.props.variant, "care");
+  const parallax = s.design.animation === "parallax";
+  if (variant === "split") {
+    const img = image(s.props.image);
+    return (
+      <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden" bleed>
+        <div aria-hidden className="cms-care-pattern pointer-events-none absolute inset-0 -z-10" />
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.05fr_1fr]">
+          <HeroCopy s={s} ctx={ctx} center={false} />
+          <div className={cn("db-hero-in-d2", parallax && "cms-parallax-art")}>
+            {img ? (
+              <div className="relative">
+                <div aria-hidden className="absolute -inset-4 -z-10 rounded-[2rem] bg-[var(--cms-accent-soft)] rotate-2" />
+                <CmsImg img={img} priority sizes="(min-width: 1024px) 520px, 100vw" className="aspect-[4/3] w-full cms-rounded object-cover shadow-xl" />
+              </div>
+            ) : (
+              <HeroSplitArt />
+            )}
+          </div>
+        </div>
+      </SectionShell>
+    );
+  }
+  if (variant === "video") {
+    const src = str(s.props.videoUrl);
+    const poster = image(s.props.poster);
+    return (
+      <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden bg-[#0f2e2c]" bleed>
+        {src.endsWith(".mp4") || src.endsWith(".webm") ? (
+          <video
+            aria-hidden
+            className="absolute inset-0 -z-20 size-full object-cover motion-reduce:hidden"
+            src={src}
+            poster={poster?.url}
+            autoPlay
+            muted
+            loop
+            playsInline
+          />
+        ) : poster ? (
+          <CmsImg img={poster} priority className="absolute inset-0 -z-20 size-full object-cover" />
+        ) : null}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(11_60_56/0.72),rgb(15_46_44/0.85))]" />
+        <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+          <HeroCopy s={s} ctx={ctx} center dark />
+        </div>
+      </SectionShell>
+    );
+  }
+  return (
+    <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden" bleed>
+      <div aria-hidden className="cms-care-pattern pointer-events-none absolute inset-0 -z-10" />
+      {variant === "care" ? <HeroCareArt parallax={parallax} /> : null}
+      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+        <HeroCopy s={s} ctx={ctx} center />
+      </div>
+    </SectionShell>
+  );
+}
+
+// ── Live data ───────────────────────────────────────────────────────────
+
+function Announcement({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  if (!hasText(s.props.text)) return null;
+  const l = link(s.props.link);
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <AnnouncementBar
+        id={s.id}
+        text={s.props.text}
+        link={l ? { href: l.href, label: l.label } : null}
+        tone={str(s.props.tone, "info") as "info"}
+        dismissible={bool(s.props.dismissible, true)}
+        preview={ctx.preview}
+      />
+    </SectionShell>
+  );
+}
+
+async function TickerInner({ s }: { s: Section }) {
+  const all = await loadSpecialities();
+  const source = str(s.props.source, "rest");
+  let list = all;
+  if (source === "rest") {
+    const tiles = new Set(POPULAR.map((p) => p.slug));
+    list = all.filter((x) => !tiles.has(x.slug));
+  } else if (source === "custom") {
+    const pick = new Set(strings(s.props.specialities));
+    list = all.filter((x) => pick.has(x.slug));
+  }
+  if (list.length < 6) return null;
+  return <SpecialityTicker items={list} />;
+}
+
+function Ticker({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  return (
+    <SectionShell section={s} ctx={ctx} bleed className="!py-4">
+      <Suspense fallback={null}>
+        <TickerInner s={s} />
+      </Suspense>
+    </SectionShell>
+  );
+}
+
+async function SpecialityTiles({ s }: { s: Section }) {
+  const all = await loadSpecialities();
+  const bySlug = new Map(all.map((x) => [x.slug, x]));
+  const count = num(s.props.count, 10);
+  const chosen =
+    str(s.props.source, "popular") === "custom"
+      ? strings(s.props.specialities)
+      : POPULAR.map((p) => p.slug);
+  let tiles = chosen.flatMap((slug) => {
+    const row = bySlug.get(slug);
+    return row ? [{ ...row, icon: ICON_BY_SLUG.get(slug) ?? (Stethoscope as IconType) }] : [];
+  });
+  if (tiles.length < 4) tiles = all.slice(0, count).map((x) => ({ ...x, icon: ICON_BY_SLUG.get(x.slug) ?? (Stethoscope as IconType) }));
+  tiles = tiles.slice(0, count);
+  const stagger = s.design.animation === "stagger" || s.design.animation === "fade";
+  return (
+    <FlashlightGrid>
+      <ul className={cn("grid grid-cols-2 gap-3 text-left sm:grid-cols-3 lg:grid-cols-5", stagger && "db-stagger")}>
+        {tiles.map(({ id, name, slug, icon: Icon }, i) => (
+          <li key={id} className="db-flash" style={{ ["--i" as string]: i }}>
+            <Link
+              href={`/search?speciality=${encodeURIComponent(slug)}`}
+              className="db-press group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 cms-rounded bg-white p-4 text-[var(--cms-ink)] ring-1 ring-[var(--cms-accent)]/10 transition-colors hover:bg-[var(--cms-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
+            >
+              <span className="inline-flex size-10 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-white motion-reduce:transition-none motion-reduce:group-hover:transform-none">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <span className="text-[15px] font-semibold leading-snug">{name}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </FlashlightGrid>
+  );
+}
+
+function SpecialityGrid({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading
+        section={s}
+        ctx={ctx}
+        fallbackKey="home.popularSpecialities"
+        action={
+          bool(s.props.showViewAll, true) ? (
+            <Link href="/search" className="shrink-0 text-sm font-semibold text-[var(--cms-accent)] underline-offset-4 hover:underline">
+              <Translated id="home.viewAll" />
+            </Link>
+          ) : undefined
+        }
+      />
+      <Suspense
+        fallback={
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-hidden>
+            {Array.from({ length: 10 }, (_, i) => (
+              <li key={i} className="db-shimmer min-h-[6.5rem] rounded-2xl" />
+            ))}
+          </ul>
+        }
+      >
+        <SpecialityTiles s={s} />
+      </Suspense>
+    </SectionShell>
+  );
+}
+
+const STAT_LABELS: Record<HomeStatKey, MessageKey> = {
+  doctors: "home.statDoctors",
+  clinics: "home.statClinics",
+  cities: "home.statCities",
+  appointments: "home.statAppointments",
+};
+
+async function StatsInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  if (str(s.props.mode, "live") === "manual") {
+    const typed = items(s.props.items);
+    if (!typed.length) return null;
+    return (
+      <SectionShell section={s} ctx={ctx}>
+        <SectionHeading section={s} ctx={ctx} fallbackKey="home.statsTitle" />
+        <ManualStats items={typed} />
+      </SectionShell>
+    );
+  }
+  const stats = await loadStats();
+  if (!stats.length) return null;
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="home.statsTitle" />
+      <AnimatedStats items={stats.map((x) => ({ key: x.key, value: x.value, label: STAT_LABELS[x.key] }))} />
+    </SectionShell>
+  );
+}
+
+function Stats({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  return (
+    <Suspense fallback={null}>
+      <StatsInner s={s} ctx={ctx} />
+    </Suspense>
+  );
+}
+
+async function DoctorsInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const source = str(s.props.source, "featured");
+  const key = JSON.stringify({
+    limit: num(s.props.limit, 12),
+    specialitySlug: source === "speciality" ? strings(s.props.speciality)[0] : undefined,
+    city: source === "city" ? strings(s.props.city)[0] : undefined,
+    slugs: source === "manual" ? strings(s.props.doctors) : undefined,
+  });
+  const doctors = await loadDoctors(key);
+  if (doctors.length < 3) return null;
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <div className="-mb-12 max-w-[calc(100%-6.5rem)] text-left">
+        <SectionHeading section={{ ...s, design: { ...s.design, align: "left" } }} ctx={ctx} fallbackKey="home.meetDoctors" className="mb-0" />
+      </div>
+      <div className="text-left">
+        <DoctorCarousel doctors={doctors} />
+      </div>
+    </SectionShell>
+  );
+}
+
+function Doctors({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  return (
+    <Suspense fallback={null}>
+      <DoctorsInner s={s} ctx={ctx} />
+    </Suspense>
+  );
+}
+
+const DEFAULT_CITIES = ["Bengaluru", "Mumbai", "Delhi", "Chennai", "Hyderabad", "Kolkata", "Pune", "Ahmedabad"];
+
+function Cities({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const typed = items(s.props.items).map((i) => str(i.name).trim()).filter(Boolean);
+  const cities = typed.length ? typed : DEFAULT_CITIES;
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="home.topCities" />
+      <ul className={cn("grid grid-cols-2 gap-3 text-left sm:grid-cols-4", s.design.animation === "stagger" && "db-stagger")}>
+        {cities.map((city, i) => (
+          <li key={city} style={{ ["--i" as string]: i }}>
+            <Link
+              href={`/search?city=${encodeURIComponent(city)}`}
+              className="group flex min-h-14 items-center gap-3 cms-rounded border border-[var(--cms-accent)]/10 bg-white px-4 py-3 text-[15px] font-medium text-[var(--cms-ink)] transition-colors hover:border-[var(--cms-accent)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
+            >
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform group-hover:scale-110">
+                <MapPin className="size-4" aria-hidden />
+              </span>
+              {city}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </SectionShell>
+  );
+}
+
+// ── Persuasion ──────────────────────────────────────────────────────────
+
+const DEFAULT_STEPS: Array<{ title: MessageKey; body: MessageKey; art: "find" | "pick" | "confirm" }> = [
+  { title: "home.step1Title", body: "home.step1Body", art: "find" },
+  { title: "home.step2Title", body: "home.step2Body", art: "pick" },
+  { title: "home.step3Title", body: "home.step3Body", art: "confirm" },
+];
+
+function Steps({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const typed = items(s.props.items);
+  const steps = typed.length
+    ? typed.map((it, i) => ({
+        key: str(it._id, String(i)),
+        art: (["find", "pick", "confirm"].includes(str(it.art)) ? str(it.art) : "find") as "find",
+        title: <CmsText value={it.title} />,
+        body: <CmsText value={it.body} />,
+      }))
+    : DEFAULT_STEPS.map((d) => ({ key: d.title, art: d.art, title: <Translated id={d.title} />, body: <Translated id={d.body} /> }));
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="home.howItWorks" />
+      <div className="text-left">
+        <StepsProgress
+          steps={steps.map((st) => ({
+            key: st.key,
+            content: (
+              <>
+                <div className="mb-1 flex h-32 items-center justify-center cms-rounded bg-[var(--cms-accent-soft)]/60 ring-1 ring-[var(--cms-accent)]/10">
+                  <StepIllustration kind={st.art} className="h-24 w-auto" />
+                </div>
+                <h3 className="font-sans text-lg font-semibold tracking-[-0.01em] text-[var(--cms-ink)]">{st.title}</h3>
+                <p className="max-w-xs text-[15px] leading-relaxed text-[var(--cms-muted)]">{st.body}</p>
+              </>
+            ),
+          }))}
+        />
+      </div>
+    </SectionShell>
+  );
+}
+
+const DEFAULT_TRUST: Array<{ icon: IconType; label: MessageKey }> = [
+  { icon: BadgeCheck, label: "home.trustVerified" },
+  { icon: CalendarClock, label: "home.trustRealtime" },
+  { icon: IndianRupee, label: "common.patientsAlwaysFree" },
+  { icon: Lock, label: "home.trustPrivate" },
+];
+
+function Trust({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const typed = items(s.props.items);
+  const list: Array<{ key: string; icon: ReactNode; text: ReactNode }> = typed.length
+    ? typed.map((it, i) => ({ key: str(it._id, String(i)), icon: <CmsIcon name={it.icon} className="size-5" />, text: <CmsText value={it.text} /> }))
+    : DEFAULT_TRUST.map(({ icon: Icon, label }) => ({ key: label, icon: <Icon className="size-5" aria-hidden />, text: <Translated id={label} /> }));
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <ul className={cn("grid gap-x-6 gap-y-5 text-left sm:grid-cols-2 lg:grid-cols-4", s.design.animation === "stagger" && "db-stagger")}>
+        {list.map((it, i) => (
+          <li key={it.key} className="flex items-start gap-3" style={{ ["--i" as string]: i }}>
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">{it.icon}</span>
+            <span className="pt-1.5 text-[15px] leading-snug text-[var(--cms-ink)]">{it.text}</span>
+          </li>
+        ))}
+      </ul>
+    </SectionShell>
+  );
+}
+
+const COLS: Record<string, string> = { "2": "sm:grid-cols-2", "3": "sm:grid-cols-2 lg:grid-cols-3", "4": "sm:grid-cols-2 lg:grid-cols-4" };
+
+function Features({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const list = items(s.props.items);
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} />
+      <ul className={cn("grid gap-4 text-left", COLS[str(s.props.columns, "3")] ?? COLS["3"], s.design.animation !== "none" && "db-stagger")}>
+        {list.map((it, i) => (
+          <li
+            key={str(it._id, String(i))}
+            style={{ ["--i" as string]: i }}
+            className="group flex flex-col gap-3 cms-rounded bg-white p-6 ring-1 ring-[var(--cms-accent)]/10 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-20px_rgb(15_42_40/0.35)] motion-reduce:hover:translate-y-0"
+          >
+            <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform duration-300 group-hover:rotate-[-6deg]">
+              <CmsIcon name={it.icon} className="size-5" />
+            </span>
+            <h3 className="text-lg font-semibold tracking-[-0.01em] text-[var(--cms-ink)]">
+              <CmsText value={it.title} />
+            </h3>
+            <p className="text-[15px] leading-relaxed text-[var(--cms-muted)]">
+              <CmsText value={it.body} />
+            </p>
+          </li>
+        ))}
+      </ul>
+    </SectionShell>
+  );
+}
+
+const TINT: Record<string, string> = {
+  mint: "bg-[#E4F4EF]",
+  sky: "bg-[#E6F0FB]",
+  warm: "bg-[#FBF2E4]",
+  white: "bg-white ring-1 ring-black/5",
+};
+const SIZE: Record<string, string> = {
+  small: "",
+  wide: "sm:col-span-2",
+  tall: "sm:row-span-2",
+};
+
+function Bento({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const list = items(s.props.items);
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} />
+      <ul className={cn("grid auto-rows-[minmax(11rem,auto)] gap-4 text-left sm:grid-cols-2 lg:grid-cols-3", s.design.animation !== "none" && "db-stagger")}>
+        {list.map((it, i) => {
+          const img = image(it.image);
+          return (
+            <li
+              key={str(it._id, String(i))}
+              style={{ ["--i" as string]: i }}
+              className={cn(
+                "group relative flex flex-col justify-between gap-4 overflow-hidden cms-rounded p-6",
+                TINT[str(it.tint, "mint")] ?? TINT.mint,
+                SIZE[str(it.size, "small")],
+              )}
+            >
+              <div className="flex flex-col gap-3">
+                <span className="inline-flex size-10 items-center justify-center rounded-full bg-white/80 text-[var(--cms-accent)]">
+                  <CmsIcon name={it.icon} className="size-5" />
+                </span>
+                <h3 className="text-lg font-semibold tracking-[-0.01em] text-[var(--cms-ink)]">
+                  <CmsText value={it.title} />
+                </h3>
+                <p className="max-w-md text-[15px] leading-relaxed text-[var(--cms-muted)]">
+                  <CmsText value={it.body} />
+                </p>
+              </div>
+              {img ? (
+                <CmsImg img={img} sizes="(min-width: 1024px) 400px, 100vw" className="mt-2 max-h-56 w-full rounded-xl object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </SectionShell>
+  );
+}
+
+function Cell({ value }: { value: unknown }) {
+  const raw = value && typeof value === "object" ? str((value as Record<string, unknown>).en).trim().toLowerCase() : "";
+  if (["yes", "y", "✓", "true"].includes(raw))
+    return (
+      <span className="inline-flex size-7 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">
+        <Check className="size-4" aria-label="Yes" />
+      </span>
+    );
+  if (["no", "n", "✗", "false"].includes(raw))
+    return (
+      <span className="inline-flex size-7 items-center justify-center rounded-full bg-black/5 text-black/40">
+        <X className="size-4" aria-label="No" />
+      </span>
+    );
+  if (raw === "-" || raw === "")
+    return <Minus className="mx-auto size-4 text-black/25" aria-label="—" />;
+  return <CmsText value={value} />;
+}
+
+function Comparison({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const rows = items(s.props.rows);
+  const cols = (["a", "b", "c"] as const).filter((c) => c !== "c" || hasText(s.props.colC));
+  const hi = str(s.props.highlight, "a");
+  const head: Record<string, unknown> = { a: s.props.colA, b: s.props.colB, c: s.props.colC };
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} />
+      <div className="overflow-x-auto cms-rounded bg-white ring-1 ring-black/5">
+        <table className="w-full min-w-[32rem] border-collapse text-left text-[15px]">
+          <thead>
+            <tr>
+              <th className="p-4" />
+              {cols.map((c) => (
+                <th
+                  key={c}
+                  scope="col"
+                  className={cn("p-4 text-center font-semibold", hi === c ? "bg-[var(--cms-accent)] text-white" : "text-[var(--cms-ink)]")}
+                >
+                  <CmsText value={head[c]} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={str(r._id, String(i))} className="border-t border-black/5">
+                <th scope="row" className="p-4 font-medium text-[var(--cms-ink)]">
+                  <CmsText value={r.label} />
+                </th>
+                {cols.map((c) => (
+                  <td key={c} className={cn("p-4 text-center", hi === c && "bg-[var(--cms-accent-soft)]/50")}>
+                    <Cell value={r[c]} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </SectionShell>
+  );
+}
+
+// ── Content ─────────────────────────────────────────────────────────────
+
+function RichText({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  if (!hasText(s.props.html)) return null;
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <CmsHtml value={s.props.html} className={cn("cms-prose", s.design.align === "center" ? "mx-auto" : "text-left")} />
+    </SectionShell>
+  );
+}
+
+function ImageText({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const img = image(s.props.image);
+  const left = str(s.props.imageSide, "right") === "left";
+  const bullets = items(s.props.bullets);
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <div className="grid items-center gap-10 text-left lg:grid-cols-2">
+        <div className={cn("flex flex-col gap-4", left && "lg:order-2")}>
+          <SectionHeading section={{ ...s, design: { ...s.design, align: "left" } }} ctx={ctx} className="mb-0" />
+          <CmsHtml value={s.props.body} className="cms-prose" />
+          {bullets.length ? (
+            <ul className="flex flex-col gap-2.5">
+              {bullets.map((b, i) => (
+                <li key={str(b._id, String(i))} className="flex items-start gap-3 text-[15px] text-[var(--cms-ink)]">
+                  <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">
+                    <Check className="size-3.5" aria-hidden />
+                  </span>
+                  <CmsText value={b.text} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="mt-2">
+            <CmsButton value={s.props.cta} variant="primary" ctx={ctx} />
+          </div>
+        </div>
+        <div className={cn("relative", s.design.animation === "parallax" && "cms-parallax-art")}>
+          <div aria-hidden className={cn("absolute -inset-3 -z-10 rounded-[2rem] bg-[var(--cms-accent-soft)]", left ? "-rotate-2" : "rotate-2")} />
+          {img ? (
+            <CmsImg img={img} sizes="(min-width: 1024px) 560px, 100vw" className="aspect-[4/3] w-full cms-rounded object-cover shadow-lg" />
+          ) : (
+            <HeroSplitArt />
+          )}
+        </div>
+      </div>
+    </SectionShell>
+  );
+}
+
+function Faq({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const list = items(s.props.items).filter((it) => hasText(it.q));
+  if (!list.length) return null;
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} />
+      <div className="cms-faq flex flex-col gap-3 text-left">
+        {list.map((it, i) => (
+          <details key={str(it._id, String(i))} className="group cms-rounded bg-white ring-1 ring-black/5 open:ring-[var(--cms-accent)]/25">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 text-[16px] font-semibold text-[var(--cms-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]">
+              <CmsText value={it.q} />
+              <span className="cms-faq-icon inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform duration-300">
+                <span aria-hidden className="text-xl leading-none">+</span>
+              </span>
+            </summary>
+            <div className="px-5 pb-5 text-[15px] leading-relaxed whitespace-pre-line text-[var(--cms-muted)]">
+              <CmsText value={it.a} />
+            </div>
+          </details>
+        ))}
+      </div>
+    </SectionShell>
+  );
+}
+
+function videoSource(url: string): VideoSource | null {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\.|^m\./, "");
+    let id: string | null = null;
+    if (host === "youtu.be") id = u.pathname.slice(1);
+    else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      id = u.searchParams.get("v") ?? u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{6,})/)?.[1] ?? null;
+    }
+    if (id && /^[\w-]{6,20}$/.test(id)) {
+      return { kind: "youtube", embed: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0` };
+    }
+    if (host === "vimeo.com" || host === "player.vimeo.com") {
+      const vid = u.pathname.match(/(\d{6,12})/)?.[1];
+      if (vid) return { kind: "vimeo", embed: `https://player.vimeo.com/video/${vid}?autoplay=1&dnt=1` };
+    }
+    if (u.protocol === "https:" && /\.(mp4|webm)$/i.test(u.pathname)) return { kind: "file", src: u.toString() };
+  } catch {
+    if (url.startsWith("/") && /\.(mp4|webm)$/i.test(url)) return { kind: "file", src: url };
+  }
+  return null;
+}
+
+function Video({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const source = videoSource(str(s.props.url));
+  if (!source) return null;
+  const poster = image(s.props.poster);
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} />
+      <figure className="mx-auto max-w-4xl">
+        <VideoPlayer source={source} poster={poster?.url ?? null} posterAlt={poster?.alt ?? ""} />
+        {hasText(s.props.caption) ? (
+          <figcaption className="mt-3 text-center text-sm text-[var(--cms-muted)]">
+            <CmsText value={s.props.caption} />
+          </figcaption>
+        ) : null}
+      </figure>
+    </SectionShell>
+  );
+}
+
+function Gallery({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const list = items(s.props.images).filter((it) => image(it.image));
+  if (!list.length) return null;
+  const carousel = str(s.props.layout, "grid") === "carousel";
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} />
+      <ul
+        className={cn(
+          carousel
+            ? "-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6"
+            : "grid grid-cols-2 gap-3 sm:grid-cols-3",
+          !carousel && s.design.animation !== "none" && "db-stagger",
+        )}
+      >
+        {list.map((it, i) => {
+          const img = image(it.image)!;
+          return (
+            <li key={str(it._id, String(i))} style={{ ["--i" as string]: i }} className={cn(carousel && "w-[78%] shrink-0 snap-start sm:w-[42%] lg:w-[30%]")}>
+              <figure className="group overflow-hidden cms-rounded bg-white ring-1 ring-black/5">
+                <div className="overflow-hidden">
+                  <CmsImg img={img} sizes="(min-width: 1024px) 380px, 50vw" className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                </div>
+                {hasText(it.caption) ? (
+                  <figcaption className="p-3 text-left text-sm text-[var(--cms-muted)]">
+                    <CmsText value={it.caption} />
+                  </figcaption>
+                ) : null}
+              </figure>
+            </li>
+          );
+        })}
+      </ul>
+    </SectionShell>
+  );
+}
+
+function Divider({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const style = str(s.props.style, "line");
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      {style === "line" ? <hr className="border-t border-[var(--cms-accent)]/15" /> : null}
+      {style === "wave" ? (
+        <svg aria-hidden viewBox="0 0 1200 40" preserveAspectRatio="none" className="h-8 w-full">
+          <path d="M0 20 C150 0 300 40 450 20 S750 0 900 20 S1100 40 1200 20" fill="none" stroke="var(--cms-accent)" strokeOpacity="0.25" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        </svg>
+      ) : null}
+      {style === "pulse" ? <CtaPulseLine className="h-12 w-full" /> : null}
+    </SectionShell>
+  );
+}
+
+// ── Action ──────────────────────────────────────────────────────────────
+
+function Cta({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const p = s.props;
+  const primary = (
+    <CmsButton value={p.primary} fallbackKey="home.ctaFindDoctor" fallbackHref="/search" variant="primary" ctx={ctx} />
+  );
+  const dark = s.design.background === "dark";
+  return (
+    <SectionShell section={s} ctx={ctx} bleed className="px-4 sm:px-6">
+      <div
+        className={cn(
+          "relative isolate mx-auto w-full max-w-6xl overflow-hidden rounded-[calc(var(--cms-radius)*1.6)] px-6 py-14 text-center sm:px-12 sm:py-16",
+          dark ? "bg-white/5 ring-1 ring-white/10" : "bg-[linear-gradient(135deg,#dff3ee,#e6f0fb)]",
+        )}
+      >
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute -left-16 -top-24 size-80 rounded-full bg-[radial-gradient(closest-side,#ffffff,transparent)] opacity-70 blur-2xl" />
+          <div className="cms-care-pattern absolute inset-0 opacity-70" />
+          {bool(p.pulseLine, true) ? <CtaPulseLine className="absolute inset-x-0 bottom-5 h-16 w-full sm:bottom-8" /> : null}
+        </div>
+        <h2 className="mx-auto max-w-xl font-sans text-[28px] font-semibold leading-tight tracking-[-0.025em] text-balance text-[var(--cms-ink)] sm:text-4xl">
+          <CmsText value={p.title} fallbackKey="home.ctaTitle" brand={ctx.brand} emphasis strongClassName="text-[var(--cms-accent)] font-semibold" />
+        </h2>
+        <p className="mx-auto mt-3 max-w-lg text-base text-pretty text-[var(--cms-muted)]">
+          <CmsText value={p.body} fallbackKey="home.ctaBody" brand={ctx.brand} />
+        </p>
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          {bool(p.magnetic, true) ? <Magnetic className="w-full sm:w-auto">{primary}</Magnetic> : primary}
+          <CmsButton value={p.secondary} fallbackKey="home.ctaRegisterClinic" fallbackHref="/register/clinic" variant="ghost" ctx={ctx} />
+        </div>
+      </div>
+    </SectionShell>
+  );
+}
+
+async function AppDownloadInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const b = await loadPlatformBranding();
+  if (!b.playStoreUrl && !b.appStoreUrl && !ctx.preview) return null;
+  const img = image(s.props.image);
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <div className="grid items-center gap-10 overflow-hidden cms-rounded bg-[linear-gradient(135deg,#dff3ee,#e6f0fb)] p-8 text-left sm:p-12 lg:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-col gap-4">
+          <h2 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-[var(--cms-ink)] sm:text-[32px]">
+            <CmsText value={s.props.title} fallbackKey="home.getTheApp" brand={ctx.brand} emphasis strongClassName="text-[var(--cms-accent)] font-semibold" />
+          </h2>
+          {hasText(s.props.subtitle) ? (
+            <p className="max-w-lg text-base text-[var(--cms-muted)]">
+              <CmsText value={s.props.subtitle} />
+            </p>
+          ) : null}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {b.playStoreUrl ? <StoreBadge href={b.playStoreUrl} kicker="Get it on" store="Google Play" icon={<PlayGlyph />} /> : null}
+            {b.appStoreUrl ? (
+              <StoreBadge href={b.appStoreUrl} kicker="Download on the" store="App Store" icon={<Smartphone aria-hidden className="size-5" strokeWidth={1.75} />} />
+            ) : null}
+            {!b.playStoreUrl && !b.appStoreUrl ? (
+              <p className="rounded-lg bg-white/70 px-3 py-2 text-sm text-[var(--cms-muted)]">Add store links in Admin → Settings to show badges here.</p>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex justify-center">
+          {img ? (
+            <CmsImg img={img} sizes="320px" className="max-h-80 w-auto object-contain drop-shadow-xl" />
+          ) : (
+            <div aria-hidden className="relative h-72 w-40 rounded-[2rem] bg-white p-2 shadow-xl ring-1 ring-black/10">
+              <div className="flex h-full flex-col gap-2 rounded-[1.6rem] bg-[var(--cms-accent-soft)] p-3">
+                <span className="mx-auto h-1.5 w-10 rounded-full bg-black/10" />
+                <span className="h-16 rounded-xl bg-white" />
+                <span className="h-8 rounded-xl bg-white/80" />
+                <span className="h-8 rounded-xl bg-white/80" />
+                <span className="mt-auto h-9 rounded-full bg-[var(--cms-accent)]" />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </SectionShell>
+  );
+}
+
+function AppDownload({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  return (
+    <Suspense fallback={null}>
+      <AppDownloadInner s={s} ctx={ctx} />
+    </Suspense>
+  );
+}
+
+export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: RenderCtx }) => ReactNode> = {
+  hero: Hero,
+  announcement: Announcement,
+  specialityTicker: Ticker,
+  specialityGrid: SpecialityGrid,
+  stats: Stats,
+  doctorCarousel: Doctors,
+  cities: Cities,
+  steps: Steps,
+  trust: Trust,
+  features: Features,
+  bento: Bento,
+  comparison: Comparison,
+  richText: RichText,
+  imageText: ImageText,
+  faq: Faq,
+  video: Video,
+  gallery: Gallery,
+  divider: Divider,
+  cta: Cta,
+  appDownload: AppDownload,
+};
+
+export { videoSource };

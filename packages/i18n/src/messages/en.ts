@@ -63,6 +63,11 @@ export type MessageTree = {
     statClinics: string;
     statCities: string;
     statAppointments: string;
+    chipVerified: string;
+    chipLiveSlots: string;
+    chipFree: string;
+    closeBanner: string;
+    playVideo: string;
     meetDoctors: string;
     featured: string;
     yearsExperience: string;
@@ -418,6 +423,11 @@ export const en: MessageTree = {
     statClinics: "Partner clinics",
     statCities: "Cities",
     statAppointments: "Appointments booked",
+    chipVerified: "Verified doctors",
+    chipLiveSlots: "Live slots",
+    chipFree: "Free for patients",
+    closeBanner: "Close",
+    playVideo: "Play video",
     meetDoctors: "Meet our doctors",
     featured: "Featured",
     yearsExperience: "{n} yrs experience",

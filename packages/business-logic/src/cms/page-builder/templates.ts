@@ -1,0 +1,218 @@
+import { createSection, normalizeDoc, DEFAULT_THEME } from "./normalize";
+import type { PageDoc, Section } from "./types";
+
+function make(type: string, patch?: (s: Section) => void): Section {
+  const s = createSection(type);
+  if (!s) throw new Error(`Unknown section type ${type}`);
+  patch?.(s);
+  return s;
+}
+
+/** The current homepage expressed as sections (all copy falls back to translations). */
+export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
+  const sections: Section[] = [
+    make("hero"),
+    make("specialityTicker"),
+    make("specialityGrid"),
+    make("stats"),
+    make("doctorCarousel"),
+    make("cities"),
+    make("steps", (s) => {
+      s.design.background = "white";
+      s.design.spacing = "spacious";
+    }),
+    make("trust"),
+  ];
+  if (legacyBodyHtml && legacyBodyHtml.trim()) {
+    sections.push(
+      make("richText", (s) => {
+        s.props.html = { en: legacyBodyHtml };
+        s.design.background = "white";
+      }),
+    );
+  }
+  sections.push(make("cta"));
+  return { version: 2, theme: { ...DEFAULT_THEME }, sections, experiment: null };
+}
+
+export type StarterTemplate = {
+  id: string;
+  name: string;
+  description: string;
+  build: () => PageDoc;
+};
+
+const en = (text: string) => ({ en: text });
+
+export const STARTER_TEMPLATES: StarterTemplate[] = [
+  {
+    id: "home",
+    name: "Home page",
+    description: "Search-led hero, specialities, live numbers, doctors and a closing banner.",
+    build: () => defaultHomeDoc(),
+  },
+  {
+    id: "speciality",
+    name: "Speciality landing",
+    description: "For one speciality: reassuring intro, doctors, FAQ and booking banner.",
+    build: () =>
+      normalizeDoc({
+        sections: [
+          make("hero", (s) => {
+            s.props.variant = "split";
+            s.props.showBrand = false;
+            s.props.eyebrow = en("Specialist care");
+            s.props.headline = en("See a trusted *specialist* this week");
+          }),
+          make("trust"),
+          make("doctorCarousel", (s) => {
+            s.props.source = "speciality";
+          }),
+          make("features", (s) => {
+            s.props.title = en("What to expect at your visit");
+            s.props.items = [
+              { _id: "f1", icon: "calendar", title: en("Choose a time"), body: en("Pick a slot that suits you from live calendars.") },
+              { _id: "f2", icon: "stethoscope", title: en("Meet your doctor"), body: en("In clinic or by video, with time to ask questions.") },
+              { _id: "f3", icon: "heart", title: en("Follow-up care"), body: en("Prescriptions and reminders stay in your account.") },
+            ];
+          }),
+          make("faq", (s) => {
+            s.props.title = en("Common questions");
+          }),
+          make("cta"),
+        ],
+      }),
+  },
+  {
+    id: "city",
+    name: "City landing",
+    description: "Local page: hero, doctors in the city, partner clinics and FAQ.",
+    build: () =>
+      normalizeDoc({
+        sections: [
+          make("hero", (s) => {
+            s.props.showBrand = false;
+            s.props.headline = en("Book doctors *near you*");
+          }),
+          make("specialityGrid"),
+          make("doctorCarousel", (s) => {
+            s.props.source = "city";
+          }),
+          make("logoWall", (s) => {
+            s.props.title = en("Partner clinics");
+          }),
+          make("faq", (s) => {
+            s.props.title = en("Questions about booking here");
+          }),
+          make("cta"),
+        ],
+      }),
+  },
+  {
+    id: "clinic-signup",
+    name: "Clinic sign-up",
+    description: "For clinic owners: benefits, comparison, plans, stories and a lead form.",
+    build: () =>
+      normalizeDoc({
+        sections: [
+          make("hero", (s) => {
+            s.props.variant = "split";
+            s.props.showBrand = false;
+            s.props.showSearch = false;
+            s.props.showTrustChips = false;
+            s.props.eyebrow = en("For clinics and hospitals");
+            s.props.headline = en("Fill your OPD with *patients who show up*");
+            s.props.subheadline = en("Online booking, reminders, queues and payments in one calm dashboard.");
+            s.props.primaryCta = { href: "/register/clinic", label: en("Register your clinic") };
+            s.props.secondaryCta = { href: "#plans", label: en("See plans") };
+          }),
+          make("bento", (s) => {
+            s.props.title = en("Everything your front desk needs");
+            s.props.items = [
+              { _id: "b1", icon: "calendar", title: en("Live online booking"), body: en("Patients book real slots from your doctors' schedules."), size: "wide", tint: "mint" },
+              { _id: "b2", icon: "phone", title: en("SMS and WhatsApp reminders"), body: en("Fewer no-shows, without extra calls."), size: "small", tint: "sky" },
+              { _id: "b3", icon: "users", title: en("OPD queue"), body: en("Tokens and counters that keep the waiting room calm."), size: "tall", tint: "warm" },
+              { _id: "b4", icon: "rupee", title: en("Payments and invoices"), body: en("Collect online or at the desk, GST-ready."), size: "small", tint: "white" },
+              { _id: "b5", icon: "video", title: en("Video consultations"), body: en("Follow-ups from home when a visit is not needed."), size: "wide", tint: "sky" },
+            ];
+          }),
+          make("comparison", (s) => {
+            s.props.title = en("Why clinics switch");
+            s.props.colA = en("With Docbook");
+            s.props.colB = en("Phone and register");
+            s.props.rows = [
+              { _id: "r1", label: en("Bookings at any hour"), a: en("yes"), b: en("no"), c: {} },
+              { _id: "r2", label: en("Automatic reminders"), a: en("yes"), b: en("no"), c: {} },
+              { _id: "r3", label: en("Live queue display"), a: en("yes"), b: en("no"), c: {} },
+              { _id: "r4", label: en("Set-up cost"), a: en("Free plan"), b: en("Staff time"), c: {} },
+            ];
+          }),
+          make("pricing", (s) => {
+            s.anchor = "plans";
+            s.props.title = en("Simple plans");
+          }),
+          make("testimonials", (s) => {
+            s.props.title = en("Patients notice the difference");
+          }),
+          make("leadForm", (s) => {
+            s.props.title = en("Talk to us");
+            s.props.subtitle = en("Leave your number and we will call you within one working day.");
+          }),
+        ],
+      }),
+  },
+  {
+    id: "campaign",
+    name: "Campaign",
+    description: "Short page for a health camp or offer: announcement, hero, video and form.",
+    build: () =>
+      normalizeDoc({
+        sections: [
+          make("announcement", (s) => {
+            s.props.text = en("Free health check-up camp this Sunday");
+          }),
+          make("hero", (s) => {
+            s.props.variant = "gradient";
+            s.props.showBrand = false;
+            s.props.showSearch = false;
+            s.props.headline = en("A *free* check-up for your family");
+            s.props.primaryCta = { href: "#register", label: en("Reserve a spot") };
+          }),
+          make("features", (s) => {
+            s.props.title = en("What is included");
+          }),
+          make("video"),
+          make("leadForm", (s) => {
+            s.anchor = "register";
+            s.props.audience = "patient";
+            s.props.title = en("Reserve your spot");
+          }),
+        ],
+      }),
+  },
+  {
+    id: "article",
+    name: "Article",
+    description: "Readable text page with an optional image and closing banner.",
+    build: () =>
+      normalizeDoc({
+        sections: [
+          make("hero", (s) => {
+            s.props.variant = "gradient";
+            s.props.showBrand = false;
+            s.props.showSearch = false;
+            s.props.showTrustChips = false;
+            s.design.spacing = "normal";
+          }),
+          make("richText"),
+          make("cta"),
+        ],
+      }),
+  },
+  {
+    id: "blank",
+    name: "Blank",
+    description: "Start from nothing and add sections yourself.",
+    build: () => normalizeDoc({ sections: [] }),
+  },
+];

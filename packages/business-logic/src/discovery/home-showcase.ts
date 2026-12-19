@@ -84,11 +84,29 @@ export async function getHomeStats(db: PrismaClient): Promise<HomeStat[]> {
  * Doctors for the homepage carousel: active featured doctors first (by
  * promote rank), then the best-reviewed approved doctors to fill the row.
  */
+export type ShowcaseFilter = {
+  specialitySlug?: string | null;
+  city?: string | null;
+  /** Hand-picked doctors, shown in this order. */
+  slugs?: string[] | null;
+};
+
 export async function getHomeShowcaseDoctors(
   db: PrismaClient,
   limit = 12,
+  filter: ShowcaseFilter = {},
 ): Promise<HomeShowcaseDoctor[]> {
   const now = new Date();
+  const scope: Prisma.DoctorProfileWhereInput = {
+    ...publicDoctor,
+    ...(filter.slugs?.length ? { slug: { in: filter.slugs.slice(0, 48) } } : {}),
+    ...(filter.specialitySlug
+      ? { specialities: { some: { speciality: { slug: filter.specialitySlug } } } }
+      : {}),
+    ...(filter.city
+      ? { locations: { some: { city: { equals: filter.city, mode: "insensitive" } } } }
+      : {}),
+  };
   const select = {
     id: true,
     slug: true,
@@ -109,7 +127,7 @@ export async function getHomeShowcaseDoctors(
 
   const featured = await db.doctorProfile.findMany({
     where: {
-      ...publicDoctor,
+      ...scope,
       isFeatured: true,
       OR: [{ promotedUntil: null }, { promotedUntil: { gte: now } }],
     },
@@ -120,7 +138,7 @@ export async function getHomeShowcaseDoctors(
   const rest =
     featured.length < limit
       ? await db.doctorProfile.findMany({
-          where: { ...publicDoctor, id: { notIn: featured.map((d) => d.id) } },
+          where: { ...scope, id: { notIn: featured.map((d) => d.id) } },
           orderBy: [
             { reviewCount: "desc" },
             { averageRating: { sort: "desc", nulls: "last" } },
@@ -131,7 +149,12 @@ export async function getHomeShowcaseDoctors(
         })
       : [];
 
-  return [...featured, ...rest].map((d, i) => ({
+  let rows = [...featured, ...rest];
+  if (filter.slugs?.length) {
+    const order = new Map(filter.slugs.map((slug, i) => [slug, i]));
+    rows = rows.sort((a, b) => (order.get(a.slug) ?? 99) - (order.get(b.slug) ?? 99));
+  }
+  return rows.map((d, i) => ({
     slug: d.slug,
     name: d.displayName ?? d.slug,
     hasPhoto: Boolean(d.photoObjectKey),

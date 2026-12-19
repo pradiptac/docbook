@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import {
+  SECTION_DEFS,
+  STARTER_TEMPLATES,
+  checkDoc,
+  createSection,
+  defaultHomeDoc,
+  isSectionLive,
+  normalizeDoc,
+  pickText,
+  safeHref,
+} from "./index";
+import { createPreviewToken, verifyPreviewToken } from "../preview-token";
+
+describe("normalizeDoc", () => {
+  it("drops unknown section types and junk props", () => {
+    const doc = normalizeDoc({
+      sections: [
+        { id: "a", type: "hero", props: { headline: { en: "Hi", xx: "bad" }, evil: "<script>" } },
+        { id: "b", type: "nope" },
+      ],
+    });
+    expect(doc.sections).toHaveLength(1);
+    expect(doc.sections[0]!.props.headline).toEqual({ en: "Hi" });
+    expect(doc.sections[0]!.props).not.toHaveProperty("evil");
+  });
+
+  it("de-duplicates section ids and fills design defaults", () => {
+    const doc = normalizeDoc({ sections: [{ id: "x", type: "cta" }, { id: "x", type: "faq" }] });
+    expect(new Set(doc.sections.map((s) => s.id)).size).toBe(2);
+    expect(doc.sections[1]!.design.width).toBe("narrow");
+  });
+
+  it("rejects unsafe links and off-site images", () => {
+    expect(safeHref("javascript:alert(1)")).toBe("");
+    expect(safeHref("//evil.example")).toBe("");
+    expect(safeHref("/search")).toBe("/search");
+    expect(safeHref("https://example.com")).toBe("https://example.com");
+    const doc = normalizeDoc({
+      sections: [{ id: "a", type: "imageText", props: { image: { url: "https://evil/x.png", alt: "x", width: 1, height: 1 }, cta: { label: { en: "Go" }, href: "javascript:x" } } }],
+    });
+    expect(doc.sections[0]!.props.image).toBeNull();
+    expect((doc.sections[0]!.props.cta as { href: string }).href).toBe("");
+  });
+
+  it("is stable when normalized twice", () => {
+    const once = normalizeDoc(defaultHomeDoc("<p>x</p>"));
+    expect(normalizeDoc(once)).toEqual(once);
+  });
+});
+
+describe("checkDoc", () => {
+  it("flags missing alt text and a hero that is not first", () => {
+    const cta = createSection("cta")!;
+    const hero = createSection("hero")!;
+    const img = createSection("imageText")!;
+    img.props.image = { url: "/api/v1/cms/images/a.webp", alt: "", width: 10, height: 10 };
+    const issues = checkDoc({ version: 2, theme: { canvas: "calm", accent: "teal", radius: "round" }, sections: [cta, hero, img] });
+    const text = issues.map((i) => i.message).join(" | ");
+    expect(text).toMatch(/screen readers/i);
+    expect(text).toMatch(/first/i);
+  });
+
+  it("errors when the page has nothing visible", () => {
+    const s = createSection("cta")!;
+    s.hidden = true;
+    const issues = checkDoc({ version: 2, theme: { canvas: "calm", accent: "teal", radius: "round" }, sections: [s] });
+    expect(issues.some((i) => i.level === "error")).toBe(true);
+  });
+
+  it("passes for the default home page and every starter template", () => {
+    expect(checkDoc(defaultHomeDoc()).filter((i) => i.level === "error")).toEqual([]);
+    for (const t of STARTER_TEMPLATES) {
+      if (t.id === "blank") continue;
+      expect(checkDoc(t.build()).filter((i) => i.level === "error"), t.id).toEqual([]);
+    }
+  });
+});
+
+describe("helpers", () => {
+  it("every section type can be created", () => {
+    for (const d of SECTION_DEFS) expect(createSection(d.type)?.type).toBe(d.type);
+  });
+
+  it("schedules sections by start and end", () => {
+    const s = createSection("announcement")!;
+    const now = new Date("2026-12-19T10:00:00Z");
+    s.visibility.startAt = "2026-12-20T00:00:00Z";
+    expect(isSectionLive(s, now)).toBe(false);
+    s.visibility.startAt = null;
+    s.visibility.endAt = "2026-12-18T00:00:00Z";
+    expect(isSectionLive(s, now)).toBe(false);
+    s.visibility.endAt = null;
+    expect(isSectionLive(s, now)).toBe(true);
+  });
+
+  it("falls back to English text", () => {
+    expect(pickText({ en: "Hello", hi: "" }, "hi")).toBe("Hello");
+    expect(pickText({ en: "Hello", hi: "नमस्ते" }, "hi")).toBe("नमस्ते");
+  });
+});
+
+describe("preview tokens", () => {
+  it("verifies for the same page only and expires", () => {
+    const now = Date.UTC(2026, 11, 19);
+    const tok = createPreviewToken("about", "s3cret", now);
+    expect(verifyPreviewToken("about", tok, "s3cret", now + 1000)).toBe(true);
+    expect(verifyPreviewToken("other", tok, "s3cret", now)).toBe(false);
+    expect(verifyPreviewToken("about", tok, "wrong", now)).toBe(false);
+    expect(verifyPreviewToken("about", tok, "s3cret", now + 8 * 24 * 3600_000)).toBe(false);
+    expect(verifyPreviewToken("about", "garbage", "s3cret", now)).toBe(false);
+  });
+});

@@ -1,0 +1,209 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ExternalLink, FileText, Home, Loader2, Megaphone, PencilRuler, Plus, Trash2, X } from "lucide-react";
+import { STARTER_TEMPLATES } from "@docbook/business-logic/page-builder";
+import { cn } from "@/lib/utils";
+
+export type BuilderPageRow = {
+  slug: string;
+  title: string;
+  category: string;
+  status: string;
+  version: number;
+  isPublished: boolean;
+  usesBuilder: boolean;
+  updatedAt: string;
+  scheduledAt: string | null;
+};
+
+const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** Admin → CMS → Page builder: every page, with a gallery to start new ones. */
+export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
+  const router = useRouter();
+  const [creating, setCreating] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-teal-50 via-white to-sky-50 p-5 ring-1 ring-teal-700/10">
+        <div>
+          <h2 className="text-lg font-semibold">Visual page builder</h2>
+          <p className="max-w-xl text-sm text-neutral-600">
+            Build the home page and landing pages from ready-made sections: live preview, drag to reorder, 10 languages, version history and scheduled publishing.
+          </p>
+        </div>
+        <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">
+          <Plus className="size-4" aria-hidden /> New page
+        </button>
+      </div>
+
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {pages.map((p) => {
+          const home = p.category === "home" || p.slug === "frontpage";
+          const Icon = home ? Home : p.category === "landing" ? Megaphone : FileText;
+          const path = home ? "/" : `/pages/${p.slug}`;
+          return (
+            <li key={p.slug} className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{p.title}</p>
+                  <p className="truncate text-xs text-neutral-500">{path}</p>
+                </div>
+                <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", p.isPublished ? "bg-emerald-50 text-emerald-800" : "bg-neutral-100 text-neutral-600")}>
+                  {p.isPublished ? "Live" : "Draft"}
+                </span>
+              </div>
+              <p className="text-xs text-neutral-500">
+                {p.usesBuilder ? "Built with sections" : "Classic text page, opens as sections"} · edited {fmt(p.updatedAt)}
+                {p.scheduledAt ? <span className="text-amber-700"> · scheduled {fmt(p.scheduledAt)}</span> : null}
+              </p>
+              <div className="mt-auto flex gap-2">
+                <Link href={`/cms-builder/${encodeURIComponent(p.slug)}`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+                  <PencilRuler className="size-4" aria-hidden /> Open builder
+                </Link>
+                {p.isPublished ? (
+                  <a href={path} target="_blank" rel="noreferrer" aria-label={`View ${p.title}`} className="inline-flex items-center justify-center rounded-lg border border-neutral-200 px-3 hover:bg-neutral-50">
+                    <ExternalLink className="size-4" aria-hidden />
+                  </a>
+                ) : null}
+                {!home ? (
+                  <button
+                    type="button"
+                    aria-label={`Delete ${p.title}`}
+                    disabled={busy === p.slug}
+                    onClick={async () => {
+                      if (!window.confirm(`Delete “${p.title}”? Its address stops working and its history is removed.`)) return;
+                      setBusy(p.slug);
+                      await fetch(`/api/v1/admin/cms/builder/${encodeURIComponent(p.slug)}`, { method: "DELETE" });
+                      setBusy(null);
+                      router.refresh();
+                    }}
+                    className="inline-flex items-center justify-center rounded-lg border border-neutral-200 px-3 text-red-700 hover:bg-red-50"
+                  >
+                    {busy === p.slug ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
+                  </button>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {creating ? <NewPageDialog onClose={() => setCreating(false)} /> : null}
+    </div>
+  );
+}
+
+function NewPageDialog({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
+  const [templateId, setTemplateId] = useState("speciality");
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [category, setCategory] = useState<"landing" | "general">("landing");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const autoSlug = (t: string) => t.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  const inputCls = "w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-3 focus:ring-teal-600/15";
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4" onClick={onClose}>
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-label="New page"
+        className="max-h-[90dvh] w-full max-w-3xl overflow-auto rounded-2xl bg-white p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          const res = await fetch("/api/v1/admin/cms/builder", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ title, slug, category, templateId }),
+          });
+          const json = (await res.json().catch(() => ({}))) as { message?: string; page?: { slug: string } };
+          setBusy(false);
+          if (!res.ok || !json.page) return setError(json.message ?? "Could not create the page.");
+          router.push(`/cms-builder/${encodeURIComponent(json.page.slug)}`);
+        }}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Start a new page</h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1 hover:bg-neutral-100">
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+        <p className="mb-2 text-sm font-medium">Choose a starting point</p>
+        <ul className="mb-5 grid gap-2 sm:grid-cols-3">
+          {STARTER_TEMPLATES.filter((t) => t.id !== "home").map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                aria-pressed={templateId === t.id}
+                onClick={() => setTemplateId(t.id)}
+                className={cn("flex h-full w-full flex-col gap-1 rounded-xl border p-3 text-left transition", templateId === t.id ? "border-teal-600 bg-teal-50/60 ring-3 ring-teal-600/10" : "border-neutral-200 hover:border-neutral-300")}
+              >
+                <span className="text-sm font-semibold">{t.name}</span>
+                <span className="text-xs leading-snug text-neutral-600">{t.description}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">
+            <span className="mb-1 block font-medium">Page name</span>
+            <input
+              className={inputCls}
+              required
+              maxLength={120}
+              value={title}
+              placeholder="e.g. Skin care in Pune"
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (!slugTouched) setSlug(autoSlug(e.target.value));
+              }}
+            />
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block font-medium">Address</span>
+            <div className="flex items-center rounded-lg border border-neutral-200 focus-within:border-teal-600">
+              <span className="pl-3 text-sm text-neutral-500">/pages/</span>
+              <input
+                className="w-full rounded-lg px-1 py-2 text-sm outline-none"
+                required
+                pattern="[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+                value={slug}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(e.target.value.toLowerCase());
+                }}
+              />
+            </div>
+          </label>
+          <label className="text-sm">
+            <span className="mb-1 block font-medium">Type</span>
+            <select className={inputCls} value={category} onChange={(e) => setCategory(e.target.value as "landing")}>
+              <option value="landing">Landing page (campaigns, specialities, cities)</option>
+              <option value="general">General page (about, policies, help)</option>
+            </select>
+          </label>
+        </div>
+        {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm hover:bg-neutral-100">
+            Cancel
+          </button>
+          <button type="submit" disabled={busy} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50">
+            {busy ? "Creating…" : "Create and open builder"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

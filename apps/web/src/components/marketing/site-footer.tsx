@@ -130,7 +130,7 @@ export function SiteFooter({
 }
 
 /** Store download button (plain styling, opens the store listing). */
-function StoreBadge({
+export function StoreBadge({
   href,
   kicker,
   store,
@@ -158,7 +158,7 @@ function StoreBadge({
   );
 }
 
-function PlayGlyph() {
+export function PlayGlyph() {
   return (
     <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="currentColor">
       <path d="M5 3.5v17a.5.5 0 0 0 .76.43l14-8.5a.5.5 0 0 0 0-.86l-14-8.5A.5.5 0 0 0 5 3.5Z" />

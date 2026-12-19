@@ -50,7 +50,7 @@ export function StepsProgress({
         className="pointer-events-none absolute top-4 left-4 hidden h-0.5 w-[calc((100%-3rem)*2/3+3rem)] -translate-y-1/2 rounded-full bg-black/10 sm:block"
       >
         <motion.div
-          className="h-full origin-left rounded-full bg-neutral-950"
+          className="h-full origin-left rounded-full bg-[var(--cms-accent,#0a0a0a)]"
           style={{ scaleX: animate ? progress : 1 }}
         />
       </div>
@@ -61,8 +61,8 @@ export function StepsProgress({
             <span
               className={`relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-500 ${
                 done
-                  ? "scale-100 bg-neutral-950 text-white shadow-[0_0_0_6px_#F8F4ED]"
-                  : "scale-90 bg-white text-neutral-500 shadow-[0_0_0_6px_#F8F4ED] ring-1 ring-black/15"
+                  ? "scale-100 bg-[var(--cms-accent,#0a0a0a)] text-white shadow-[0_0_0_6px_var(--cms-canvas,#F8F4ED)]"
+                  : "scale-90 bg-white text-neutral-500 shadow-[0_0_0_6px_var(--cms-canvas,#F8F4ED)] ring-1 ring-black/15"
               }`}
             >
               {i + 1}

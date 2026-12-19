@@ -1,0 +1,105 @@
+import type { ReactNode } from "react";
+import { isSectionLive, type PageDoc, type Section } from "@docbook/business-logic/page-builder";
+import { loadPlatformBranding } from "@/lib/platform-branding";
+import { getCurrentUserContext } from "@/lib/session";
+import { cn } from "@/lib/utils";
+import { SECTION_RENDERERS } from "./sections";
+import type { RenderCtx } from "./section-shell";
+
+function plain(v: unknown): string {
+  if (!v || typeof v !== "object") return "";
+  const o = v as Record<string, unknown>;
+  return typeof o.en === "string" ? o.en.replace(/\*+/g, "").trim() : "";
+}
+
+/** FAQPage structured data for FAQ sections that ask for it (English copy). */
+function faqJsonLd(sections: Section[]) {
+  const qa = sections
+    .filter((s) => s.type === "faq" && s.props.schema !== false)
+    .flatMap((s) => (Array.isArray(s.props.items) ? (s.props.items as Array<Record<string, unknown>>) : []))
+    .map((it) => ({ q: plain(it.q), a: plain(it.a) }))
+    .filter((x) => x.q && x.a);
+  if (!qa.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: qa.slice(0, 50).map((x) => ({
+      "@type": "Question",
+      name: x.q,
+      acceptedAnswer: { "@type": "Answer", text: x.a },
+    })),
+  };
+}
+
+/**
+ * Draws a page-builder document. In preview every section is drawn (hidden
+ * or out-of-schedule ones are dimmed) and carries data-section-id so the
+ * builder can select it.
+ */
+export async function CmsPageRenderer({
+  doc,
+  preview = false,
+  before,
+  after,
+}: {
+  doc: PageDoc;
+  preview?: boolean;
+  /** Rendered inside the themed wrapper before the sections (e.g. the header). */
+  before?: ReactNode;
+  /** Rendered after the sections (e.g. the footer). */
+  after?: ReactNode;
+}) {
+  const branding = await loadPlatformBranding();
+  const brand = branding.platformName?.trim() || "Docbook";
+  const now = new Date();
+
+  let signedIn: boolean | null = null;
+  if (!preview && doc.sections.some((s) => s.visibility.audience !== "all")) {
+    try {
+      signedIn = Boolean(await getCurrentUserContext());
+    } catch {
+      signedIn = false;
+    }
+  }
+
+  const inactive = new Set<string>();
+  const shown = doc.sections.filter((s) => {
+    const live = isSectionLive(s, now);
+    if (!live) inactive.add(s.id);
+    if (preview) return true;
+    if (!live) return false;
+    if (s.visibility.audience === "guests" && signedIn) return false;
+    if (s.visibility.audience === "signedIn" && !signedIn) return false;
+    return true;
+  });
+
+  const ctx: RenderCtx = { brand, preview, inactive };
+  const faq = faqJsonLd(shown.filter((s) => !inactive.has(s.id)));
+
+  return (
+    <div
+      className={cn("cms-page relative flex min-h-full flex-1 flex-col", preview && "cms-preview")}
+      data-canvas={doc.theme.canvas}
+      data-accent={doc.theme.accent}
+      data-radius={doc.theme.radius}
+    >
+      {before}
+      {faq ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq).replace(/</g, "\\u003c") }} />
+      ) : null}
+      <main className="flex flex-1 flex-col">
+        {shown.map((s) => {
+          const Render = SECTION_RENDERERS[s.type];
+          if (!Render) return null;
+          return <Render key={s.id} s={s} ctx={ctx} />;
+        })}
+        {preview && shown.length === 0 ? (
+          <div className="mx-auto my-24 max-w-md rounded-2xl border border-dashed border-black/15 bg-white/70 p-10 text-center text-sm text-neutral-600">
+            This page has no sections yet. Add one from the left panel.
+          </div>
+        ) : null}
+      </main>
+      {after}
+    </div>
+  );
+}

@@ -6,12 +6,12 @@
  */
 import type { CSSProperties } from "react";
 
-const BLUE = "#1F4FB8";
-const BLUE_SOFT = "#E6F0FF";
+const BLUE = "var(--cms-accent, #1F4FB8)";
+const BLUE_SOFT = "var(--cms-accent-soft, #E6F0FF)";
 const INK = "#0A0A0A";
 const MUTED = "#A3A3A3";
-const ROSE = "#F43F5E";
-const PINK_SOFT = "#FFD9E4";
+const ROSE = "#EF8B7C";
+const PINK_SOFT = "#FDE5DF";
 const GREEN = "#15803D";
 const GREEN_SOFT = "#DCFCE7";
 const YELLOW = "#FFE08A";

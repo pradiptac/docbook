@@ -6,7 +6,14 @@ import { useReducedMotionSafe } from "./use-reduced-motion";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import type { MessageKey } from "@docbook/i18n";
 
-export type StatItem = { key: string; value: number; label: MessageKey };
+export type StatItem = {
+  key: string;
+  value: number;
+  label: MessageKey | { text: string };
+  /** Typed-in figures keep their exact value and own suffix. */
+  exact?: boolean;
+  suffix?: string;
+};
 
 /** Rounds down to a tidy figure ("1,200+") so the count never overstates. */
 function tidy(value: number): { n: number; plus: boolean } {
@@ -17,15 +24,28 @@ function tidy(value: number): { n: number; plus: boolean } {
   return { n: value, plus: false };
 }
 
-function Counter({ value, label }: { value: number; label: string }) {
+function Counter({
+  value,
+  label,
+  exact,
+  suffix,
+}: {
+  value: number;
+  label: string;
+  exact?: boolean;
+  suffix?: string;
+}) {
   const { locale } = useLocale();
   const ref = useRef<HTMLSpanElement>(null);
   const numRef = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -15% 0px" });
   const reduced = useReducedMotionSafe();
-  const { n, plus } = tidy(value);
+  const tidied = tidy(value);
+  const n = exact ? value : tidied.n;
+  const plus = exact ? false : tidied.plus;
+  const tail = exact ? (suffix ?? "") : plus ? "+" : "";
   const started = useRef(false);
-  const text = `${new Intl.NumberFormat(`${locale}-IN`).format(n)}${plus ? "+" : ""}`;
+  const text = `${new Intl.NumberFormat(`${locale}-IN`).format(n)}${tail}`;
 
   // Server HTML holds the final number; with JS, count up once in view.
   // Writes go straight to the text node so each frame skips a React render.
@@ -45,37 +65,39 @@ function Counter({ value, label }: { value: number; label: string }) {
         el.textContent = fmt.format(Math.round(v));
       },
       onComplete: () => {
-        el.textContent = `${fmt.format(n)}${plus ? "+" : ""}`;
+        el.textContent = `${fmt.format(n)}${tail}`;
       },
     });
     return () => controls.stop();
-  }, [inView, n, plus, reduced, locale]);
+  }, [inView, n, tail, reduced, locale]);
 
   return (
     <div className="flex flex-col gap-1">
       <span
         ref={ref}
-        className="font-sans text-4xl font-semibold tracking-[-0.03em] text-neutral-950 tabular-nums sm:text-5xl"
+        className="font-sans text-4xl font-semibold tracking-[-0.03em] text-[var(--cms-ink,#0a0a0a)] tabular-nums sm:text-5xl"
       >
         <span aria-hidden ref={numRef}>
           {text}
         </span>
         <span className="sr-only">{text}</span>
       </span>
-      <span className="text-[15px] text-neutral-600">{label}</span>
+      <span className="text-[15px] text-[var(--cms-muted,#525252)]">{label}</span>
     </div>
   );
 }
 
 export function AnimatedStats({ items }: { items: StatItem[] }) {
   const t = useT();
+  const labelOf = (s: StatItem) =>
+    typeof s.label === "string" ? t(s.label) : s.label.text;
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
       {items.map((s) => (
-        <div key={s.key} className="border-l-2 border-[#1F4FB8]/25 pl-4">
-          <dt className="sr-only">{t(s.label)}</dt>
+        <div key={s.key} className="border-l-2 border-[var(--cms-accent,#1F4FB8)]/25 pl-4">
+          <dt className="sr-only">{labelOf(s)}</dt>
           <dd>
-            <Counter value={s.value} label={t(s.label)} />
+            <Counter value={s.value} label={labelOf(s)} exact={s.exact} suffix={s.suffix} />
           </dd>
         </div>
       ))}

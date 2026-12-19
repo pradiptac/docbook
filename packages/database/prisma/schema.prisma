@@ -1612,14 +1612,35 @@ model CmsPage {
   version        Int       @default(1)
   publishedAt    DateTime?
   landingTemplateId String?
+  /// Page-builder document waiting to go live at `scheduledAt`.
+  scheduledData  Json?
+  scheduledAt    DateTime?
+  scheduledById  String?
   updatedById    String?
   updatedAt      DateTime  @updatedAt
   createdAt      DateTime  @default(now())
   landingTemplate LandingTemplate? @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
+  revisions      CmsPageRevision[]
 
   @@index([category, status])
   @@index([landingTemplateId])
   @@map("cms_page")
+}
+
+/// Snapshot of a CMS page's builder document (on publish, restore or manual save).
+model CmsPageRevision {
+  id          String   @id @default(cuid())
+  pageId      String
+  /// publish | manual | restore | autosave
+  kind        String
+  note        String?
+  data        Json
+  createdById String?
+  createdAt   DateTime @default(now())
+  page        CmsPage  @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, createdAt])
+  @@map("cms_page_revision")
 }
 
 /// ABDM HIU/HIP inbound callback ledger (D-049).
