@@ -25,6 +25,19 @@ describe("createApiClient", () => {
     ];
     const headers = new Headers(call[1]?.headers);
     expect(headers.get("cookie")).toBe("better-auth.session_token=abc");
+    // Native sends only the SecureStore cookie, never the platform jar too.
+    expect(call[1]?.credentials).toBe("omit");
+  });
+
+  it("keeps browser cookies when no getCookie is supplied", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ ok: true }));
+    const client = createApiClient({
+      baseUrl: "http://localhost:3000",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    await client.getHealth();
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[1].credentials).toBe("include");
   });
 
   it("throws ApiClientError on non-ok responses", async () => {

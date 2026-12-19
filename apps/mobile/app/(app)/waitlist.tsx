@@ -12,6 +12,7 @@ import {
   Title,
 } from "@/components/ui";
 import { api } from "@/lib/api";
+import { formatCalendarDate } from "@/lib/format";
 import { colors } from "@/lib/theme";
 
 export default function WaitlistScreen() {
@@ -85,7 +86,7 @@ export default function WaitlistScreen() {
               {row.doctor.displayName ?? row.doctor.slug}
             </Text>
             <Muted>
-              Preferred date {row.preferredDate}
+              Preferred date {formatCalendarDate(row.preferredDate)}
               {row.notifiedAt ? " · Notified" : " · Waiting"}
             </Muted>
             <Button

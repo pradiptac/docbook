@@ -11,7 +11,7 @@ const STATE: Record<MyPatient["state"], { label: string; cls: string }> = {
   active: { label: "Recent", cls: "bg-muted text-muted-foreground" },
 };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export function PatientList({ patients }: { patients: MyPatient[] }) {
   const [sent, setSent] = useState<Record<string, string>>({});

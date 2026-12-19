@@ -16,7 +16,9 @@
   "dependencies": {
     "@better-auth/expo": "1.7.30",
     "@docbook/api-client": "workspace:*",
+    "@docbook/i18n": "workspace:*",
     "@docbook/shared-types": "workspace:*",
+    "@docbook/validation": "workspace:*",
     "better-auth": "1.7.30",
     "expo": "~58.1.3",
     "expo-constants": "^58.0.16",
@@ -33,8 +35,7 @@
     "react-native": "0.88.2",
     "react-native-safe-area-context": "^5.11.1",
     "react-native-screens": "^4.31.0",
-    "@docbook/i18n": "workspace:*",
-    "@docbook/validation": "workspace:*"
+    "react-native-webview": "14.0.1"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

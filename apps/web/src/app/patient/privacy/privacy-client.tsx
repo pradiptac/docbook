@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { formatIstDateTime } from "@/lib/format-ist";
 
 type PrivacyRequest = {
   id: string;
@@ -20,6 +22,7 @@ export function PrivacyClient({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirmErase, setConfirmErase] = useState(false);
 
   async function submit(kind: "export" | "erasure") {
     setPending(true);
@@ -41,7 +44,10 @@ export function PrivacyClient({
           ? "Data export requested. We will process it shortly."
           : "Erasure requested. We will process it per DPDP timelines.",
       );
+      if (kind === "erasure") setConfirmErase(false);
       router.refresh();
+    } catch {
+      setError("Could not reach the server. Please try again.");
     } finally {
       setPending(false);
     }
@@ -61,12 +67,47 @@ export function PrivacyClient({
         <button
           type="button"
           className="uv-btn-ghost h-10 disabled:opacity-50"
-          disabled={pending}
-          onClick={() => void submit("erasure")}
+          disabled={pending || confirmErase}
+          onClick={() => setConfirmErase(true)}
         >
           Request data erasure
         </button>
       </div>
+      {confirmErase ? (
+        <div
+          role="group"
+          aria-labelledby="erase-confirm-title"
+          className="uv-panel flex flex-col gap-3 p-4 text-sm"
+        >
+          <p id="erase-confirm-title" className="font-medium">
+            Erase your personal data?
+          </p>
+          <p className="text-muted-foreground">
+            Once processed, your profile, family members and health records are
+            removed and can&apos;t be restored. Records we must keep by law are
+            retained only as long as required.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="uv-btn-primary h-9 disabled:opacity-50"
+              disabled={pending}
+              onClick={() => void submit("erasure")}
+            >
+              {pending ? "Sending…" : "Yes, request erasure"}
+            </button>
+            <button
+              type="button"
+              className="uv-btn-ghost h-9"
+              disabled={pending}
+              onClick={() => setConfirmErase(false)}
+              autoFocus
+            >
+              Keep my data
+            </button>
+          </div>
+        </div>
+      ) : null}
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}
@@ -81,13 +122,14 @@ export function PrivacyClient({
         ) : (
           initialRequests.map((r) => (
             <li key={r.id} className="uv-panel flex flex-col gap-1 p-4 text-sm">
-              <p className="font-medium">
-                {r.type} · {r.status}
+              <p className="flex items-center gap-2 font-medium">
+                {r.type === "EXPORT" ? "Data export" : r.type === "ERASURE" ? "Data erasure" : r.type}
+                <StatusBadge status={r.status} />
               </p>
               <p className="text-muted-foreground">
-                Requested {new Date(r.createdAt).toLocaleString("en-IN")}
+                Requested {formatIstDateTime(r.createdAt)}
                 {r.completedAt
-                  ? ` · completed ${new Date(r.completedAt).toLocaleString("en-IN")}`
+                  ? ` · completed ${formatIstDateTime(r.completedAt)}`
                   : ""}
               </p>
             </li>

@@ -148,13 +148,17 @@ async function resolveSchedule(
       where: { id: opts.associationId },
       include: {
         branch: true,
+        permissions: { select: { canReceiveBookings: true } },
         schedules: { where: { isActive: true }, take: 1 },
       },
     });
     if (
       !association ||
       association.doctorProfileId !== doctor.id ||
-      association.status !== "ACTIVE"
+      association.status !== "ACTIVE" ||
+      // The clinic switched off bookings for this doctor, or closed the branch.
+      association.permissions?.canReceiveBookings === false ||
+      (association.branch && !association.branch.isActive)
     ) {
       throw new AuthorizationError(
         "ASSOCIATION_NOT_FOUND",

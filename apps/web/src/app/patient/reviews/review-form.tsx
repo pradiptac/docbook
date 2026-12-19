@@ -14,6 +14,7 @@ type Appt = {
 export function ReviewForm({ appointments }: { appointments: Appt[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [appointmentId, setAppointmentId] = useState(
     appointments[0]?.id ?? "",
@@ -47,27 +48,36 @@ export function ReviewForm({ appointments }: { appointments: Appt[] }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (sending || pending) return;
     setError(null);
-    const res = await fetch("/api/v1/reviews", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        appointmentId,
-        rating,
-        comment: comment.trim() || undefined,
-        target: effectiveTarget,
-      }),
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as {
-        message?: string;
-      } | null;
-      setError(body?.message ?? "Could not submit review.");
-      return;
+    setSending(true);
+    try {
+      const res = await fetch("/api/v1/reviews", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          appointmentId,
+          rating,
+          comment: comment.trim() || undefined,
+          target: effectiveTarget,
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        setError(body?.message ?? "Could not submit review.");
+        return;
+      }
+      setComment("");
+      startTransition(() => router.refresh());
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setSending(false);
     }
-    setComment("");
-    startTransition(() => router.refresh());
   }
+  const busy = sending || pending;
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
@@ -126,16 +136,24 @@ export function ReviewForm({ appointments }: { appointments: Appt[] }) {
         <textarea
           className="uv-input min-h-24 py-2"
           value={comment}
+          maxLength={1000}
           onChange={(e) => setComment(e.target.value)}
         />
+        <span className="self-end text-xs text-muted-foreground">
+          {comment.length}/1000
+        </span>
       </label>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
       <button
         type="submit"
-        className="uv-btn-primary h-10 w-fit"
-        disabled={pending || (!canDoctor && !canClinic)}
+        className="uv-btn-primary h-10 w-fit disabled:opacity-50"
+        disabled={busy || (!canDoctor && !canClinic)}
       >
-        Submit review
+        {busy ? "Submitting…" : "Submit review"}
       </button>
     </form>
   );

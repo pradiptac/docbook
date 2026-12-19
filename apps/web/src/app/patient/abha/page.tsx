@@ -15,7 +15,7 @@ async function Content() {
   try {
     requireRoles(ctx.roles, ["PATIENT", "SUPER_ADMIN"]);
   } catch {
-    redirect("/login?next=/patient/abha");
+    redirect("/forbidden");
   }
 
   const initial = await getPatientAbha(prisma, ctx.me.user.id);

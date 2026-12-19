@@ -12,7 +12,8 @@ export function FamilyForm() {
     event.preventDefault();
     setPending(true);
     setError(null);
-    const form = new FormData(event.currentTarget);
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
     try {
       const res = await fetch("/api/v1/patients/me/family", {
         method: "POST",
@@ -30,8 +31,10 @@ export function FamilyForm() {
         setError(body?.message ?? "Could not add family member.");
         return;
       }
-      event.currentTarget.reset();
+      formEl.reset();
       router.refresh();
+    } catch {
+      setError("Could not reach the server. Please try again.");
     } finally {
       setPending(false);
     }

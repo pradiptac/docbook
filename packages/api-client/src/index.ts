@@ -106,10 +106,45 @@ export type WaitlistDto = {
   doctor: { id: string; slug: string; displayName: string | null };
 };
 
+/** Matches createFamilyMemberSchema in @docbook/validation. */
+export const FAMILY_RELATIONSHIPS = ["PARENT", "SPOUSE", "CHILD", "OTHER"] as const;
+export type FamilyRelationship = (typeof FAMILY_RELATIONSHIPS)[number];
+
 export type FamilyMemberDto = {
   id: string;
   fullName: string;
-  relationship: string;
+  /** Stored values also include "SELF" (familyRelationshipSchema). */
+  relationship: FamilyRelationship | "SELF" | (string & {});
+  /** YYYY-MM-DD or null. */
+  dateOfBirth: string | null;
+};
+
+export type SupportTicketStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+
+export type SupportTicketDto = {
+  id: string;
+  userId: string | null;
+  email: string;
+  subject: string;
+  body: string;
+  status: SupportTicketStatus;
+  adminNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PaymentDto = {
+  id: string;
+  provider: string;
+  providerOrderId: string | null;
+  providerPaymentId: string | null;
+  amountPaise: number;
+  currency: string;
+  status: string;
+  purpose: string;
+  appointmentId: string | null;
+  paidAt: string | null;
+  createdAt: string;
 };
 
 export type DoctorMeDto = {
@@ -193,7 +228,10 @@ export function createApiClient(options: ApiClientOptions) {
     const res = await fetchImpl(`${baseUrl}${path}`, {
       ...init,
       headers,
-      credentials: init.credentials ?? "include",
+      // Native clients (getCookie supplied) send the SecureStore cookie header
+      // themselves; "include" would also attach the platform cookie store and
+      // send two competing session cookies. Browsers keep using "include".
+      credentials: init.credentials ?? (options.getCookie ? "omit" : "include"),
     });
 
     if (!res.ok) {
@@ -243,7 +281,13 @@ export function createApiClient(options: ApiClientOptions) {
       phone: string;
       purpose?: "login" | "register";
     }) {
-      return request<{ sent: boolean; debugCode?: string }>(
+      return request<{
+        phone: string;
+        purpose: "login" | "register";
+        expiresAt: string;
+        /** Dev/console SMS provider only. */
+        debugCode?: string;
+      }>(
         "/api/v1/auth/otp/request",
         { method: "POST", body: JSON.stringify(input) },
       );
@@ -369,7 +413,9 @@ export function createApiClient(options: ApiClientOptions) {
 
     async createFamilyMember(input: {
       fullName: string;
-      relationship: string;
+      relationship: FamilyRelationship;
+      /** YYYY-MM-DD */
+      dateOfBirth?: string;
     }) {
       return request<FamilyMemberDto>("/api/v1/patients/me/family", {
         method: "POST",
@@ -437,6 +483,12 @@ export function createApiClient(options: ApiClientOptions) {
       );
     },
 
+    async getPayment(paymentId: string) {
+      return request<PaymentDto>(
+        `/api/v1/payments/${encodeURIComponent(paymentId)}`,
+      );
+    },
+
     async simulatePaymentCapture(paymentId: string) {
       return request<{ payment: { id: string; status: string } }>(
         `/api/v1/payments/${encodeURIComponent(paymentId)}/simulate-capture`,
@@ -468,15 +520,14 @@ export function createApiClient(options: ApiClientOptions) {
       }>("/api/v1/admin/jobs");
     },
 
-    async listAdminTickets() {
-      return request<{
-        results: Array<{
-          id: string;
-          subject: string;
-          status: string;
-          createdAt?: string;
-        }>;
-      }>("/api/v1/admin/support-tickets");
+    /** Newest 100 tickets, optionally filtered by status. */
+    async listAdminTickets(params?: { status?: SupportTicketStatus }) {
+      const qs = params?.status
+        ? `?status=${encodeURIComponent(params.status)}`
+        : "";
+      return request<{ results: SupportTicketDto[] }>(
+        `/api/v1/admin/support-tickets${qs}`,
+      );
     },
 
     async joinWaitlist(input: {

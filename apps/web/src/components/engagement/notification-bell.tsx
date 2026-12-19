@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
+import { useMounted } from "@/lib/hooks/use-mounted";
 import { cn } from "@/lib/utils";
 
 export type InboxItem = {
@@ -56,7 +57,37 @@ export function timeAgo(iso: string, locale = "en-IN") {
   if (diff < 3600) return rtf.format(-Math.round(diff / 60), "minute");
   if (diff < 86400) return rtf.format(-Math.round(diff / 3600), "hour");
   if (diff < 86400 * 7) return rtf.format(-Math.round(diff / 86400), "day");
-  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+}
+
+/**
+ * Relative time ("5 minutes ago") that is hydration-safe: the server and the
+ * first client render show a stable IST date; the relative text appears after mount.
+ */
+export function TimeAgo({ iso, locale = "en-IN" }: { iso: string; locale?: string }) {
+  const mounted = useMounted();
+  const stable = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(iso));
+  return (
+    <time dateTime={iso}>
+      {mounted ? timeAgo(iso, locale) : stable}
+    </time>
+  );
+}
+
+type InboxPayload = { items: InboxItem[]; unread: number };
+
+async function loadInbox(): Promise<InboxPayload | null> {
+  try {
+    const res = await fetch("/api/v1/me/notifications?limit=8", { cache: "no-store" });
+    if (!res.ok) return null;
+    return (await res.json()) as InboxPayload;
+  } catch {
+    return null;
+  }
 }
 
 /** Header bell: unread badge (polled), latest items on open. */
@@ -65,6 +96,8 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<InboxItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
 
   const refreshCount = useCallback(async () => {
@@ -90,13 +123,16 @@ export function NotificationBell() {
 
   useEffect(() => {
     if (!open) return;
-    void (async () => {
-      const res = await fetch("/api/v1/me/notifications?limit=8", { cache: "no-store" }).catch(() => null);
-      if (!res?.ok) return;
-      const body = (await res.json()) as { items: InboxItem[]; unread: number };
+    let alive = true;
+    void loadInbox().then((body) => {
+      if (!alive) return;
+      if (!body) {
+        setFailed(true);
+        return;
+      }
       setItems(body.items);
       setUnread(body.unread);
-    })();
+    });
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
@@ -106,10 +142,16 @@ export function NotificationBell() {
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
+      alive = false;
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, reloadKey]);
+
+  function retry() {
+    setFailed(false);
+    setReloadKey((k) => k + 1);
+  }
 
   async function markAll() {
     await fetch("/api/v1/me/notifications", {
@@ -140,8 +182,11 @@ export function NotificationBell() {
         type="button"
         aria-label={unread ? `${label} (${unread})` : label}
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="relative grid size-8 place-items-center rounded-[10px] text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground"
+        onClick={() => {
+          setFailed(false);
+          setOpen((o) => !o);
+        }}
+        className="relative grid size-9 place-items-center rounded-[10px] text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground"
       >
         <Bell className={cn("size-[18px]", unread ? "db-bell-ring" : "")} strokeWidth={1.8} aria-hidden />
         {unread > 0 ? (
@@ -165,7 +210,16 @@ export function NotificationBell() {
             ) : null}
           </div>
           <ul className="max-h-[min(26rem,65vh)] overflow-y-auto">
-            {items === null ? (
+            {items === null && failed ? (
+              <li className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+                <p className="text-sm text-muted-foreground">
+                  Couldn&apos;t load notifications right now.
+                </p>
+                <button type="button" onClick={retry} className="uv-btn-ghost h-8 text-xs">
+                  Try again
+                </button>
+              </li>
+            ) : items === null ? (
               Array.from({ length: 3 }).map((_, i) => (
                 <li key={i} className="flex gap-3 px-4 py-3">
                   <span className="size-8 animate-pulse rounded-full bg-muted" />
@@ -195,7 +249,7 @@ export function NotificationBell() {
                       {item.body ? (
                         <span className="line-clamp-2 text-xs text-muted-foreground">{item.body}</span>
                       ) : null}
-                      <span className="text-[11px] text-muted-foreground/80">{timeAgo(item.createdAt)}</span>
+                      <span className="text-[11px] text-muted-foreground/80"><TimeAgo iso={item.createdAt} /></span>
                     </span>
                     {!item.read ? <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand" aria-hidden /> : null}
                   </>

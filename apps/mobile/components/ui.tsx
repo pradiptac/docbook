@@ -1,7 +1,11 @@
+import type React from "react";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,6 +20,36 @@ export function Screen({ children, style, ...rest }: ViewProps) {
     <View style={[styles.screen, style]} {...rest}>
       {children}
     </View>
+  );
+}
+
+/**
+ * Scrollable screen that keeps focused inputs above the keyboard.
+ * Use for forms and any screen whose content can outgrow small phones.
+ */
+export function ScrollScreen({
+  children,
+  refreshControl,
+}: {
+  children: ReactNode;
+  refreshControl?: React.ComponentProps<typeof ScrollView>["refreshControl"];
+}) {
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
+    >
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        refreshControl={refreshControl}
+      >
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -88,6 +122,41 @@ export function Button({
   );
 }
 
+/** Selectable pill for pickers built from data (dates, slots, places). */
+export function Chip({
+  label,
+  selected,
+  onPress,
+  disabled,
+  accessibilityLabel,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      accessibilityLabel={accessibilityLabel ?? label}
+      style={({ pressed }) => [
+        styles.chip,
+        selected && styles.chipSelected,
+        disabled && styles.buttonDisabled,
+        pressed && { opacity: 0.85 },
+      ]}
+    >
+      <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function ErrorText({ children }: { children: string | null }) {
   if (!children) return null;
   return <Text style={styles.error}>{children}</Text>;
@@ -98,6 +167,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
     padding: spacing.screen,
+    gap: 12,
+  },
+  scrollContent: {
+    padding: spacing.screen,
+    paddingBottom: spacing.screen * 2,
     gap: 12,
   },
   title: {
@@ -151,6 +225,29 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontWeight: "600",
+  },
+  chip: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "#fff",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  chipSelected: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  chipLabel: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  chipLabelSelected: {
+    color: colors.primary,
+    fontWeight: "700",
   },
   error: {
     color: colors.danger,

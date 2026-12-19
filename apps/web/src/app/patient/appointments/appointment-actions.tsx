@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CheckCircle2, Info, X, XCircle } from "lucide-react";
@@ -50,6 +51,7 @@ export function AppointmentActions({
   const [open, setOpen] = useState<"move" | "cancel" | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const dialogRef = useDialogKeys(open !== null, close);
 
   const when = (iso: string) =>
     new Date(iso).toLocaleString(locale, {
@@ -234,6 +236,7 @@ export function AppointmentActions({
       {open
         ? createPortal(
             <div
+              ref={dialogRef}
               className="fixed inset-0 z-[70] grid place-items-end bg-black/30 sm:place-items-center sm:p-4"
               role="dialog"
               aria-modal="true"

@@ -78,7 +78,7 @@ async function Content() {
             {prescriptions.map((p) => (
               <li key={p.id} className="uv-panel p-4 text-sm">
                 <p className="font-medium">
-                  {new Date(p.createdAt).toLocaleString("en-IN")}
+                  {new Date(p.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
                 </p>
                 <ul className="mt-2 text-muted-foreground">
                   {p.items.map((i) => (

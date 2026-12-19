@@ -391,7 +391,11 @@ export async function refundVisit(
     }
   }
   if (out.refundedPaise > 0 || out.failed) {
-    const paidBefore = payments.reduce((s, p) => s + p.amountPaise, 0);
+    // What was still held before this refund (earlier refunds already left).
+    const paidBefore = payments.reduce(
+      (s, p) => s + p.amountPaise - p.refunds.reduce((r, x) => r + x.amountPaise, 0),
+      0,
+    );
     await db.appointment.update({
       where: { id: appointmentId },
       data: {
@@ -558,7 +562,9 @@ export async function rescheduleVisit(
   let updated: AppointmentWithRelations;
   try {
     updated = await db.appointment.update({
-      where: { id: a.id },
+      // Only if nobody moved it meanwhile: two quick moves can't both use
+      // the same free change or skip the reschedule limit.
+      where: { id: a.id, startsAt: a.startsAt, rescheduleCount: a.rescheduleCount },
       data: {
         startsAt: to,
         endsAt: new Date(to.getTime() + durationMs),
@@ -581,6 +587,9 @@ export async function rescheduleVisit(
   } catch (err) {
     if (isExclusionConflict(err)) {
       throw new AuthorizationError("SLOT_UNAVAILABLE", "That time was just taken. Pick another slot.", 409);
+    }
+    if (err && typeof err === "object" && "code" in err && (err as { code: string }).code === "P2025") {
+      throw new AuthorizationError("ALREADY_CHANGED", "This visit was just changed. Refresh and try again.", 409);
     }
     throw err;
   }

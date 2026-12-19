@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AtSign, Check, Copy, ExternalLink, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 
 type Check = {
   slug: string;
@@ -38,6 +39,7 @@ export function PublicAddressCard({
   const [check, setCheck] = useState<Check | null>(null);
   const [checking, setChecking] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const dialogRef = useDialogKeys(confirming, () => setConfirming(false));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -122,7 +124,7 @@ export function PublicAddressCard({
       {locked ? (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
           You changed your address recently. You can change it again on{" "}
-          <strong>{new Date(nextChangeAt!).toLocaleDateString("en-IN", { dateStyle: "medium" })}</strong>.
+          <strong>{new Date(nextChangeAt!).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })}</strong>.
         </p>
       ) : (
         <form
@@ -203,7 +205,7 @@ export function PublicAddressCard({
       )}
 
       {confirming ? (
-        <div role="dialog" aria-modal="true" aria-label="Confirm new address" className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Confirm new address" className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <h3 className="text-lg font-semibold">Change your address?</h3>
             <p className="mt-2 text-sm text-neutral-700">

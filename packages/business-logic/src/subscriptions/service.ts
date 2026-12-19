@@ -30,12 +30,15 @@ export type EntitlementEntry = {
   usage: number | null;
 };
 
+/** The current billing month in India time (IST, UTC+5:30), as UTC instants. */
 function monthWindow(now = new Date()): { start: Date; end: Date } {
+  const IST_MS = 330 * 60_000;
+  const ist = new Date(now.getTime() + IST_MS);
   const start = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0),
+    Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), 1) - IST_MS,
   );
   const end = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0, 0),
+    Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 1) - IST_MS,
   );
   return { start, end };
 }

@@ -26,6 +26,7 @@ import {
   Title,
 } from "@/components/ui";
 import { api } from "@/lib/api";
+import { formatIstTime, istIsoDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 
@@ -43,24 +44,6 @@ const ACTIONS: Record<string, { action: string; label: string }[]> = {
   IN_CONSULTATION: [{ action: "complete", label: "Complete" }],
 };
 
-function todayIst() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
-
-function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
-}
-
 export default function ClinicQueueScreen() {
   const { roles } = useSession();
   const isClinic =
@@ -68,7 +51,7 @@ export default function ClinicQueueScreen() {
     roles.includes("CLINIC_STAFF") ||
     roles.includes("SUPER_ADMIN");
 
-  const [date, setDate] = useState(todayIst());
+  const [date, setDate] = useState(istIsoDate());
   const [branchId, setBranchId] = useState<string | undefined>();
   const [ctx, setCtx] = useState<ClinicOpdContext | null>(null);
   const [rows, setRows] = useState<QueueAppointmentDto[]>([]);
@@ -255,7 +238,7 @@ export default function ClinicQueueScreen() {
               {row.patient?.name ?? "Patient"} · {row.status}
             </Text>
             <Text style={{ color: colors.muted }}>
-              {row.doctor?.displayName ?? "Doctor"} · {formatIst(row.startsAt)}
+              {row.doctor?.displayName ?? "Doctor"} · {formatIstTime(row.startsAt)}
               {row.source === "WALK_IN" ? " · walk-in" : ""}
             </Text>
             <View style={{ gap: 6, marginTop: 6 }}>

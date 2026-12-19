@@ -70,7 +70,7 @@ function ReviewCard({ review }: { review: ProviderReview }) {
           <div>
             <p className="text-sm font-semibold">{review.patientName}</p>
             <p className="text-xs text-muted-foreground">
-              {new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(
+              {new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(
                 new Date(review.createdAt),
               )}
             </p>

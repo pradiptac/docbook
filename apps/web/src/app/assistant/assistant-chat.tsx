@@ -55,32 +55,37 @@ export function AssistantChat() {
     setTurns((t) => [...t, { role: "user", text: message }]);
 
     startTransition(async () => {
-      const res = await fetch("/api/v1/assistant/booking", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message }),
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as {
-          message?: string;
-        } | null;
-        setError(body?.message ?? "Assistant failed.");
-        return;
+      try {
+        const res = await fetch("/api/v1/assistant/booking", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ message }),
+        });
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as {
+            message?: string;
+          } | null;
+          setError(body?.message ?? "The assistant couldn't answer just now. Please try again.");
+          return;
+        }
+        const data = (await res.json()) as {
+          reply: string;
+          suggestions: Suggestion[];
+          searchUrl: string;
+        };
+        setTurns((t) => [
+          ...t,
+          {
+            role: "assistant",
+            text: data.reply,
+            suggestions: data.suggestions,
+            searchUrl: data.searchUrl,
+          },
+        ]);
+      } catch {
+        setInput(message);
+        setError("Could not reach the assistant. Check your connection and try again.");
       }
-      const data = (await res.json()) as {
-        reply: string;
-        suggestions: Suggestion[];
-        searchUrl: string;
-      };
-      setTurns((t) => [
-        ...t,
-        {
-          role: "assistant",
-          text: data.reply,
-          suggestions: data.suggestions,
-          searchUrl: data.searchUrl,
-        },
-      ]);
     });
   }
 

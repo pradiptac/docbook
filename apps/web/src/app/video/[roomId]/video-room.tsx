@@ -3,6 +3,32 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
+type LocalTrack = {
+  enable?: () => void;
+  disable?: () => void;
+  stop?: () => void;
+  detach?: () => HTMLElement[];
+};
+
+type LiveRoom = {
+  disconnect: () => void;
+  localParticipant: {
+    tracks: Map<string, { track?: LocalTrack | null }>;
+    audioTracks: Map<string, { track?: LocalTrack | null }>;
+    videoTracks: Map<string, { track?: LocalTrack | null }>;
+  };
+};
+
+/** Disconnect and release the camera/microphone (disconnect alone keeps them on). */
+function shutdown(room: LiveRoom | null) {
+  if (!room) return;
+  room.localParticipant.tracks.forEach((pub) => {
+    pub.track?.stop?.();
+    pub.track?.detach?.().forEach((el) => el.remove());
+  });
+  room.disconnect();
+}
+
 type JoinResponse = {
   id?: string;
   videoRoomId?: string | null;
@@ -28,13 +54,7 @@ export function VideoRoom({
   const [provider, setProvider] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
-  const roomRef = useRef<{
-    disconnect: () => void;
-    localParticipant: {
-      audioTracks: Map<string, { track?: { enable: () => void; disable: () => void } | null }>;
-      videoTracks: Map<string, { track?: { enable: () => void; disable: () => void } | null }>;
-    };
-  } | null>(null);
+  const roomRef = useRef<LiveRoom | null>(null);
 
   useEffect(() => {
     if (!appointmentId) return;
@@ -69,10 +89,10 @@ export function VideoRoom({
           video: { width: 640 },
         });
         if (cancelled) {
-          room.disconnect();
+          shutdown(room as unknown as LiveRoom);
           return;
         }
-        roomRef.current = room;
+        roomRef.current = room as unknown as LiveRoom;
         setStatus("Connected");
 
         const attachTrack = (
@@ -115,6 +135,9 @@ export function VideoRoom({
         room.participants.forEach((p) => attachParticipant(p as never));
         room.on("participantConnected", (p) => attachParticipant(p as never));
         room.on("disconnected", () => {
+          room.localParticipant.tracks.forEach((pub) => {
+            (pub.track as LocalTrack | null)?.stop?.();
+          });
           clear(localRef.current);
           clear(remoteRef.current);
           setStatus("Disconnected");
@@ -131,7 +154,7 @@ export function VideoRoom({
 
     return () => {
       cancelled = true;
-      roomRef.current?.disconnect();
+      shutdown(roomRef.current);
       roomRef.current = null;
     };
   }, [appointmentId, roomId]);
@@ -157,7 +180,7 @@ export function VideoRoom({
   }
 
   function leave() {
-    roomRef.current?.disconnect();
+    shutdown(roomRef.current);
     roomRef.current = null;
     setStatus("Left");
   }

@@ -1,6 +1,4 @@
-import * as WebBrowser from "expo-web-browser";
 import { api } from "@/lib/api";
-import { API_BASE_URL } from "@/lib/config";
 
 const UNPAID = new Set(["PENDING", "FAILED"]);
 
@@ -34,17 +32,34 @@ export function paymentLabel(paymentStatus: string | null | undefined): string {
   }
 }
 
+/** Same key as the web app, so web and mobile retries share one checkout. */
+export function appointmentPaymentKey(appointmentId: string) {
+  return `appt-${appointmentId}`;
+}
+
+/** A held, unpaid visit: the slot is kept for 15 minutes once checkout starts. */
+export function isAwaitingPayment(row: {
+  status: string;
+  paymentStatus?: string | null;
+  feePaise?: number | null;
+}) {
+  return (
+    row.status === "HELD" && appointmentNeedsPayment(row.paymentStatus, row.feePaise)
+  );
+}
+
 /**
  * Start or resume appointment checkout.
- * Sandbox (local/CI) auto-captures; Razorpay opens the hosted pay page.
+ * - sandbox (local/CI): captured here, nothing to open.
+ * - razorpay: caller opens the signed-in in-app pay screen (`/pay/<id>`).
  */
-export async function payForAppointment(appointmentId: string): Promise<{
+export async function startAppointmentPayment(appointmentId: string): Promise<{
   mode: "sandbox" | "razorpay" | "already_paid";
-  paymentId?: string;
+  paymentId: string;
 }> {
   const checkout = await api.checkoutAppointment({
     appointmentId,
-    idempotencyKey: `pay_${appointmentId}_${Date.now()}`,
+    idempotencyKey: appointmentPaymentKey(appointmentId),
   });
 
   if (checkout.payment.status === "PAID") {
@@ -56,7 +71,10 @@ export async function payForAppointment(appointmentId: string): Promise<{
     return { mode: "sandbox", paymentId: checkout.payment.id };
   }
 
-  const payUrl = `${API_BASE_URL}/pay/${encodeURIComponent(checkout.payment.id)}`;
-  await WebBrowser.openBrowserAsync(payUrl);
   return { mode: "razorpay", paymentId: checkout.payment.id };
+}
+
+/** Route of the in-app pay screen (signed-in WebView of the web pay page). */
+export function payScreenHref(paymentId: string) {
+  return `/pay/${encodeURIComponent(paymentId)}` as const;
 }

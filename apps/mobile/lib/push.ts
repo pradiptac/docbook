@@ -20,12 +20,27 @@ function platformLabel(): "ios" | "android" | "web" | "unknown" {
   return "unknown";
 }
 
+/**
+ * Android 8+ only shows notifications on a channel, and the permission prompt
+ * on Android 13+ does not appear until one exists. Safe to call repeatedly.
+ */
+export async function ensureDefaultNotificationChannel() {
+  if (Platform.OS !== "android") return;
+  await Notifications.setNotificationChannelAsync("default", {
+    name: "Visits and reminders",
+    importance: Notifications.AndroidImportance.DEFAULT,
+    lightColor: "#0f766e",
+  });
+}
+
 /** Register for Expo push and upsert token on the API. Safe to call repeatedly. */
 export async function registerForPushNotifications(): Promise<string | null> {
   if (!Device.isDevice) {
     // Simulators cannot receive Expo push tokens reliably.
     return null;
   }
+
+  await ensureDefaultNotificationChannel();
 
   const { status: existing } = await Notifications.getPermissionsAsync();
   let finalStatus = existing;

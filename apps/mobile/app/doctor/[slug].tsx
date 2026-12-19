@@ -12,10 +12,13 @@ import {
   Title,
 } from "@/components/ui";
 import { api } from "@/lib/api";
+import { loginHref } from "@/lib/return-path";
+import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 
 export default function DoctorProfileScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { me } = useSession();
   const [doctor, setDoctor] = useState<
     (DoctorSearchResult & { bio?: string | null }) | null
   >(null);
@@ -51,9 +54,13 @@ export default function DoctorProfileScreen() {
             {doctor.specialities.map((s) => s.name).join(", ") || "—"}
           </Text>
           {doctor.bio ? <Muted>{doctor.bio}</Muted> : null}
+          {!me ? <Muted>Sign in to book. It's free for patients.</Muted> : null}
           <Button
-            label="Book appointment"
-            onPress={() => router.push(`/book/${doctor.slug}`)}
+            label={me ? "Book appointment" : "Sign in to book"}
+            onPress={() => {
+              const target = `/book/${encodeURIComponent(doctor.slug)}`;
+              router.push(me ? target : loginHref(target));
+            }}
           />
         </Panel>
       ) : null}

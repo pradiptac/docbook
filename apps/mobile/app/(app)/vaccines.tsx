@@ -4,6 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { ApiClientError, type VaccineSubject } from "@docbook/api-client";
 import { Button, ErrorText, Muted, Panel, Screen, Title } from "@/components/ui";
 import { api } from "@/lib/api";
+import { formatCalendarDate, istIsoDate } from "@/lib/format";
 import { colors } from "@/lib/theme";
 
 const STATE = { given: "Given", due: "Due now", overdue: "Overdue", upcoming: "Upcoming" } as const;
@@ -38,7 +39,7 @@ export default function VaccinesScreen() {
   async function markToday(subjectKey: string, vaccineKey: string) {
     setBusy(`${subjectKey}:${vaccineKey}`);
     try {
-      const r = await api.markVaccine({ subjectKey, vaccineKey, givenOn: new Date().toISOString().slice(0, 10) });
+      const r = await api.markVaccine({ subjectKey, vaccineKey, givenOn: istIsoDate() });
       setSubjects(r.subjects);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Could not save.");
@@ -73,11 +74,11 @@ export default function VaccinesScreen() {
                       {STATE[i.state]}
                     </Text>
                   </View>
-                  <Muted>Due {i.dueOn}</Muted>
+                  <Muted>Due {formatCalendarDate(i.dueOn, { weekday: false, year: true })}</Muted>
                   <Button label="Given today" variant="ghost" disabled={busy === `${s.key}:${i.key}`} onPress={() => void markToday(s.key, i.key)} />
                 </View>
               ))}
-              {!now.length && next ? <Muted>Next: {next.label} around {next.dueOn}</Muted> : null}
+              {!now.length && next ? <Muted>Next: {next.label} around {formatCalendarDate(next.dueOn, { weekday: false, year: true })}</Muted> : null}
             </Panel>
           );
         })}

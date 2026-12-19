@@ -63,6 +63,10 @@ async function nextTokenNumber(
     practiceLocationId?: string | null;
   },
 ): Promise<number> {
+  // Serialise token numbers per doctor and day: two desks checking patients
+  // in at once must not both read the same "latest" and hand out one number twice.
+  const lockKey = `token:${input.doctorProfileId}:${input.queueDate.toISOString().slice(0, 10)}`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
   const latest = await tx.appointment.findFirst({
     where: {
       doctorProfileId: input.doctorProfileId,
@@ -727,6 +731,19 @@ export async function transitionQueueAppointment(
   }
 
   const result = await db.$transaction(async (tx) => {
+    // Claim the transition: if another desk moved this visit meanwhile
+    // (e.g. two "call next" clicks), stop instead of applying it twice.
+    const claimed = await tx.appointment.updateMany({
+      where: { id: appointment.id, status: appointment.status },
+      data: { updatedAt: new Date() },
+    });
+    if (claimed.count !== 1) {
+      throw new AuthorizationError(
+        "ALREADY_CHANGED",
+        "This visit was just updated. Refresh the queue.",
+        409,
+      );
+    }
     let tokenNumber = appointment.tokenNumber;
     let queueDate = appointment.queueDate;
     let checkedInAt = appointment.checkedInAt;

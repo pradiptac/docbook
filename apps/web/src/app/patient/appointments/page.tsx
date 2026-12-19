@@ -44,7 +44,7 @@ async function Content() {
       "SUPER_ADMIN",
     ]);
   } catch {
-    redirect("/login");
+    redirect("/forbidden");
   }
 
   const rows = await listPatientAppointments(prisma, ctx.me.user.id);

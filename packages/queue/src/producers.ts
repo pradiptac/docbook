@@ -169,7 +169,9 @@ export async function enqueueWebhookDelivery(
   const queue = getWebhookQueue();
   if (!queue) return false;
   await withEnqueueTimeout(queue.add("webhook-delivery", job, {
-    jobId: `webhook-delivery-${job.deliveryDbId}`,
+    jobId: job.replayAt
+      ? `webhook-delivery-${job.deliveryDbId}-r${job.replayAt}`
+      : `webhook-delivery-${job.deliveryDbId}`,
     attempts: 5,
     backoff: { type: "exponential", delay: 5_000 },
     removeOnComplete: 200,

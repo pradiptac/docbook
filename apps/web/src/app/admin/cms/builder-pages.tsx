@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ExternalLink, FileText, Home, Loader2, MapPinned, Megaphone, PencilRuler, Plus, Trash2, X } from "lucide-react";
 import { STARTER_TEMPLATES } from "@docbook/business-logic/page-builder";
 import { cn } from "@/lib/utils";
+import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 
 export type BuilderPageRow = {
   slug: string;
@@ -19,7 +20,7 @@ export type BuilderPageRow = {
   scheduledAt: string | null;
 };
 
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 /** Admin → CMS → Page builder: every page, with a gallery to start new ones. */
 export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
@@ -128,11 +129,13 @@ function NewPageDialog({ onClose }: { onClose: () => void }) {
   const [category, setCategory] = useState<"landing" | "general">("landing");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const dialogRef = useDialogKeys<HTMLFormElement>(true, onClose);
   const autoSlug = (t: string) => t.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
   const inputCls = "w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-3 focus:ring-teal-600/15";
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4" onClick={onClose}>
       <form
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="New page"
@@ -146,7 +149,11 @@ function NewPageDialog({ onClose }: { onClose: () => void }) {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ title, slug, category, templateId }),
-          });
+          }).catch(() => null);
+          if (!res) {
+            setBusy(false);
+            return setError("Could not reach the server. Please try again.");
+          }
           const json = (await res.json().catch(() => ({}))) as { message?: string; page?: { slug: string } };
           setBusy(false);
           if (!res.ok || !json.page) return setError(json.message ?? "Could not create the page.");

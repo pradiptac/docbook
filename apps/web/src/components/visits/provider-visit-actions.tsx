@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import { createPortal } from "react-dom";
 import { CalendarClock, X, XCircle } from "lucide-react";
 import { SlotPicker } from "./slot-picker";
@@ -61,6 +62,7 @@ export function ProviderVisitActions({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useDialogKeys(open !== null, close);
 
   const canMove = status === "CONFIRMED" || status === "PENDING_CONFIRMATION";
   const canCancel = canMove || status === "CHECKED_IN";
@@ -136,6 +138,7 @@ export function ProviderVisitActions({
       {open
         ? createPortal(
             <div
+              ref={dialogRef}
               className="fixed inset-0 z-[70] grid place-items-center bg-black/30 p-4"
               role="dialog"
               aria-modal="true"

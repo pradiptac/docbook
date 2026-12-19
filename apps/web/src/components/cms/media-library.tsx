@@ -51,6 +51,11 @@ export function MediaLibrary({ onPick, className }: { onPick?: (m: MediaItem) =>
       if (more) sp.set("cursor", more);
       try {
         const res = await fetch(`/api/v1/admin/cms/media?${sp}`);
+        if (!res.ok) {
+          const err = (await res.json().catch(() => null)) as { message?: string } | null;
+          setMsg(err?.message ?? "Could not load images.");
+          return;
+        }
         const json = (await res.json()) as { items: MediaItem[]; nextCursor: string | null; folders: typeof folders };
         setItems((prev) => (more ? [...prev, ...json.items] : json.items));
         setCursor(json.nextCursor);
@@ -94,8 +99,8 @@ export function MediaLibrary({ onPick, className }: { onPick?: (m: MediaItem) =>
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(patch),
-    });
-    if (res.ok) {
+    }).catch(() => null);
+    if (res?.ok) {
       const { media } = (await res.json()) as { media: MediaItem };
       setSelected(media);
       setItems((list) => list.map((x) => (x.id === media.id ? media : x)));
@@ -106,7 +111,11 @@ export function MediaLibrary({ onPick, className }: { onPick?: (m: MediaItem) =>
 
   async function remove() {
     if (!selected || !window.confirm("Delete this image for good?")) return;
-    const res = await fetch(`/api/v1/admin/cms/media/${selected.id}`, { method: "DELETE" });
+    const res = await fetch(`/api/v1/admin/cms/media/${selected.id}`, { method: "DELETE" }).catch(() => null);
+    if (!res) {
+      setMsg("Could not delete.");
+      return;
+    }
     if (res.ok) {
       setItems((list) => list.filter((x) => x.id !== selected.id));
       setSelected(null);

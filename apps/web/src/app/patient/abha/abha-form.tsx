@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { formatIstDateTime } from "@/lib/format-ist";
 
 type AbhaState = {
   abhaNumber: string | null;
@@ -13,41 +14,60 @@ type AbhaState = {
 export function AbhaForm({ initial }: { initial: AbhaState }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [sending, setSending] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [abhaNumber, setAbhaNumber] = useState(initial.abhaNumber ?? "");
   const [abhaAddress, setAbhaAddress] = useState(initial.abhaAddress ?? "");
 
+  const busy = sending || pending;
+
+  async function call(
+    init: RequestInit,
+    failMessage: string,
+  ): Promise<boolean> {
+    setError(null);
+    setSending(true);
+    try {
+      const res = await fetch("/api/v1/patients/me/abha", init);
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        setError(body?.message ?? failMessage);
+        return false;
+      }
+      return true;
+    } catch {
+      setError("Could not reach the server. Please try again.");
+      return false;
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    const res = await fetch("/api/v1/patients/me/abha", {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        ...(abhaNumber.trim() ? { abhaNumber: abhaNumber.trim() } : {}),
-        ...(abhaAddress.trim() ? { abhaAddress: abhaAddress.trim() } : {}),
-      }),
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as {
-        message?: string;
-      } | null;
-      setError(body?.message ?? "Could not link ABHA.");
-      return;
-    }
-    startTransition(() => router.refresh());
+    if (busy) return;
+    const ok = await call(
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...(abhaNumber.trim() ? { abhaNumber: abhaNumber.trim() } : {}),
+          ...(abhaAddress.trim() ? { abhaAddress: abhaAddress.trim() } : {}),
+        }),
+      },
+      "Could not link ABHA.",
+    );
+    if (ok) startTransition(() => router.refresh());
   }
 
   async function unlink() {
-    setError(null);
-    const res = await fetch("/api/v1/patients/me/abha", { method: "DELETE" });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as {
-        message?: string;
-      } | null;
-      setError(body?.message ?? "Could not unlink ABHA.");
-      return;
-    }
+    if (busy) return;
+    const ok = await call({ method: "DELETE" }, "Could not unlink ABHA.");
+    if (!ok) return;
+    setConfirmUnlink(false);
     setAbhaNumber("");
     setAbhaAddress("");
     startTransition(() => router.refresh());
@@ -57,7 +77,7 @@ export function AbhaForm({ initial }: { initial: AbhaState }) {
     <section className="uv-fade-up-delay flex flex-col gap-4">
       {initial.abhaLinkedAt ? (
         <p className="text-sm text-muted-foreground">
-          Linked {new Date(initial.abhaLinkedAt).toLocaleString("en-IN")}
+          Linked {formatIstDateTime(initial.abhaLinkedAt)}
           {initial.abhaVerified ? ", verified (provider)" : ", stored only"}
         </p>
       ) : (
@@ -87,26 +107,61 @@ export function AbhaForm({ initial }: { initial: AbhaState }) {
             placeholder="you@abdm"
           />
         </label>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="submit"
-            className="uv-btn-primary h-10"
-            disabled={pending}
+        {error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {confirmUnlink ? (
+          <div
+            role="group"
+            aria-label="Confirm unlink"
+            className="uv-panel flex flex-col gap-2 p-3 text-sm"
           >
-            Save ABHA
-          </button>
-          {initial.abhaLinkedAt ? (
+            <p>
+              Unlink your ABHA? Your records stay with us, but they won&apos;t be
+              shared to your ABHA until you link it again.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="uv-btn-primary h-9 disabled:opacity-50"
+                disabled={busy}
+                onClick={() => void unlink()}
+              >
+                {busy ? "Unlinking…" : "Yes, unlink"}
+              </button>
+              <button
+                type="button"
+                className="uv-btn-ghost h-9"
+                disabled={busy}
+                onClick={() => setConfirmUnlink(false)}
+              >
+                Keep linked
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
             <button
-              type="button"
-              className="uv-btn-secondary h-10"
-              disabled={pending}
-              onClick={() => void unlink()}
+              type="submit"
+              className="uv-btn-primary h-10 disabled:opacity-50"
+              disabled={busy}
             >
-              Unlink
+              {sending ? "Saving…" : "Save ABHA"}
             </button>
-          ) : null}
-        </div>
+            {initial.abhaLinkedAt ? (
+              <button
+                type="button"
+                className="uv-btn-secondary h-10"
+                disabled={busy}
+                onClick={() => setConfirmUnlink(true)}
+              >
+                Unlink
+              </button>
+            ) : null}
+          </div>
+        )}
       </form>
     </section>
   );

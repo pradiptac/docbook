@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Copy, Plus, Trash2, X } from "lucide-react";
@@ -60,6 +61,7 @@ type Draft = {
 export function RosterClient({ data }: { data: Data }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const dialogRef = useDialogKeys(draft !== null, () => setDraft(null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -254,7 +256,7 @@ export function RosterClient({ data }: { data: Data }) {
       ) : null}
 
       {draft ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4" role="dialog" aria-modal="true" aria-label="Shift">
+        <div ref={dialogRef} className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4" role="dialog" aria-modal="true" aria-label="Shift">
           <form onSubmit={(e) => void save(e)} className="uv-panel db-pop-in flex w-full max-w-md flex-col gap-3 bg-background p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">{draft.id ? "Edit shift" : "New shift"}</h2>
