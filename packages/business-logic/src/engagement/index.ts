@@ -10,3 +10,6 @@ export * from "./medicines";
 export * from "./visits";
 export * from "./rx-templates";
 export * from "./consult";
+export * from "./insights";
+export * from "./clinic-ops";
+export * from "./digests";

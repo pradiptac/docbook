@@ -53,7 +53,7 @@ async function Content() {
           Inventory
         </h1>
         <p className="text-muted-foreground">
-          Track clinic stock and reorder levels.
+          Track stock, reorder levels and expiry dates. You get an alert when something runs low or is about to expire.
         </p>
       </div>
       <Link

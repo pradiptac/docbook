@@ -1,0 +1,191 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { BellRing, Clock, ExternalLink, MonitorPlay, RefreshCw, UserRound } from "lucide-react";
+import type { FrontDeskBoard } from "@docbook/business-logic";
+
+type Row = FrontDeskBoard["doctors"][number]["waiting"][number];
+
+const time = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+function Token({ r, tone }: { r: Row; tone: "now" | "wait" | "booked" }) {
+  const cls =
+    tone === "now"
+      ? "border-brand bg-brand-soft"
+      : tone === "wait"
+        ? "border-border bg-background"
+        : "border-dashed border-border bg-transparent";
+  return (
+    <li className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${cls}`}>
+      <span className="w-8 shrink-0 font-semibold tabular-nums text-brand">{r.token != null ? `#${r.token}` : "—"}</span>
+      <span className="min-w-0 flex-1 truncate">{r.name}</span>
+      {r.walkIn ? <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">walk-in</span> : null}
+      {r.checkedInForm ? <span className="rounded bg-brand-soft px-1 text-[10px] text-brand">form</span> : null}
+      {r.late ? <span className="rounded bg-amber-50 px-1 text-[10px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">late</span> : null}
+      {tone === "booked" ? <span className="text-xs tabular-nums text-muted-foreground">{time(r.startsAt)}</span> : null}
+    </li>
+  );
+}
+
+export function FrontDeskClient({ initial }: { initial: FrontDeskBoard }) {
+  const [board, setBoard] = useState(initial);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    const res = await fetch("/api/v1/clinics/me/front-desk", { cache: "no-store" }).catch(() => null);
+    if (res?.ok) setBoard(await res.json());
+  }, []);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 20_000);
+    return () => clearInterval(id);
+  }, [refresh]);
+
+  async function callNext(doctorProfileId: string, name: string, finishOnly: boolean) {
+    setBusy(doctorProfileId);
+    setMsg(null);
+    const res = await fetch("/api/v1/clinics/me/front-desk/call", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ doctorProfileId }),
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    setMsg(
+      res?.ok
+        ? finishOnly
+          ? `Visit finished for ${name}. Nobody else is waiting.`
+          : `Called the next patient for ${name}.`
+        : (body.message ?? "Could not call the next token."),
+    );
+    setBusy(null);
+    await refresh();
+  }
+
+  const t = board.totals;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          ["Waiting", t.waiting],
+          ["With doctor", t.inConsult],
+          ["Still to come", t.booked],
+          ["Seen", t.done],
+          ["No-show", t.noShow],
+        ].map(([label, n]) => (
+          <span key={label} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs text-muted-foreground">
+            {label} <b className="tabular-nums text-foreground">{n}</b>
+          </span>
+        ))}
+        <button type="button" onClick={() => void refresh()} className="uv-btn-ghost ml-auto h-8 gap-1.5 px-2 text-xs">
+          <RefreshCw className="size-3.5" aria-hidden />
+          Updated {time(board.at)}
+        </button>
+      </div>
+
+      {msg ? (
+        <p className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand" role="status">
+          {msg}
+        </p>
+      ) : null}
+
+      {board.doctors.length === 0 ? (
+        <div className="uv-panel p-8 text-center text-sm text-muted-foreground">
+          No appointments today yet. Walk-ins and bookings appear here as they come in.{" "}
+          <Link href="/clinic/appointments" className="text-brand hover:underline">
+            Open the queue
+          </Link>
+        </div>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {board.doctors.map((d) => (
+            <section key={d.doctor.id} className="uv-panel flex flex-col gap-3 p-4">
+              <header className="flex items-start gap-2">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                  <UserRound className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-sm font-semibold">{d.doctor.name}</h2>
+                  <p className="text-xs text-muted-foreground">
+                    {d.done} seen · {d.waiting.length} waiting
+                    {d.waiting.length ? ` · ~${d.waitMin} min` : ""}
+                  </p>
+                </div>
+                {d.doctor.runningLateMin ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                    <Clock className="size-3" aria-hidden /> {d.doctor.runningLateMin} min late
+                  </span>
+                ) : null}
+              </header>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Now</span>
+                {d.current ? (
+                  <ul>
+                    <Token r={d.current} tone="now" />
+                  </ul>
+                ) : (
+                  <p className="rounded-lg border border-dashed border-border px-2.5 py-1.5 text-sm text-muted-foreground">Room free</p>
+                )}
+              </div>
+
+              {d.waiting.length ? (
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Waiting</span>
+                  <ul className="flex flex-col gap-1">
+                    {d.waiting.slice(0, 6).map((r) => (
+                      <Token key={r.id} r={r} tone="wait" />
+                    ))}
+                  </ul>
+                  {d.waiting.length > 6 ? <span className="text-xs text-muted-foreground">+{d.waiting.length - 6} more</span> : null}
+                </div>
+              ) : null}
+
+              {d.booked.length ? (
+                <details className="group">
+                  <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+                    {d.booked.length} still to arrive
+                  </summary>
+                  <ul className="mt-1 flex flex-col gap-1">
+                    {d.booked.map((r) => (
+                      <Token key={r.id} r={r} tone="booked" />
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+
+              <button
+                type="button"
+                disabled={(!d.waiting.length && !d.current) || busy === d.doctor.id}
+                onClick={() => void callNext(d.doctor.id, d.doctor.name, !d.waiting.length)}
+                className="uv-btn-primary mt-auto h-9 gap-1.5 text-sm disabled:opacity-40"
+              >
+                <BellRing className="size-4" aria-hidden />
+                {d.current ? (d.waiting.length ? "Finish & call next" : "Finish visit") : "Call next"}
+              </button>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {board.lobby.length ? (
+        <section className="uv-panel flex flex-wrap items-center gap-2 p-3 text-sm">
+          <MonitorPlay className="size-4 text-brand" aria-hidden />
+          <span className="text-muted-foreground">Waiting-room TV:</span>
+          {board.lobby.map((l) => (
+            <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand hover:underline">
+              {l.name} <ExternalLink className="size-3" aria-hidden />
+            </a>
+          ))}
+          <Link href="/clinic/appointments" className="ml-auto text-xs text-muted-foreground hover:text-foreground">
+            Check patients in from the queue →
+          </Link>
+        </section>
+      ) : null}
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ export const upsertInventoryItemSchema = z.object({
   unit: z.string().trim().min(1).max(40).optional(),
   quantityOnHand: z.number().int().min(0).max(1_000_000).optional(),
   reorderLevel: z.number().int().min(0).max(1_000_000).optional(),
+  expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
 });
 
 export const adjustInventorySchema = z.object({

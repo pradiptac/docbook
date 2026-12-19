@@ -34,6 +34,11 @@ import {
   type LucideIcon,
   AlarmClock,
   HeartPulse,
+  TrendingUp,
+  Contact,
+  IndianRupee,
+  Smile,
+  MonitorPlay,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
@@ -87,7 +92,11 @@ const DOCTOR_NAV: NavGroup[] = [
         labelKey: "portal.analytics",
         icon: BarChart3,
       },
+      { href: "/doctor/insights", label: "Insights", icon: TrendingUp },
+      { href: "/doctor/patients", label: "My patients", icon: Contact },
+      { href: "/doctor/earnings", label: "Earnings", icon: IndianRupee },
       { href: "/doctor/reviews", label: "Reviews", icon: MessageSquareReply },
+      { href: "/doctor/feedback", label: "Feedback", icon: Smile },
     ],
   },
   {
@@ -119,6 +128,9 @@ const CLINIC_NAV: NavGroup[] = [
     label: "Operations",
     items: [
       { href: "/clinic", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/clinic/front-desk", label: "Front desk", icon: MonitorPlay },
+      { href: "/clinic/insights", label: "Today's summary", icon: TrendingUp, ownerOnly: true },
+      { href: "/clinic/feedback", label: "Feedback", icon: Smile, ownerOnly: true },
       {
         href: "/clinic/appointments",
         label: "OPD queue",

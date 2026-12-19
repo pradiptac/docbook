@@ -33,6 +33,9 @@ export async function listInventoryItems(db: PrismaClient, actorUserId: string) 
     quantityOnHand: item.quantityOnHand,
     reorderLevel: item.reorderLevel,
     lowStock: item.quantityOnHand <= item.reorderLevel,
+    expiryDate: item.expiryDate?.toISOString().slice(0, 10) ?? null,
+    expiringSoon: Boolean(item.expiryDate && item.expiryDate.getTime() - Date.now() < 30 * 86_400_000),
+    expired: Boolean(item.expiryDate && item.expiryDate.getTime() < Date.now()),
   }));
 }
 
@@ -45,9 +48,12 @@ export async function upsertInventoryItem(
     unit?: string;
     quantityOnHand?: number;
     reorderLevel?: number;
+    expiryDate?: string | null;
   },
 ) {
   const clinic = await requireOwnedClinic(db, actorUserId);
+  const expiry =
+    input.expiryDate === undefined ? undefined : input.expiryDate ? new Date(`${input.expiryDate}T00:00:00Z`) : null;
   const sku = input.sku.trim().toUpperCase();
   const item = await db.inventoryItem.upsert({
     where: { clinicId_sku: { clinicId: clinic.id, sku } },
@@ -58,6 +64,7 @@ export async function upsertInventoryItem(
       unit: input.unit?.trim() || "unit",
       quantityOnHand: input.quantityOnHand ?? 0,
       reorderLevel: input.reorderLevel ?? 0,
+      expiryDate: expiry ?? null,
     },
     update: {
       name: input.name.trim(),
@@ -68,6 +75,7 @@ export async function upsertInventoryItem(
       ...(input.reorderLevel !== undefined
         ? { reorderLevel: input.reorderLevel }
         : {}),
+      ...(expiry !== undefined ? { expiryDate: expiry, alertedAt: null } : {}),
     },
   });
   return {
@@ -96,7 +104,7 @@ export async function adjustInventoryQuantity(
   const next = Math.max(0, existing.quantityOnHand + delta);
   const item = await db.inventoryItem.update({
     where: { id: itemId },
-    data: { quantityOnHand: next },
+    data: { quantityOnHand: next, ...(next > existing.reorderLevel ? { alertedAt: null } : {}) },
   });
   return {
     id: item.id,
