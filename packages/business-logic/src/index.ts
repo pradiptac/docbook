@@ -46,6 +46,7 @@ export * from "./otel/hooks";
 export * from "./clinics/service";
 export { slugifyClinicName } from "./clinics/slug";
 export * from "./associations/service";
+export * from "./associations/candidates";
 export * from "./subscriptions/errors";
 export * from "./subscriptions/feature-keys";
 export * from "./subscriptions/service";
