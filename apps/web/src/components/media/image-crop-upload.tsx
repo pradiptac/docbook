@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type MutableRefObject,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import Cropper, { type Area, type MediaSize } from "react-easy-crop";
@@ -41,6 +43,21 @@ type Props = {
   className?: string;
   /** Compact trigger used inside tiles. */
   triggerLabel?: string;
+  /** Hide the built-in trigger (open it through `controlRef` instead). */
+  hideTrigger?: boolean;
+  /** Lets a parent open the file picker or start cropping a given file. */
+  controlRef?: MutableRefObject<CropUploadControl | null>;
+  /** Extra form fields shown under the cropper (e.g. alt text). */
+  extraFields?: ReactNode;
+  /** Primary button text. */
+  applyLabel?: string;
+  /** Called when the dialog closes without applying. */
+  onCancel?: () => void;
+};
+
+export type CropUploadControl = {
+  pick: () => void;
+  openFile: (file: File) => void;
 };
 
 async function canvasCrop(
@@ -116,6 +133,11 @@ export function ImageCropUpload({
   disabled,
   className,
   triggerLabel = "Upload",
+  hideTrigger = false,
+  controlRef,
+  extraFields,
+  applyLabel = "Apply & upload",
+  onCancel,
 }: Props) {
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -163,16 +185,36 @@ export function ImageCropUpload({
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function onFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (imageSrc) URL.revokeObjectURL(imageSrc);
-    const url = URL.createObjectURL(file);
-    setImageSrc(url);
+  function openFile(file: File) {
+    if (!file.type.startsWith("image/")) {
+      setError("Choose a PNG, JPEG or WebP image.");
+      return;
+    }
+    setImageSrc((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
     setFileName(file.name || "image.png");
     resetTransforms();
     setOpen(true);
   }
+
+  function onFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    openFile(file);
+  }
+
+  useEffect(() => {
+    if (!controlRef) return;
+    controlRef.current = {
+      pick: () => inputRef.current?.click(),
+      openFile,
+    };
+    return () => {
+      controlRef.current = null;
+    };
+  });
 
   async function apply() {
     if (!imageSrc || !croppedArea) return;
@@ -194,8 +236,10 @@ export function ImageCropUpload({
           <Dialog.Root
             open={open}
             onOpenChange={(next) => {
-              if (!next) close();
-              else setOpen(true);
+              if (!next) {
+                close();
+                onCancel?.();
+              } else setOpen(true);
             }}
           >
             <Dialog.Portal>
@@ -315,6 +359,8 @@ export function ImageCropUpload({
                     </p>
                   ) : null}
 
+                  {extraFields}
+
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     <button
                       type="button"
@@ -328,7 +374,10 @@ export function ImageCropUpload({
                     <button
                       type="button"
                       className="inline-flex min-h-11 items-center rounded-[10px] border border-border px-3 text-sm hover:bg-foreground/[.04]"
-                      onClick={close}
+                      onClick={() => {
+                        close();
+                        onCancel?.();
+                      }}
                       disabled={pending}
                     >
                       Cancel
@@ -339,7 +388,7 @@ export function ImageCropUpload({
                       onClick={() => void apply()}
                       disabled={pending || !croppedArea}
                     >
-                      {pending ? "Uploading…" : "Apply & upload"}
+                      {pending ? "Uploading…" : applyLabel}
                     </button>
                   </div>
                 </Dialog.Popup>
@@ -361,15 +410,17 @@ export function ImageCropUpload({
         onChange={onFileChange}
         aria-label={`Choose ${label} image`}
       />
-      <button
-        type="button"
-        disabled={disabled}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-border px-3 text-sm font-medium hover:bg-foreground/[.04] disabled:opacity-50"
-        onClick={() => inputRef.current?.click()}
-      >
-        <Upload aria-hidden className="size-4" />
-        {triggerLabel}
-      </button>
+      {hideTrigger ? null : (
+        <button
+          type="button"
+          disabled={disabled}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-border px-3 text-sm font-medium hover:bg-foreground/[.04] disabled:opacity-50"
+          onClick={() => inputRef.current?.click()}
+        >
+          <Upload aria-hidden className="size-4" />
+          {triggerLabel}
+        </button>
+      )}
       {modal}
     </div>
   );
