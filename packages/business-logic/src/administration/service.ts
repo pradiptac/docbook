@@ -1036,12 +1036,14 @@ export async function adminGrantPlan(
   }
 }
 
+const ADMIN_SUBSCRIPTION_STATUSES = ["ACTIVE", "TRIALING", "CANCELLED"] as const;
+
 export async function listAdminSubscriptions(
   db: PrismaClient,
-  opts?: { take?: number },
+  opts?: { take?: number; skip?: number },
 ) {
   const rows = await db.subscription.findMany({
-    where: { status: { in: ["ACTIVE", "TRIALING", "CANCELLED"] } },
+    where: { status: { in: [...ADMIN_SUBSCRIPTION_STATUSES] } },
     include: {
       plan: { include: { features: true } },
       doctor: {
@@ -1049,8 +1051,9 @@ export async function listAdminSubscriptions(
       },
       clinic: { select: { id: true, name: true, slug: true } },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: opts?.take ?? 50,
+    skip: opts?.skip ?? 0,
   });
 
   return rows.map((s) => ({
@@ -1058,6 +1061,24 @@ export async function listAdminSubscriptions(
     doctor: s.doctor,
     clinic: s.clinic,
   }));
+}
+
+/** One page of admin subscriptions plus the total, for paginated lists. */
+export async function pageAdminSubscriptions(
+  db: PrismaClient,
+  opts: { page: number; pageSize: number },
+) {
+  const pageSize = Math.min(Math.max(Math.trunc(opts.pageSize) || 20, 1), 100);
+  const total = await db.subscription.count({
+    where: { status: { in: [...ADMIN_SUBSCRIPTION_STATUSES] } },
+  });
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(Math.trunc(opts.page) || 1, 1), pageCount);
+  const rows = await listAdminSubscriptions(db, {
+    take: pageSize,
+    skip: (page - 1) * pageSize,
+  });
+  return { rows, total, page, pageSize, pageCount };
 }
 
 export async function listAdminPayments(
