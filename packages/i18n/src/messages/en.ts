@@ -63,6 +63,9 @@ export type MessageTree = {
     footerProviders: string;
     footerHelp: string;
     getTheApp: string;
+    appPromoTitle: string;
+    appPromoBody: string;
+    appPromoClose: string;
     searchTry: string;
     moreSpecialities: string;
     pauseTicker: string;
@@ -451,6 +454,9 @@ export const en: MessageTree = {
     footerProviders: "Doctors and clinics",
     footerHelp: "Help",
     getTheApp: "Get the app",
+    appPromoTitle: "Get the {brand} app",
+    appPromoBody: "Book faster, get visit reminders and keep every appointment in your pocket.",
+    appPromoClose: "Close",
     searchTry: "Try “{term}”",
     moreSpecialities: "More specialities",
     pauseTicker: "Pause scrolling",

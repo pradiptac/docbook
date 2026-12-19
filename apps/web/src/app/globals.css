@@ -1501,3 +1501,13 @@
   .cms-bob, .cms-bob-slow, .cms-marquee, .cms-parallax-art { animation: none !important; }
   .cms-faq details::details-content { transition: none; }
 }
+
+/* Floating "get the app" card */
+@keyframes db-app-promo-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.db-app-promo-in { animation: db-app-promo-in 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .db-app-promo-in { animation: none; }
+}

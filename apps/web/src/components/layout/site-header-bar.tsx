@@ -21,6 +21,8 @@ import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { signOutAction } from "@/app/patient/actions";
 import { cn } from "@/lib/utils";
 import { NavGroups } from "./side-nav";
+import { AppStoreButtons } from "@/components/marketing/store-buttons";
+import { AppPromoBanner } from "@/components/marketing/app-promo-banner";
 import { navGroupsFor, type NavArea } from "./nav-config";
 
 export type HeaderUser = {
@@ -33,6 +35,8 @@ export type HeaderBranding = {
   platformName: string;
   logoUrl: string | null;
   logoDarkUrl: string | null;
+  playStoreUrl?: string | null;
+  appStoreUrl?: string | null;
 };
 
 /**
@@ -110,8 +114,17 @@ export function SiteHeaderBar({
           homeHref={homeHref}
           area={area}
           clinicStaff={clinicStaff}
+          branding={branding}
         />
       </div>
+      {area || !branding ? null : (
+        <AppPromoBanner
+          playStoreUrl={branding.playStoreUrl}
+          appStoreUrl={branding.appStoreUrl}
+          platformName={brandName}
+          logoUrl={branding.logoUrl}
+        />
+      )}
     </header>
   );
 }
@@ -249,11 +262,13 @@ function MobileMenu({
   homeHref,
   area,
   clinicStaff,
+  branding,
 }: {
   user: HeaderUser | null | undefined;
   homeHref: string;
   area?: NavArea;
   clinicStaff: boolean;
+  branding?: HeaderBranding | null;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -382,6 +397,19 @@ function MobileMenu({
                 </Link>
               </div>
             )}
+            {branding?.playStoreUrl || branding?.appStoreUrl ? (
+              <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("home.getTheApp")}
+                </p>
+                <AppStoreButtons
+                  playStoreUrl={branding.playStoreUrl}
+                  appStoreUrl={branding.appStoreUrl}
+                  size="sm"
+                  className="[&>a]:flex-1 [&>a]:justify-center [&>a]:px-2.5"
+                />
+              </div>
+            ) : null}
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

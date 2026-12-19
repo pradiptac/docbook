@@ -40,8 +40,7 @@ import { AnimatedStats } from "@/components/marketing/home-motion/animated-stats
 import { DoctorCarousel } from "@/components/marketing/home-motion/doctor-carousel";
 import { StepsProgress } from "@/components/marketing/home-motion/steps-progress";
 import { Magnetic } from "@/components/marketing/home-motion/magnetic";
-import { PlayGlyph, StoreBadge } from "@/components/marketing/site-footer";
-import { Smartphone } from "lucide-react";
+import { AppStoreButtons } from "@/components/marketing/store-buttons";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { CmsHtml, CmsText } from "./cms-text";
 import { CmsIcon } from "./cms-icons";
@@ -956,10 +955,7 @@ async function AppDownloadInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
             </p>
           ) : null}
           <div className="mt-2 flex flex-wrap gap-2">
-            {b.playStoreUrl ? <StoreBadge href={b.playStoreUrl} kicker="Get it on" store="Google Play" icon={<PlayGlyph />} /> : null}
-            {b.appStoreUrl ? (
-              <StoreBadge href={b.appStoreUrl} kicker="Download on the" store="App Store" icon={<Smartphone aria-hidden className="size-5" strokeWidth={1.75} />} />
-            ) : null}
+            <AppStoreButtons playStoreUrl={b.playStoreUrl} appStoreUrl={b.appStoreUrl} />
             {!b.playStoreUrl && !b.appStoreUrl ? (
               <p className="rounded-lg bg-white/70 px-3 py-2 text-sm text-[var(--cms-muted)]">Add store links in Admin → Settings to show badges here.</p>
             ) : null}

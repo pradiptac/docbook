@@ -2,11 +2,11 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Smartphone } from "lucide-react";
 import type { MessageKey } from "@docbook/i18n";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { useT } from "@/components/i18n/locale-provider";
 import { SoftwareNotice } from "@/components/layout/software-notice";
+import { AppStoreButtons } from "./store-buttons";
 
 const COLUMNS: Array<{
   title: MessageKey;
@@ -68,28 +68,11 @@ export function SiteFooter({
           />
           <p className="max-w-xs text-sm text-neutral-600">{line}</p>
           {playStoreUrl || appStoreUrl ? (
-            <div className="mt-2 flex flex-col gap-2">
+            <div className="mt-3 flex flex-col gap-2.5">
               <p className="text-sm font-semibold text-neutral-950">
                 {t("home.getTheApp")}
               </p>
-              <div className="flex flex-wrap gap-2">
-                {playStoreUrl ? (
-                  <StoreBadge
-                    href={playStoreUrl}
-                    kicker="Get it on"
-                    store="Google Play"
-                    icon={<PlayGlyph />}
-                  />
-                ) : null}
-                {appStoreUrl ? (
-                  <StoreBadge
-                    href={appStoreUrl}
-                    kicker="Download on the"
-                    store="App Store"
-                    icon={<Smartphone aria-hidden className="size-5" strokeWidth={1.75} />}
-                  />
-                ) : null}
-              </div>
+              <AppStoreButtons playStoreUrl={playStoreUrl} appStoreUrl={appStoreUrl} size="sm" />
             </div>
           ) : null}
         </div>
