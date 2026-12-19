@@ -56,6 +56,9 @@ model User {
   notificationPreference NotificationPreference?
   savedDoctors      SavedDoctor[]
   followUps         FollowUp[]
+  healthRecords     HealthRecord[]
+  vitalReadings     VitalReading[]
+  medicineReminders MedicineReminder[]
 
   @@unique([email])
   @@unique([phone])
@@ -307,6 +310,7 @@ model DoctorProfile {
   oauthClients    OauthClient[]
   savedBy         SavedDoctor[]
   followUps       FollowUp[]
+  rxTemplates     RxTemplate[]
   webhookEndpoints WebhookEndpoint[]
 
   @@index([verificationStatus])
@@ -629,6 +633,11 @@ model LabOrder {
   testsJson     Json
   status        String   @default("ORDERED")
   notes         String?
+  /// ORDERED → SAMPLE_COLLECTED → RESULT_READY (or CANCELLED).
+  sampleAt      DateTime?
+  resultAt      DateTime?
+  /// Health record that holds the result file (shared with the patient).
+  resultRecordId String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -981,6 +990,12 @@ model Appointment {
   /// SMS/WhatsApp reminder markers (D-052).
   reminder24hSentAt  DateTime?
   reminder2hSentAt   DateTime?
+  /// Pre-visit check-in nudge sent (P6).
+  intakeNudgedAt     DateTime?
+  /// After-visit "how are you feeling?" (P8): sent time and answer (better | same | worse).
+  feelingCheckSentAt DateTime?
+  feelingResponse    String?
+  feelingAnsweredAt  DateTime?
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
 
@@ -995,6 +1010,7 @@ model Appointment {
   payments         Payment[]
   prescription     Prescription?
   visitNote        VisitNote?
+  intake           PreVisitIntake?
   review           DoctorReview?
   clinicReview     ClinicReview?
   abdmCareContext  AbdmCareContext?
@@ -2065,4 +2081,128 @@ model FollowUp {
   @@index([doctorProfileId, dueDate])
   @@index([status, dueDate])
   @@map("follow_up")
+}
+
+/// Patient health record file: uploads by the patient, or lab results from a clinic.
+model HealthRecord {
+  id               String   @id @default(cuid())
+  ownerUserId      String
+  familyMemberId   String?
+  /// lab_report | scan | prescription | bill | discharge | other
+  kind             String   @default("other")
+  title            String
+  recordDate       DateTime @db.Date
+  objectKey        String
+  contentType      String
+  sizeBytes        Int
+  /// patient | clinic
+  source           String   @default("patient")
+  sourceClinicId   String?
+  /// Doctors the patient has a visit with may open it.
+  sharedWithDoctors Boolean @default(true)
+  createdAt        DateTime @default(now())
+
+  owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, recordDate])
+  @@map("health_record")
+}
+
+/// Self-logged vitals (BP, sugar, weight, pulse, temperature, SpO2).
+model VitalReading {
+  id             String   @id @default(cuid())
+  ownerUserId    String
+  familyMemberId String?
+  /// bp | sugar | weight | pulse | temp | spo2
+  type           String
+  value          Float
+  /// Diastolic for BP.
+  value2         Float?
+  /// For sugar: fasting | after_meal | random
+  context        String?
+  note           String?
+  takenAt        DateTime
+  createdAt      DateTime @default(now())
+
+  owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, type, takenAt])
+  @@map("vital_reading")
+}
+
+/// Daily medicine reminder, usually created from a prescription line (P3).
+model MedicineReminder {
+  id                 String    @id @default(cuid())
+  userId             String
+  familyMemberId     String?
+  prescriptionItemId String?
+  medicineName       String
+  dosage             String?
+  instructions       String?
+  /// IST times of day, "HH:MM".
+  times              String[]
+  startDate          DateTime  @db.Date
+  endDate            DateTime? @db.Date
+  active             Boolean   @default(true)
+  /// Last slot a push went out for, e.g. "2026-12-19T09:00".
+  lastNotifiedSlot   String?
+  refillNudgedAt     DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doses MedicineDoseLog[]
+
+  @@index([userId, active])
+  @@index([active])
+  @@map("medicine_reminder")
+}
+
+model MedicineDoseLog {
+  id         String   @id @default(cuid())
+  reminderId String
+  date       DateTime @db.Date
+  slot       String
+  /// taken | skipped
+  status     String   @default("taken")
+  createdAt  DateTime @default(now())
+
+  reminder MedicineReminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+
+  @@unique([reminderId, date, slot])
+  @@map("medicine_dose_log")
+}
+
+/// Pre-visit check-in answers shared with the doctor (P6).
+model PreVisitIntake {
+  id               String   @id @default(cuid())
+  appointmentId    String   @unique
+  symptoms         String?
+  sinceWhen        String?
+  allergies        String?
+  currentMedicines String?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("pre_visit_intake")
+}
+
+/// Doctor's saved prescription template (D3).
+model RxTemplate {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  name            String
+  /// [{ medicineName, dosage, frequency, duration, instructions }]
+  itemsJson       Json
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  doctor DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId])
+  @@map("rx_template")
 }

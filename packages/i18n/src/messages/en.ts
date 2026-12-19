@@ -432,6 +432,140 @@ export type MessageTree = {
     privacy: string;
     loadMore: string;
     saveFailed: string;
+    healthRecord: string;
+    healthRecordHint: string;
+    healthTileHint: string;
+    medicines: string;
+    medicinesHint: string;
+    medicinesTileHint: string;
+    prescriptionsTileHint: string;
+    delete: string;
+    backToVisits: string;
+    forName: string;
+    hMe: string;
+    hEveryone: string;
+    hWhose: string;
+    hTab_timeline: string;
+    hTab_files: string;
+    hTab_vitals: string;
+    hStorage: string;
+    hTimelineEmpty: string;
+    hFilesEmpty: string;
+    hAddFile: string;
+    hFile: string;
+    hFileHint: string;
+    hTitle: string;
+    hTitlePlaceholder: string;
+    hKind: string;
+    hKind_lab_report: string;
+    hKind_scan: string;
+    hKind_prescription: string;
+    hKind_bill: string;
+    hKind_discharge: string;
+    hKind_other: string;
+    hDate: string;
+    hFor: string;
+    hUpload: string;
+    hUploading: string;
+    hOpen: string;
+    hFromClinic: string;
+    hShareDoctors: string;
+    hDeleteConfirm: string;
+    vReading: string;
+    vValue: string;
+    vSystolic: string;
+    vDiastolic: string;
+    vWhen: string;
+    vFasting: string;
+    vAfterMeal: string;
+    vRandom: string;
+    vLog: string;
+    vEmpty: string;
+    vHistory: string;
+    v_bp: string;
+    v_sugar: string;
+    v_weight: string;
+    v_pulse: string;
+    v_temp: string;
+    v_spo2: string;
+    v_ctx_fasting: string;
+    v_ctx_after_meal: string;
+    v_ctx_random: string;
+    mToday: string;
+    mTodayEmpty: string;
+    mTakenOf: string;
+    mTake: string;
+    mTaken: string;
+    mSkip: string;
+    mSkipped: string;
+    mUndo: string;
+    mAdherence: string;
+    mAdherenceNone: string;
+    mReminders: string;
+    mAdd: string;
+    mName: string;
+    mDose: string;
+    mDosePlaceholder: string;
+    mWhen: string;
+    mAddTime: string;
+    mDays: string;
+    mDaysPlaceholder: string;
+    mSave: string;
+    mEmpty: string;
+    mPaused: string;
+    mOngoing: string;
+    mEnded: string;
+    mDaysLeft: string;
+    mPause: string;
+    mResume: string;
+    mDeleteConfirm: string;
+    mRemindMe: string;
+    mRemindersOn: string;
+    presetMorning: string;
+    presetTwice: string;
+    presetThrice: string;
+    presetNight: string;
+    ciOpen: string;
+    ciTitle: string;
+    ciFor: string;
+    ciHint: string;
+    ciSymptoms: string;
+    ciSymptomsPlaceholder: string;
+    ciSince: string;
+    sinceToday: string;
+    since2to3: string;
+    sinceWeek: string;
+    sinceMonth: string;
+    sinceLonger: string;
+    ciAllergies: string;
+    ciAllergiesPlaceholder: string;
+    ciMedicines: string;
+    ciMedicinesPlaceholder: string;
+    ciNotes: string;
+    ciSend: string;
+    ciUpdate: string;
+    ciSent: string;
+    ciClosed: string;
+    qNext: string;
+    qAhead: string;
+    qEta: string;
+    qLate: string;
+    visitSummary: string;
+    visitNotDone: string;
+    visitNotes: string;
+    visitComplaint: string;
+    visitAssessment: string;
+    visitPlan: string;
+    followUpBy: string;
+    feelQuestion: string;
+    feel_better: string;
+    feel_same: string;
+    feel_worse: string;
+    feelThanks: string;
+    feelWorseThanks: string;
+    reviewPrompt: string;
+    reviewPromptHint: string;
+    mMissed: string;
   };
 };
 
@@ -890,5 +1024,139 @@ export const en: MessageTree = {
     privacy: "Privacy",
     loadMore: "Load more",
     saveFailed: "Could not save. Please try again.",
+    healthRecord: "Health record",
+    healthRecordHint: "Your visits, reports and readings in one place.",
+    healthTileHint: "Reports, visits & vitals",
+    medicines: "Medicines",
+    medicinesHint: "Gentle reminders so you never miss a dose.",
+    medicinesTileHint: "Dose reminders",
+    prescriptionsTileHint: "From your doctors",
+    delete: "Delete",
+    backToVisits: "Back to visits",
+    forName: "For {name}",
+    hMe: "Me",
+    hEveryone: "Everyone",
+    hWhose: "Whose record",
+    hTab_timeline: "Timeline",
+    hTab_files: "Files",
+    hTab_vitals: "Vitals",
+    hStorage: "{used} of {total} used",
+    hTimelineEmpty: "Your visits, prescriptions and reports will appear here.",
+    hFilesEmpty: "No files yet. Add lab reports, scans or old prescriptions to keep them handy.",
+    hAddFile: "Add a file",
+    hFile: "File",
+    hFileHint: "PDF or photo, up to 10 MB.",
+    hTitle: "Title",
+    hTitlePlaceholder: "e.g. Blood test, March",
+    hKind: "Type",
+    hKind_lab_report: "Lab report",
+    hKind_scan: "Scan / X-ray",
+    hKind_prescription: "Prescription",
+    hKind_bill: "Bill",
+    hKind_discharge: "Discharge summary",
+    hKind_other: "Other",
+    hDate: "Date",
+    hFor: "For",
+    hUpload: "Upload",
+    hUploading: "Uploading…",
+    hOpen: "Open file",
+    hFromClinic: "From clinic",
+    hShareDoctors: "Doctors I visit can see this",
+    hDeleteConfirm: "Delete this file? This can't be undone.",
+    vReading: "Reading",
+    vValue: "Value",
+    vSystolic: "Upper (systolic)",
+    vDiastolic: "Lower (diastolic)",
+    vWhen: "When",
+    vFasting: "Fasting",
+    vAfterMeal: "After meal",
+    vRandom: "Random",
+    vLog: "Log",
+    vEmpty: "Log BP, sugar or weight to see your trend over time.",
+    vHistory: "History ({count})",
+    v_bp: "Blood pressure",
+    v_sugar: "Blood sugar",
+    v_weight: "Weight",
+    v_pulse: "Pulse",
+    v_temp: "Temperature",
+    v_spo2: "Oxygen (SpO2)",
+    v_ctx_fasting: "fasting",
+    v_ctx_after_meal: "after meal",
+    v_ctx_random: "random",
+    mToday: "Today's doses",
+    mTodayEmpty: "Nothing scheduled for today.",
+    mTakenOf: "{done} of {total} taken",
+    mTake: "Mark taken",
+    mTaken: "Taken",
+    mSkip: "Skip",
+    mSkipped: "Skipped",
+    mUndo: "Undo",
+    mAdherence: "Doses taken in the last 7 days",
+    mAdherenceNone: "Mark doses as taken to see your streak here.",
+    mReminders: "Your reminders",
+    mAdd: "Add medicine",
+    mName: "Medicine name",
+    mDose: "Dose",
+    mDosePlaceholder: "e.g. 1 tablet",
+    mWhen: "When to take",
+    mAddTime: "Add time",
+    mDays: "For how many days",
+    mDaysPlaceholder: "Leave empty if ongoing",
+    mSave: "Save reminder",
+    mEmpty: "No reminders yet. Add one here, or tap “Remind me” on a prescription.",
+    mPaused: "Paused",
+    mOngoing: "Ongoing",
+    mEnded: "Course finished",
+    mDaysLeft: "{count} days left",
+    mPause: "Pause",
+    mResume: "Resume",
+    mDeleteConfirm: "Delete the reminder for {name}?",
+    mRemindMe: "Remind me",
+    mRemindersOn: "Reminders on",
+    presetMorning: "Once, morning",
+    presetTwice: "Twice a day",
+    presetThrice: "3 times a day",
+    presetNight: "At bedtime",
+    ciOpen: "Pre-visit check-in",
+    ciTitle: "Before your visit",
+    ciFor: "{doctor} · {when}",
+    ciHint: "A minute now saves time in the clinic. Your doctor reads this before you walk in.",
+    ciSymptoms: "What's bothering you?",
+    ciSymptomsPlaceholder: "e.g. fever and cough, headache in the evening",
+    ciSince: "Since when?",
+    sinceToday: "Today",
+    since2to3: "2–3 days",
+    sinceWeek: "About a week",
+    sinceMonth: "About a month",
+    sinceLonger: "Longer",
+    ciAllergies: "Allergies",
+    ciAllergiesPlaceholder: "e.g. penicillin, or none",
+    ciMedicines: "Medicines you take now",
+    ciMedicinesPlaceholder: "Name and dose, if any",
+    ciNotes: "Anything else for the doctor",
+    ciSend: "Send to doctor",
+    ciUpdate: "Update",
+    ciSent: "Your doctor has it",
+    ciClosed: "Check-in is closed for this visit.",
+    qNext: "You're next",
+    qAhead: "{count} ahead of you",
+    qEta: "about {min} min",
+    qLate: "doctor running {min} min late",
+    visitSummary: "Visit summary",
+    visitNotDone: "This visit hasn't happened yet. Fill in the check-in so your doctor is ready for you.",
+    visitNotes: "Doctor's notes",
+    visitComplaint: "Reason for visit",
+    visitAssessment: "Doctor's assessment",
+    visitPlan: "Plan",
+    followUpBy: "Follow-up advised by {date}",
+    feelQuestion: "How are you feeling since the visit?",
+    feel_better: "Better",
+    feel_same: "About the same",
+    feel_worse: "Not better",
+    feelThanks: "Thanks for letting us know. Get well soon!",
+    feelWorseThanks: "We've let your doctor know. If it feels urgent, please book a visit or call the clinic.",
+    reviewPrompt: "How was your visit with {doctor}?",
+    reviewPromptHint: "A short review helps other patients.",
+    mMissed: "missed",
   },
 };

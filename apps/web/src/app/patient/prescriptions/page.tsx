@@ -9,6 +9,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
+import { RemindMeButton } from "@/components/engagement/remind-me-button";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -22,6 +23,12 @@ async function Content() {
   const rows = (
     await listPatientPrescriptions(prisma, ctx.me.user.id)
   ).map(toPrescriptionDto);
+  const reminded = await prisma.medicineReminder.findMany({
+    where: { userId: ctx.me.user.id, prescriptionItemId: { not: null } },
+    select: { prescriptionItemId: true },
+  });
+  const itemIds = new Set(reminded.map((r) => r.prescriptionItemId));
+  const withReminders = new Set(rows.filter((p) => p.items.some((i) => itemIds.has(i.id))).map((p) => p.id));
 
   return (
     <div className="flex flex-col gap-8">
@@ -61,6 +68,14 @@ async function Content() {
                 ))}
               </ul>
               {p.notes ? <p className="text-muted-foreground">{p.notes}</p> : null}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <RemindMeButton prescriptionId={p.id} initiallyOn={withReminders.has(p.id)} />
+                {p.appointmentId ? (
+                  <Link href={`/patient/visit/${p.appointmentId}`} className="uv-btn-ghost h-9 text-sm">
+                    Visit summary
+                  </Link>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

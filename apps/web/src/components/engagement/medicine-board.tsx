@@ -1,0 +1,389 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Check, Clock, Pause, Pill, Play, Plus, SkipForward, Trash2, Undo2 } from "lucide-react";
+import { useT } from "@/components/i18n/locale-provider";
+
+type Reminder = {
+  id: string;
+  medicineName: string;
+  dosage: string | null;
+  instructions: string | null;
+  times: string[];
+  startDate: string;
+  endDate: string | null;
+  active: boolean;
+  daysLeft: number | null;
+};
+type Slot = {
+  reminderId: string;
+  medicineName: string;
+  dosage: string | null;
+  instructions: string | null;
+  time: string;
+  status: "taken" | "skipped" | "due" | "upcoming" | "missed";
+};
+type Dashboard = { reminders: Reminder[]; today: Slot[]; adherence7d: number | null };
+
+const PRESETS: { key: "presetMorning" | "presetTwice" | "presetThrice" | "presetNight"; times: string[] }[] = [
+  { key: "presetMorning", times: ["08:00"] },
+  { key: "presetTwice", times: ["08:00", "20:00"] },
+  { key: "presetThrice", times: ["08:00", "14:00", "20:00"] },
+  { key: "presetNight", times: ["21:00"] },
+];
+
+function to12(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  const ap = h >= 12 ? "PM" : "AM";
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${ap}`;
+}
+
+/** Adherence ring (0–100). */
+function Ring({ value }: { value: number }) {
+  const r = 22;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 56 56" className="size-14 -rotate-90" aria-hidden>
+      <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" className="stroke-muted" />
+      <circle
+        cx="28"
+        cy="28"
+        r={r}
+        fill="none"
+        strokeWidth="6"
+        strokeLinecap="round"
+        className="stroke-brand transition-[stroke-dashoffset] duration-700"
+        strokeDasharray={c}
+        strokeDashoffset={c - (c * value) / 100}
+      />
+    </svg>
+  );
+}
+
+export function MedicineBoard() {
+  const t = useT();
+  const [data, setData] = useState<Dashboard | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [times, setTimes] = useState<string[]>(["08:00", "20:00"]);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/v1/me/medicines", { cache: "no-store" });
+    if (res.ok) setData((await res.json()) as Dashboard);
+  }, []);
+
+  useEffect(() => {
+    const id = setTimeout(() => void load(), 0);
+    return () => clearTimeout(id);
+  }, [load]);
+
+  async function dose(s: Slot, status: "taken" | "skipped" | "undo") {
+    setData((d) =>
+      d
+        ? {
+            ...d,
+            today: d.today.map((x) =>
+              x.reminderId === s.reminderId && x.time === s.time
+                ? { ...x, status: status === "undo" ? "due" : status }
+                : x,
+            ),
+          }
+        : d,
+    );
+    await fetch("/api/v1/me/medicines/dose", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ reminderId: s.reminderId, slot: s.time, status }),
+    });
+    await load();
+  }
+
+  async function add(form: HTMLFormElement) {
+    setError(null);
+    const f = new FormData(form);
+    const res = await fetch("/api/v1/me/medicines", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ medicineName: f.get("name"), dosage: f.get("dosage"), days: f.get("days"), times }),
+    });
+    if (!res.ok) {
+      const j = (await res.json().catch(() => null)) as { message?: string } | null;
+      setError(j?.message ?? t("engage.saveFailed"));
+      return;
+    }
+    form.reset();
+    setAdding(false);
+    await load();
+  }
+
+  async function toggle(r: Reminder) {
+    await fetch(`/api/v1/me/medicines/${r.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ active: !r.active }),
+    });
+    await load();
+  }
+
+  async function remove(r: Reminder) {
+    if (!window.confirm(t("engage.mDeleteConfirm", { name: r.medicineName }))) return;
+    await fetch(`/api/v1/me/medicines/${r.id}`, { method: "DELETE" });
+    await load();
+  }
+
+  if (!data) return <p className="text-sm text-muted-foreground">…</p>;
+
+  const done = data.today.filter((s) => s.status === "taken").length;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <section className="uv-panel flex flex-col gap-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">{t("engage.mToday")}</h2>
+            {data.today.length ? (
+              <span className="text-xs text-muted-foreground">
+                {t("engage.mTakenOf", { done, total: data.today.length })}
+              </span>
+            ) : null}
+          </div>
+          {data.today.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("engage.mTodayEmpty")}</p>
+          ) : (
+            <ul className="flex flex-col gap-1.5">
+              {data.today.map((s) => (
+                <li
+                  key={`${s.reminderId}-${s.time}`}
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-2 transition-colors ${
+                    s.status === "taken"
+                      ? "border-brand/30 bg-brand-soft/60"
+                      : s.status === "due"
+                        ? "border-brand/50"
+                        : "border-border"
+                  }`}
+                >
+                  <span className="flex w-16 shrink-0 flex-col text-xs font-medium tabular-nums text-muted-foreground">
+                    {to12(s.time)}
+                    {s.status === "missed" ? <span className="text-[10px] font-normal text-amber-600">{t("engage.mMissed")}</span> : null}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-sm font-medium ${s.status === "taken" ? "line-through decoration-brand/60" : ""}`}>
+                      {s.medicineName}
+                    </span>
+                    {s.dosage || s.instructions ? (
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {[s.dosage, s.instructions].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
+                  </span>
+                  {s.status === "taken" || s.status === "skipped" ? (
+                    <button
+                      type="button"
+                      onClick={() => void dose(s, "undo")}
+                      className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted"
+                    >
+                      {s.status === "taken" ? (
+                        <Check className="size-3.5 text-brand" aria-hidden />
+                      ) : (
+                        <SkipForward className="size-3.5" aria-hidden />
+                      )}
+                      {s.status === "taken" ? t("engage.mTaken") : t("engage.mSkipped")}
+                      <Undo2 className="size-3" aria-label={t("engage.mUndo")} />
+                    </button>
+                  ) : (
+                    <span className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void dose(s, "skipped")}
+                        className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+                        aria-label={t("engage.mSkip")}
+                        title={t("engage.mSkip")}
+                      >
+                        <SkipForward className="size-4" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void dose(s, "taken")}
+                        className={`inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                          s.status === "upcoming"
+                            ? "border-border text-foreground hover:border-brand/50"
+                            : "border-brand text-brand hover:bg-brand hover:text-white"
+                        }`}
+                      >
+                        <Check className="size-3.5" aria-hidden />
+                        {t("engage.mTake")}
+                      </button>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="uv-panel flex items-center gap-3 p-4 sm:w-56 sm:flex-col sm:justify-center sm:text-center">
+          {data.adherence7d == null ? (
+            <>
+              <Pill className="size-8 text-brand" aria-hidden />
+              <p className="text-xs text-muted-foreground">{t("engage.mAdherenceNone")}</p>
+            </>
+          ) : (
+            <>
+              <span className="relative grid place-items-center">
+                <Ring value={data.adherence7d} />
+                <span className="absolute text-sm font-semibold tabular-nums">{data.adherence7d}%</span>
+              </span>
+              <p className="text-xs text-muted-foreground">{t("engage.mAdherence")}</p>
+            </>
+          )}
+        </section>
+      </div>
+
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">{t("engage.mReminders")}</h2>
+          {!adding ? (
+            <button type="button" className="uv-btn-secondary h-9" onClick={() => setAdding(true)}>
+              <Plus className="size-4" aria-hidden />
+              {t("engage.mAdd")}
+            </button>
+          ) : null}
+        </div>
+
+        {adding ? (
+          <form
+            className="uv-panel db-pop-in grid gap-3 p-4 sm:grid-cols-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void add(e.currentTarget);
+            }}
+          >
+            <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+              <span className="font-medium">{t("engage.mName")}</span>
+              <input name="name" required maxLength={120} className="uv-input h-10" placeholder="Paracetamol 650" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="font-medium">{t("engage.mDose")}</span>
+              <input name="dosage" maxLength={60} className="uv-input h-10" placeholder={t("engage.mDosePlaceholder")} />
+            </label>
+            <div className="flex flex-col gap-1.5 text-sm sm:col-span-2">
+              <span className="font-medium">{t("engage.mWhen")}</span>
+              <div className="flex flex-wrap gap-1.5">
+                {PRESETS.map((p) => {
+                  const on = p.times.join() === times.join();
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => setTimes(p.times)}
+                      className={`h-8 rounded-full border px-3 text-xs font-medium ${
+                        on ? "border-brand bg-brand-soft text-brand" : "border-border text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {t(`engage.${p.key}`)}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {times.map((tm, i) => (
+                  <span key={i} className="inline-flex items-center gap-1">
+                    <Clock className="size-3.5 text-muted-foreground" aria-hidden />
+                    <input
+                      type="time"
+                      value={tm}
+                      onChange={(e) => setTimes((prev) => prev.map((x, j) => (j === i ? e.target.value : x)))}
+                      className="uv-input h-8 w-[6.5rem] px-2 text-xs"
+                    />
+                    {times.length > 1 ? (
+                      <button
+                        type="button"
+                        className="rounded p-0.5 text-muted-foreground hover:text-destructive"
+                        onClick={() => setTimes((prev) => prev.filter((_, j) => j !== i))}
+                        aria-label={t("engage.delete")}
+                      >
+                        <Trash2 className="size-3" aria-hidden />
+                      </button>
+                    ) : null}
+                  </span>
+                ))}
+                {times.length < 6 ? (
+                  <button
+                    type="button"
+                    className="h-8 rounded-full px-2 text-xs font-medium text-brand"
+                    onClick={() => setTimes((prev) => [...prev, "12:00"])}
+                  >
+                    + {t("engage.mAddTime")}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="font-medium">{t("engage.mDays")}</span>
+              <input name="days" type="number" min={1} max={365} className="uv-input h-10" placeholder={t("engage.mDaysPlaceholder")} />
+            </label>
+            {error ? (
+              <p role="alert" className="text-sm text-destructive sm:col-span-3">
+                {error}
+              </p>
+            ) : null}
+            <div className="flex gap-2 sm:col-span-3">
+              <button type="submit" className="uv-btn-primary h-10">
+                {t("engage.mSave")}
+              </button>
+              <button type="button" className="uv-btn-ghost h-10" onClick={() => setAdding(false)}>
+                {t("common.cancel")}
+              </button>
+            </div>
+          </form>
+        ) : null}
+
+        {data.reminders.length === 0 ? (
+          <div className="uv-panel p-5 text-center text-sm text-muted-foreground">{t("engage.mEmpty")}</div>
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {data.reminders.map((r) => (
+              <li key={r.id} className={`uv-panel flex items-start gap-3 p-3 ${r.active ? "" : "opacity-60"}`}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                  <Pill className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{r.medicineName}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {[r.dosage, r.times.map(to12).join(", ")].filter(Boolean).join(" · ")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {!r.active
+                      ? t("engage.mPaused")
+                      : r.daysLeft == null
+                        ? t("engage.mOngoing")
+                        : r.daysLeft <= 0
+                          ? t("engage.mEnded")
+                          : t("engage.mDaysLeft", { count: r.daysLeft })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void toggle(r)}
+                  className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+                  aria-label={r.active ? t("engage.mPause") : t("engage.mResume")}
+                  title={r.active ? t("engage.mPause") : t("engage.mResume")}
+                >
+                  {r.active ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void remove(r)}
+                  className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={t("engage.delete")}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

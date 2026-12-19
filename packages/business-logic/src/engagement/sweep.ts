@@ -1,6 +1,8 @@
 import type { PrismaClient } from "@docbook/database";
 import { sendDueAppointmentReminders } from "../notifications/reminders";
 import { sendDueFollowUpReminders } from "./follow-ups";
+import { sendMedicineReminders } from "./medicines";
+import { sendVisitNudges } from "./visits";
 
 export type SweepStep = (db: PrismaClient, now: Date) => Promise<Record<string, number>>;
 
@@ -23,6 +25,8 @@ export async function runEngagementSweep(
   const steps: [string, SweepStep][] = [
     ["appointments", async (d, n) => sendDueAppointmentReminders(d, n)],
     ["followUps", async (d, n) => sendDueFollowUpReminders(d, n)],
+    ["medicines", async (d, n) => sendMedicineReminders(d, n)],
+    ["visits", async (d, n) => sendVisitNudges(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
   ];
   for (const [name, step] of steps) {

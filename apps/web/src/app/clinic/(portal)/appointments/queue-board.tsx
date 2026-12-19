@@ -9,6 +9,8 @@ import {
 import { StatusBadge } from "@/components/ui/status-badge";
 import { QueueTable } from "./queue-table";
 import { FollowUpPicker } from "@/components/engagement/follow-up-picker";
+import Link from "next/link";
+import { Stethoscope } from "lucide-react";
 
 export type QueueRow = {
   id: string;
@@ -267,6 +269,15 @@ export function QueueBoard({
         ) : null}
         {canFollowUp ? (
           <div className="flex flex-wrap gap-2">
+            {["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION", "COMPLETED"].includes(row.status) ? (
+              <Link
+                href={`/doctor/consult/${row.id}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand px-3 text-xs font-semibold text-white hover:opacity-90"
+              >
+                <Stethoscope className="size-3.5" aria-hidden />
+                {row.status === "COMPLETED" ? "View consult" : "Open workspace"}
+              </Link>
+            ) : null}
             <FollowUpPicker appointmentId={row.id} current={followUps?.[row.id] ?? null} />
           </div>
         ) : null}

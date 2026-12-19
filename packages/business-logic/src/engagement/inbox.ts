@@ -137,9 +137,9 @@ export async function addInboxItem(
 export async function notifyUser(
   db: PrismaClient,
   input: InboxItemInput,
-  options: { push?: boolean; now?: Date } = {},
+  options: { push?: boolean; inbox?: boolean; now?: Date } = {},
 ): Promise<void> {
-  await addInboxItem(db, input);
+  if (options.inbox !== false) await addInboxItem(db, input);
   if (options.push === false) return;
   try {
     if (!(await channelEnabled(db, input.userId, "push", options.now))) return;

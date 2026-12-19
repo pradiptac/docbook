@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  AlarmClock,
   BellRing,
+  HeartPulse,
   CalendarDays,
   FileText,
   Receipt,
@@ -28,6 +30,7 @@ import { greetingFor } from "@/lib/greeting";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { FollowUpCards } from "@/components/engagement/follow-up-cards";
 import { MyDoctorsStrip } from "@/components/engagement/my-doctors-strip";
+import { QueuePosition } from "@/components/engagement/queue-position";
 
 async function PatientHomeContent() {
   const { t } = await getTranslator();
@@ -67,9 +70,21 @@ async function PatientHomeContent() {
       icon: Search,
     },
     {
+      href: "/patient/health",
+      label: t("engage.healthRecord"),
+      hint: t("engage.healthTileHint"),
+      icon: HeartPulse,
+    },
+    {
+      href: "/patient/medicines",
+      label: t("engage.medicines"),
+      hint: t("engage.medicinesTileHint"),
+      icon: AlarmClock,
+    },
+    {
       href: "/patient/prescriptions",
-      label: "Prescriptions",
-      hint: "Your prescriptions",
+      label: t("engage.prescriptions"),
+      hint: t("engage.prescriptionsTileHint"),
       icon: FileText,
     },
     {
@@ -141,13 +156,19 @@ async function PatientHomeContent() {
                   </div>
                   <StatusBadge status={a.status} />
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/patient/appointments"
                     className="uv-btn-ghost h-10 max-md:min-h-11"
                   >
                     Manage
                   </Link>
+                  {a.status === "CONFIRMED" ? (
+                    <Link href={`/patient/check-in/${a.id}`} className="uv-btn-secondary h-10 max-md:min-h-11">
+                      {t("engage.ciOpen")}
+                    </Link>
+                  ) : null}
+                  <QueuePosition appointmentId={a.id} />
                 </div>
               </li>
             ))}

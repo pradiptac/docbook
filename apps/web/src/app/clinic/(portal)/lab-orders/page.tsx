@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
   getOwnedClinic,
-  listLabOrders,
+  listClinicRecentPatients,
+  listLabBoard,
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
@@ -38,9 +39,13 @@ async function Content() {
   redirectIfClinicPortalBlocked(gate);
   if (!clinic) redirect("/forbidden");
 
-  let orders: Awaited<ReturnType<typeof listLabOrders>>;
+  let orders: Awaited<ReturnType<typeof listLabBoard>>;
+  let patients: Awaited<ReturnType<typeof listClinicRecentPatients>>;
   try {
-    orders = await listLabOrders(prisma, ctx.me.user.id);
+    [orders, patients] = await Promise.all([
+      listLabBoard(prisma, ctx.me.user.id),
+      listClinicRecentPatients(prisma, ctx.me.user.id),
+    ]);
   } catch (error) {
     redirectOnMissingClinicBranch(ctx.roles, error);
   }
@@ -53,7 +58,7 @@ async function Content() {
           Lab orders
         </h1>
         <p className="text-muted-foreground">
-          Create and track laboratory orders for patients.
+          Order tests, mark samples and upload results. Reports go straight to the patient&apos;s health record.
         </p>
       </div>
       <Link
@@ -62,8 +67,8 @@ async function Content() {
       >
         Back to clinic dashboard
       </Link>
-      <div className="uv-fade-up-delay uv-panel p-6">
-        <LabClient initialOrders={orders} />
+      <div className="uv-fade-up-delay">
+        <LabClient orders={orders} patients={patients} />
       </div>
     </>
   );

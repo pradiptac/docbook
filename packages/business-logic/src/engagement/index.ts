@@ -5,3 +5,8 @@ export * from "./follow-ups";
 export * from "./doctor-day";
 export * from "./review-replies";
 export * from "./sweep";
+export * from "./health-record";
+export * from "./medicines";
+export * from "./visits";
+export * from "./rx-templates";
+export * from "./consult";
