@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   DataTable,
@@ -45,7 +45,7 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
   const total = filtered.length;
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
-  async function setStatus(id: string, status: string) {
+  async function setStatus(id: string, status: string): Promise<boolean> {
     const res = await fetch(
       `/api/v1/admin/support-tickets/${encodeURIComponent(id)}`,
       {
@@ -54,8 +54,9 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
         body: JSON.stringify({ status }),
       },
     );
-    if (!res.ok) return;
+    if (!res.ok) return false;
     startTransition(() => router.refresh());
+    return true;
   }
 
   const columns: DataTableColumn<Row>[] = [
@@ -119,20 +120,70 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
         },
       ]}
       rowActions={(r) => (
-        <div className="flex flex-wrap justify-end gap-1">
-          {(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="uv-btn-secondary h-8 px-2 text-xs"
-              disabled={pending || r.status === s}
-              onClick={() => void setStatus(r.id, s)}
-            >
-              {getStatusMeta(s).label}
-            </button>
-          ))}
-        </div>
+        <StatusEditor
+          key={`${r.id}:${r.status}`}
+          current={r.status}
+          busy={pending}
+          onSave={(status) => setStatus(r.id, status)}
+        />
       )}
     />
+  );
+}
+
+const TICKET_STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const;
+
+/** Pick a status, then Save: nothing changes until Save is pressed. */
+function StatusEditor({
+  current,
+  busy,
+  onSave,
+}: {
+  current: string;
+  busy: boolean;
+  onSave: (status: string) => Promise<boolean>;
+}) {
+  const [value, setValue] = useState(current);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const changed = value !== current;
+
+  return (
+    <div className="flex items-center justify-end gap-2">
+      {failed ? (
+        <span role="alert" className="text-xs text-destructive">
+          Not saved
+        </span>
+      ) : null}
+      <select
+        aria-label="Ticket status"
+        className="uv-field h-8 w-[8.5rem] text-xs md:h-8"
+        value={value}
+        disabled={saving}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setFailed(false);
+        }}
+      >
+        {TICKET_STATUSES.map((s) => (
+          <option key={s} value={s}>
+            {getStatusMeta(s).label}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className="uv-btn-primary h-8 px-3 text-xs md:h-8"
+        disabled={!changed || saving || busy}
+        onClick={async () => {
+          setSaving(true);
+          const ok = await onSave(value);
+          setSaving(false);
+          setFailed(!ok);
+        }}
+      >
+        {saving ? "Saving…" : "Save"}
+      </button>
+    </div>
   );
 }
