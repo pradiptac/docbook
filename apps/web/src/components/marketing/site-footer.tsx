@@ -24,8 +24,8 @@ const COLUMNS: Array<{
   {
     title: "home.footerProviders",
     links: [
-      { href: "/register/doctor", label: "home.doctor" },
-      { href: "/register/clinic", label: "home.clinic" },
+      { href: "/for-doctors", label: "home.doctor" },
+      { href: "/for-clinics", label: "home.clinic" },
       { href: "/api-docs", label: "home.apiDocs" },
     ],
   },

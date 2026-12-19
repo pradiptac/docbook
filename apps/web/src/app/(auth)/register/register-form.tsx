@@ -12,7 +12,14 @@ import { fetchRoleHome, safeCallbackPath } from "@/lib/role-home";
 const STEPS = ["name", "contact", "password"] as const;
 type Step = (typeof STEPS)[number];
 
-export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
+export function RegisterForm({
+  nextPath,
+  note,
+}: {
+  nextPath?: string | null;
+  /** Line under the progress bar (defaults to the patients-are-free note). */
+  note?: string;
+}) {
   const router = useRouter();
   const t = useT();
   const [step, setStep] = useState<Step>("name");
@@ -129,7 +136,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string | null }) {
           />
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          {t("common.patientsAlwaysFree")}
+          {note ?? t("common.patientsAlwaysFree")}
         </p>
       </div>
 
