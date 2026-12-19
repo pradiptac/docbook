@@ -28,6 +28,7 @@ export * from "./users/locale";
 export * from "./security/rate-limit";
 export * from "./storage/object-store";
 export * from "./storage/images";
+export * from "./storage/record-store";
 export * from "./doctors/service";
 export { slugifyDoctorName } from "./doctors/slug";
 export * from "./doctors/promo-templates";

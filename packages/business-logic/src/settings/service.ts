@@ -3,6 +3,7 @@ import {
   decryptWebhookSecret,
   encryptWebhookSecret,
 } from "../webhooks/crypto";
+import { validateStorageSetting } from "../storage/record-store";
 
 export type SettingSource = "database" | "environment" | "unset";
 
@@ -227,6 +228,7 @@ export function validateSettingValue(
 ): string | null {
   const v = value?.trim();
   if (!v) return null;
+  if (key.startsWith("storage.")) return validateStorageSetting(key, v);
   const hosts = STORE_URL_HOSTS[key];
   if (hosts) {
     let url: URL;
@@ -315,6 +317,18 @@ export const SETTINGS_DEFS = {
       key: "security.oauth_access_token_ttl_sec",
       envFallback: "OAUTH_ACCESS_TOKEN_TTL_SEC",
     },
+  ],
+  storage: [
+    { key: "storage.provider", envFallback: "STORAGE_PROVIDER" },
+    { key: "storage.s3_bucket", envFallback: "S3_BUCKET" },
+    { key: "storage.s3_region", envFallback: "S3_REGION" },
+    { key: "storage.s3_endpoint", envFallback: "S3_ENDPOINT" },
+    { key: "storage.s3_access_key_id", envFallback: "S3_ACCESS_KEY_ID", isSecret: true },
+    { key: "storage.s3_secret_access_key", envFallback: "S3_SECRET_ACCESS_KEY", isSecret: true },
+    { key: "storage.s3_force_path_style", envFallback: "S3_FORCE_PATH_STYLE" },
+    { key: "storage.reports_folder" },
+    { key: "storage.prescriptions_folder" },
+    { key: "storage.other_folder" },
   ],
   ai: [
     {
@@ -443,6 +457,11 @@ export async function testSettingsCategory(
       latencyMs: Date.now() - started,
       providerMessage: "Razorpay credentials present (dry check).",
     };
+  }
+
+  if (category === "storage") {
+    const { testStorage } = await import("../storage/record-store");
+    return testStorage(db);
   }
 
   if (category === "ai") {

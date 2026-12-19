@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
-import { getObjectStore } from "../storage/object-store";
+import { recordStoreForKey, recordStoreForUpload } from "../storage/record-store";
 import { dateOnly, istDateString } from "./dates";
 
 export const RECORD_MAX_BYTES = 10 * 1024 * 1024;
@@ -107,8 +107,9 @@ export async function addHealthRecord(
     input.source === "clinic" ? input.familyMemberId ?? null : await assertFamilyMember(db, ownerUserId, input.familyMemberId);
   const kind = RECORD_KINDS.includes(input.kind as RecordKind) ? (input.kind as RecordKind) : "other";
   const recordDate = input.recordDate && /^\d{4}-\d{2}-\d{2}$/.test(input.recordDate) ? input.recordDate : istDateString();
-  const stored = await getObjectStore().put({
-    folder: `health/${ownerUserId}`,
+  const { store, folder } = await recordStoreForUpload(db, kind);
+  const stored = await store.put({
+    folder: `${folder}/${ownerUserId}`,
     fileName: input.fileName.slice(-80) || "record",
     contentType,
     body: input.body,
@@ -167,7 +168,7 @@ export async function readHealthRecordFile(
       }));
     if (!allowed) throw new AuthorizationError("NOT_FOUND", "Record not found.", 404);
   }
-  const body = await getObjectStore().get(row.objectKey);
+  const body = await (await recordStoreForKey(db, row.objectKey)).get(row.objectKey);
   return { body, contentType: row.contentType, title: row.title };
 }
 
@@ -194,7 +195,9 @@ export async function deleteHealthRecord(db: PrismaClient, userId: string, id: s
   const row = await db.healthRecord.findFirst({ where: { id, ownerUserId: userId } });
   if (!row) throw new AuthorizationError("NOT_FOUND", "Record not found.", 404);
   await db.healthRecord.delete({ where: { id } });
-  await getObjectStore().delete(row.objectKey).catch(() => undefined);
+  await recordStoreForKey(db, row.objectKey)
+    .then((store) => store.delete(row.objectKey))
+    .catch(() => undefined);
   await db.labOrder.updateMany({ where: { resultRecordId: id }, data: { resultRecordId: null } });
   return { ok: true as const };
 }
