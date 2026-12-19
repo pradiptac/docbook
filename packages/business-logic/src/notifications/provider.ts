@@ -3,6 +3,8 @@ export type EmailMessage = {
   subject: string;
   text: string;
   html?: string;
+  /** Extra headers, e.g. List-Unsubscribe for newsletters. */
+  headers?: Record<string, string>;
 };
 
 export type EmailSendResult = {
@@ -56,6 +58,7 @@ export function createResendEmailProvider(input: {
           subject: message.subject,
           text: message.text,
           html: message.html,
+          ...(message.headers ? { headers: message.headers } : {}),
         }),
       });
       if (!res.ok) {

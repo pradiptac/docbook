@@ -6,6 +6,7 @@ import type { MessageKey } from "@docbook/i18n";
 import { BrandMark } from "@/components/branding/brand-mark";
 import { useT } from "@/components/i18n/locale-provider";
 import { SoftwareNotice } from "@/components/layout/software-notice";
+import { NewsletterSignup } from "@/components/newsletter/newsletter-signup";
 import { AppStoreButtons } from "./store-buttons";
 
 const COLUMNS: Array<{
@@ -29,12 +30,15 @@ const COLUMNS: Array<{
     links: [
       { href: "/for-doctors", label: "home.doctor" },
       { href: "/for-clinics", label: "home.clinic" },
+      { href: "/health/write-for-us", label: "articles.writeForUs" },
       { href: "/api-docs", label: "home.apiDocs" },
     ],
   },
   {
     title: "home.footerHelp",
     links: [
+      { href: "/questions", label: "qa.navLabel" },
+      { href: "/health", label: "articles.navLabel" },
       { href: "/how-it-works", label: "discover.howItWorks" },
       { href: "/support", label: "home.supportLink" },
     ],
@@ -63,7 +67,7 @@ export function SiteFooter({
   const t = useT();
   const line = tagline?.trim() ? tagline.trim() : t("home.footerTagline");
   return (
-    <footer className="border-t border-black/10 bg-[var(--db-cream,#F8F4ED)]">
+    <footer className="border-t border-border bg-[var(--db-cream,#F8F4ED)]">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
         <div className="flex flex-col gap-3">
           <BrandMark
@@ -74,10 +78,13 @@ export function SiteFooter({
             className="w-fit font-sans text-xl"
             size="lg"
           />
-          <p className="max-w-xs text-sm text-neutral-600">{line}</p>
+          <p className="max-w-xs text-sm text-muted-foreground">{line}</p>
+          <div className="mt-2">
+            <NewsletterSignup />
+          </div>
           {playStoreUrl || appStoreUrl || androidApkUrl ? (
             <div className="mt-3 flex flex-col gap-2.5">
-              <p className="text-sm font-semibold text-neutral-950">
+              <p className="text-sm font-semibold text-foreground">
                 {t("home.getTheApp")}
               </p>
               <AppStoreButtons playStoreUrl={playStoreUrl} appStoreUrl={appStoreUrl} androidApkUrl={androidApkUrl} size="sm" />
@@ -90,7 +97,7 @@ export function SiteFooter({
             aria-label={t(col.title)}
             className="flex flex-col gap-3"
           >
-            <p className="text-sm font-semibold text-neutral-950">
+            <p className="text-sm font-semibold text-foreground">
               {t(col.title)}
             </p>
             <ul className="flex flex-col gap-2">
@@ -98,7 +105,7 @@ export function SiteFooter({
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-neutral-600 underline-offset-4 transition-colors hover:text-neutral-950 hover:underline"
+                    className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
                   >
                     {t(link.label)}
                   </Link>
@@ -108,10 +115,10 @@ export function SiteFooter({
           </nav>
         ))}
       </div>
-      <div className="border-t border-black/10">
+      <div className="border-t border-border">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-start sm:justify-between sm:px-6">
           <SoftwareNotice />
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-muted-foreground">
             {t("common.patientsAlwaysFree")}
           </p>
         </div>

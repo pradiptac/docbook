@@ -78,6 +78,61 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/articles",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: all health articles by `status`, with title search `q`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/articles",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: write an editorial article (draft)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/articles/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Get one article"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/articles/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: edit any article, including published ones. Sets author and medical reviewer."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/articles/{id}/decision",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: `publish`, `request_changes` (with a note), `archive` or `unpublish`. The doctor author is told."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/audit-logs",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -1035,6 +1090,83 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/newsletter",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: subscriber counts by status and audience, and recent sends."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/newsletter/digest",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: preview this month's patient digest (subject, HTML, text, items and audience)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/newsletter/digest",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: queue this month's digest now; the worker sends it in batches."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/newsletter/issues/{id}/cancel",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: cancel a send that hasn't started."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/newsletter/process",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: send the next batch of queued newsletter email now (the worker also does this every few minutes)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/newsletter/updates",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: queue a product update to doctors and clinics who opted in."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/newsletter/updates/preview",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: render a product update without sending it."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/notification-templates",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -1153,6 +1285,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Delete qualification"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/questions",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: the Q&A moderation queue, by `status`, with search `q`."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/questions/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: approve, reject (with a reason) or restore a question, and/or edit its text and speciality."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/questions/answers/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: hide or show a doctor's answer (`{ status: \"HIDDEN\" | \"PUBLISHED\" }`)."
   },
   {
     "method": "POST",
@@ -1658,6 +1823,54 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "Create walk in"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/articles",
+    "area": "Articles",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: published health articles. Filter by `speciality`, `age`, `topic` or search `q`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/articles/{slug}",
+    "area": "Articles",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: one published article with its author and medical reviewer."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/articles/images",
+    "area": "Articles",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Doctors and editors: upload an article image (cover or inline). Re-encoded to WebP and kept in the media library."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/articles/options",
+    "area": "Articles",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: specialities and problems (topic tags) for article forms and filters."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/articles/proposals",
+    "area": "Articles",
+    "access": "Public (signed-in session optional)",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public \"Write for us\" form: creates a support ticket tagged `content`. Limited per IP and per email."
   },
   {
     "method": "POST",
@@ -2872,6 +3085,83 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/articles",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "The doctor's own articles in every state."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/articles",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Start a new article draft."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/articles/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Get one my article"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/articles/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Save a draft (only while it is a draft or was sent back). The HTML is sanitised."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/articles/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Delete a draft."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/articles/{id}/submit",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Send the draft to the editors for review (verified doctors only)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/articles/{id}/withdraw",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Take a submitted article back to keep editing."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/associations",
     "area": "Doctors",
     "access": "Session or API key/OAuth",
@@ -3112,6 +3402,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "Save my professional"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/questions",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctor's open questions in their specialities (`tab=open`) or the ones they answered (`tab=answered`)."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/questions/{id}/answer",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Answer a question (or edit your answer). Verified doctors in the question's speciality only."
   },
   {
     "method": "GET",
@@ -3948,6 +4260,42 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "POST",
+    "path": "/api/v1/newsletter/confirm",
+    "area": "Newsletter",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: confirm a subscription with the token from the confirmation email."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/newsletter/subscribe",
+    "area": "Newsletter",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public newsletter sign-up (double opt-in): emails a signed confirmation link. Always answers `{ ok: true }`, so it never reveals who is subscribed."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/newsletter/unsubscribe",
+    "area": "Newsletter",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: who an unsubscribe link belongs to (masked email) and their current choices."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/newsletter/unsubscribe",
+    "area": "Newsletter",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "One-click unsubscribe (RFC 8058). Mail apps POST `List-Unsubscribe=One-Click` to the URL in the List-Unsubscribe header; the page sends `{ token }`."
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/notifications/whatsapp/inbound",
     "area": "Notifications",
     "access": "Provider signature",
@@ -4209,6 +4557,51 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "List or read qualifications"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/questions",
+    "area": "Questions",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: answered health questions, newest first. Filter by `speciality` slug or search `q`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/questions",
+    "area": "Questions",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Ask a public health question (signed in). It is moderated before doctors see it. The answer says whether emergency words were found. Daily limit per patient (Settings), plus a per-IP burst limit."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/questions/{slug}",
+    "area": "Questions",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: one answered question with its doctor answers. The asker is never identified."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/questions/mine",
+    "area": "Questions",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The signed-in patient's own questions with their status."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/questions/options",
+    "area": "Questions",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: specialities and problems for the ask form's dropdowns."
   },
   {
     "method": "GET",

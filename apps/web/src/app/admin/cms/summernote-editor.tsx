@@ -53,6 +53,8 @@ type SummernoteEditorProps = {
   disabled?: boolean;
   height?: number;
   placeholder?: string;
+  /** Image upload endpoint (multipart `file`); doctors use the article image route. */
+  uploadUrl?: string;
 };
 
 type SummernoteJq = {
@@ -85,6 +87,7 @@ export function SummernoteEditor({
   disabled = false,
   height = 280,
   placeholder = "Write page content…",
+  uploadUrl = "/api/v1/admin/cms/images",
 }: SummernoteEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const onChangeRef = useRef(onChange);
@@ -123,7 +126,7 @@ export function SummernoteEditor({
     }
     const form = new FormData();
     form.append("file", blob, fileName);
-    const res = await fetch("/api/v1/admin/cms/images", { method: "POST", body: form });
+    const res = await fetch(uploadUrl, { method: "POST", body: form });
     const json = (await res.json().catch(() => ({}))) as {
       url?: string;
       width?: number;

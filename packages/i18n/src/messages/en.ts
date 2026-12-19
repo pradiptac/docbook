@@ -761,6 +761,252 @@ export type MessageTree = {
     dNeedsApproval: string;
     dPatientAdded: string;
   };
+  qa: {
+    navLabel: string;
+    eyebrow: string;
+    crumb: string;
+    noticeLabel: string;
+    notConsultation: string;
+    emergencyLine: string;
+    emergencyTitle: string;
+    emergencyBody: string;
+    callNow: string;
+    selfHarmBody: string;
+    listTitle: string;
+    listTitleIn: string;
+    listSubtitle: string;
+    askCta: string;
+    heroNote: string;
+    step1: string;
+    step2: string;
+    step3: string;
+    searchPlaceholder: string;
+    search: string;
+    fSpeciality: string;
+    allSpecialities: string;
+    results: string;
+    oneAnswer: string;
+    answersCount: string;
+    answeredBy: string;
+    empty: string;
+    emptyHint: string;
+    prev: string;
+    next: string;
+    gFemale: string;
+    gMale: string;
+    gOther: string;
+    gUndisclosed: string;
+    age: string;
+    forSomeone: string;
+    askedBy: string;
+    askedAnon: string;
+    verifiedDoctor: string;
+    yearsExp: string;
+    answeredOn: string;
+    bookWith: string;
+    viewProfile: string;
+    haveQuestion: string;
+    haveQuestionHint: string;
+    related: string;
+    askTitle: string;
+    askSubtitle: string;
+    tipsTitle: string;
+    tip1: string;
+    tip2: string;
+    tip3: string;
+    privacyNote: string;
+    myQuestions: string;
+    seeAll: string;
+    sendFailed: string;
+    sentTitle: string;
+    sentBody: string;
+    browse: string;
+    chars: string;
+    fTitle: string;
+    fTitlePh: string;
+    fDetails: string;
+    fDetailsPh: string;
+    fChoose: string;
+    fConcern: string;
+    fNoConcerns: string;
+    fWho: string;
+    fMe: string;
+    fSomeone: string;
+    fAge: string;
+    fGender: string;
+    fAnon: string;
+    fAnonHint: string;
+    paused: string;
+    fSending: string;
+    fSubmit: string;
+    signInToAsk: string;
+    signInHint: string;
+    sPending: string;
+    sApproved: string;
+    sAnswered: string;
+    sRejected: string;
+    myIntro: string;
+    noMine: string;
+    reason: string;
+    viewAnswer: string;
+    dTitle: string;
+    dIntro: string;
+    dOpen: string;
+    dAnswered: string;
+    dSpecs: string;
+    dNotVerified: string;
+    dEmpty: string;
+    dNoneAnswered: string;
+    anonymous: string;
+    dEmergencyFlag: string;
+    dHidden: string;
+    dYourAnswer: string;
+    dAnswerPh: string;
+    dAnswerHint: string;
+    dUpdate: string;
+    dPost: string;
+    dCancel: string;
+    dEdit: string;
+    dAnswer: string;
+    dViewPublic: string;
+  };
+  articles: {
+    navLabel: string;
+    crumb: string;
+    eyebrow: string;
+    listTitle: string;
+    listTitleIn: string;
+    listSubtitle: string;
+    searchPlaceholder: string;
+    fAge: string;
+    allAges: string;
+    fTopic: string;
+    allTopics: string;
+    results: string;
+    clear: string;
+    minRead: string;
+    reviewed: string;
+    reviewedBy: string;
+    by: string;
+    editorial: string;
+    empty: string;
+    emptyHint: string;
+    writeForUs: string;
+    writeForUsHint: string;
+    pCta: string;
+    publishedOn: string;
+    updatedOn: string;
+    aboutAuthor: string;
+    related: string;
+    disclaimer: string;
+    topics: string;
+    findDoctor: string;
+    ageAll: string;
+    ageChildren: string;
+    ageTeens: string;
+    ageAdults: string;
+    ageSeniors: string;
+    ageWomen: string;
+    pTitle: string;
+    pSubtitle: string;
+    pWhy1: string;
+    pWhy2: string;
+    pWhy3: string;
+    pDoctors: string;
+    pName: string;
+    pEmail: string;
+    pCreds: string;
+    pCredsPh: string;
+    pAnySpeciality: string;
+    pWorkingTitle: string;
+    pWorkingTitlePh: string;
+    pOutline: string;
+    pOutlinePh: string;
+    pPrivacy: string;
+    pSend: string;
+    pSentTitle: string;
+    pSent: string;
+    backToLibrary: string;
+    dTitle: string;
+    dIntro: string;
+    dNew: string;
+    dNewIntro: string;
+    dEditTitle: string;
+    dEmpty: string;
+    dEmptyHint: string;
+    open: string;
+    view: string;
+    back: string;
+    sDraft: string;
+    sSubmitted: string;
+    sChanges: string;
+    sPublished: string;
+    sArchived: string;
+    notVerified: string;
+    editorNote: string;
+    lockedReview: string;
+    lockedLive: string;
+    fTitle: string;
+    fTitlePh: string;
+    fSummary: string;
+    fSummaryPh: string;
+    fBody: string;
+    fBodyPh: string;
+    fBodyHint: string;
+    words: string;
+    save: string;
+    saved: string;
+    submit: string;
+    submittedNotice: string;
+    submitHint: string;
+    withdraw: string;
+    delete: string;
+    deleteConfirm: string;
+    publish: string;
+    publishedNotice: string;
+    requestChanges: string;
+    notePh: string;
+    sendBack: string;
+    unpublish: string;
+    archive: string;
+    fCover: string;
+    fCoverUpload: string;
+    fCoverReplace: string;
+    fCoverRemove: string;
+    fCoverAlt: string;
+    fAges: string;
+    fTopics: string;
+    fAddTopic: string;
+    fTopicsHint: string;
+    fAuthor: string;
+    fEditorial: string;
+    fReviewer: string;
+    fNoReviewer: string;
+    fReviewerHint: string;
+  };
+  newsletter: {
+    title: string;
+    emailLabel: string;
+    placeholder: string;
+    cta: string;
+    providers: string;
+    privacy: string;
+    sent: string;
+    error: string;
+    confirmTitle: string;
+    confirmBody: string;
+    confirmCta: string;
+    confirmedTitle: string;
+    confirmedBody: string;
+    invalidTitle: string;
+    invalid: string;
+    unsubTitle: string;
+    unsubBody: string;
+    unsubCta: string;
+    unsubDone: string;
+    unsubDoneBody: string;
+    backHome: string;
+  };
 };
 
 export const en: MessageTree = {
@@ -1546,5 +1792,251 @@ export const en: MessageTree = {
     dTaken: "Another doctor took this one.",
     dNeedsApproval: "Your profile must be approved before you can go online.",
     dPatientAdded: "Patient's note",
+  },
+  qa: {
+    navLabel: "Ask a doctor",
+    eyebrow: "Ask a doctor",
+    crumb: "Health questions",
+    noticeLabel: "Medical notice",
+    notConsultation: "General information, not a consultation.",
+    emergencyLine: "In an emergency, call {n} or go to the nearest hospital.",
+    emergencyTitle: "This may need urgent care",
+    emergencyBody: "If this is happening now, don't wait for an online answer. Call {n} or go to the nearest hospital.",
+    callNow: "Call {n}",
+    selfHarmBody: "If you're thinking of harming yourself, you're not alone. Talk to someone now on the free Tele-MANAS helpline {n}, any time.",
+    listTitle: "Health questions, answered by doctors",
+    listTitleIn: "{speciality} questions, answered by doctors",
+    listSubtitle: "Real questions from patients, answered by verified doctors on {brand}. Free and private.",
+    askCta: "Ask a doctor free",
+    heroNote: "Answers only from verified doctors",
+    step1: "Ask privately; our team checks each question",
+    step2: "A verified doctor in that speciality replies",
+    step3: "Book the doctor if you need a proper visit",
+    searchPlaceholder: "Search questions, e.g. acidity, fever in child",
+    search: "Search",
+    fSpeciality: "Speciality",
+    allSpecialities: "All specialities",
+    results: "{n} questions",
+    oneAnswer: "1 doctor answer",
+    answersCount: "{n} doctor answers",
+    answeredBy: "Answered by {name}",
+    empty: "No answered questions here yet",
+    emptyHint: "Ask your question and a verified doctor will reply.",
+    prev: "Previous",
+    next: "Next",
+    gFemale: "Female",
+    gMale: "Male",
+    gOther: "Other",
+    gUndisclosed: "Prefer not to say",
+    age: "{n} yrs",
+    forSomeone: "For someone else",
+    askedBy: "Asked by {name}",
+    askedAnon: "Asked anonymously",
+    verifiedDoctor: "Verified doctor",
+    yearsExp: "{n} yrs experience",
+    answeredOn: "Answered {date}",
+    bookWith: "Book {name}",
+    viewProfile: "View profile",
+    haveQuestion: "Have a health question?",
+    haveQuestionHint: "Ask privately. A verified doctor will reply for free.",
+    related: "Related questions",
+    askTitle: "Ask a health question",
+    askSubtitle: "Describe what's going on. A verified doctor in the right speciality will reply, usually within a day or two.",
+    tipsTitle: "For a better answer",
+    tip1: "One question at a time, with age and how long it's been going on.",
+    tip2: "Mention medicines you take and any conditions you have.",
+    tip3: "Don't share phone numbers, addresses or ID numbers.",
+    privacyNote: "Our team checks each question before doctors see it. We remove phone numbers and other personal details.",
+    myQuestions: "My questions",
+    seeAll: "See all",
+    sendFailed: "Couldn't send. Please try again.",
+    sentTitle: "Question sent",
+    sentBody: "Our team will check it shortly. We'll notify you when a doctor answers.",
+    browse: "Browse answered questions",
+    chars: "{n}/{max}",
+    fTitle: "Your question",
+    fTitlePh: "e.g. Is it normal to have a headache every morning?",
+    fDetails: "Details",
+    fDetailsPh: "Symptoms, how long, medicines you take, anything you've tried…",
+    fChoose: "Choose…",
+    fConcern: "Health problem (optional)",
+    fNoConcerns: "None listed",
+    fWho: "Who is this for?",
+    fMe: "Me",
+    fSomeone: "Someone else",
+    fAge: "Age",
+    fGender: "Gender",
+    fAnon: "Post anonymously",
+    fAnonHint: "Your name is never shown. Turn off to show only your first name.",
+    paused: "New questions are paused for now. Please check back soon.",
+    fSending: "Sending…",
+    fSubmit: "Send question",
+    signInToAsk: "Sign in to ask",
+    signInHint: "Sign in with your phone number to ask. Your details stay private.",
+    sPending: "Being checked",
+    sApproved: "With doctors",
+    sAnswered: "Answered",
+    sRejected: "Not published",
+    myIntro: "Track the questions you've asked and read doctors' answers.",
+    noMine: "You haven't asked anything yet",
+    reason: "Not published: {reason}",
+    viewAnswer: "Read answer",
+    dTitle: "Open questions",
+    dIntro: "Patients' questions in your specialities, checked by our team. Your answers appear publicly with your name and profile.",
+    dOpen: "Open",
+    dAnswered: "Answered by me",
+    dSpecs: "Showing questions for: {list}",
+    dNotVerified: "Your profile must be verified before you can answer questions.",
+    dEmpty: "No open questions in your specialities right now. We'll let you know when one arrives.",
+    dNoneAnswered: "You haven't answered any questions yet.",
+    anonymous: "Anonymous",
+    dEmergencyFlag: "May be urgent",
+    dHidden: "Your answer (hidden by moderators)",
+    dYourAnswer: "Your answer",
+    dAnswerPh: "Write your answer for the patient…",
+    dAnswerHint: "Be clear and kind. Give general guidance, say when to see a doctor in person, and don't prescribe.",
+    dUpdate: "Update answer",
+    dPost: "Post answer",
+    dCancel: "Cancel",
+    dEdit: "Edit",
+    dAnswer: "Answer",
+    dViewPublic: "View public page",
+  },
+  articles: {
+    navLabel: "Health library",
+    crumb: "Health library",
+    eyebrow: "Health library",
+    listTitle: "Health articles written and reviewed by doctors",
+    listTitleIn: "{speciality}: articles by doctors",
+    listSubtitle: "Clear, practical reading from verified doctors on {brand}. No jargon, no scare stories.",
+    searchPlaceholder: "Search articles, e.g. thyroid, sleep, diet",
+    fAge: "Age group",
+    allAges: "All ages",
+    fTopic: "Topic",
+    allTopics: "All topics",
+    results: "{n} articles",
+    clear: "Clear filters",
+    minRead: "{n} min read",
+    reviewed: "Medically reviewed",
+    reviewedBy: "Medically reviewed by {name}",
+    by: "By {name}",
+    editorial: "{brand} health team",
+    empty: "No articles here yet",
+    emptyHint: "Try another filter, or ask a doctor your question.",
+    writeForUs: "Write for us",
+    writeForUsHint: "Doctors, dietitians and health writers can propose an article.",
+    pCta: "Propose an article",
+    publishedOn: "Published {date}",
+    updatedOn: "Updated {date}",
+    aboutAuthor: "About the author",
+    related: "Keep reading",
+    disclaimer: "This article is for general information and doesn't replace advice from your own doctor. If you're worried about symptoms, book a visit.",
+    topics: "Topics",
+    findDoctor: "Find a doctor near you",
+    ageAll: "Everyone",
+    ageChildren: "Children",
+    ageTeens: "Teens",
+    ageAdults: "Adults",
+    ageSeniors: "Older adults",
+    ageWomen: "Women's health",
+    pTitle: "Share what you know with patients",
+    pSubtitle: "Tell us about an article you'd like to write for the {brand} health library. Our editors reply within a week.",
+    pWhy1: "Reach patients looking for clear, trustworthy answers.",
+    pWhy2: "Every article is checked by our editors and reviewed by a doctor.",
+    pWhy3: "You're credited by name, with a link to your profile.",
+    pDoctors: "Already a doctor on our platform? Write directly from your doctor portal under My articles.",
+    pName: "Your name",
+    pEmail: "Email",
+    pCreds: "Qualification or role",
+    pCredsPh: "e.g. MBBS, MD (Paediatrics) or Registered dietitian",
+    pAnySpeciality: "Any / not sure",
+    pWorkingTitle: "Working title",
+    pWorkingTitlePh: "e.g. Five signs your child may need glasses",
+    pOutline: "Outline",
+    pOutlinePh: "Who is it for, the main points you'll cover, and why it matters.",
+    pPrivacy: "We use these details only to reply about your proposal.",
+    pSend: "Send proposal",
+    pSentTitle: "Thank you!",
+    pSent: "Your proposal is with our editors. We'll reply by email.",
+    backToLibrary: "Back to the health library",
+    dTitle: "My articles",
+    dIntro: "Write for patients. Send your draft for review; our editors publish it in the health library with your name.",
+    dNew: "New article",
+    dNewIntro: "Start with a clear title and a short summary. You can save and come back any time.",
+    dEditTitle: "Edit article",
+    dEmpty: "No articles yet",
+    dEmptyHint: "Share practical advice patients often ask you about. Our editors help polish it before it goes live.",
+    open: "Open",
+    view: "View",
+    back: "Back",
+    sDraft: "Draft",
+    sSubmitted: "In review",
+    sChanges: "Needs changes",
+    sPublished: "Published",
+    sArchived: "Archived",
+    notVerified: "Your profile must be verified before you can send articles for review. You can still write drafts.",
+    editorNote: "Note from the editor",
+    lockedReview: "This article is with the editors. Take it back if you need to change something.",
+    lockedLive: "This article is published. Contact the editors to change it.",
+    fTitle: "Title",
+    fTitlePh: "e.g. How to manage acidity with simple habits",
+    fSummary: "Summary",
+    fSummaryPh: "One or two lines that tell readers what they'll learn.",
+    fBody: "Article",
+    fBodyPh: "Write your article…",
+    fBodyHint: "Use short paragraphs and headings. Avoid brand names of medicines and don't give doses.",
+    words: "{n} words",
+    save: "Save",
+    saved: "Saved",
+    submit: "Send for review",
+    submittedNotice: "Sent for review. We'll let you know when it's published.",
+    submitHint: "At least 300 characters. Editors may suggest changes before publishing.",
+    withdraw: "Take back to edit",
+    delete: "Delete draft",
+    deleteConfirm: "Delete this draft? This can't be undone.",
+    publish: "Publish",
+    publishedNotice: "Published to the health library.",
+    requestChanges: "Request changes",
+    notePh: "What should the author change?",
+    sendBack: "Send back",
+    unpublish: "Unpublish",
+    archive: "Archive",
+    fCover: "Cover image",
+    fCoverUpload: "Upload image",
+    fCoverReplace: "Replace image",
+    fCoverRemove: "Remove",
+    fCoverAlt: "Image description",
+    fAges: "Who is it for?",
+    fTopics: "Topics",
+    fAddTopic: "Add a topic…",
+    fTopicsHint: "Pick up to 8 from the health problems list.",
+    fAuthor: "Author",
+    fEditorial: "Editorial team",
+    fReviewer: "Medical reviewer",
+    fNoReviewer: "No reviewer yet",
+    fReviewerHint: "Shown as \"Medically reviewed by\" on the article.",
+  },
+  newsletter: {
+    title: "Monthly health tips by email",
+    emailLabel: "Email address",
+    placeholder: "you@example.com",
+    cta: "Subscribe",
+    providers: "I'm a doctor or clinic: send product updates too",
+    privacy: "We'll email you to confirm. Unsubscribe any time.",
+    sent: "Check your inbox to confirm your subscription.",
+    error: "Couldn't subscribe. Please try again.",
+    confirmTitle: "Confirm your subscription",
+    confirmBody: "Press the button to start getting {brand} health emails.",
+    confirmCta: "Yes, subscribe me",
+    confirmedTitle: "You're subscribed",
+    confirmedBody: "We'll send health tips to {email}. You can unsubscribe from any email.",
+    invalidTitle: "This link doesn't work",
+    invalid: "It may have expired or been used already. Please sign up again from the site footer.",
+    unsubTitle: "Unsubscribe?",
+    unsubBody: "Stop all {brand} newsletter emails to {email}.",
+    unsubCta: "Unsubscribe",
+    unsubDone: "You're unsubscribed",
+    unsubDoneBody: "We won't send newsletter emails to {email} any more. Account and appointment emails aren't affected.",
+    backHome: "Go to home page",
   },
 };

@@ -90,6 +90,20 @@ export function settingOptions(key: string): SettingOption[] | null {
       return [5, 10, 15, 20, 30].map((m) => ({ value: String(m), label: `${m} minutes${m === 10 ? " (default)" : ""}` }));
     case "consult.doctor_share_pct":
       return [50, 60, 70, 75, 80, 85, 90].map((p) => ({ value: String(p), label: `${p}% to the doctor${p === 80 ? " (default)" : ""}` }));
+    case "community.questions_enabled":
+      return [
+        { value: "true", label: "On: patients can ask public questions (default)" },
+        { value: "false", label: "Off: hide the ask form" },
+      ];
+    case "community.questions_daily_limit":
+      return [1, 2, 3, 5, 10, 20].map((n) => ({ value: String(n), label: `${n} a day per patient${n === 3 ? " (default)" : ""}` }));
+    case "community.digest_enabled":
+      return [
+        { value: "true", label: "On: send the monthly patient digest (default)" },
+        { value: "false", label: "Off: no scheduled digest" },
+      ];
+    case "community.digest_day":
+      return [1, 2, 3, 5, 7, 10, 15, 20, 25, 28].map((d) => ({ value: String(d), label: `Day ${d} of the month${d === 1 ? " (default)" : ""}` }));
     case "whatsapp.channel":
       return [
         { value: "sms", label: "SMS" },
@@ -131,6 +145,11 @@ export const SETTINGS_SECTIONS = [
     id: "consult",
     label: "Instant consults",
     description: "Default price, how long patients wait before a refund, and the doctor's share.",
+  },
+  {
+    id: "community",
+    label: "Health Q&A and newsletter",
+    description: "Public questions, the daily ask limit and the monthly patient digest.",
   },
   {
     id: "ai",
@@ -228,6 +247,10 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "consult.default_fee_paise": "Default price (when no speciality or problem price is set)",
   "consult.accept_timeout_min": "Refund if no doctor accepts within",
   "consult.doctor_share_pct": "Doctor's share of the price",
+  "community.questions_enabled": "Public health questions",
+  "community.questions_daily_limit": "Questions a patient can ask per day",
+  "community.digest_enabled": "Monthly patient digest",
+  "community.digest_day": "Send the digest on (IST, from 9 am)",
   "security.api_rate_limit": "API rate limit",
   "security.api_rate_window_ms": "API rate window (ms)",
   "security.oauth_access_token_ttl_sec": "OAuth access token TTL (sec)",
@@ -263,6 +286,7 @@ export const FORM_SECTIONS = new Set([
   "whatsapp",
   "payments",
   "consult",
+  "community",
   "ai",
   "storage",
   "security",

@@ -46,6 +46,9 @@ import {
   MessageCircle,
   MonitorPlay,
   Zap,
+  MessageCircleQuestion,
+  NotebookPen,
+  Mails,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
@@ -111,6 +114,8 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/reviews", label: "Reviews", icon: MessageSquareReply },
       { href: "/doctor/feedback", label: "Feedback", icon: Smile },
       { href: "/doctor/messages", label: "Messages", icon: MessagesSquare },
+      { href: "/doctor/questions", label: "Open questions", labelKey: "qa.dTitle", icon: MessageCircleQuestion },
+      { href: "/doctor/articles", label: "My articles", labelKey: "articles.dTitle", icon: NotebookPen },
       { href: "/doctor/announcements", label: "Announcements", icon: Megaphone },
     ],
   },
@@ -308,6 +313,12 @@ const PATIENT_NAV: NavGroup[] = [
         icon: Heart,
       },
       {
+        href: "/patient/questions",
+        label: "My questions",
+        labelKey: "qa.myQuestions",
+        icon: MessageCircleQuestion,
+      },
+      {
         href: "/patient/waitlist",
         label: "Waitlist",
         labelKey: "engage.waitlist",
@@ -397,6 +408,14 @@ const ADMIN_NAV: NavGroup[] = [
       },
       { href: "/admin/jobs", label: "Jobs", icon: Server },
       { href: "/admin/whatsapp", label: "WhatsApp", icon: MessageCircle },
+    ],
+  },
+  {
+    label: "Content",
+    items: [
+      { href: "/admin/questions", label: "Health Q&A", icon: MessageCircleQuestion },
+      { href: "/admin/articles", label: "Health articles", icon: NotebookPen },
+      { href: "/admin/newsletter", label: "Newsletter", icon: Mails },
     ],
   },
   {

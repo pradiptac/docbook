@@ -15,6 +15,7 @@ type Row = {
   subject: string;
   body: string;
   status: string;
+  tags: string[];
   adminNote: string | null;
   createdAt: string;
 };
@@ -25,6 +26,7 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
   const [pending, startTransition] = useTransition();
   const q = (searchParams.get("q") ?? "").trim().toLowerCase();
   const statusFilter = searchParams.get("status");
+  const tagFilter = searchParams.get("tag");
   const pageRaw = Number(searchParams.get("page") ?? "1");
   const pageSizeRaw = Number(searchParams.get("pageSize") ?? "25");
   const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
@@ -33,6 +35,7 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
   const filtered = useMemo(() => {
     return initial.filter((r) => {
       if (statusFilter && r.status !== statusFilter) return false;
+      if (tagFilter && !r.tags.includes(tagFilter)) return false;
       if (!q) return true;
       return (
         r.subject.toLowerCase().includes(q) ||
@@ -40,7 +43,7 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
         r.body.toLowerCase().includes(q)
       );
     });
-  }, [initial, q, statusFilter]);
+  }, [initial, q, statusFilter, tagFilter]);
 
   const total = filtered.length;
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -67,7 +70,14 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
       sortValue: (r) => r.subject,
       cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium">{r.subject}</p>
+          <p className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate font-medium">{r.subject}</span>
+            {r.tags.map((tag) => (
+              <span key={tag} className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">
+                {tag}
+              </span>
+            ))}
+          </p>
           <p className="truncate text-xs text-muted-foreground">{r.email}</p>
         </div>
       ),
@@ -117,6 +127,11 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
             { value: "RESOLVED", label: "Resolved" },
             { value: "CLOSED", label: "Closed" },
           ],
+        },
+        {
+          id: "tag",
+          label: "Tag",
+          options: [{ value: "content", label: "Content (article proposals)" }],
         },
       ]}
       rowActions={(r) => (
