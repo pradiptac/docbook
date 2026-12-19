@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/data-table/DataTable";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { QueueRow } from "./queue-board";
+import { ProviderVisitActions } from "@/components/visits/provider-visit-actions";
 
 const ACTIONS: Record<string, { action: string; label: string }[]> = {
   CONFIRMED: [
@@ -38,12 +39,16 @@ export function QueueTable({
   onAction,
   onJoinVideo,
   pending,
+  today,
+  onChanged,
 }: {
   rows: QueueRow[];
   mode: "clinic" | "doctor";
   onAction: (id: string, action: string) => Promise<void>;
   onJoinVideo: (id: string) => Promise<void>;
   pending: boolean;
+  today?: string;
+  onChanged?: (message: string) => void;
 }) {
   const searchParams = useSearchParams();
   const q = (searchParams.get("q") ?? "").trim().toLowerCase();
@@ -169,6 +174,17 @@ export function QueueTable({
                 {a.label}
               </button>
             ))}
+            {today && onChanged ? (
+              <ProviderVisitActions
+                appointmentId={r.id}
+                patientName={r.patient.name}
+                startsAt={r.startsAt}
+                status={r.status}
+                today={today}
+                onDone={onChanged}
+                size="xs"
+              />
+            ) : null}
           </div>
         );
       }}

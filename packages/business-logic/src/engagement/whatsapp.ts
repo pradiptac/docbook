@@ -23,6 +23,7 @@ export const WHATSAPP_TEMPLATES = {
   vaccine_due: { name: "docbook_vaccine_due", params: ["child", "vaccines", "link"], about: "Vaccination due" },
   doctor_reply: { name: "docbook_doctor_reply", params: ["doctor", "link"], about: "Doctor replied to your question" },
   feedback_request: { name: "docbook_feedback", params: ["doctor", "link"], about: "How was your visit?" },
+  visit_changed: { name: "docbook_visit_changed", params: ["doctor", "new time", "link"], about: "Doctor/clinic moved your visit" },
 } as const;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;

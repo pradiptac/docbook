@@ -275,6 +275,8 @@ export async function listAvailableSlots(
   practiceLocationId: string | null;
   associationId: string | null;
   clinicBranchId: string | null;
+  /** How the fee is paid: ONLINE, ONLINE_OR_IN_HAND or IN_HAND. */
+  paymentMode: "ONLINE" | "ONLINE_OR_IN_HAND" | "IN_HAND";
   slots: SlotDto[];
 }> {
   const doctor = await loadDoctorForBooking(db, input.doctorSlug);
@@ -282,6 +284,12 @@ export async function listAvailableSlots(
   const schedule = await resolveSchedule(db, doctor, {
     locationId: input.locationId,
     associationId: input.associationId,
+  });
+  const { policyForVisit } = await import("./changes");
+  const { paymentMode } = await policyForVisit(db, {
+    doctorProfileId: doctor.id,
+    clinicBranchId: schedule.clinicBranchId,
+    associationId: schedule.associationId,
   });
 
   const { year, month, day } = parseIsoDate(input.date);
@@ -312,6 +320,7 @@ export async function listAvailableSlots(
       practiceLocationId: schedule.practiceLocationId,
       associationId: schedule.associationId,
       clinicBranchId: schedule.clinicBranchId,
+      paymentMode,
       slots: [],
     };
   }
@@ -325,6 +334,7 @@ export async function listAvailableSlots(
       practiceLocationId: schedule.practiceLocationId,
       associationId: schedule.associationId,
       clinicBranchId: schedule.clinicBranchId,
+      paymentMode,
       slots: [],
     };
   }
@@ -359,6 +369,7 @@ export async function listAvailableSlots(
     practiceLocationId: schedule.practiceLocationId,
     associationId: schedule.associationId,
     clinicBranchId: schedule.clinicBranchId,
+    paymentMode,
     slots: free.map((s) => ({
       startsAt: s.startsAt.toISOString(),
       endsAt: s.endsAt.toISOString(),
@@ -481,12 +492,19 @@ export async function createHold(
   }
 
   const depositPaise = doctor.noShowDepositPaise ?? 0;
-  const paymentStatus =
-    depositPaise > 0 || (schedule.feePaise ?? 0) > 0
-      ? depositPaise > 0
-        ? "PENDING"
-        : "NOT_REQUIRED"
-      : "NOT_REQUIRED";
+  // Payment mode (doctor's, or the clinic's when it sets one): online fees
+  // make the visit PENDING payment; in-hand fees are collected at the visit.
+  const { policyForVisit, collectOnline } = await import("./changes");
+  const { getPaymentsAvailability } = await import("../payments/provider");
+  const policy = await policyForVisit(db, {
+    doctorProfileId: doctor.id,
+    clinicBranchId: schedule.clinicBranchId,
+    associationId: schedule.associationId,
+  });
+  const online =
+    (schedule.feePaise ?? 0) > 0 &&
+    collectOnline(policy.paymentMode, input.payMode, getPaymentsAvailability().available);
+  const paymentStatus = depositPaise > 0 || online ? "PENDING" : "NOT_REQUIRED";
 
   try {
     const created = await db.$transaction(async (tx) => {
@@ -677,6 +695,7 @@ export async function cancelAppointment(
   actorUserId: string,
   appointmentId: string,
   reason?: string,
+  opts: { by?: "patient" | "doctor" | "clinic" | "admin" } = {},
 ): Promise<AppointmentWithRelations> {
   const appointment = await db.appointment.findUnique({
     where: { id: appointmentId },
@@ -696,7 +715,8 @@ export async function cancelAppointment(
   });
   const isPatient = appointment.patientUserId === actorUserId;
   const isDoctor = doctorOwner?.userId === actorUserId;
-  if (!isPatient && !isDoctor) {
+  // `opts.by` means the caller (cancelVisit) already checked who may act.
+  if (!opts.by && !isPatient && !isDoctor) {
     throw new AuthorizationError(
       "FORBIDDEN",
       "You cannot cancel this appointment.",
@@ -723,8 +743,12 @@ export async function cancelAppointment(
   });
   const hoursUntil =
     (appointment.startsAt.getTime() - Date.now()) / 3600_000;
+  const by = opts.by ?? (isPatient ? "patient" : "doctor");
+  // The flat late fee applies to pay-at-clinic visits; prepaid visits get a
+  // partial refund instead (see cancelVisit).
   const applyFee =
-    isPatient &&
+    by === "patient" &&
+    appointment.paymentStatus !== "PAID" &&
     priorStatus === "CONFIRMED" &&
     hoursUntil < 24 &&
     (doctorPolicy?.cancellationFeePaise ?? 0) > 0;
@@ -740,6 +764,7 @@ export async function cancelAppointment(
         cancelledAt: new Date(),
         cancellationReason: reason,
         cancellationFeePaise,
+        cancelledBy: by,
         expiresAt: null,
         statusHistory: {
           create: {
@@ -799,52 +824,23 @@ export async function getAppointmentForPatient(
   return appointment;
 }
 
+/**
+ * Patient reschedule (API v1). Moves the visit in place so payment and
+ * history stay with it; the policy checks live in `rescheduleVisit`.
+ */
 export async function rescheduleAppointment(
   db: PrismaClient,
   patientUserId: string,
   appointmentId: string,
   input: RescheduleAppointmentInput,
 ): Promise<AppointmentWithRelations> {
-  const existing = await getAppointmentForPatient(
-    db,
-    patientUserId,
-    appointmentId,
-  );
-  if (
-    existing.status !== "CONFIRMED" &&
-    existing.status !== "HELD" &&
-    existing.status !== "PENDING_CONFIRMATION"
-  ) {
-    throw new AuthorizationError(
-      "INVALID_STATE",
-      `Cannot reschedule appointment in status ${existing.status}.`,
-      409,
-    );
-  }
-
-  const doctorSlug = existing.doctor.slug;
-  await cancelAppointment(
-    db,
-    patientUserId,
-    appointmentId,
-    input.reason ?? "Rescheduled",
-  );
-
-  const hold = await createHold(db, patientUserId, {
-    doctorSlug,
+  await getAppointmentForPatient(db, patientUserId, appointmentId);
+  const { rescheduleVisit } = await import("./changes");
+  const { appointment } = await rescheduleVisit(db, patientUserId, appointmentId, {
     startsAt: input.startsAt,
-    idempotencyKey: input.idempotencyKey,
-    practiceLocationId: input.practiceLocationId,
-    associationId: input.associationId,
-    familyMemberId: existing.familyMemberId ?? undefined,
-    modality: existing.modality,
+    reason: input.reason,
   });
-  const confirmed = await confirmHold(db, patientUserId, hold.id);
-  const { emitAppointmentEvent } = await import("../webhooks/service");
-  await emitAppointmentEvent(db, "appointment.rescheduled", confirmed, {
-    previousAppointmentId: appointmentId,
-  }).catch(() => undefined);
-  return confirmed;
+  return appointment;
 }
 
 export async function listDoctorAppointments(

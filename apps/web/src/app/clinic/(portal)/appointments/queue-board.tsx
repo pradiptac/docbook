@@ -10,7 +10,8 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { QueueTable } from "./queue-table";
 import { FollowUpPicker } from "@/components/engagement/follow-up-picker";
 import Link from "next/link";
-import { Stethoscope } from "lucide-react";
+import { CheckCircle2, Stethoscope } from "lucide-react";
+import { ProviderVisitActions } from "@/components/visits/provider-visit-actions";
 
 export type QueueRow = {
   id: string;
@@ -69,9 +70,12 @@ export function QueueBoard({
   walkInTargets,
   mode,
   followUps,
+  today,
 }: {
   initial: QueueRow[];
   date: string;
+  /** Today in IST; enables Reschedule / Cancel on upcoming visits. */
+  today?: string;
   walkInTargets: WalkInTarget[];
   mode: "clinic" | "doctor";
   /** appointmentId → follow-up due date; enables the follow-up control (doctor view). */
@@ -82,6 +86,11 @@ export function QueueBoard({
   const view = searchParams.get("view") === "table" ? "table" : "board";
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  function changed(message: string) {
+    setNotice(message);
+    startTransition(() => router.refresh());
+  }
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [patientName, setPatientName] = useState("");
   const [patientPhone, setPatientPhone] = useState("");
@@ -144,7 +153,7 @@ export function QueueBoard({
       return;
     }
     if (body?.videoJoinUrl) {
-      window.location.href = body.videoJoinUrl;
+      window.location.assign(body.videoJoinUrl);
       return;
     }
     startTransition(() => router.refresh());
@@ -265,6 +274,16 @@ export function QueueBoard({
                 {a.label}
               </button>
             ))}
+            {today ? (
+              <ProviderVisitActions
+                appointmentId={row.id}
+                patientName={row.patient.name}
+                startsAt={row.startsAt}
+                status={row.status}
+                today={today}
+                onDone={changed}
+              />
+            ) : null}
           </div>
         ) : null}
         {canFollowUp ? (
@@ -403,6 +422,11 @@ export function QueueBoard({
       </div>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {notice ? (
+        <p className="db-pop-in flex items-center gap-2 rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand" role="status">
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden /> {notice}
+        </p>
+      ) : null}
 
       {view === "table" ? (
         <QueueTable
@@ -411,6 +435,8 @@ export function QueueBoard({
           pending={pending}
           onAction={runAction}
           onJoinVideo={joinVideo}
+          today={today}
+          onChanged={changed}
         />
       ) : (
         <>

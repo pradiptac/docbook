@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { getTranslator } from "@/lib/i18n/server-t";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
   getAppointmentForPatient,
+  visitChangeInfo,
   requireRoles,
   toAppointmentDto,
 } from "@docbook/business-logic";
@@ -45,6 +47,19 @@ async function Content({
   const { id } = await searchParams;
   if (!id) redirect("/patient/appointments");
 
+  const { t, locale: uiLocale } = await getTranslator();
+  const locale = uiLocale === "en" ? "en-IN" : uiLocale;
+  const change = await visitChangeInfo(prisma, ctx.me.user.id, id).catch(() => null);
+  const fullUntil = change?.options.fullRefundUntil
+    ? new Date(change.options.fullRefundUntil).toLocaleString(locale, {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "Asia/Kolkata",
+      })
+    : null;
   const appointment = toAppointmentDto(
     await getAppointmentForPatient(prisma, ctx.me.user.id, id),
   );
@@ -80,6 +95,9 @@ async function Content({
           <p>
             {appointment.clinicBranch.name}, {appointment.clinicBranch.city}
           </p>
+        ) : null}
+        {change && change.policy.patientCanCancel && fullUntil && change.options.paidPaise > 0 ? (
+          <p className="text-sm text-muted-foreground">{t("engage.vcFreeUntil", { when: fullUntil })}</p>
         ) : null}
         {appointment.feePaise != null ? (
           <p>Fee: ₹{(appointment.feePaise / 100).toFixed(0)} (pay at clinic)</p>

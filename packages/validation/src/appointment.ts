@@ -32,6 +32,8 @@ export const createHoldSchema = z
     associationId: z.string().min(1).optional(),
     familyMemberId: z.string().min(1).optional(),
     modality: z.enum(["IN_PERSON", "TELEMEDICINE"]).optional(),
+    /** Patient's choice when the doctor/clinic allows online or in-hand. */
+    payMode: z.enum(["online", "in_hand"]).optional(),
   })
   .superRefine((v, ctx) => {
     const hasLoc = Boolean(v.practiceLocationId);

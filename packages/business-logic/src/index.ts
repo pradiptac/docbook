@@ -53,6 +53,7 @@ export * from "./subscriptions/service";
 export * from "./appointments/service";
 export * from "./appointments/queue";
 export * from "./appointments/time";
+export * from "./appointments/changes";
 export * from "./discovery/service";
 export * from "./discovery/booking-contexts";
 export * from "./discovery/home-showcase";

@@ -2,7 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getOwnedClinic, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { getClinicVisitPolicy, getOwnedClinic, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { VisitPolicyCard } from "@/components/visits/visit-policy-card";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
 import { clinicPortalGate } from "@/lib/clinic-portal";
 import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
@@ -30,6 +31,11 @@ const SECTIONS = [
     id: "staff",
     label: "Staff & roles",
     description: "Invite clinic staff and manage access.",
+  },
+  {
+    id: "visits",
+    label: "Payments & changes",
+    description: "One policy for every doctor at the clinic, or each doctor's own.",
   },
   {
     id: "billing",
@@ -146,6 +152,14 @@ async function Content({
           </Link>
         </div>
       </div>
+    );
+  } else if (section === "visits") {
+    body = (
+      <VisitPolicyCard
+        endpoint="/api/v1/clinics/me/visit-policy"
+        initial={await getClinicVisitPolicy(prisma, ctx.me.user.id)}
+        clinic
+      />
     );
   } else if (section === "billing") {
     body = (

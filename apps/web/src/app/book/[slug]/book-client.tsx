@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarX, Info, MapPin, Moon, Sun, Sunrise, Sunset, Video } from "lucide-react";
+import { Banknote, CalendarX, CreditCard, Info, MapPin, Moon, Sun, Sunrise, Sunset, Video } from "lucide-react";
 import { usePaymentsAvailable } from "@/components/payments/use-payments-available";
 import {
   formatPublicFee,
@@ -26,6 +26,8 @@ type Availability = {
   practiceLocationId: string | null;
   associationId: string | null;
   clinicBranchId: string | null;
+  /** Doctor's / clinic's rule for paying the fee. */
+  paymentMode?: "ONLINE" | "ONLINE_OR_IN_HAND" | "IN_HAND";
   slots: Slot[];
 };
 
@@ -171,6 +173,7 @@ export function BookClient({
   const [familyMemberId, setFamilyMemberId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [payChoice, setPayChoice] = useState<"online" | "in_hand">("online");
   const [loading, setLoading] = useState(defaultContextKey !== "");
   const [probing, setProbing] = useState(false);
   const [emptyDays, setEmptyDays] = useState<Set<string>>(() => new Set());
@@ -398,6 +401,11 @@ export function BookClient({
   const feeLabel = formatPublicFee(feePaise);
   const paymentsDown = Boolean(payments && !payments.available);
   const needsPayment = Boolean(feePaise && feePaise > 0);
+  const payMode = availability?.paymentMode ?? "IN_HAND";
+  // What this booking will do about the fee (gateway down → pay in hand).
+  const payOnline =
+    needsPayment && !paymentsDown && (payMode === "ONLINE" || (payMode === "ONLINE_OR_IN_HAND" && payChoice === "online"));
+  const inHandLabel = modality === "TELEMEDICINE" ? "Pay the doctor directly" : "Pay at the clinic";
 
   async function createHold(opts?: { andConfirm?: boolean }) {
     if (!selectedSlot || !selectedContext) return;
@@ -423,6 +431,7 @@ export function BookClient({
           associationId: selectedContext.associationId ?? undefined,
           familyMemberId: familyMemberId || undefined,
           modality,
+          payMode: payMode === "ONLINE_OR_IN_HAND" ? payChoice : undefined,
           idempotencyKey,
         }),
       });
@@ -823,7 +832,47 @@ export function BookClient({
             ) : null}
           </div>
 
-          {needsPayment && paymentsDown ? (
+          {needsPayment && !paymentsDown && payMode === "ONLINE_OR_IN_HAND" ? (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-semibold text-neutral-900">How would you like to pay?</legend>
+              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
+                {([
+                  { value: "online", label: "Pay online now", hint: "UPI, card or net banking. Refunds follow the cancellation policy.", icon: CreditCard },
+                  { value: "in_hand", label: inHandLabel, hint: "Pay when you see the doctor.", icon: Banknote },
+                ] as const).map((o) => {
+                  const on = payChoice === o.value;
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setPayChoice(o.value)}
+                      className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${
+                        on ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-neutral-200 bg-white hover:border-neutral-400"
+                      }`}
+                    >
+                      <o.icon className={`mt-0.5 size-4 shrink-0 ${on ? "text-brand" : "text-neutral-500"}`} aria-hidden />
+                      <span>
+                        <span className="block text-sm font-semibold text-neutral-900">{o.label}</span>
+                        <span className="block text-xs text-neutral-600">{o.hint}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : needsPayment && !paymentsDown && payMode === "ONLINE" ? (
+            <p className="flex items-center gap-2 text-sm text-neutral-600">
+              <CreditCard className="size-4" aria-hidden /> This doctor takes the fee online when you book.
+            </p>
+          ) : needsPayment && payMode === "IN_HAND" ? (
+            <p className="flex items-center gap-2 text-sm text-neutral-600">
+              <Banknote className="size-4" aria-hidden /> {inHandLabel} when you see the doctor.
+            </p>
+          ) : null}
+
+          {needsPayment && paymentsDown && payMode !== "IN_HAND" ? (
             <div className="flex items-start gap-3 rounded-xl border border-[var(--info,#1F4E8C)]/15 bg-[var(--info-soft,#E6F0FF)] px-4 py-3 text-sm text-[var(--info,#1F4E8C)]">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
               <p>
@@ -848,13 +897,7 @@ export function BookClient({
                 {[
                   formatPublicFee(selectedSlot.feePaise ?? availability?.feePaise ?? null),
                   modality === "TELEMEDICINE" ? "Video consult" : null,
-                  needsPayment
-                    ? paymentsDown
-                      ? "Pay at clinic"
-                      : payments
-                        ? "Pay online after confirming"
-                        : null
-                    : null,
+                  needsPayment ? (payOnline ? "Pay online after confirming" : inHandLabel) : null,
                 ]
                   .filter(Boolean)
                   .join(", ") || `Ends ${formatIstTime(selectedSlot.endsAt)}`}

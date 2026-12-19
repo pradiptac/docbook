@@ -278,6 +278,17 @@ model DoctorProfile {
   noShowDepositPaise       Int?
   /// Cancellation fee within policy window (paise).
   cancellationFeePaise     Int?
+  /// Visit change policy: what patients may change and the refund on cancel.
+  patientCanCancel         Boolean              @default(true)
+  patientCanReschedule     Boolean              @default(true)
+  /// No patient changes within this many hours of the visit.
+  changeCutoffHours        Int                  @default(2)
+  maxReschedules           Int                  @default(2)
+  /// Full refund when cancelled at least this many hours ahead; else lateRefundPercent.
+  fullRefundHours          Int                  @default(24)
+  lateRefundPercent        Int                  @default(50)
+  /// How patients pay the consultation fee when booking online.
+  paymentMode              PaymentMode          @default(IN_HAND)
   /// Minutes of buffer between own-practice slots.
   bufferMin                Int                  @default(0)
   /// Cached average of non-hidden patient reviews (1–5). Null when reviewCount is 0.
@@ -546,6 +557,19 @@ model Clinic {
   ssoClientSecretEnc       String?
   /// Custom booking domain e.g. book.clinic.example (D-053).
   customDomain             String?              @unique
+  /// When on, this policy replaces the doctor's for visits at the clinic.
+  visitPolicyOn            Boolean              @default(false)
+  /// Visit change policy: what patients may change and the refund on cancel.
+  patientCanCancel         Boolean              @default(true)
+  patientCanReschedule     Boolean              @default(true)
+  /// No patient changes within this many hours of the visit.
+  changeCutoffHours        Int                  @default(2)
+  maxReschedules           Int                  @default(2)
+  /// Full refund when cancelled at least this many hours ahead; else lateRefundPercent.
+  fullRefundHours          Int                  @default(24)
+  lateRefundPercent        Int                  @default(50)
+  /// How patients pay the consultation fee when booking online.
+  paymentMode              PaymentMode          @default(IN_HAND)
   customDomainVerifiedAt   DateTime?
   /// Extra GSTINs for multi-entity clinics (JSON string array).
   additionalGstins         Json?
@@ -947,6 +971,13 @@ enum AppointmentModality {
   TELEMEDICINE
 }
 
+/// ONLINE: pay when booking. ONLINE_OR_IN_HAND: patient chooses. IN_HAND: pay at the visit.
+enum PaymentMode {
+  ONLINE
+  ONLINE_OR_IN_HAND
+  IN_HAND
+}
+
 enum AppointmentPaymentStatus {
   NOT_REQUIRED
   PENDING
@@ -1009,6 +1040,11 @@ model Appointment {
   feelingCheckSentAt   DateTime?
   feelingResponse      String?
   feelingAnsweredAt    DateTime?
+  /// Visit changes: patient reschedules used, who cancelled, and when the
+  /// doctor/clinic last moved it (which gives the patient a free change).
+  rescheduleCount      Int                      @default(0)
+  cancelledBy          String?
+  providerChangedAt    DateTime?
   /// When the 0–10 "would you recommend" request went to the patient.
   npsSentAt            DateTime?
   createdAt            DateTime                 @default(now())

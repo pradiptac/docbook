@@ -2,7 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getDoctorByUserId, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { getDoctorByUserId, getDoctorVisitPolicy, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { VisitPolicyCard } from "@/components/visits/visit-policy-card";
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { SectionSelect } from "@/components/settings/section-select";
@@ -24,6 +25,11 @@ const SECTIONS = [
     id: "schedule",
     label: "Schedule & exceptions",
     description: "Time-off and one-off schedule changes.",
+  },
+  {
+    id: "visits",
+    label: "Payments & changes",
+    description: "How patients pay, what they may change online, and refunds.",
   },
   {
     id: "billing",
@@ -117,6 +123,8 @@ async function Content({
         </Link>
       </div>
     );
+  } else if (section === "visits") {
+    body = <VisitPolicyCard endpoint="/api/v1/me/visit-policy" initial={await getDoctorVisitPolicy(prisma, ctx.me.user.id)} />;
   } else if (section === "billing") {
     body = (
       <div className="uv-panel flex flex-col gap-3 p-5">
