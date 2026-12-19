@@ -3,13 +3,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
+  activeRunningLate,
   listDoctorDayQueue,
+  listDoctorFollowUps,
   requireRoles,
   todayIstDateString,
   toQueueAppointmentDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
+import { DoctorDayBar } from "@/components/engagement/doctor-day-bar";
 import {
   QueueBoard,
   type WalkInTarget,
@@ -42,6 +45,14 @@ async function Content({
   const date = sp.date ?? todayIstDateString();
   const rows = await listDoctorDayQueue(prisma, ctx.me.user.id, { date });
   const initial = rows.map(toQueueAppointmentDto);
+  const followUpRows = await listDoctorFollowUps(prisma, ctx.me.user.id, {
+    appointmentIds: initial.map((r) => r.id),
+  });
+  const followUps = Object.fromEntries(
+    followUpRows
+      .filter((f) => f.appointmentId && f.status !== "DISMISSED")
+      .map((f) => [f.appointmentId as string, f.dueDate]),
+  );
 
   const walkInTargets: WalkInTarget[] = doctor.locations.map((loc) => ({
     kind: "location",
@@ -79,11 +90,14 @@ async function Content({
         </button>
       </form>
 
+      <DoctorDayBar runningLate={activeRunningLate(doctor)} />
+
       <QueueBoard
         initial={initial}
         date={date}
         walkInTargets={walkInTargets}
         mode="doctor"
+        followUps={followUps}
       />
 
       <Link href="/doctor" className="uv-btn-ghost h-10 w-fit">

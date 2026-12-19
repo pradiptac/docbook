@@ -11,12 +11,14 @@ import {
 } from "lucide-react";
 import { prisma } from "@docbook/database";
 import {
+  listMyDoctors,
   listPatientAppointments,
+  listPatientFollowUps,
   requireRoles,
   toAppointmentDto,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -24,6 +26,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { fmtDateTime } from "@/lib/status";
 import { greetingFor } from "@/lib/greeting";
 import { loadPlatformBranding } from "@/lib/platform-branding";
+import { FollowUpCards } from "@/components/engagement/follow-up-cards";
+import { MyDoctorsStrip } from "@/components/engagement/my-doctors-strip";
 
 async function PatientHomeContent() {
   const { t } = await getTranslator();
@@ -44,6 +48,11 @@ async function PatientHomeContent() {
 
   const brand =
     (await loadPlatformBranding()).platformName?.trim() || "Docbook";
+
+  const [myDoctors, followUps] = await Promise.all([
+    listMyDoctors(prisma, ctx.me.user.id, 10),
+    listPatientFollowUps(prisma, ctx.me.user.id),
+  ]);
 
   const upcoming = (await listPatientAppointments(prisma, ctx.me.user.id))
     .map(toAppointmentDto)
@@ -145,6 +154,16 @@ async function PatientHomeContent() {
           </ul>
         )}
       </section>
+
+      <FollowUpCards initial={followUps} />
+
+      <MyDoctorsStrip
+        doctors={myDoctors}
+        title={t("engage.yourDoctors")}
+        hint={t("engage.yourDoctorsHint")}
+        bookAgain={t("engage.bookAgain")}
+        lastVisitLabel={(date) => t("engage.lastVisit", { date })}
+      />
 
       <section className="uv-fade-up-delay-2 grid grid-cols-2 gap-3">
         {quick.map((item) => {

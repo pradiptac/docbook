@@ -1,6 +1,16 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
+  Bell,
   BarChart3,
+  Fingerprint,
+  Heart,
+  Home,
+  Lock,
+  MessageSquareReply,
+  Pill,
+  QrCode,
+  Receipt,
+  Hourglass,
   Building2,
   CalendarDays,
   CalendarX2,
@@ -24,7 +34,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type NavArea = "doctor" | "clinic" | "admin";
+export type NavArea = "doctor" | "clinic" | "admin" | "patient";
 
 export type NavItem = {
   href: string;
@@ -37,6 +47,7 @@ export type NavItem = {
 
 export type NavGroup = {
   label: string;
+  labelKey?: MessageKey;
   items: NavItem[];
   ownerOnly?: boolean;
 };
@@ -74,6 +85,7 @@ const DOCTOR_NAV: NavGroup[] = [
         labelKey: "portal.analytics",
         icon: BarChart3,
       },
+      { href: "/doctor/reviews", label: "Reviews", icon: MessageSquareReply },
     ],
   },
   {
@@ -85,6 +97,7 @@ const DOCTOR_NAV: NavGroup[] = [
         labelKey: "portal.clinicAssociations",
         icon: Link2,
       },
+      { href: "/doctor/share", label: "Share & QR", icon: QrCode },
     ],
   },
   {
@@ -120,6 +133,18 @@ const CLINIC_NAV: NavGroup[] = [
         label: "Analytics",
         labelKey: "portal.analytics",
         icon: BarChart3,
+      },
+      {
+        href: "/clinic/reviews",
+        label: "Reviews",
+        icon: MessageSquareReply,
+        ownerOnly: true,
+      },
+      {
+        href: "/clinic/share",
+        label: "Share & QR",
+        icon: QrCode,
+        ownerOnly: true,
       },
       {
         href: "/clinic/lab-orders",
@@ -167,6 +192,94 @@ const CLINIC_NAV: NavGroup[] = [
         href: "/clinic/settings",
         label: "Settings",
         icon: Settings,
+      },
+    ],
+  },
+];
+
+const PATIENT_NAV: NavGroup[] = [
+  {
+    label: "Home",
+    labelKey: "engage.menuHome",
+    items: [
+      { href: "/patient", label: "Home", labelKey: "engage.menuHome", icon: Home },
+      {
+        href: "/patient/appointments",
+        label: "Appointments",
+        labelKey: "engage.appointments",
+        icon: CalendarDays,
+      },
+      {
+        href: "/patient/telemedicine",
+        label: "Video visits",
+        labelKey: "engage.videoVisits",
+        icon: Video,
+      },
+      {
+        href: "/notifications",
+        label: "Notifications",
+        labelKey: "engage.notifications",
+        icon: Bell,
+      },
+    ],
+  },
+  {
+    label: "My care",
+    labelKey: "engage.menuMyCare",
+    items: [
+      {
+        href: "/patient/prescriptions",
+        label: "Prescriptions",
+        labelKey: "engage.prescriptions",
+        icon: Pill,
+      },
+      {
+        href: "/patient/invoices",
+        label: "Invoices",
+        labelKey: "engage.invoices",
+        icon: Receipt,
+      },
+      {
+        href: "/patient/family",
+        label: "Family",
+        labelKey: "engage.family",
+        icon: Users,
+      },
+      {
+        href: "/patient/reviews",
+        label: "My reviews",
+        labelKey: "engage.reviews",
+        icon: Heart,
+      },
+      {
+        href: "/patient/waitlist",
+        label: "Waitlist",
+        labelKey: "engage.waitlist",
+        icon: Hourglass,
+      },
+    ],
+  },
+  {
+    label: "Account",
+    labelKey: "engage.menuAccount",
+    items: [
+      {
+        href: "/patient/account",
+        label: "Account",
+        labelKey: "engage.menuAccount",
+        icon: Settings,
+      },
+      {
+        href: "/patient/abha",
+        label: "ABHA health ID",
+        labelKey: "engage.healthId",
+        icon: Fingerprint,
+      },
+      {
+        href: "/patient/privacy",
+        label: "Privacy",
+        labelKey: "engage.privacy",
+        icon: Lock,
       },
     ],
   },
@@ -237,6 +350,7 @@ export const AREA_LABEL: Record<NavArea, string> = {
   doctor: "Doctor",
   clinic: "Clinic",
   admin: "Super Admin",
+  patient: "Patient",
 };
 
 /**
@@ -248,7 +362,13 @@ export function navGroupsFor(
   { clinicStaff = false }: { clinicStaff?: boolean } = {},
 ): NavGroup[] {
   const groups =
-    area === "doctor" ? DOCTOR_NAV : area === "clinic" ? CLINIC_NAV : ADMIN_NAV;
+    area === "doctor"
+      ? DOCTOR_NAV
+      : area === "clinic"
+        ? CLINIC_NAV
+        : area === "patient"
+          ? PATIENT_NAV
+          : ADMIN_NAV;
   if (!clinicStaff) return groups;
   return groups
     .filter((g) => !g.ownerOnly)

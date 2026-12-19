@@ -1,0 +1,36 @@
+import type { PrismaClient } from "@docbook/database";
+import { sendDueAppointmentReminders } from "../notifications/reminders";
+import { sendDueFollowUpReminders } from "./follow-ups";
+
+export type SweepStep = (db: PrismaClient, now: Date) => Promise<Record<string, number>>;
+
+const extraSteps: SweepStep[] = [];
+
+/** Later phases register more periodic steps (medicine reminders, digests, …). */
+export function registerSweepStep(step: SweepStep) {
+  extraSteps.push(step);
+}
+
+/**
+ * Periodic engagement sweep: appointment reminders, follow-up nudges and any
+ * registered steps. Each step is isolated so one failure doesn't stop the rest.
+ */
+export async function runEngagementSweep(
+  db: PrismaClient,
+  now = new Date(),
+): Promise<Record<string, number | string>> {
+  const out: Record<string, number | string> = {};
+  const steps: [string, SweepStep][] = [
+    ["appointments", async (d, n) => sendDueAppointmentReminders(d, n)],
+    ["followUps", async (d, n) => sendDueFollowUpReminders(d, n)],
+    ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
+  ];
+  for (const [name, step] of steps) {
+    try {
+      Object.assign(out, await step(db, now));
+    } catch (err) {
+      out[`${name}Error`] = err instanceof Error ? err.message : "failed";
+    }
+  }
+  return out;
+}

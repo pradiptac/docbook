@@ -8,7 +8,7 @@ import {
   listMyWaitlist,
   toWaitlistDto,
 } from "@docbook/business-logic";
-import { PageShell } from "@/components/layout/page-shell";
+import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { requireAuthedUser } from "@/lib/api-auth";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { todayIstDateString } from "@docbook/business-logic";

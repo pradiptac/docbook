@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getPatientAbha, requireRoles } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { AbhaForm } from "./abha-form";
 import { AbdmExtensions } from "./abdm-extensions";
 

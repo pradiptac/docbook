@@ -1,16 +1,20 @@
 import { Worker } from "bullmq";
 import {
   QUEUE_EMAIL_RETRY,
+  QUEUE_ENGAGEMENT,
   QUEUE_HOLD_EXPIRY,
   QUEUE_WEBHOOK_DELIVERY,
+  ensureEngagementSweep,
   ensureHoldExpirySweep,
   getRedisConnection,
   isQueueEnabled,
   type EmailRetryJob,
+  type EngagementJob,
   type HoldExpiryJob,
   type WebhookDeliveryJob,
 } from "@docbook/queue";
 import { processEmailRetryJob } from "./processors/email-retry";
+import { processEngagementJob } from "./processors/engagement";
 import { processHoldExpiryJob } from "./processors/hold-expiry";
 import { processWebhookDeliveryJob } from "./processors/webhook-delivery";
 import { startFailedJobAlerts } from "./failed-job-alerts";
@@ -30,6 +34,7 @@ async function main() {
   }
 
   await ensureHoldExpirySweep(60_000);
+  await ensureEngagementSweep(5 * 60_000);
 
   const holdWorker = new Worker<HoldExpiryJob>(
     QUEUE_HOLD_EXPIRY,
@@ -46,6 +51,18 @@ async function main() {
     processWebhookDeliveryJob,
     { connection, concurrency: 4 },
   );
+
+  const engagementWorker = new Worker<EngagementJob>(
+    QUEUE_ENGAGEMENT,
+    processEngagementJob,
+    { connection, concurrency: 1 },
+  );
+  engagementWorker.on("failed", (job, err) => {
+    console.error(
+      `[docbook:workers] engagement-sweep ${job?.id} failed`,
+      err.message,
+    );
+  });
 
   holdWorker.on("completed", (job, result) => {
     console.info(
@@ -85,7 +102,7 @@ async function main() {
   });
 
   console.info(
-    "[docbook:workers] listening on hold-expiry + email-retry + webhook-delivery",
+    "[docbook:workers] listening on hold-expiry + email-retry + webhook-delivery + engagement-sweep",
   );
 
   const stopAlerts = startFailedJobAlerts(connection);
@@ -96,6 +113,7 @@ async function main() {
       holdWorker.close(),
       emailWorker.close(),
       webhookWorker.close(),
+      engagementWorker.close(),
     ]);
     process.exit(0);
   };

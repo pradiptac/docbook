@@ -2,6 +2,8 @@ import { Queue } from "bullmq";
 import { getRedisConnection, isQueueEnabled } from "./connection";
 import {
   QUEUE_EMAIL_RETRY,
+  QUEUE_ENGAGEMENT,
+  type EngagementJob,
   QUEUE_HOLD_EXPIRY,
   QUEUE_WEBHOOK_DELIVERY,
   type EmailRetryJob,
@@ -12,6 +14,7 @@ import {
 let holdQueue: Queue<HoldExpiryJob> | null | undefined;
 let emailQueue: Queue<EmailRetryJob> | null | undefined;
 let webhookQueue: Queue<WebhookDeliveryJob> | null | undefined;
+let engagementQueue: Queue<EngagementJob> | null | undefined;
 
 export function getHoldQueue(): Queue<HoldExpiryJob> | null {
   if (!isQueueEnabled()) return null;
@@ -51,6 +54,35 @@ export function getWebhookQueue(): Queue<WebhookDeliveryJob> | null {
   return webhookQueue;
 }
 
+export function getEngagementQueue(): Queue<EngagementJob> | null {
+  if (!isQueueEnabled()) return null;
+  if (engagementQueue !== undefined) return engagementQueue;
+  const connection = getRedisConnection();
+  if (!connection) {
+    engagementQueue = null;
+    return null;
+  }
+  engagementQueue = new Queue<EngagementJob>(QUEUE_ENGAGEMENT, { connection });
+  return engagementQueue;
+}
+
+/** Ensure the repeatable engagement sweep exists (idempotent by jobId). */
+export async function ensureEngagementSweep(everyMs = 5 * 60_000): Promise<boolean> {
+  const queue = getEngagementQueue();
+  if (!queue) return false;
+  await queue.add(
+    "sweep",
+    { type: "sweep" },
+    {
+      repeat: { every: everyMs },
+      jobId: "engagement-sweep",
+      removeOnComplete: 50,
+      removeOnFail: 100,
+    },
+  );
+  return true;
+}
+
 /** Named queues for Super Admin inspection. */
 export function listManagedQueues(): Array<{
   name: string;
@@ -60,6 +92,7 @@ export function listManagedQueues(): Array<{
     { name: QUEUE_HOLD_EXPIRY, queue: getHoldQueue() },
     { name: QUEUE_EMAIL_RETRY, queue: getEmailQueue() },
     { name: QUEUE_WEBHOOK_DELIVERY, queue: getWebhookQueue() },
+    { name: QUEUE_ENGAGEMENT, queue: getEngagementQueue() },
   ];
 }
 
@@ -135,4 +168,5 @@ export function resetQueuesForTests() {
   holdQueue = undefined;
   emailQueue = undefined;
   webhookQueue = undefined;
+  engagementQueue = undefined;
 }

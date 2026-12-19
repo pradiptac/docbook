@@ -7,7 +7,7 @@ import {
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
-import { PageShell } from "@/components/layout/page-shell";
+import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { ReviewForm } from "./review-form";
 
 async function Content() {

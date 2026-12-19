@@ -40,6 +40,8 @@ describe("canSubmitDoctor", () => {
       isDemo: false,
       promotedUntil: null,
       promoteRank: 0,
+      runningLateMin: null,
+      runningLateUntil: null,
       noShowDepositPaise: null,
       cancellationFeePaise: null,
       bufferMin: 0,

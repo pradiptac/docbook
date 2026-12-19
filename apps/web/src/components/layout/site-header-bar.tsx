@@ -22,6 +22,7 @@ import { signOutAction } from "@/app/patient/actions";
 import { cn } from "@/lib/utils";
 import { NavGroups } from "./side-nav";
 import { AppStoreButtons } from "@/components/marketing/store-buttons";
+import { NotificationBell } from "@/components/engagement/notification-bell";
 import { AppPromoBanner } from "@/components/marketing/app-promo-banner";
 import { navGroupsFor, type NavArea } from "./nav-config";
 
@@ -90,7 +91,10 @@ export function SiteHeaderBar({
           {user === undefined ? (
             <span aria-hidden className="size-8 rounded-full bg-muted" />
           ) : user ? (
-            <AccountMenu user={user} homeHref={homeHref} />
+            <>
+              <NotificationBell />
+              <AccountMenu user={user} homeHref={homeHref} />
+            </>
           ) : (
             <>
               <Link
@@ -109,6 +113,11 @@ export function SiteHeaderBar({
           )}
         </nav>
 
+        {user ? (
+          <div className="ml-auto md:hidden">
+            <NotificationBell />
+          </div>
+        ) : null}
         <MobileMenu
           user={user}
           homeHref={homeHref}

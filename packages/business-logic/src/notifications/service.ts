@@ -10,6 +10,8 @@ import {
   pushWaitlistSlotAvailable,
 } from "./push";
 import { resolveEmailTemplate } from "./resolve-template";
+import { addInboxItem } from "../engagement/inbox";
+import { closeFollowUpsForBooking } from "../engagement/follow-ups";
 import {
   smsAppointmentCancelled,
   smsAppointmentConfirmed,
@@ -115,6 +117,71 @@ async function auditFailure(
     });
 }
 
+/** Inbox items for patient + doctor and follow-up bookkeeping. Never throws. */
+async function appointmentInbox(
+  db: PrismaClient,
+  appointment: NotifiableAppointment,
+  kind: "confirmed" | "cancelled",
+  reason?: string | null,
+) {
+  try {
+    const doctor = await db.doctorProfile.findUnique({
+      where: { slug: appointment.doctor.slug },
+      select: { id: true, userId: true },
+    });
+    const patient = await db.user.findUnique({
+      where: { id: appointment.patientUserId },
+      select: { name: true },
+    });
+    const doctorName = appointment.doctor.displayName ?? appointment.doctor.slug;
+    const when = formatIst(appointment.startsAt);
+    if (kind === "confirmed") {
+      await addInboxItem(db, {
+        userId: appointment.patientUserId,
+        kind: "appointment",
+        title: `Booked with ${doctorName}`,
+        body: `${when} IST${locationLabel(appointment) ? ` · ${locationLabel(appointment)}` : ""}`,
+        href: "/patient/appointments",
+      });
+      if (doctor && doctor.userId !== appointment.patientUserId) {
+        await addInboxItem(db, {
+          userId: doctor.userId,
+          kind: "appointment",
+          title: `New booking: ${patient?.name ?? "Patient"}`,
+          body: `${when} IST`,
+          href: "/doctor/appointments",
+        });
+      }
+      if (doctor) {
+        await closeFollowUpsForBooking(db, {
+          id: appointment.id,
+          patientUserId: appointment.patientUserId,
+          doctorProfileId: doctor.id,
+        });
+      }
+    } else {
+      await addInboxItem(db, {
+        userId: appointment.patientUserId,
+        kind: "appointment",
+        title: `Visit with ${doctorName} cancelled`,
+        body: `${when} IST${reason?.trim() ? ` · ${reason.trim()}` : ""}`,
+        href: "/patient/appointments",
+      });
+      if (doctor && doctor.userId !== appointment.patientUserId) {
+        await addInboxItem(db, {
+          userId: doctor.userId,
+          kind: "appointment",
+          title: `Cancelled: ${patient?.name ?? "Patient"}`,
+          body: `${when} IST`,
+          href: "/doctor/appointments",
+        });
+      }
+    }
+  } catch {
+    /* inbox is best effort */
+  }
+}
+
 /**
  * Fire-and-forget safe: never throws to callers. Failures are written to audit_log
  * and optionally enqueued for BullMQ retry when REDIS_URL is set.
@@ -126,6 +193,7 @@ export async function notifyAppointmentConfirmed(
   options: NotifyOptions = {},
 ): Promise<void> {
   const enqueueRetryOnFailure = options.enqueueRetryOnFailure !== false;
+  if (enqueueRetryOnFailure) await appointmentInbox(db, appointment, "confirmed");
   try {
     const patient = await loadPatient(db, appointment.patientUserId);
     if (!patient) return;
@@ -200,6 +268,7 @@ export async function notifyAppointmentCancelled(
   options: NotifyOptions = {},
 ): Promise<void> {
   const enqueueRetryOnFailure = options.enqueueRetryOnFailure !== false;
+  if (enqueueRetryOnFailure) await appointmentInbox(db, appointment, "cancelled", reason);
   try {
     const patient = await loadPatient(db, appointment.patientUserId);
     if (!patient) return;

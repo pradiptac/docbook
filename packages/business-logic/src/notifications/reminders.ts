@@ -2,6 +2,7 @@ import type { PrismaClient } from "@docbook/database";
 import { getSmsProvider } from "./sms-provider";
 import { getNotificationTemplate } from "../cms/service";
 import { hasFeature } from "../subscriptions/service";
+import { channelEnabled } from "../engagement/inbox";
 
 function formatIst(d: Date) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -68,6 +69,7 @@ export async function sendDueAppointmentReminders(
   for (const appt of due24) {
     const phone = appt.patient.phone?.trim();
     if (!phone) continue;
+    if (!(await channelEnabled(db, appt.patient.id, "sms", now))) continue;
 
     const doctorOk = await hasFeature(
       db,
@@ -123,6 +125,7 @@ export async function sendDueAppointmentReminders(
   for (const appt of due2) {
     const phone = appt.patient.phone?.trim();
     if (!phone) continue;
+    if (!(await channelEnabled(db, appt.patient.id, "sms", now))) continue;
     const doctorOk = await hasFeature(
       db,
       { kind: "doctor", doctorProfileId: appt.doctor.id },
