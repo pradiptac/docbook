@@ -324,6 +324,8 @@ export const pa: MessageTree = {
     rx: "ਪ੍ਰਿਸਕ੍ਰਿਪਸ਼ਨ",
     accountTitle: "ਖਾਤਾ",
     name: "ਨਾਮ",
+    editName: "ਬਦਲੋ",
+    nameInvalid: "1 ਤੋਂ 80 ਅੱਖਰਾਂ ਵਿਚਕਾਰ ਨਾਮ ਲਿਖੋ।",
     roles: "ਭੂਮਿਕਾਵਾਂ",
     familyMembers: "ਪਰਿਵਾਰਕ ਮੈਂਬਰ",
     familyMembersHint: "ਕਿਸ ਲਈ ਬੁੱਕ ਕਰ ਸਕਦੇ ਹੋ ਪ੍ਰਬੰਧਿਤ ਕਰੋ",

@@ -324,6 +324,8 @@ export const ml: MessageTree = {
     rx: "പ്രിസ്ക്രിപ്ഷൻ",
     accountTitle: "അക്കൗണ്ട്",
     name: "പേര്",
+    editName: "മാറ്റുക",
+    nameInvalid: "1 മുതൽ 80 വരെ അക്ഷരങ്ങളുള്ള പേര് നൽകുക.",
     roles: "റോളുകൾ",
     familyMembers: "കുടുംബാംഗങ്ങൾ",
     familyMembersHint: "ആർക്ക് ബുക്ക് ചെയ്യാമെന്ന് നിയന്ത്രിക്കുക",

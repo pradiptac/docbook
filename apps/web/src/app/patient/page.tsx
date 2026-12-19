@@ -22,7 +22,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fmtDateTime } from "@/lib/status";
-import { dayGreeting } from "@/lib/greeting";
+import { greetingFor } from "@/lib/greeting";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 
 async function PatientHomeContent() {
@@ -42,7 +42,9 @@ async function PatientHomeContent() {
     redirect("/login");
   }
 
-  const firstName = ctx.me.user.name.split(/\s+/)[0] ?? ctx.me.user.name;
+  const brand =
+    (await loadPlatformBranding()).platformName?.trim() || "Docbook";
+
   const upcoming = (await listPatientAppointments(prisma, ctx.me.user.id))
     .map(toAppointmentDto)
     .filter((a) => a.status === "CONFIRMED" || a.status === "HELD")
@@ -79,9 +81,9 @@ async function PatientHomeContent() {
     <>
       <PageHeader
         className="uv-fade-up"
-        title={`${dayGreeting()}, ${firstName}`}
+        title={greetingFor(ctx.me.user.name, [brand])}
         description={t("patient.homeSupport", {
-          brand: (await loadPlatformBranding()).platformName?.trim() || "Docbook",
+          brand,
         })}
         actions={
           <Link href="/search" className="uv-btn-primary h-10 max-md:min-h-11">

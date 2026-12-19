@@ -324,6 +324,8 @@ export const bn: MessageTree = {
     rx: "প্রেসক্রিপশন",
     accountTitle: "অ্যাকাউন্ট",
     name: "নাম",
+    editName: "সম্পাদনা",
+    nameInvalid: "১ থেকে ৮০ অক্ষরের মধ্যে একটি নাম লিখুন।",
     roles: "ভূমিকা",
     familyMembers: "পরিবারের সদস্য",
     familyMembersHint: "যাদের জন্য বুক করতে পারেন",

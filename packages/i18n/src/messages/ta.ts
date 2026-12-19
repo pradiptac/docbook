@@ -324,6 +324,8 @@ export const ta: MessageTree = {
     rx: "மருந்துச்சீட்டு",
     accountTitle: "கணக்கு",
     name: "பெயர்",
+    editName: "மாற்று",
+    nameInvalid: "1 முதல் 80 எழுத்துகளுக்குள் பெயரை உள்ளிடவும்.",
     roles: "பாத்திரங்கள்",
     familyMembers: "குடும்ப உறுப்பினர்கள்",
     familyMembersHint: "யாருக்கு முன்பதிவு செய்யலாம் என்பதை நிர்வகிக்கவும்",
