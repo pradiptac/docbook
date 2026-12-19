@@ -3,13 +3,11 @@ import { takeRateLimitAsync } from "@docbook/business-logic";
 import { loginBodySchema } from "@docbook/validation";
 import { APIError } from "better-auth/api";
 import { auth } from "@/lib/auth";
+import { clientIpFromHeaders } from "@/lib/client-ip";
 
+/** Same client IP rule as the proxy: a spoofed left-hand X-Forwarded-For is ignored. */
 function clientKey(request: Request): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "local"
-  );
+  return clientIpFromHeaders((name) => request.headers.get(name));
 }
 
 export async function POST(request: Request) {

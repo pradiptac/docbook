@@ -135,7 +135,11 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  let response = NextResponse.next();
+  // Route identity for Bearer scope checks (lib/api-auth). Always overwrite
+  // so a client cannot pick the route its key is checked against.
+  const forwarded = new Headers(request.headers);
+  forwarded.set("x-docbook-route", `${request.method} ${pathname}`);
+  let response = NextResponse.next({ request: { headers: forwarded } });
 
   if (!skipIpLimit(pathname)) {
     const isCatcher = catcherLimit(pathname);

@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
@@ -7,6 +7,7 @@ import {
 } from "@docbook/business-logic";
 import { verifyOtpSchema } from "@docbook/validation";
 import { jsonError } from "@/lib/api-auth";
+import { auth } from "@/lib/auth";
 
 /**
  * Phone OTP verify → Better Auth-compatible session cookie (D-052).
@@ -34,22 +35,28 @@ export async function POST(request: Request) {
       parsed.data.name,
     );
 
-    const token = randomBytes(32).toString("hex");
-    const sessionId = randomBytes(16).toString("hex");
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    await prisma.session.create({
-      data: {
-        id: sessionId,
-        token,
-        userId: user.id,
-        expiresAt,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
-
-    const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-    const cookie = `better-auth.session_token=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 24 * 60 * 60}${secure}`;
+    // A real Better Auth session: same store, cookie name (with the
+    // __Secure- prefix over HTTPS) and signature as a password sign-in.
+    const ctx = await auth.$context;
+    const session = await ctx.internalAdapter.createSession(user.id);
+    if (!session) throw new Error("Could not create session");
+    const token = session.token;
+    const cookieName = ctx.authCookies.sessionToken.name;
+    const opts = ctx.authCookies.sessionToken.attributes;
+    const signature = createHmac("sha256", ctx.secret).update(token).digest("base64");
+    const maxAge = ctx.sessionConfig.expiresIn;
+    const sameSite = String(opts.sameSite ?? "lax").toLowerCase();
+    const cookieValue = encodeURIComponent(`${token}.${signature}`);
+    const cookie = [
+      `${cookieName}=${cookieValue}`,
+      `Path=${opts.path ?? "/"}`,
+      "HttpOnly",
+      `SameSite=${sameSite === "none" ? "None" : sameSite === "strict" ? "Strict" : "Lax"}`,
+      `Max-Age=${maxAge}`,
+      opts.secure ? "Secure" : "",
+    ]
+      .filter(Boolean)
+      .join("; ");
 
     return Response.json(
       {
@@ -62,6 +69,11 @@ export async function POST(request: Request) {
         verified: true,
         /** Returned for Expo clients that cannot read Set-Cookie. */
         sessionToken: token,
+        /** Cookie name to send it under (differs between http and https). */
+        sessionCookieName: cookieName,
+        /** Signed cookie value, exactly as the browser would store it. */
+        sessionCookieValue: cookieValue,
+        sessionMaxAge: maxAge,
       },
       {
         headers: {

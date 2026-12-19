@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { recordSandboxCatcherEvent } from "@docbook/business-logic";
@@ -42,7 +43,8 @@ function authorizeCatcher(request: Request): Response | null {
     request.headers.get("x-docbook-sandbox-secret")?.trim() ||
     url.searchParams.get("secret")?.trim() ||
     "";
-  if (provided !== required) {
+  const digest = (v: string) => createHash("sha256").update(v).digest();
+  if (!timingSafeEqual(digest(provided), digest(required))) {
     return Response.json(
       {
         code: "CATCHER_UNAUTHORIZED",

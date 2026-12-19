@@ -77,6 +77,14 @@ const DAY_KEYS = [
   "portal.wizard.shared.daySat",
 ] as const;
 
+/** Catalogue list from a public endpoint; a failed request throws instead of handing an error body to .map(). */
+async function fetchList(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Could not load lists. Refresh the page to try again.");
+  const body: unknown = await res.json();
+  return Array.isArray(body) ? body : [];
+}
+
 export function DoctorOnboardingWizard() {
   const t = useT();
   const [doctor, setDoctor] = useState<DoctorDto | null>(null);
@@ -183,12 +191,12 @@ export function DoctorOnboardingWizard() {
       try {
         const [specs, quals, deps, councilsRes, langs, statesRes] =
           await Promise.all([
-            fetch("/api/v1/specialities").then((r) => r.json()),
-            fetch("/api/v1/qualifications").then((r) => r.json()),
-            fetch("/api/v1/departments").then((r) => r.json()),
-            fetch("/api/v1/registration-councils").then((r) => r.json()),
-            fetch("/api/v1/languages").then((r) => r.json()),
-            fetch("/api/v1/states").then((r) => r.json()),
+            fetchList("/api/v1/specialities"),
+            fetchList("/api/v1/qualifications"),
+            fetchList("/api/v1/departments"),
+            fetchList("/api/v1/registration-councils"),
+            fetchList("/api/v1/languages"),
+            fetchList("/api/v1/states"),
           ]);
         setSpecialities(specs);
         setQualifications(quals);
@@ -203,6 +211,8 @@ export function DoctorOnboardingWizard() {
         );
       }
     })();
+    // Load the catalogues once on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function put(path: string, body: unknown) {

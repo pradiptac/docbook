@@ -264,6 +264,9 @@ export function createApiClient(options: ApiClientOptions) {
         };
         verified: boolean;
         sessionToken?: string;
+        sessionCookieName?: string;
+        sessionCookieValue?: string;
+        sessionMaxAge?: number;
       }>("/api/v1/auth/verify-otp", {
         method: "POST",
         body: JSON.stringify(input),

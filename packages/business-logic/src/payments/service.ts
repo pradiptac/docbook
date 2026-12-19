@@ -43,6 +43,9 @@ export type PaymentWithRelations = Prisma.PaymentGetPayload<{
   include: typeof paymentInclude;
 }>;
 
+/** How long a held slot waits once the patient has started paying. */
+export const PAYMENT_HOLD_TTL_MS = 15 * 60 * 1000;
+
 function nextInvoiceNumber(): string {
   const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
   const rand = Math.floor(Math.random() * 9000 + 1000);
@@ -102,6 +105,54 @@ export async function createAppointmentCheckout(
       `Cannot pay for appointment in status ${appointment.status}.`,
       409,
     );
+  }
+  if (
+    appointment.paymentStatus === "PAID" ||
+    appointment.paymentStatus === "REFUND_PENDING" ||
+    appointment.paymentStatus === "REFUNDED"
+  ) {
+    throw new AuthorizationError(
+      "ALREADY_PAID",
+      "This visit has already been paid for.",
+      409,
+    );
+  }
+  // An open order for this visit is reused, so a retry never charges twice.
+  const open = await db.payment.findFirst({
+    where: {
+      appointmentId: appointment.id,
+      payerUserId,
+      purpose: "APPOINTMENT",
+      status: { in: ["CREATED", "PENDING"] },
+      provider: provider.name,
+    },
+    include: paymentInclude,
+    orderBy: { createdAt: "desc" },
+  });
+  if (appointment.status === "HELD") {
+    // Give the patient time to finish paying; a late capture is refunded.
+    const until = new Date(Date.now() + PAYMENT_HOLD_TTL_MS);
+    if (!appointment.expiresAt || appointment.expiresAt < until) {
+      await db.appointment.updateMany({
+        where: { id: appointment.id, status: "HELD" },
+        data: { expiresAt: until },
+      });
+    }
+  }
+  if (open) {
+    return {
+      payment: open,
+      order: {
+        orderId: open.providerOrderId ?? open.id,
+        publicKey:
+          provider.name === "razorpay"
+            ? process.env.RAZORPAY_KEY_ID || "razorpay"
+            : "sandbox_key",
+        amountPaise: open.amountPaise,
+        currency: open.currency,
+        provider: open.provider,
+      },
+    };
   }
   const feePaise = appointment.feePaise ?? 0;
   if (feePaise <= 0) {
@@ -618,8 +669,11 @@ export async function processPaymentWebhook(
     };
   }
 
+  // Ledger row: a retry of an event that failed earlier is processed again;
+  // only events already PROCESSED or IGNORED are duplicates.
+  let stored: { id: string };
   try {
-    const stored = await db.webhookEvent.create({
+    stored = await db.webhookEvent.create({
       data: {
         provider: opts.provider,
         eventId: opts.eventId,
@@ -630,7 +684,23 @@ export async function processPaymentWebhook(
         error: null,
       },
     });
+  } catch (error) {
+    if (
+      !(error && typeof error === "object" && "code" in error && (error as { code: string }).code === "P2002")
+    ) {
+      throw error;
+    }
+    const again = await db.webhookEvent.findUnique({
+      where: { provider_eventId: { provider: opts.provider, eventId: opts.eventId } },
+    });
+    if (!again) throw error;
+    if (again.status === "PROCESSED" || again.status === "IGNORED") {
+      return { webhookEventId: again.id, status: "DUPLICATE" };
+    }
+    stored = again;
+  }
 
+  try {
     const payload = opts.payload as {
       payload?: {
         payment?: {
@@ -649,10 +719,8 @@ export async function processPaymentWebhook(
     const orderId = entity?.order_id ?? payload.payload?.order?.entity?.id;
     const providerPaymentId = entity?.id;
 
-    const isCapture =
-      opts.eventType === "payment.captured" ||
-      opts.eventType === "payment.authorized" ||
-      (opts.provider === "sandbox" && opts.eventType === "payment.captured");
+    // Only a capture moves money: "authorized" can still be voided.
+    const isCapture = opts.eventType === "payment.captured";
 
     if (!isCapture || !orderId || !providerPaymentId) {
       await db.webhookEvent.update({
@@ -677,7 +745,7 @@ export async function processPaymentWebhook(
       return { webhookEventId: stored.id, status: "FAILED" };
     }
 
-    if (payment.status === "PAID" || payment.status === "REFUNDED") {
+    if (!["CREATED", "PENDING", "FAILED"].includes(payment.status)) {
       await db.webhookEvent.update({
         where: { id: stored.id },
         data: { status: "PROCESSED", processedAt: new Date() },
@@ -756,25 +824,17 @@ export async function processPaymentWebhook(
       paymentId: payment.id,
     };
   } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code: string }).code === "P2002"
-    ) {
-      const again = await db.webhookEvent.findUnique({
-        where: {
-          provider_eventId: {
-            provider: opts.provider,
-            eventId: opts.eventId,
-          },
+    // Record the failure and let the provider retry the delivery.
+    await db.webhookEvent
+      .update({
+        where: { id: stored.id },
+        data: {
+          status: "FAILED",
+          error: (error instanceof Error ? error.message : String(error)).slice(0, 500),
+          processedAt: new Date(),
         },
-      });
-      return {
-        webhookEventId: again?.id ?? null,
-        status: "DUPLICATE",
-      };
-    }
+      })
+      .catch(() => undefined);
     throw error;
   }
 }

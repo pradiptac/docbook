@@ -27,6 +27,27 @@ type Consent = {
   revokedAt: string | null;
 };
 
+type AbdmData = { contexts: CareContext[]; linkable: Linkable[]; consents: Consent[] };
+
+async function fetchAbdm(): Promise<AbdmData | null> {
+  try {
+    const [cc, link, cons] = await Promise.all([
+      fetch("/api/v1/patients/me/abdm/care-contexts"),
+      fetch("/api/v1/patients/me/abdm/care-contexts?linkable=1"),
+      fetch("/api/v1/patients/me/abdm/consents"),
+    ]);
+    if (!cc.ok || !link.ok || !cons.ok) return null;
+    const [c, l, k] = (await Promise.all([cc.json(), link.json(), cons.json()])) as [
+      { results?: CareContext[] },
+      { results?: Linkable[] },
+      { results?: Consent[] },
+    ];
+    return { contexts: c.results ?? [], linkable: l.results ?? [], consents: k.results ?? [] };
+  } catch {
+    return null;
+  }
+}
+
 export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
   const router = useRouter();
   const [linkable, setLinkable] = useState<Linkable[]>([]);
@@ -36,33 +57,31 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!abhaVerified) return;
-    setError(null);
-    try {
-      const [cc, link, cons] = await Promise.all([
-        fetch("/api/v1/patients/me/abdm/care-contexts"),
-        fetch("/api/v1/patients/me/abdm/care-contexts?linkable=1"),
-        fetch("/api/v1/patients/me/abdm/consents"),
-      ]);
-      if (!cc.ok || !link.ok || !cons.ok) {
-        setError("Could not load ABDM extensions.");
-        return;
-      }
-      const ccBody = (await cc.json()) as { results: CareContext[] };
-      const linkBody = (await link.json()) as { results: Linkable[] };
-      const consBody = (await cons.json()) as { results: Consent[] };
-      setContexts(ccBody.results);
-      setLinkable(linkBody.results);
-      setConsents(consBody.results);
-    } catch {
+  const apply = useCallback((d: AbdmData | null) => {
+    if (!d) {
       setError("Could not load ABDM extensions.");
+      return;
     }
-  }, [abhaVerified]);
+    setError(null);
+    setContexts(d.contexts);
+    setLinkable(d.linkable);
+    setConsents(d.consents);
+  }, []);
+
+  const load = useCallback(async () => {
+    if (abhaVerified) apply(await fetchAbdm());
+  }, [abhaVerified, apply]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!abhaVerified) return;
+    let alive = true;
+    void fetchAbdm().then((d) => {
+      if (alive) apply(d);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [abhaVerified, apply]);
 
   if (!abhaVerified) {
     return (

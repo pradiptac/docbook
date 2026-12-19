@@ -101,7 +101,12 @@ export default function LoginScreen() {
         setError("OTP verified but no session returned.");
         return;
       }
-      await persistSessionToken(res.sessionToken);
+      // Prefer the signed cookie value: the server rejects a bare token.
+      await persistSessionToken(
+        res.sessionCookieValue ? decodeURIComponent(res.sessionCookieValue) : res.sessionToken,
+        res.sessionMaxAge,
+        res.sessionCookieName,
+      );
       await refresh();
       router.replace("/(app)");
     } catch (err) {

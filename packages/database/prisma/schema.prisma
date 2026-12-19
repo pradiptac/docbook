@@ -27,6 +27,8 @@ model User {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   phone           String?
+  /// Set when the phone was proven by OTP; only then can OTP sign-in reach this account.
+  phoneVerifiedAt DateTime?
   /// UI locale preference (en, hi, ta, …). Cookie used when signed out.
   preferredLocale String?
   sessions        Session[]

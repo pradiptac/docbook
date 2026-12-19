@@ -240,8 +240,9 @@ export async function notifyAppointmentConfirmed(
         },
       },
     });
-    await pushAppointmentConfirmed(db, appointment);
-    await smsAppointmentConfirmed(db, appointment);
+    // Push and SMS are best effort: their failure must not resend the email.
+    await pushAppointmentConfirmed(db, appointment).catch(() => undefined);
+    await smsAppointmentConfirmed(db, appointment).catch(() => undefined);
   } catch (err) {
     let queued = false;
     if (enqueueRetryOnFailure) {
@@ -257,6 +258,8 @@ export async function notifyAppointmentConfirmed(
       err,
       queued,
     );
+    // Inside the retry worker: fail the job so the queue's backoff retries it.
+    if (!enqueueRetryOnFailure) throw err;
   }
 }
 
@@ -316,8 +319,8 @@ export async function notifyAppointmentCancelled(
         },
       },
     });
-    await pushAppointmentCancelled(db, appointment, reason);
-    await smsAppointmentCancelled(db, appointment, reason);
+    await pushAppointmentCancelled(db, appointment, reason).catch(() => undefined);
+    await smsAppointmentCancelled(db, appointment, reason).catch(() => undefined);
   } catch (err) {
     let queued = false;
     if (enqueueRetryOnFailure) {
@@ -334,6 +337,8 @@ export async function notifyAppointmentCancelled(
       err,
       queued,
     );
+    // Inside the retry worker: fail the job so the queue's backoff retries it.
+    if (!enqueueRetryOnFailure) throw err;
   }
 }
 

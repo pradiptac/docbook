@@ -41,6 +41,69 @@ export type AuthedPrincipal = {
   };
 };
 
+/**
+ * Partner surface: the only routes a partner API key or OAuth token may call,
+ * each with the scope it needs. Anything else needs a signed-in user session
+ * (default deny), so a key never reaches admin, settings, billing or the
+ * key creator's own patient data.
+ */
+const MACHINE_ROUTES: Array<{ method: string; pattern: RegExp; scope: string }> = [
+  { method: "GET", pattern: /^\/api\/v1\/appointments\/(?!me$)[^/]+$/, scope: "appointments:read" },
+  { method: "GET", pattern: /^\/api\/v1\/clinics\/me\/appointments$/, scope: "appointments:read" },
+  { method: "GET", pattern: /^\/api\/v1\/doctors\/me\/appointments$/, scope: "appointments:read" },
+  { method: "GET", pattern: /^\/api\/v1\/clinics\/me\/opd-context$/, scope: "appointments:read" },
+  { method: "GET", pattern: /^\/api\/v1\/appointments\/[^/]+\/visit-note$/, scope: "appointments:read" },
+  { method: "PUT", pattern: /^\/api\/v1\/appointments\/[^/]+\/visit-note$/, scope: "appointments:write" },
+  { method: "POST", pattern: /^\/api\/v1\/appointments\/holds$/, scope: "appointments:write" },
+  { method: "POST", pattern: /^\/api\/v1\/appointments\/holds\/[^/]+\/confirm$/, scope: "appointments:write" },
+  { method: "POST", pattern: /^\/api\/v1\/appointments\/[^/]+\/reschedule$/, scope: "appointments:write" },
+  { method: "POST", pattern: /^\/api\/v1\/appointments\/[^/]+\/cancel$/, scope: "appointments:write" },
+  { method: "POST", pattern: /^\/api\/v1\/appointments\/[^/]+\/queue$/, scope: "queue:write" },
+  { method: "POST", pattern: /^\/api\/v1\/appointments\/walk-ins$/, scope: "queue:write" },
+  { method: "GET", pattern: /^\/api\/v1\/payments\/[^/]+$/, scope: "payments:read" },
+  { method: "GET", pattern: /^\/api\/v1\/invoices$/, scope: "payments:read" },
+  { method: "GET", pattern: /^\/api\/v1\/invoices\/[^/]+$/, scope: "payments:read" },
+  { method: "GET", pattern: /^\/api\/v1\/invoices\/[^/]+\/pdf$/, scope: "payments:read" },
+];
+
+/** Scope a machine principal needs for `"METHOD /path"`, or null when the route is session-only. */
+export function machineScopeForRoute(route: string | null): string | null {
+  if (!route) return null;
+  const space = route.indexOf(" ");
+  if (space < 0) return null;
+  const method = route.slice(0, space).toUpperCase();
+  const path = route.slice(space + 1).replace(/\/+$/, "");
+  const hit = MACHINE_ROUTES.find((r) => r.method === method && r.pattern.test(path));
+  return hit?.scope ?? null;
+}
+
+/** Roles a key or token never carries, whoever created it. */
+const MACHINE_FORBIDDEN_ROLES = new Set<UserRole>(["SUPER_ADMIN"]);
+
+function machineRoles(roles: UserRole[]): UserRole[] {
+  return roles.filter((r) => !MACHINE_FORBIDDEN_ROLES.has(r));
+}
+
+function machineGate(route: string | null, scopes: string[]): Response | null {
+  const scope = machineScopeForRoute(route);
+  if (!scope) {
+    return Response.json(
+      {
+        code: "SESSION_REQUIRED",
+        message: "This endpoint is not part of the partner API. Sign in as a user.",
+      },
+      { status: 403, headers: { "cache-control": "private, no-store" } },
+    );
+  }
+  if (!apiKeyHasScope(scopes, scope)) {
+    return Response.json(
+      { code: "SCOPE_DENIED", message: `Missing required scope: ${scope}` },
+      { status: 403, headers: { "cache-control": "private, no-store" } },
+    );
+  }
+  return null;
+}
+
 export function jsonError(error: unknown) {
   if (error instanceof EntitlementError) {
     return Response.json(error.toJSON(), {
@@ -94,6 +157,7 @@ async function fromSession(
 
 async function fromApiKey(
   secret: string,
+  route: string | null,
   requiredRoles?: UserRole[],
 ): Promise<AuthedPrincipal | Response> {
   const key = await authenticateApiKey(prisma, secret);
@@ -103,6 +167,8 @@ async function fromApiKey(
       { status: 401, headers: { "cache-control": "private, no-store" } },
     );
   }
+  const denied = machineGate(route, key.scopes);
+  if (denied) return denied;
 
   const { limit, windowMs } = apiKeyRateLimitConfig();
   const quota = await takeApiRateLimit(`apikey:${key.apiKeyId}`, limit, windowMs);
@@ -164,7 +230,8 @@ async function fromApiKey(
     }
   }
 
-  const me = await getMePayload(prisma, key.createdByUserId);
+  const ownerMe = await getMePayload(prisma, key.createdByUserId);
+  const me = ownerMe ? { ...ownerMe, roles: machineRoles(ownerMe.roles) } : null;
   if (!me) {
     return Response.json(
       { code: "UNAUTHORIZED", message: "API key owner no longer exists." },
@@ -196,6 +263,7 @@ async function fromApiKey(
 
 async function fromOauthToken(
   secret: string,
+  route: string | null,
   requiredRoles?: UserRole[],
 ): Promise<AuthedPrincipal | Response> {
   const token = await authenticateOauthAccessToken(prisma, secret);
@@ -205,6 +273,8 @@ async function fromOauthToken(
       { status: 401, headers: { "cache-control": "private, no-store" } },
     );
   }
+  const denied = machineGate(route, token.scopes);
+  if (denied) return denied;
 
   const { limit, windowMs } = apiKeyRateLimitConfig();
   const quota = await takeApiRateLimit(
@@ -270,7 +340,8 @@ async function fromOauthToken(
     }
   }
 
-  const me = await getMePayload(prisma, token.createdByUserId);
+  const ownerMe = await getMePayload(prisma, token.createdByUserId);
+  const me = ownerMe ? { ...ownerMe, roles: machineRoles(ownerMe.roles) } : null;
   if (!me) {
     return Response.json(
       {
@@ -313,13 +384,14 @@ export async function requireAuthedUser(
 ): Promise<AuthedPrincipal | Response> {
   const headerStore = await headers();
   const authorization = headerStore.get("authorization");
+  const route = headerStore.get("x-docbook-route");
   const apiKey = parseBearerApiKey(authorization);
   if (apiKey) {
-    return fromApiKey(apiKey, requiredRoles);
+    return fromApiKey(apiKey, route, requiredRoles);
   }
   const oauthToken = parseBearerOauthAccessToken(authorization);
   if (oauthToken) {
-    return fromOauthToken(oauthToken, requiredRoles);
+    return fromOauthToken(oauthToken, route, requiredRoles);
   }
   return fromSession(requiredRoles);
 }

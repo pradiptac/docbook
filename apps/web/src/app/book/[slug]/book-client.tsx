@@ -457,20 +457,75 @@ export function BookClient({
     }
   }
 
+  /** Start (or resume) online payment; the payment confirms the visit. */
+  async function payForVisit(visit: AppointmentDto): Promise<void> {
+    const checkoutRes = await fetch("/api/v1/payments/appointments/checkout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        appointmentId: visit.id,
+        // Stable per visit: a retry reuses the same order, never a second charge.
+        idempotencyKey: `appt-${visit.id}`,
+      }),
+    });
+    const checkout = (await checkoutRes.json().catch(() => null)) as {
+      message?: string;
+      payment?: { id: string };
+      order?: { provider: string };
+    } | null;
+    if (!checkoutRes.ok) {
+      setError(checkout?.message ?? "Checkout failed. Please try again.");
+      return;
+    }
+    if (checkout?.order?.provider === "sandbox" && checkout.payment?.id) {
+      const cap = await fetch(
+        `/api/v1/payments/${encodeURIComponent(checkout.payment.id)}/simulate-capture`,
+        { method: "POST" },
+      );
+      if (!cap.ok) {
+        const err = (await cap.json().catch(() => null)) as { message?: string } | null;
+        setError(err?.message ?? "Sandbox capture failed.");
+        return;
+      }
+      router.push(`/book/confirmed?id=${encodeURIComponent(visit.id)}&paid=1`);
+      router.refresh();
+      return;
+    }
+    if (checkout?.payment?.id) {
+      router.push(`/pay/${encodeURIComponent(checkout.payment.id)}`);
+      return;
+    }
+    setError("Checkout failed. Please try again.");
+  }
+
   async function confirmHold(target?: AppointmentDto) {
     const held = target ?? hold;
     if (!held) return;
     setPending(true);
     setError(null);
     try {
+      const fee = held.feePaise;
+      const needsPay =
+        Boolean(fee && fee > 0) &&
+        held.paymentStatus === "PENDING" &&
+        payments?.available !== false;
+      if (needsPay) {
+        await payForVisit(held);
+        return;
+      }
+
       const res = await fetch(
         `/api/v1/appointments/holds/${encodeURIComponent(held.id)}/confirm`,
         { method: "POST" },
       );
       const body = (await res.json().catch(() => null)) as
         | AppointmentDto
-        | { message?: string }
+        | { code?: string; message?: string }
         | null;
+      if (res.status === 402) {
+        await payForVisit(held);
+        return;
+      }
       if (!res.ok) {
         setError(
           (body && "message" in body && body.message) ||
@@ -479,69 +534,10 @@ export function BookClient({
         return;
       }
       const confirmed = body as AppointmentDto;
-      const fee = confirmed.feePaise;
-      const needsPay =
-        Boolean(fee && fee > 0) &&
-        confirmed.paymentStatus &&
-        confirmed.paymentStatus !== "NOT_REQUIRED" &&
-        confirmed.paymentStatus !== "PAID";
-
-      if (needsPay) {
-        if (payments && !payments.available) {
-          router.push(
-            `/book/confirmed?id=${encodeURIComponent(confirmed.id)}`,
-          );
-          return;
-        }
-        const checkoutRes = await fetch(
-          "/api/v1/payments/appointments/checkout",
-          {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              appointmentId: confirmed.id,
-              idempotencyKey: crypto.randomUUID(),
-            }),
-          },
-        );
-        const checkout = (await checkoutRes.json().catch(() => null)) as {
-          message?: string;
-          payment?: { id: string };
-          order?: { provider: string };
-        } | null;
-        if (!checkoutRes.ok) {
-          setError(checkout?.message ?? "Checkout failed.");
-          return;
-        }
-        if (
-          checkout?.order?.provider === "sandbox" &&
-          checkout.payment?.id
-        ) {
-          const cap = await fetch(
-            `/api/v1/payments/${encodeURIComponent(checkout.payment.id)}/simulate-capture`,
-            { method: "POST" },
-          );
-          if (!cap.ok) {
-            const err = (await cap.json().catch(() => null)) as {
-              message?: string;
-            } | null;
-            setError(err?.message ?? "Sandbox capture failed.");
-            return;
-          }
-          router.push(
-            `/book/confirmed?id=${encodeURIComponent(confirmed.id)}&paid=1`,
-          );
-          router.refresh();
-          return;
-        }
-        if (checkout?.payment?.id) {
-          router.push(`/pay/${encodeURIComponent(checkout.payment.id)}`);
-          return;
-        }
-      }
-
       router.push(`/book/confirmed?id=${encodeURIComponent(confirmed.id)}`);
       router.refresh();
+    } catch {
+      setError("Network problem. Check your connection and try again.");
     } finally {
       setPending(false);
     }

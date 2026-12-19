@@ -39,7 +39,11 @@ export function verifyAbdmCallbackAuth(headers: Headers, rawBody: string): void 
   }
 
   const shared = headers.get("x-abdm-shared-secret");
-  if (shared && shared === secret) return;
+  if (shared) {
+    const a = createHmac("sha256", "abdm-cmp").update(shared).digest();
+    const b = createHmac("sha256", "abdm-cmp").update(secret).digest();
+    if (timingSafeEqual(a, b)) return;
+  }
 
   const signature =
     headers.get("x-abdm-signature") || headers.get("x-hip-signature");

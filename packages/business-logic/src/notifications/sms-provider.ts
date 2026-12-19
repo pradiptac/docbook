@@ -22,9 +22,12 @@ export function createConsoleSmsProvider(sink?: SmsMessage[]): SmsProvider {
       sink?.push(message);
       const messageId = `console_sms_${Date.now()}`;
       const channel = message.channel ?? "sms";
-      console.info(
-        `[docbook:${channel}:${messageId}] to=${message.to} body=${JSON.stringify(message.body)}`,
-      );
+      // In production this fallback means SMS is not set up: never write the
+      // message (it may hold a sign-in code) or the full number to the logs.
+      const prod = process.env.NODE_ENV === "production";
+      const to = prod ? `…${message.to.slice(-4)}` : message.to;
+      const body = prod ? "[redacted: configure TWILIO_* to deliver SMS]" : JSON.stringify(message.body);
+      console.info(`[docbook:${channel}:${messageId}] to=${to} body=${body}`);
       return { provider: "console", messageId, channel };
     },
   };

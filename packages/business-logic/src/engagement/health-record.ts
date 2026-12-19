@@ -163,7 +163,12 @@ export async function readHealthRecordFile(
     const allowed =
       row.sharedWithDoctors &&
       (await db.appointment.findFirst({
-        where: { patientUserId: row.ownerUserId, doctor: { userId: viewerUserId } },
+        where: {
+          patientUserId: row.ownerUserId,
+          doctor: { userId: viewerUserId },
+          // Holds, cancelled and expired visits never open the patient's files.
+          status: { in: ["CONFIRMED", "PENDING_CONFIRMATION", "CHECKED_IN", "IN_CONSULTATION", "COMPLETED", "NO_SHOW"] },
+        },
         select: { id: true },
       }));
     if (!allowed) throw new AuthorizationError("NOT_FOUND", "Record not found.", 404);

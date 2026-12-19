@@ -38,6 +38,14 @@ export async function processEmailRetryJob(job: Job<EmailRetryJob>) {
     return { skipped: true, reason: "not_found" as const };
   }
 
+  // The visit changed since the job was queued: don't send a stale message.
+  if (job.data.kind === "confirmed" && appointment.status !== "CONFIRMED") {
+    return { skipped: true, reason: "status_changed" as const };
+  }
+  if (job.data.kind === "cancelled" && appointment.status !== "CANCELLED") {
+    return { skipped: true, reason: "status_changed" as const };
+  }
+
   if (job.data.kind === "confirmed") {
     await notifyAppointmentConfirmed(prisma, appointment, undefined, {
       enqueueRetryOnFailure: false,

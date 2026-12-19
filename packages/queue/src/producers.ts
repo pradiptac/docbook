@@ -96,6 +96,20 @@ export function listManagedQueues(): Array<{
   ];
 }
 
+/**
+ * The shared Redis connection queues commands while Redis is down, so an
+ * add() can wait forever and hang the request that made it (a booking, a
+ * webhook). Give up after a few seconds; callers already treat failure as
+ * "not queued".
+ */
+function withEnqueueTimeout<T>(p: Promise<T>, ms = 3_000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Queue unavailable")), ms);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
+
 /** Schedule a single-appointment expire after hold TTL (plus small buffer). */
 export async function enqueueHoldExpiry(
   appointmentId: string,
@@ -103,7 +117,7 @@ export async function enqueueHoldExpiry(
 ): Promise<boolean> {
   const queue = getHoldQueue();
   if (!queue) return false;
-  await queue.add(
+  await withEnqueueTimeout(queue.add(
     "expire-one",
     { type: "expire-one", appointmentId },
     {
@@ -112,7 +126,7 @@ export async function enqueueHoldExpiry(
       removeOnComplete: 100,
       removeOnFail: 200,
     },
-  );
+  ));
   return true;
 }
 
@@ -120,12 +134,12 @@ export async function enqueueHoldExpiry(
 export async function enqueueEmailRetry(job: EmailRetryJob): Promise<boolean> {
   const queue = getEmailQueue();
   if (!queue) return false;
-  await queue.add("email-retry", job, {
+  await withEnqueueTimeout(queue.add("email-retry", job, {
     attempts: 5,
     backoff: { type: "exponential", delay: 5_000 },
     removeOnComplete: 100,
     removeOnFail: 200,
-  });
+  }));
   return true;
 }
 
@@ -154,13 +168,13 @@ export async function enqueueWebhookDelivery(
 ): Promise<boolean> {
   const queue = getWebhookQueue();
   if (!queue) return false;
-  await queue.add("webhook-delivery", job, {
+  await withEnqueueTimeout(queue.add("webhook-delivery", job, {
     jobId: `webhook-delivery-${job.deliveryDbId}`,
     attempts: 5,
     backoff: { type: "exponential", delay: 5_000 },
     removeOnComplete: 200,
     removeOnFail: 400,
-  });
+  }));
   return true;
 }
 
