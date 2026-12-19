@@ -1,8 +1,11 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
+  ensureCityTemplatePage,
   getFrontpageCms,
+  listCmsLeads,
   listCmsPages,
   listLandingTemplates,
   requireRoles,
@@ -13,12 +16,16 @@ import { FrontpageCmsEditor } from "./frontpage-cms-editor";
 import { GeneralPagesManager } from "./general-pages-manager";
 import { LandingTemplatesManager } from "./landing-templates-manager";
 import { BuilderPages } from "./builder-pages";
+import { LeadsManager } from "./leads-manager";
+import { MediaLibrary } from "@/components/cms/media-library";
 
 const CATEGORIES = [
   { id: "builder", label: "Page builder" },
   { id: "landing", label: "Landing" },
   { id: "home", label: "Home" },
   { id: "general", label: "General" },
+  { id: "media", label: "Media" },
+  { id: "leads", label: "Leads" },
 ] as const;
 
 type CategoryId = (typeof CATEGORIES)[number]["id"];
@@ -65,6 +72,7 @@ async function Content({
 
   if (category === "builder") {
     await getFrontpageCms(prisma); // make sure the home page exists
+    await ensureCityTemplatePage(prisma); // and the city × speciality template
     const pages = await listCmsPages(prisma);
     body = (
       <BuilderPages
@@ -80,7 +88,26 @@ async function Content({
             updatedAt: p.updatedAt.toISOString(),
             scheduledAt: p.scheduledAt ? p.scheduledAt.toISOString() : null,
           }))
-          .sort((a, b) => (a.category === "home" ? -1 : b.category === "home" ? 1 : b.updatedAt.localeCompare(a.updatedAt)))}
+          .sort((a, b) => {
+            const rank = (c: string) => (c === "home" ? 0 : c === "template" ? 1 : 2);
+            return rank(a.category) - rank(b.category) || b.updatedAt.localeCompare(a.updatedAt);
+          })}
+      />
+    );
+  } else if (category === "media") {
+    body = (
+      <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+        <MediaLibrary className="h-[min(720px,75vh)]" />
+      </div>
+    );
+  } else if (category === "leads") {
+    const status = typeof sp.status === "string" && ["new", "contacted", "closed"].includes(sp.status) ? sp.status : null;
+    const leads = await listCmsLeads(prisma, { status, take: 200 });
+    body = (
+      <LeadsManager
+        key={status ?? "all"}
+        filter={status}
+        initial={leads.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
       />
     );
   } else if (category === "landing") {
@@ -129,7 +156,7 @@ async function Content({
           ]}
         />
         {homeTab === "content" ? (
-          <a
+          <Link
             href="/cms-builder/frontpage"
             className="flex items-center justify-between gap-3 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-950 ring-1 ring-teal-700/15 hover:bg-teal-100/70"
           >
@@ -138,7 +165,7 @@ async function Content({
               The classic editor below only edits the old text block.
             </span>
             <span className="shrink-0 font-semibold">Open page builder →</span>
-          </a>
+          </Link>
         ) : null}
         {homeTab === "content" && frontpage ? (
           <FrontpageCmsEditor

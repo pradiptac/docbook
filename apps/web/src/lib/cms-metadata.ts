@@ -25,12 +25,18 @@ export function metadataFromCmsPage(
   const url = `${siteUrl}${seo.path === "/" ? "" : seo.path}`;
   const images = seo.ogImageUrl ? [{ url: seo.ogImageUrl }] : undefined;
   // Live as long as a published copy exists (newer draft edits don't unpublish).
-  const indexable = page.status === "PUBLISHED" || page.publishedData != null;
+  const builderSeo = (page.publishedData as { builder?: { seo?: { noindex?: unknown; canonical?: unknown } } } | null)
+    ?.builder?.seo;
+  const indexable = (page.status === "PUBLISHED" || page.publishedData != null) && builderSeo?.noindex !== true;
+  const canonical =
+    typeof builderSeo?.canonical === "string" && /^(\/|https:\/\/)/.test(builderSeo.canonical)
+      ? builderSeo.canonical
+      : seo.path;
 
   return {
     title: opts?.absoluteTitle ? { absolute: seo.title } : seo.title,
     description: seo.description,
-    alternates: { canonical: seo.path },
+    alternates: { canonical },
     robots: indexable
       ? { index: true, follow: true }
       : { index: false, follow: false },

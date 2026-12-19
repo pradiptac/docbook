@@ -27,6 +27,10 @@ export type RenderCtx = {
   preview: boolean;
   /** Section ids that are hidden or outside their schedule (preview only). */
   inactive: Set<string>;
+  /** Page slug (lead forms post it back). */
+  slug?: string;
+  /** Template values for city × speciality pages. */
+  vars?: { city?: string; speciality?: string; citySlug?: string; specialitySlug?: string };
 };
 
 /** Outer wrapper: background, spacing, anchor, device visibility and reveal. */

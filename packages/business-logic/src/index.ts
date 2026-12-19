@@ -113,4 +113,5 @@ export * from "./settings/openai";
 export * from "./media/profile-images";
 export * from "./cms/images";
 export * from "./cms/page-builder-service";
+export * from "./cms/page-builder-extras";
 export * from "./cms/page-builder";

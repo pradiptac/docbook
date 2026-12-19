@@ -75,18 +75,21 @@ export async function syncCmsPageToSeoTable(
   page: CmsPage,
 ): Promise<CmsSeoFields> {
   const seo = resolveCmsSeoFields(page);
+  // Page-builder pages can opt out of search engines.
+  const noIndex =
+    (page.publishedData as { builder?: { seo?: { noindex?: unknown } } } | null)?.builder?.seo?.noindex === true;
   await db.seoPage.upsert({
     where: { path: seo.path },
     create: {
       path: seo.path,
       title: seo.title,
       description: seo.description,
-      noIndex: false,
+      noIndex,
     },
     update: {
       title: seo.title,
       description: seo.description,
-      noIndex: false,
+      noIndex,
     },
   });
   return seo;

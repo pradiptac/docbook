@@ -26,12 +26,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       take: 5000,
     }),
     prisma.cmsPage.findMany({
-      where: { status: "PUBLISHED" },
+      where: { status: "PUBLISHED", category: { not: "template" } },
       select: {
         slug: true,
         category: true,
         updatedAt: true,
         publishedAt: true,
+        publishedData: true,
       },
       take: 2000,
     }),
@@ -47,7 +48,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/search`, changeFrequency: "daily", priority: 0.9 },
   ];
 
-  const cmsEntries: MetadataRoute.Sitemap = cmsPages.map((p) => {
+  const cmsEntries: MetadataRoute.Sitemap = cmsPages
+    .filter((p) => (p.publishedData as { builder?: { seo?: { noindex?: unknown } } } | null)?.builder?.seo?.noindex !== true)
+    .map((p) => {
     const path = cmsPagePublicPath(p);
     return {
       url: `${base}${path === "/" ? "" : path}`,

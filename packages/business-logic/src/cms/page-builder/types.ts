@@ -141,9 +141,17 @@ export type PageExperiment = {
   startedAt: string | null;
 };
 
+export type PageSeo = {
+  /** Ask search engines not to list this page. */
+  noindex: boolean;
+  /** Canonical path or URL when this page duplicates another. */
+  canonical: string;
+};
+
 export type PageDoc = {
   version: 2;
   theme: PageTheme;
+  seo?: PageSeo;
   sections: Section[];
   experiment?: PageExperiment | null;
 };

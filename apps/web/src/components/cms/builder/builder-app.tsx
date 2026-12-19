@@ -23,6 +23,7 @@ import {
   History,
   Image as ImageIcon,
   Images,
+  Layers,
   LayoutDashboard,
   LayoutGrid,
   Link2,
@@ -70,7 +71,7 @@ import {
 } from "@docbook/business-logic/page-builder";
 import { cn } from "@/lib/utils";
 import { RENDERABLE_TYPES } from "../renderable";
-import { FieldEditor, FieldLabel, Segmented, inputCls } from "./field-editors";
+import { FieldEditor, FieldLabel, Segmented, Toggle, inputCls } from "./field-editors";
 
 // ── types ───────────────────────────────────────────────────────────────
 
@@ -600,6 +601,9 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
                 doc={doc}
                 meta={meta}
                 onTheme={(theme) => update((d) => ({ ...d, theme: { ...d.theme, ...theme } }))}
+                onSeo={(patch) =>
+                  update((d) => ({ ...d, seo: { noindex: false, canonical: "", ...d.seo, ...patch } }), "page:seo")
+                }
                 onSettings={async (payload) => {
                   try {
                     afterState(await action({ action: "settings", ...payload }));
@@ -665,6 +669,16 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
               doc={doc}
               onClose={() => setAdding(null)}
               onPick={(type) => addSection(type, adding.at)}
+              onPickShared={(b) => {
+                const copy: Section = { ...structuredClone(b.section), id: newId(), anchor: "", sharedId: b.id };
+                update((d) => {
+                  const sections = [...d.sections];
+                  sections.splice(adding.at, 0, copy);
+                  return { ...d, sections };
+                });
+                setAdding(null);
+                setSelectedId(copy.id);
+              }}
             />
           ) : null}
         </main>
@@ -807,6 +821,7 @@ function SectionRow({
             <span className={cn("flex items-center gap-1 text-[13px] font-medium", s.hidden && "text-neutral-400 line-through")}>
               {def?.name ?? s.type}
               {scheduled ? <CalendarClock className="size-3 text-amber-600" aria-label="Scheduled" /> : null}
+              {s.sharedId ? <Layers className="size-3 text-violet-600" aria-label="Shared block" /> : null}
               {s.visibility.device !== "all" ? (s.visibility.device === "mobile" ? <Smartphone className="size-3 text-neutral-400" aria-label="Phones only" /> : <Monitor className="size-3 text-neutral-400" aria-label="Desktop only" />) : null}
             </span>
             {sub ? <span className="block truncate text-[11px] text-neutral-500">{sub}</span> : null}
@@ -883,8 +898,34 @@ function SectionList(props: {
   );
 }
 
-function AddGallery({ doc, onClose, onPick }: { doc: PageDoc; onClose: () => void; onPick: (type: string) => void }) {
+type SharedBlock = { id: string; name: string; type: string; updatedAt: string; section: Section };
+
+function AddGallery({
+  doc,
+  onClose,
+  onPick,
+  onPickShared,
+}: {
+  doc: PageDoc;
+  onClose: () => void;
+  onPick: (type: string) => void;
+  onPickShared: (b: SharedBlock) => void;
+}) {
   const [q, setQ] = useState("");
+  const [shared, setShared] = useState<SharedBlock[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/v1/admin/cms/shared")
+      .then((r) => (r.ok ? r.json() : { blocks: [] }))
+      .then((j: { blocks: SharedBlock[] }) => alive && setShared(j.blocks))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const renderableShared = shared.filter(
+    (b) => RENDERABLE_TYPES.includes(b.type as never) && (!q || b.name.toLowerCase().includes(q.toLowerCase())),
+  );
   const renderable = new Set<string>(RENDERABLE_TYPES);
   const present = new Set(doc.sections.map((s) => s.type));
   const defs = SECTION_DEFS.filter((d) => renderable.has(d.type)).filter(
@@ -904,6 +945,34 @@ function AddGallery({ doc, onClose, onPick }: { doc: PageDoc; onClose: () => voi
             <X className="size-4" aria-hidden />
           </button>
         </div>
+        {renderableShared.length ? (
+          <section className="mb-5">
+            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <Layers className="size-3.5" aria-hidden /> Shared blocks
+            </h3>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {renderableShared.map((b) => {
+                const def = getSectionDef(b.type);
+                return (
+                  <li key={b.id}>
+                    <button
+                      type="button"
+                      onClick={() => onPickShared(b)}
+                      className="group flex h-full w-full flex-col gap-1.5 rounded-xl border border-violet-200 bg-violet-50/40 p-3 text-left transition hover:-translate-y-0.5 hover:border-violet-500 hover:shadow-md"
+                    >
+                      <span className="flex items-center gap-2 text-violet-800">
+                        <SectionGlyph def={def} className="size-4" />
+                        <span className="text-[11px] font-medium uppercase tracking-wide">{def?.name ?? b.type}</span>
+                      </span>
+                      <span className="text-sm font-semibold">{b.name}</span>
+                      <span className="text-xs text-neutral-500">Stays in sync with every page that uses it.</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
         {groups.map((g) => (
           <section key={g} className="mb-5">
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">{SECTION_GROUP_LABELS[g] ?? g}</h3>
@@ -970,6 +1039,20 @@ function Inspector({
 }) {
   const def = getSectionDef(section.type);
   const [tab, setTab] = useState<"content" | "design" | "visibility">("content");
+  const [sharing, setSharing] = useState<null | { name: string; busy: boolean; error?: string }>(null);
+  async function share() {
+    if (!sharing) return;
+    setSharing({ ...sharing, busy: true });
+    const res = await fetch("/api/v1/admin/cms/shared", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: sharing.name, section }),
+    }).catch(() => null);
+    const j = (await res?.json().catch(() => null)) as { id?: string; message?: string } | null;
+    if (!res?.ok || !j?.id) return setSharing({ ...sharing, busy: false, error: j?.message ?? "Could not save the block." });
+    onChange((s) => ({ ...s, sharedId: j.id! }));
+    setSharing(null);
+  }
   const d = section.design;
   const v = section.visibility;
   const setDesign = (patch: Partial<Section["design"]>) => onChange((s) => ({ ...s, design: { ...s.design, ...patch } }));
@@ -989,6 +1072,11 @@ function Inspector({
           <p className="truncate text-sm font-semibold">{def?.name ?? section.type}</p>
           <p className="truncate text-[11px] text-neutral-500">{def?.description}</p>
         </div>
+        {!section.sharedId ? (
+          <IconBtn label="Save as shared block" onClick={() => setSharing(sharing ? null : { name: def?.name ?? "", busy: false })}>
+            <Layers className="size-4" aria-hidden />
+          </IconBtn>
+        ) : null}
         <IconBtn label="Duplicate" onClick={onDuplicate}>
           <Copy className="size-4" aria-hidden />
         </IconBtn>
@@ -999,6 +1087,39 @@ function Inspector({
           <X className="size-4" aria-hidden />
         </IconBtn>
       </div>
+      {section.sharedId ? (
+        <div className="mx-3 mt-3 flex items-start gap-2 rounded-lg bg-violet-50 px-3 py-2 text-[12px] text-violet-900">
+          <Layers className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <p className="flex-1">
+            <strong>Shared block.</strong> When you publish this page, these edits also go live on every page that uses it.
+          </p>
+          <button type="button" className="shrink-0 font-medium underline underline-offset-2" onClick={() => onChange((s) => ({ ...s, sharedId: null }))}>
+            Unlink
+          </button>
+        </div>
+      ) : null}
+      {sharing ? (
+        <form
+          className="mx-3 mt-3 flex flex-col gap-2 rounded-lg border border-violet-200 bg-violet-50/50 p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void share();
+          }}
+        >
+          <FieldLabel htmlFor="share-name">Shared block name</FieldLabel>
+          <input id="share-name" autoFocus className={inputCls} value={sharing.name} maxLength={80} onChange={(e) => setSharing({ ...sharing, name: e.target.value })} />
+          <p className="text-[11px] text-neutral-600">Reuse it from “Add a section” on any page. Editing it anywhere and publishing updates it everywhere.</p>
+          {sharing.error ? <p className="text-xs text-red-700">{sharing.error}</p> : null}
+          <div className="flex gap-2">
+            <button type="submit" disabled={sharing.busy} className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-800 disabled:opacity-50">
+              {sharing.busy ? "Saving…" : "Save block"}
+            </button>
+            <button type="button" className="rounded-lg px-3 py-1.5 text-xs" onClick={() => setSharing(null)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
       <div className="px-3 pt-3">
         <Segmented
           label="Inspector tab"
@@ -1132,15 +1253,18 @@ function PagePanel({
   doc,
   meta,
   onTheme,
+  onSeo,
   onSettings,
   onCopyLink,
 }: {
   doc: PageDoc;
   meta: BuilderInitial["page"];
   onTheme: (t: Partial<PageDoc["theme"]>) => void;
+  onSeo: (s: Partial<NonNullable<PageDoc["seo"]>>) => void;
   onSettings: (p: Record<string, unknown>) => Promise<void>;
   onCopyLink: () => void;
 }) {
+  const seo = doc.seo ?? { noindex: false, canonical: "" };
   const [title, setTitle] = useState(meta.title);
   const [seoTitle, setSeoTitle] = useState(meta.seoTitle ?? "");
   const [seoDescription, setSeoDescription] = useState(meta.seoDescription ?? "");
@@ -1213,10 +1337,47 @@ function PagePanel({
           <p className="truncate text-[17px] leading-snug text-[#1a0dab]">{seoTitle || title}</p>
           <p className="line-clamp-2 text-[13px] text-neutral-600">{seoDescription || "Add a description so search results show a helpful summary."}</p>
         </div>
+        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-[#e7ffdb] p-2">
+          <p className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-wide text-emerald-900/70">WhatsApp / social preview</p>
+          <div className="overflow-hidden rounded-lg bg-white shadow-sm">
+            {ogImageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={ogImageUrl} alt="" className="aspect-[1.91/1] w-full object-cover" />
+            ) : (
+              <div className="flex aspect-[1.91/1] items-center justify-center bg-gradient-to-br from-teal-50 to-sky-50 text-[11px] text-teal-800">
+                Add a share image (1200×630) for a richer card
+              </div>
+            )}
+            <div className="border-l-4 border-emerald-500 px-2.5 py-2">
+              <p className="truncate text-[13px] font-semibold text-neutral-900">{seoTitle || title}</p>
+              <p className="line-clamp-2 text-[12px] text-neutral-600">{seoDescription || "No description yet."}</p>
+              <p className="mt-0.5 truncate text-[11px] text-neutral-400">{typeof window !== "undefined" ? window.location.host : ""}</p>
+            </div>
+          </div>
+        </div>
         <button type="submit" disabled={busy} className="rounded-lg bg-neutral-900 py-2 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50">
           {busy ? "Saving…" : "Save page settings"}
         </button>
       </form>
+      <section className="flex flex-col gap-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Indexing (goes live when you publish)</h3>
+        <Toggle id="seo-noindex" checked={seo.noindex} onChange={(v) => onSeo({ noindex: v })} label="Hide this page from search engines" />
+        {seo.noindex ? <p className="-mt-1 text-[11px] text-amber-700">Good for campaign pages you only share by link.</p> : null}
+        <div>
+          <FieldLabel htmlFor="seo-canonical" hint="optional">
+            Canonical address
+          </FieldLabel>
+          <input
+            id="seo-canonical"
+            className={inputCls}
+            value={seo.canonical}
+            placeholder={path}
+            maxLength={300}
+            onChange={(e) => onSeo({ canonical: e.target.value.trim() })}
+          />
+          <p className="mt-1 text-[11px] text-neutral-500">Point to the main version when two pages say the same thing.</p>
+        </div>
+      </section>
       <button type="button" onClick={onCopyLink} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-neutral-200 py-2 text-sm font-medium hover:bg-neutral-50">
         <Link2 className="size-4" aria-hidden /> Copy 7-day preview link
       </button>

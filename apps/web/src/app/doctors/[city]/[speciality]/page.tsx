@@ -3,7 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getSeoPageByPath, searchDoctors } from "@docbook/business-logic";
+import {
+  CITY_TEMPLATE_SLUG,
+  fillTemplateVars,
+  getPublishedBuilderDoc,
+  getSeoPageByPath,
+  searchDoctors,
+} from "@docbook/business-logic";
+import { CmsPageRenderer } from "@/components/cms/page-renderer";
+import { SiteHeader } from "@/components/layout/site-header";
+import { SiteFooterServer } from "@/components/marketing/site-footer-server";
 import { PageShell } from "@/components/layout/page-shell";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 
@@ -52,6 +61,21 @@ export default async function CitySpecialityPage({ params }: Params) {
     results: [] as Awaited<ReturnType<typeof searchDoctors>>["results"],
   }));
   if (doctors.length === 0) notFound();
+
+  // Admins can design this page once in the builder (city × speciality template).
+  const template = await getPublishedBuilderDoc(prisma, CITY_TEMPLATE_SLUG).catch(() => null);
+  if (template) {
+    const vars = { city: cityLabel, speciality: specialityLabel, citySlug: city, specialitySlug: speciality };
+    return (
+      <CmsPageRenderer
+        doc={fillTemplateVars(template.doc, vars)}
+        slug={CITY_TEMPLATE_SLUG}
+        vars={vars}
+        before={<SiteHeader />}
+        after={<SiteFooterServer />}
+      />
+    );
+  }
 
   return (
     <PageShell>

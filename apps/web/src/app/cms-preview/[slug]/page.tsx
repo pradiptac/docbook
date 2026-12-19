@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getBuilderPage, requireRoles, verifyPreviewToken } from "@docbook/business-logic";
+import {
+  CITY_TEMPLATE_SLUG,
+  fillTemplateVars,
+  getBuilderPage,
+  requireRoles,
+  verifyPreviewToken,
+} from "@docbook/business-logic";
 import { resolveLocale } from "@docbook/i18n";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -48,10 +54,15 @@ export default async function CmsPreviewPage({ params, searchParams }: Props) {
   const embed = sp.embed === "1" && !viaToken;
   const locale = typeof sp.locale === "string" ? resolveLocale(sp.locale) : null;
 
+  // The city × speciality template previews with sample values.
+  const isTemplate = slug === CITY_TEMPLATE_SLUG;
+  const sample = { city: "Pune", speciality: "Dermatology", citySlug: "pune", specialitySlug: "dermatology" };
   const page = (
     <CmsPageRenderer
-      doc={state.draft}
+      doc={isTemplate ? fillTemplateVars(state.draft, sample) : state.draft}
       preview={embed}
+      slug={slug}
+      vars={isTemplate ? sample : undefined}
       before={
         <>
           {!embed ? (

@@ -227,6 +227,7 @@ export const SECTION_DEFS: SectionDef[] = [
         default: "featured",
         options: [
           { value: "featured", label: "Featured first, then best reviewed" },
+          { value: "context", label: "Matching this page (city and speciality pages)" },
           { value: "speciality", label: "From one speciality" },
           { value: "city", label: "From one city" },
           { value: "manual", label: "Pick doctors" },
@@ -702,7 +703,7 @@ export const SECTION_DEFS: SectionDef[] = [
   {
     type: "leadForm",
     name: "Contact / lead form",
-    description: "Short form that saves the enquiry and emails the team.",
+    description: "Short call-back form; enquiries appear in Admin → CMS → Leads.",
     group: "action",
     icon: "mail",
     fields: [

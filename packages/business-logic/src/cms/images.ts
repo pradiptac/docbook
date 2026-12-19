@@ -2,12 +2,14 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { processImageUpload } from "../storage/images";
 import { getObjectStore } from "../storage/object-store";
+import { recordCmsMedia } from "./page-builder-extras";
 
 /** Every CMS image lives directly in this folder; reads are confined to it. */
 export const CMS_IMAGE_FOLDER = "cms/images";
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;
 
 export type CmsImage = {
+  id: string;
   objectKey: string;
   url: string;
   width: number;
@@ -23,7 +25,7 @@ export function cmsImageUrl(objectKey: string): string {
 /** Re-encode (WebP, ≤2000px, metadata stripped) and store an image for CMS pages. */
 export async function uploadCmsImage(
   db: PrismaClient,
-  input: { fileName: string; body: Buffer; actorId: string },
+  input: { fileName: string; body: Buffer; actorId: string; alt?: string; folder?: string },
 ): Promise<CmsImage> {
   const processed = await processImageUpload(input.body, {
     maxEdge: 2000,
@@ -54,7 +56,19 @@ export async function uploadCmsImage(
       },
     },
   });
+  const media = await recordCmsMedia(db, {
+    objectKey: stored.objectKey,
+    url: cmsImageUrl(stored.objectKey),
+    fileName: input.fileName,
+    width: processed.width,
+    height: processed.height,
+    sizeBytes: stored.sizeBytes,
+    alt: input.alt,
+    folder: input.folder,
+    actorId: input.actorId,
+  });
   return {
+    id: media.id,
     objectKey: stored.objectKey,
     url: cmsImageUrl(stored.objectKey),
     width: processed.width,

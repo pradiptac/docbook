@@ -68,6 +68,25 @@ export type MessageTree = {
     chipFree: string;
     closeBanner: string;
     playVideo: string;
+    leadName: string;
+    leadPhone: string;
+    leadEmail: string;
+    leadCity: string;
+    leadMessage: string;
+    leadSubmit: string;
+    leadSending: string;
+    leadThanks: string;
+    leadError: string;
+    leadPrivacy: string;
+    testimonialsTitle: string;
+    pricingTitle: string;
+    logoWallTitle: string;
+    perMonth: string;
+    perYear: string;
+    mostPopular: string;
+    planFree: string;
+    prevItem: string;
+    nextItem: string;
     meetDoctors: string;
     featured: string;
     yearsExperience: string;
@@ -428,6 +447,25 @@ export const en: MessageTree = {
     chipFree: "Free for patients",
     closeBanner: "Close",
     playVideo: "Play video",
+    leadName: "Your name",
+    leadPhone: "Phone number",
+    leadEmail: "Email",
+    leadCity: "City",
+    leadMessage: "Message",
+    leadSubmit: "Request a call back",
+    leadSending: "Sending…",
+    leadThanks: "Thank you! Our team will call you soon.",
+    leadError: "Something went wrong. Please try again.",
+    leadPrivacy: "We only use these details to contact you about this enquiry.",
+    testimonialsTitle: "What patients say about care on {brand}",
+    pricingTitle: "Simple plans for every practice",
+    logoWallTitle: "Trusted by clinics across India",
+    perMonth: "/month",
+    perYear: "/year",
+    mostPopular: "Most popular",
+    planFree: "Free",
+    prevItem: "Previous",
+    nextItem: "Next",
     meetDoctors: "Meet our doctors",
     featured: "Featured",
     yearsExperience: "{n} yrs experience",

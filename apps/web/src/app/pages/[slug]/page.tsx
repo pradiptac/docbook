@@ -21,7 +21,7 @@ type Props = { params: Promise<{ slug: string }> };
 const loadLive = cache(async (slug: string) => {
   try {
     const live = await getPublishedBuilderDoc(prisma, slug);
-    if (!live || live.page.category === "home") return null;
+    if (!live || live.page.category === "home" || live.page.category === "template") return null;
     return live;
   } catch {
     return null;
@@ -51,6 +51,7 @@ export default async function PublicCmsPage({ params }: Props) {
       <>
         <CmsPageRenderer
           doc={builder.doc}
+          slug={slug}
           before={
             <>
               <SiteHeader />

@@ -39,11 +39,15 @@ function faqJsonLd(sections: Section[]) {
 export async function CmsPageRenderer({
   doc,
   preview = false,
+  slug,
+  vars,
   before,
   after,
 }: {
   doc: PageDoc;
   preview?: boolean;
+  slug?: string;
+  vars?: RenderCtx["vars"];
   /** Rendered inside the themed wrapper before the sections (e.g. the header). */
   before?: ReactNode;
   /** Rendered after the sections (e.g. the footer). */
@@ -73,7 +77,7 @@ export async function CmsPageRenderer({
     return true;
   });
 
-  const ctx: RenderCtx = { brand, preview, inactive };
+  const ctx: RenderCtx = { brand, preview, inactive, slug, vars };
   const faq = faqJsonLd(shown.filter((s) => !inactive.has(s.id)));
 
   return (

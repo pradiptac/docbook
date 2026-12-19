@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ExternalLink, FileText, Home, Loader2, Megaphone, PencilRuler, Plus, Trash2, X } from "lucide-react";
+import { ExternalLink, FileText, Home, Loader2, MapPinned, Megaphone, PencilRuler, Plus, Trash2, X } from "lucide-react";
 import { STARTER_TEMPLATES } from "@docbook/business-logic/page-builder";
 import { cn } from "@/lib/utils";
 
@@ -43,8 +43,9 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {pages.map((p) => {
           const home = p.category === "home" || p.slug === "frontpage";
-          const Icon = home ? Home : p.category === "landing" ? Megaphone : FileText;
-          const path = home ? "/" : `/pages/${p.slug}`;
+          const template = p.category === "template";
+          const Icon = home ? Home : template ? MapPinned : p.category === "landing" ? Megaphone : FileText;
+          const path = home ? "/" : template ? "/doctors/{city}/{speciality}" : `/pages/${p.slug}`;
           return (
             <li key={p.slug} className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4">
               <div className="flex items-start gap-3">
@@ -59,6 +60,11 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
                   {p.isPublished ? "Live" : "Draft"}
                 </span>
               </div>
+              {template ? (
+                <p className="rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs text-sky-900">
+                  Template for every city × speciality page. Write <code>{"{city}"}</code> and <code>{"{speciality}"}</code> in any text; until it is published, those pages keep the simple list.
+                </p>
+              ) : null}
               <p className="text-xs text-neutral-500">
                 {p.usesBuilder ? "Built with sections" : "Classic text page, opens as sections"} · edited {fmt(p.updatedAt)}
                 {p.scheduledAt ? <span className="text-amber-700"> · scheduled {fmt(p.scheduledAt)}</span> : null}
@@ -67,12 +73,12 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
                 <Link href={`/cms-builder/${encodeURIComponent(p.slug)}`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
                   <PencilRuler className="size-4" aria-hidden /> Open builder
                 </Link>
-                {p.isPublished ? (
+                {p.isPublished && !template ? (
                   <a href={path} target="_blank" rel="noreferrer" aria-label={`View ${p.title}`} className="inline-flex items-center justify-center rounded-lg border border-neutral-200 px-3 hover:bg-neutral-50">
                     <ExternalLink className="size-4" aria-hidden />
                   </a>
                 ) : null}
-                {!home ? (
+                {!home && !template ? (
                   <button
                     type="button"
                     aria-label={`Delete ${p.title}`}
