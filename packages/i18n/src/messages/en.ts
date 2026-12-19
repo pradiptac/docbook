@@ -648,6 +648,23 @@ export type MessageTree = {
     vcFailed: string;
     vcClose: string;
   };
+  discover: {
+    trustTitle: string;
+    trustSubtitle: string;
+    trustDoctors: string;
+    trustVisits: string;
+    trustCities: string;
+    trustRating: string;
+    findByProblem: string;
+    findTitle: string;
+    findSubtitle: string;
+    findProblems: string;
+    findBodyAreas: string;
+    findTypeHint: string;
+    findSeeDoctors: string;
+    allCities: string;
+    howItWorks: string;
+  };
 };
 
 export const en: MessageTree = {
@@ -1320,5 +1337,22 @@ export const en: MessageTree = {
     vcSaving: "Saving…",
     vcFailed: "Could not save. Try again.",
     vcClose: "Close",
+  },
+  discover: {
+    trustTitle: "Care you can count on",
+    trustSubtitle: "Live figures from {brand}, refreshed every hour.",
+    trustDoctors: "Verified doctors",
+    trustVisits: "Visits completed",
+    trustCities: "Cities covered",
+    trustRating: "Average patient rating",
+    findByProblem: "Find by problem",
+    findTitle: "What's bothering you?",
+    findSubtitle: "Pick a problem or a part of the body. We'll show doctors who treat it.",
+    findProblems: "Common problems",
+    findBodyAreas: "Body areas",
+    findTypeHint: "You can also type it in your own words, in English, Hindi or Hinglish, like “daant dard”.",
+    findSeeDoctors: "See doctors",
+    allCities: "All cities",
+    howItWorks: "How it works",
   },
 };

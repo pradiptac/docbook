@@ -371,6 +371,8 @@ export function createApiClient(options: ApiClientOptions) {
         total: number;
         limit: number;
         offset: number;
+        /** Problem or body area read from `q` ("daant dard" → tooth pain → dentistry). */
+        matchedConcern?: { slug: string; name: string; speciality: { slug: string; name: string } };
       }>(`/api/v1/doctors${suffix}`);
     },
 
@@ -878,6 +880,21 @@ export function createApiClient(options: ApiClientOptions) {
 
     async requestDataErasure() {
       return request<PrivacyRequestDto>("/api/v1/privacy/erasure", { method: "POST" });
+    },
+
+    /** Problems and body areas for the "find by problem" screen. */
+    async listHealthConcerns() {
+      return request<{ items: HealthConcernDto[] }>("/api/v1/health-concerns");
+    },
+
+    /** Signed-in doctor's profile details (education, experience, memberships, awards, FAQs). */
+    async getMyProfileDetails() {
+      return request<DoctorProfileDetails>("/api/v1/me/profile-details");
+    },
+
+    /** Replace the signed-in doctor's profile details; every list is replaced (up to 5 FAQs). */
+    async updateMyProfileDetails(input: DoctorProfileDetails) {
+      return request<DoctorProfileDetails>("/api/v1/me/profile-details", json("PUT", input));
     },
 
     async getNotificationPrefs() {
@@ -1454,6 +1471,30 @@ export type ClinicRegistry = {
     branches: string[];
     merged: number;
   }>;
+};
+
+export type HealthConcernDto = {
+  slug: string;
+  name: string;
+  hindiName: string | null;
+  kind: "PROBLEM" | "BODY_AREA";
+  icon: string | null;
+  speciality: { slug: string; name: string };
+};
+
+export type DoctorProfileDetails = {
+  educations: Array<{ degree: string; institution: string; startYear: number | null; endYear: number | null }>;
+  experiences: Array<{
+    role: string;
+    organisation: string;
+    city: string | null;
+    startYear: number;
+    /** Null means "present". */
+    endYear: number | null;
+  }>;
+  memberships: string[];
+  awards: Array<{ title: string; awardedBy: string | null; year: number | null }>;
+  faqs: Array<{ question: string; answer: string }>;
 };
 
 export type ApiClient = ReturnType<typeof createApiClient>;

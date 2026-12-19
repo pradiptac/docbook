@@ -19,6 +19,8 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { initialsOf } from "@/lib/format-ist";
 import { loadPlatformBranding } from "@/lib/platform-branding";
+import { JsonLdScript } from "@/components/seo/json-ld";
+import { medicalClinicJsonLd } from "@/lib/structured-data";
 import { AppHeader } from "@/components/layout/app-header";
 import { SiteHeader } from "@/components/layout/site-header";
 import {
@@ -157,6 +159,31 @@ async function Content({ params }: Props) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16">
       <ViewBeacon kind="clinic" slug={clinic.slug} />
+      {clinic.isDemo ? null : (
+        <JsonLdScript
+          data={medicalClinicJsonLd({
+            name: clinic.name,
+            path: `/clinic/${clinic.slug}`,
+            description: clinic.description,
+            image: logoUrl,
+            phone: clinic.contactPhone,
+            address: primary
+              ? {
+                  line1: primary.addressLine1,
+                  line2: primary.addressLine2,
+                  city: primary.city,
+                  state: primary.state,
+                  pinCode: primary.pinCode,
+                }
+              : null,
+            averageRating: reviews.averageRating,
+            reviewCount: reviews.count,
+            departments: [
+              ...new Set(bookable.flatMap((row) => row.doctor.specialities.map((s) => s.name))),
+            ].slice(0, 10),
+          })}
+        />
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-start sm:p-6">

@@ -5,6 +5,7 @@ import { prisma } from "@docbook/database";
 import {
   AuthorizationError,
   getAdminDoctor,
+  getDoctorProfileExtras,
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
@@ -13,9 +14,11 @@ import { fmtDate } from "@/lib/status";
 import { formatFeePaise } from "@/lib/format-ist";
 import { DoctorProfileForm } from "./doctor-profile-form";
 import { DoctorSuspendButton } from "./doctor-actions";
+import { ProfileDetailsEditor } from "@/components/doctor/profile-details-editor";
 
 const TABS = [
   "profile",
+  "details",
   "clinics",
   "availability",
   "appointments",
@@ -221,6 +224,13 @@ async function Content({
               }}
             />
           </div>
+        ) : null}
+
+        {tab === "details" ? (
+          <ProfileDetailsEditor
+            endpoint={`/api/v1/admin/doctors/${encodeURIComponent(doctor.id)}/profile-details`}
+            initial={await getDoctorProfileExtras(prisma, doctor.id)}
+          />
         ) : null}
 
         {tab === "clinics" ? (

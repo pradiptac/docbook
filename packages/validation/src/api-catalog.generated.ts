@@ -792,6 +792,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Remove photo for a doctor"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/admin/doctors/{id}/profile-details",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "A doctor's public profile details (education, experience, memberships, awards, FAQs)."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/doctors/{id}/profile-details",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Replace a doctor's profile details on their behalf (audited)."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/admin/doctors/{id}/verification",
     "area": "Admin",
@@ -801,6 +823,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Create verification for a doctor"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/health-concerns",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Problems and body areas (with keywords and speciality) for the admin list."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/health-concerns",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Add a problem or body area mapped to a speciality."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/health-concerns/{id}",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Edit a problem or body area: names, keywords, speciality, order or active state."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/health-concerns/{id}",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Remove a problem or body area."
   },
   {
     "method": "GET",
@@ -3002,6 +3068,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/health-concerns",
+    "area": "Health concerns",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public list of problems and body areas, each mapped to a speciality (for the problem finder)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/invoices",
     "area": "Invoices",
     "access": "Session or API key/OAuth",
@@ -3475,6 +3550,30 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Doctor sends a \"time for a check-up\" nudge: `{ patientUserId, familyMemberId?, message? }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/profile-details",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "The signed-in doctor's profile details: education, experience, memberships, awards and FAQs."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/profile-details",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Replace the doctor's profile details (every list is replaced; up to 5 FAQs)."
   },
   {
     "method": "GET",

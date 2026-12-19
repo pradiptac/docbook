@@ -10,6 +10,7 @@ export * from "./maps";
 export * from "./association";
 export * from "./appointment";
 export * from "./discovery";
+export * from "./discovery-extras";
 export * from "./patient";
 export * from "./payment";
 export * from "./admin";

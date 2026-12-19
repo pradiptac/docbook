@@ -3,6 +3,7 @@ import type { ClinicSearchQuery, DoctorSearchQuery } from "@docbook/validation";
 import { listAvailableSlots } from "../appointments/service";
 import { utcToIstParts } from "../appointments/time";
 import { specialitySlugsForText } from "../assistant/parse";
+import { findHealthConcernForText } from "./health-concerns";
 
 const doctorCardInclude = {
   specialities: { include: { speciality: true } },
@@ -101,12 +102,16 @@ export type DoctorSearchResult = {
 /**
  * Free-text `q`: a doctor matches on name ("Dr." prefix ignored), on a
  * speciality name or slug containing the text, or on a speciality implied by
- * lay terms ("cardiologist", "skin doctor", "dentist").
+ * lay terms ("cardiologist", "skin doctor", "dentist"), or on the speciality
+ * of an admin-managed problem / body area ("daant dard", "back pain").
  */
-function doctorTextMatch(q: string): Prisma.DoctorProfileWhereInput[] {
+function doctorTextMatch(
+  q: string,
+  extraSlugs: string[] = [],
+): Prisma.DoctorProfileWhereInput[] {
   const text = q.trim();
   const name = text.replace(/^dr\.?\s+/i, "").trim() || text;
-  const slugs = specialitySlugsForText(text);
+  const slugs = [...new Set([...specialitySlugsForText(text), ...extraSlugs])];
   const specialityOr: Prisma.SpecialityWhereInput[] = [
     { name: { contains: text, mode: "insensitive" } },
     { slug: { contains: text.toLowerCase().replace(/\s+/g, "-") } },
@@ -126,14 +131,29 @@ export async function searchDoctors(
   total: number;
   limit: number;
   offset: number;
+  /** Problem or body area read from `q`, when one matched. */
+  matchedConcern?: {
+    slug: string;
+    name: string;
+    speciality: { slug: string; name: string };
+  } | null;
 }> {
   const where: Prisma.DoctorProfileWhereInput = {
     verificationStatus: "APPROVED",
     isDemo: false,
   };
 
+  let matchedConcern: {
+    slug: string;
+    name: string;
+    speciality: { slug: string; name: string };
+  } | null = null;
   if (query.q) {
-    where.OR = doctorTextMatch(query.q);
+    const concern = await findHealthConcernForText(db, query.q);
+    if (concern) {
+      matchedConcern = { slug: concern.slug, name: concern.name, speciality: concern.speciality };
+    }
+    where.OR = doctorTextMatch(query.q, concern ? [concern.speciality.slug] : []);
   }
   if (query.speciality) {
     where.specialities = {
@@ -265,6 +285,7 @@ export async function searchDoctors(
     total,
     limit: query.limit,
     offset,
+    ...(matchedConcern ? { matchedConcern } : {}),
   };
 }
 

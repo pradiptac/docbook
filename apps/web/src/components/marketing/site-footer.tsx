@@ -16,6 +16,8 @@ const COLUMNS: Array<{
     title: "home.footerPatients",
     links: [
       { href: "/search", label: "nav.findCare" },
+      { href: "/find-by-problem", label: "discover.findByProblem" },
+      { href: "/cities", label: "discover.allCities" },
       { href: "/login", label: "nav.signIn" },
       { href: "/register", label: "nav.startFree" },
       { href: "/assistant", label: "home.askAssistant" },
@@ -31,7 +33,10 @@ const COLUMNS: Array<{
   },
   {
     title: "home.footerHelp",
-    links: [{ href: "/support", label: "home.supportLink" }],
+    links: [
+      { href: "/how-it-works", label: "discover.howItWorks" },
+      { href: "/support", label: "home.supportLink" },
+    ],
   },
 ];
 

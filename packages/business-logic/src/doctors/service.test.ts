@@ -23,6 +23,7 @@ describe("canSubmitDoctor", () => {
       registrationYear: null,
       yearsExperience: null,
       languages: [],
+      memberships: [],
       consultationFeePaise: null,
       followUpFeePaise: null,
       appointmentDurationMin: 30,

@@ -1,5 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { HEALTH_CONCERNS } from "../src/health-concerns";
 
 const databaseUrl = process.env.DATABASE_URL?.trim();
 if (!databaseUrl) {
@@ -442,6 +443,29 @@ async function main() {
     sort += 1;
   }
   console.log(`seed: ${INDIAN_STATES.length} Indian states/UTs`);
+
+  // Problems and body areas: create missing ones only, so admin edits stay.
+  let concerns = 0;
+  for (const [i, c] of HEALTH_CONCERNS.entries()) {
+    const speciality = await prisma.speciality.findUnique({ where: { slug: c.speciality } });
+    if (!speciality) continue;
+    await prisma.healthConcern.upsert({
+      where: { slug: c.slug },
+      create: {
+        slug: c.slug,
+        name: c.name,
+        hindiName: c.hindiName,
+        kind: c.kind,
+        keywords: c.keywords,
+        icon: c.icon,
+        specialityId: speciality.id,
+        sortOrder: i,
+      },
+      update: {},
+    });
+    concerns += 1;
+  }
+  console.log(`seed: ${concerns} problems and body areas`);
 
   await upsertPlan({
     code: "doctor_free",

@@ -244,6 +244,8 @@ model DoctorProfile {
   registrationYear         Int?
   yearsExperience          Int?
   languages                String[]             @default([])
+  /// Professional memberships shown on the public profile (e.g. "Indian Medical Association").
+  memberships              String[]             @default([])
   consultationFeePaise     Int?
   followUpFeePaise         Int?
   appointmentDurationMin   Int?                 @default(30)
@@ -335,6 +337,10 @@ model DoctorProfile {
   followUps          FollowUp[]
   rxTemplates        RxTemplate[]
   webhookEndpoints   WebhookEndpoint[]
+  educations         DoctorEducation[]
+  experiences        DoctorExperience[]
+  awards             DoctorAward[]
+  profileFaqs        DoctorProfileFaq[]
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
@@ -351,9 +357,39 @@ model Speciality {
   isActive  Boolean            @default(true)
   createdAt DateTime           @default(now())
   doctors   DoctorSpeciality[]
+  concerns  HealthConcern[]
 
   @@index([isActive, sortOrder])
   @@map("speciality")
+}
+
+enum HealthConcernKind {
+  PROBLEM
+  BODY_AREA
+}
+
+/// Admin-managed patient problem or body area mapped to a speciality. Feeds
+/// /find-by-problem and symptom words in search (English, Hindi, Hinglish).
+model HealthConcern {
+  id           String            @id @default(cuid())
+  slug         String            @unique
+  name         String
+  hindiName    String?
+  kind         HealthConcernKind @default(PROBLEM)
+  /// Lower-case words patients type: "tooth pain", "daant dard", "दांत दर्द".
+  keywords     String[]          @default([])
+  /// Icon key from the page-builder icon list (e.g. "smile", "bone").
+  icon         String?
+  specialityId String
+  sortOrder    Int               @default(0)
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  speciality   Speciality        @relation(fields: [specialityId], references: [id], onDelete: Cascade)
+
+  @@index([isActive, kind, sortOrder])
+  @@index([specialityId])
+  @@map("health_concern")
 }
 
 /// Admin-managed medical degree / qualification catalogue (MBBS, MD, …).
@@ -463,6 +499,63 @@ model DoctorQualification {
   @@index([doctorProfileId])
   @@index([qualificationId])
   @@map("doctor_qualification")
+}
+
+/// Education entry on the public profile timeline (separate from verified qualifications).
+model DoctorEducation {
+  id              String        @id @default(cuid())
+  doctorProfileId String
+  degree          String
+  institution     String
+  startYear       Int?
+  endYear         Int?
+  sortOrder       Int           @default(0)
+  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId])
+  @@map("doctor_education")
+}
+
+/// Work experience entry; endYear null means "present".
+model DoctorExperience {
+  id              String        @id @default(cuid())
+  doctorProfileId String
+  role            String
+  organisation    String
+  city            String?
+  startYear       Int
+  endYear         Int?
+  sortOrder       Int           @default(0)
+  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId])
+  @@map("doctor_experience")
+}
+
+model DoctorAward {
+  id              String        @id @default(cuid())
+  doctorProfileId String
+  title           String
+  awardedBy       String?
+  year            Int?
+  sortOrder       Int           @default(0)
+  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId])
+  @@map("doctor_award")
+}
+
+/// Up to five questions and answers written by the doctor for their profile.
+model DoctorProfileFaq {
+  id              String        @id @default(cuid())
+  doctorProfileId String
+  question        String
+  answer          String
+  sortOrder       Int           @default(0)
+  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId])
+  @@map("doctor_profile_faq")
 }
 
 model DoctorPracticeLocation {

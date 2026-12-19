@@ -4,8 +4,12 @@ import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
   getSeoPageByPath,
+  listActiveHealthConcerns,
   listSpecialities,
   listSpokenLanguages,
+  matchHealthConcern,
+  specialistNoun,
+  type PublicHealthConcern,
 } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
 import { loadPlatformBranding } from "@/lib/platform-branding";
@@ -13,6 +17,7 @@ import { cityFromPin, matchSpeciality } from "@/lib/search-query";
 import {
   SearchClient,
   SearchResultsSkeleton,
+  type SearchConcern,
 } from "./search-client";
 import { parseDoctorFilters } from "./doctor-filters";
 
@@ -45,14 +50,16 @@ type SearchParams = Promise<{
   gender?: string;
   language?: string;
   video?: string;
+  concern?: string;
 }>;
 
 async function Content({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const params = await searchParams;
-  const [rows, languageRows] = await Promise.all([
+  const [rows, languageRows, concerns] = await Promise.all([
     listSpecialities(prisma),
     listSpokenLanguages(prisma).catch(() => []),
+    listActiveHealthConcerns(prisma).catch(() => [] as PublicHealthConcern[]),
   ]);
   const languages = languageRows.map((l) => l.name);
   const specialities = rows.map((s) => ({ id: s.id, name: s.name, slug: s.slug }));
@@ -60,13 +67,34 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
 
   let q = params.q?.trim() ?? "";
   let speciality = params.speciality?.trim() ?? "";
+  let concern: PublicHealthConcern | null = params.concern
+    ? (concerns.find((c) => c.slug === params.concern) ?? null)
+    : null;
+  if (concern && !speciality) speciality = concern.speciality.slug;
   if (!speciality && q && tab === "doctors") {
     const hit = matchSpeciality(q, specialities);
     if (hit) {
       speciality = hit.slug;
       q = "";
+    } else {
+      // Symptom words in English, Hindi or Hinglish ("daant dard").
+      const fromWords = matchHealthConcern(q, concerns);
+      if (fromWords) {
+        concern = fromWords;
+        speciality = fromWords.speciality.slug;
+        q = "";
+      }
     }
   }
+  const initialConcern: SearchConcern | null =
+    concern && concern.speciality.slug === speciality
+      ? {
+          slug: concern.slug,
+          label: concern.name.charAt(0).toLowerCase() + concern.name.slice(1),
+          noun: specialistNoun(concern.speciality.slug, concern.speciality.name),
+          speciality: concern.speciality.slug,
+        }
+      : null;
 
   let city = params.city?.trim() ?? "";
   let pinCode: string | null = null;
@@ -88,6 +116,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       pinCode={pinCode}
       languages={languages}
       initialDoctorFilters={parseDoctorFilters(params)}
+      initialConcern={initialConcern}
     />
   );
 }
