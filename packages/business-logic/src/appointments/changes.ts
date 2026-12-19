@@ -381,7 +381,7 @@ export async function refundVisit(
  */
 export async function refundHeldPayments(
   db: PrismaClient,
-  where: { appointmentId?: string; instantConsultId?: string },
+  where: { appointmentId?: string; instantConsultId?: string; carePlanSubscriptionId?: string },
   percent: number,
   actorUserId: string | null,
   reason: string,
@@ -424,6 +424,11 @@ export async function refundHeldPayments(
       });
       out.refundedPaise += amountPaise;
       if (!processed) out.pending = true;
+      if (fully) {
+        // Spent credit goes back, an unused coupon is released, a referral reward is reversed.
+        const { onOfferPaymentRefunded } = await import("../offers/checkout");
+        await onOfferPaymentRefunded(db, p.id).catch(() => undefined);
+      }
     } catch (err) {
       out.failed = true;
       await db.auditLog.create({

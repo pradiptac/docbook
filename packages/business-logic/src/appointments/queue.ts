@@ -801,6 +801,11 @@ export async function transitionQueueAppointment(
   await emitAppointmentEvent(db, "appointment.queue_updated", result, {
     action,
   }).catch(() => undefined);
+  if (action === "complete") {
+    // A friend's first completed paid visit earns both sides their referral credit.
+    const { maybeRewardReferral } = await import("../offers/referrals");
+    await maybeRewardReferral(db, result.patientUserId).catch(() => undefined);
+  }
   return result;
 }
 

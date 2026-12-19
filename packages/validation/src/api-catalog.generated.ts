@@ -177,6 +177,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/care-plans",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: patient care plans with live subscriber counts and payout totals."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/care-plans",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: create a care plan."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/care-plans/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: edit a care plan (turn it off with `isActive: false`)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/care-plans/subscribers",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: care plan subscribers, `?planId=` for one plan."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/clinics",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -636,6 +680,61 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Delete council"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/coupons",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: coupons with usage stats."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/coupons",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: create a coupon."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/coupons/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: edit a coupon's terms."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/coupons/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: turn a coupon on or off, `{ isActive }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/coupons/{id}/redemptions",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: recent uses of one coupon."
   },
   {
     "method": "GET",
@@ -1694,6 +1793,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Create webhook"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/app-link/sms",
+    "area": "App link",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "\"Send me the app\": texts the Android download link to `{ phone }`. Rate limited per IP and per number."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/appointments/{id}",
     "area": "Appointments & visits",
@@ -1991,6 +2099,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "Public branding assets with long-lived cache + ?v= busting."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/care-plans",
+    "area": "Care plans",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Patient care plans on sale (`enabled: false` and no plans while the feature is off)."
   },
   {
     "method": "GET",
@@ -3704,6 +3821,42 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/care-plan",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "My care plan: the live plan, allowance used this month and today, covered family."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/care-plan/cancel",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Stop renewing my care plan; it stays usable until the paid period ends."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/care-plan/checkout",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Buy a care plan `{ planCode, idempotencyKey }`: a recurring gateway subscription; pay it at /pay/{paymentId}."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/care-plan/members",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Choose which family members my care plan covers: `{ memberIds }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/check-in/{id}",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -4089,6 +4242,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/referral",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Refer and earn: my invite code, credit wallet and ledger, and friends invited."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/referral/claim",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "A new patient enters a friend's invite code: `{ code }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/reviews",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -4311,6 +4482,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "OAuth2 client_credentials token endpoint (D-048). Accepts JSON or form-urlencoded bodies."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/offers/quote",
+    "area": "Offers",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Checkout preview: what a coupon code and referral credit take off an appointment or instant consult, with GST on the amount paid. Reserves nothing."
   },
   {
     "method": "GET",

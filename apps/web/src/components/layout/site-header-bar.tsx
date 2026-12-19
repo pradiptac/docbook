@@ -24,7 +24,7 @@ import { NavGroups } from "./side-nav";
 import { AppStoreButtons } from "@/components/marketing/store-buttons";
 import { NotificationBell } from "@/components/engagement/notification-bell";
 import { AppPromoBanner } from "@/components/marketing/app-promo-banner";
-import { navGroupsFor, type NavArea } from "./nav-config";
+import { navGroupsFor, type NavArea, type NavFeature } from "./nav-config";
 
 export type HeaderUser = {
   name: string;
@@ -51,6 +51,7 @@ export function SiteHeaderBar({
   variant = "marketing",
   area,
   clinicStaff = false,
+  navFeatures,
   branding,
 }: {
   user: HeaderUser | null | undefined;
@@ -58,6 +59,7 @@ export function SiteHeaderBar({
   variant?: "marketing" | "app";
   area?: NavArea;
   clinicStaff?: boolean;
+  navFeatures?: NavFeature[];
   branding?: HeaderBranding | null;
 }) {
   const t = useT();
@@ -140,6 +142,7 @@ export function SiteHeaderBar({
           homeHref={homeHref}
           area={area}
           clinicStaff={clinicStaff}
+          navFeatures={navFeatures}
           branding={branding}
         />
       </div>
@@ -289,12 +292,14 @@ function MobileMenu({
   homeHref,
   area,
   clinicStaff,
+  navFeatures,
   branding,
 }: {
   user: HeaderUser | null | undefined;
   homeHref: string;
   area?: NavArea;
   clinicStaff: boolean;
+  navFeatures?: NavFeature[];
   branding?: HeaderBranding | null;
 }) {
   const t = useT();
@@ -389,7 +394,7 @@ function MobileMenu({
           {area ? (
             <div className="flex flex-col gap-5 border-t border-border pt-4">
               <NavGroups
-                groups={navGroupsFor(area, { clinicStaff })}
+                groups={navGroupsFor(area, { clinicStaff, features: navFeatures })}
                 onNavigate={close}
               />
             </div>

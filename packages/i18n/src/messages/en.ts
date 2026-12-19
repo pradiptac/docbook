@@ -1007,6 +1007,127 @@ export type MessageTree = {
     unsubDoneBody: string;
     backHome: string;
   };
+  offers: {
+    myPlan: string;
+    referTitle: string;
+    fee: string;
+    platformFee: string;
+    discount: string;
+    creditUsed: string;
+    youPay: string;
+    inclGst: string;
+    couponLabel: string;
+    couponPlaceholder: string;
+    apply: string;
+    remove: string;
+    couponApplied: string;
+    useCredit: string;
+    creditNoCombine: string;
+    errGeneric: string;
+    errNotFound: string;
+    errExpired: string;
+    errNotStarted: string;
+    errNotApplicable: string;
+    errLimit: string;
+    errUserLimit: string;
+    errFirstVisit: string;
+    planTitle: string;
+    planIntro: string;
+    perMonth: string;
+    perQuarter: string;
+    perYear: string;
+    planConsultsMonth: string;
+    planConsultsDay: string;
+    planMembersSelf: string;
+    planMembersN: string;
+    planAllSpecialities: string;
+    planCoversList: string;
+    planBuy: string;
+    planChoose: string;
+    planFinePrint: string;
+    planNone: string;
+    planActive: string;
+    planEnding: string;
+    planRenews: string;
+    planEnds: string;
+    planUsageMonth: string;
+    planUsageDay: string;
+    usedOf: string;
+    planStartConsult: string;
+    planCancel: string;
+    planKeep: string;
+    planCancelConfirm: string;
+    planCancelDone: string;
+    planMembersTitle: string;
+    planMembersHint: string;
+    planMembersSelfOnly: string;
+    planMembersSaved: string;
+    planNoFamily: string;
+    planAddFamily: string;
+    planRecent: string;
+    planNoRecent: string;
+    planPaidBanner: string;
+    planCovers: string;
+    useMyPlan: string;
+    startWithPlan: string;
+    planLimitDay: string;
+    planLimitMonth: string;
+    planNotForTopic: string;
+    planNotForMember: string;
+    payPlanTitle: string;
+    payPlanDone: string;
+    openMyPlan: string;
+    referIntro: string;
+    referOff: string;
+    yourCode: string;
+    copyCode: string;
+    copyLink: string;
+    copied: string;
+    inviteLink: string;
+    share: string;
+    shareWhatsapp: string;
+    shareText: string;
+    step1: string;
+    step2: string;
+    step3: string;
+    termsNoCombine: string;
+    termsCombine: string;
+    claimTitle: string;
+    claimHint: string;
+    claimPlaceholder: string;
+    claimDone: string;
+    errSelfReferral: string;
+    errAlreadyReferred: string;
+    errNotNew: string;
+    errReferralNotFound: string;
+    friends: string;
+    friendsCount: string;
+    friendsNone: string;
+    invitePending: string;
+    inviteRewarded: string;
+    inviteBlocked: string;
+    inviteReversed: string;
+    walletTitle: string;
+    walletExpiry: string;
+    walletHint: string;
+    ledgerTitle: string;
+    ledgerNone: string;
+    ledgerEarn: string;
+    ledgerSpend: string;
+    ledgerExpire: string;
+    ledgerReverse: string;
+    inviteApplied: string;
+    appSmsLabel: string;
+    appSmsPlaceholder: string;
+    appSmsCta: string;
+    appSmsHint: string;
+    appSmsSent: string;
+    appSmsLimit: string;
+    appSmsInvalid: string;
+    couponTitle: string;
+    creditBalance: string;
+    groupTitle: string;
+  };
 };
 
 export const en: MessageTree = {
@@ -2038,5 +2159,126 @@ export const en: MessageTree = {
     unsubDone: "You're unsubscribed",
     unsubDoneBody: "We won't send newsletter emails to {email} any more. Account and appointment emails aren't affected.",
     backHome: "Go to home page",
+  },
+  offers: {
+    myPlan: "Care plan",
+    referTitle: "Refer and earn",
+    fee: "Consultation fee",
+    platformFee: "Platform fee",
+    discount: "Coupon discount",
+    creditUsed: "Credit used",
+    youPay: "You pay",
+    inclGst: "Includes {amount} GST",
+    couponLabel: "Have a coupon?",
+    couponPlaceholder: "Enter code",
+    apply: "Apply",
+    remove: "Remove",
+    couponApplied: "{code} applied: you save {amount}",
+    useCredit: "Use my credit ({amount} available)",
+    creditNoCombine: "Credit can't be used together with a coupon.",
+    errGeneric: "Something went wrong. Please try again.",
+    errNotFound: "That code doesn't exist. Check it and try again.",
+    errExpired: "This coupon has expired.",
+    errNotStarted: "This coupon isn't active yet.",
+    errNotApplicable: "This coupon can't be used for this visit.",
+    errLimit: "This coupon has been fully used.",
+    errUserLimit: "You've already used this coupon.",
+    errFirstVisit: "This coupon is only for your first paid visit.",
+    planTitle: "Care plan",
+    planIntro: "A set number of online consults every month for you and your family, with nothing to pay at checkout.",
+    perMonth: "/ month",
+    perQuarter: "/ quarter",
+    perYear: "/ year",
+    planConsultsMonth: "{n} online consults a month",
+    planConsultsDay: "Up to {n} a day",
+    planMembersSelf: "Covers you",
+    planMembersN: "Covers you and {n} family members",
+    planAllSpecialities: "All specialities",
+    planCoversList: "Covers: {list}",
+    planBuy: "Choose this plan",
+    planChoose: "Pick a plan",
+    planFinePrint: "Plans renew automatically. Cancel any time and keep your plan until the end of the period you paid for.",
+    planNone: "No plans are on offer right now. Please check back later.",
+    planActive: "Active",
+    planEnding: "Ending",
+    planRenews: "Renews on {date}",
+    planEnds: "Ends on {date}",
+    planUsageMonth: "This month",
+    planUsageDay: "Today",
+    usedOf: "{used} of {total} used",
+    planStartConsult: "Start a covered consult",
+    planCancel: "Cancel plan",
+    planKeep: "Keep plan",
+    planCancelConfirm: "Your plan will stay active until {date} and then stop renewing.",
+    planCancelDone: "Your plan won't renew. You can keep using it until the period ends.",
+    planMembersTitle: "Who's covered",
+    planMembersHint: "You're always covered. Pick up to {n} family members to share your plan.",
+    planMembersSelfOnly: "This plan covers only you.",
+    planMembersSaved: "Covered family members saved.",
+    planNoFamily: "Add family members to share your plan.",
+    planAddFamily: "Add family",
+    planRecent: "Recent covered consults",
+    planNoRecent: "No covered consults yet.",
+    planPaidBanner: "Payment received. Your care plan is ready to use.",
+    planCovers: "No fee for this consult",
+    useMyPlan: "Use my care plan ({n} left this month)",
+    startWithPlan: "Start with my care plan",
+    planLimitDay: "You've used today's consults on your plan. Try again tomorrow or pay for this one.",
+    planLimitMonth: "You've used this month's consults on your plan.",
+    planNotForTopic: "Your plan doesn't cover this speciality.",
+    planNotForMember: "This person isn't covered by your plan.",
+    payPlanTitle: "Pay for care plan",
+    payPlanDone: "Payment received. Activating your plan…",
+    openMyPlan: "Open my care plan",
+    referIntro: "Invite friends to book with us. When a friend finishes their first paid visit, you both get {amount} credit.",
+    referOff: "Referral rewards are paused. You can still use credit you already have.",
+    yourCode: "Your invite code",
+    copyCode: "Copy code",
+    copyLink: "Copy link",
+    copied: "Copied",
+    inviteLink: "Invite link",
+    share: "Share invite",
+    shareWhatsapp: "Send on WhatsApp",
+    shareText: "Join me and get {amount} off your first doctor visit. Use my code {code}:",
+    step1: "Share your link or code with a friend",
+    step2: "They sign up and finish their first paid visit",
+    step3: "You both get {amount} credit, valid for {days} days",
+    termsNoCombine: "Credit is used at checkout and can't be combined with coupons. It expires after {days} days.",
+    termsCombine: "Credit is used at checkout and works alongside coupons. It expires after {days} days.",
+    claimTitle: "Got an invite code?",
+    claimHint: "New here? Enter a friend's code before your first paid visit.",
+    claimPlaceholder: "Friend's code",
+    claimDone: "Code added. You'll both get credit after your first paid visit.",
+    errSelfReferral: "You can't use your own code.",
+    errAlreadyReferred: "You've already added an invite code.",
+    errNotNew: "Invite codes are only for new patients.",
+    errReferralNotFound: "That invite code doesn't exist.",
+    friends: "Friends invited",
+    friendsCount: "{invited} invited · {rewarded} rewarded",
+    friendsNone: "No invites yet. Share your link to get started.",
+    invitePending: "Waiting for first visit",
+    inviteRewarded: "Rewarded",
+    inviteBlocked: "Not eligible",
+    inviteReversed: "Reversed",
+    walletTitle: "Your credit",
+    walletExpiry: "{amount} expires on {date}",
+    walletHint: "Tick \"Use my credit\" at checkout to pay with it.",
+    ledgerTitle: "History",
+    ledgerNone: "No credit activity yet.",
+    ledgerEarn: "Referral reward",
+    ledgerSpend: "Used at checkout",
+    ledgerExpire: "Expired",
+    ledgerReverse: "Returned or reversed",
+    inviteApplied: "Invite code {code} applied",
+    appSmsLabel: "Get the download link by SMS",
+    appSmsPlaceholder: "10-digit mobile number",
+    appSmsCta: "Send link",
+    appSmsHint: "We'll text you a link once. Standard SMS rates may apply.",
+    appSmsSent: "Sent! Check your messages for the download link.",
+    appSmsLimit: "Too many requests. Please try again later.",
+    appSmsInvalid: "Enter a valid 10-digit mobile number.",
+    couponTitle: "Coupon and credit",
+    creditBalance: "Credit balance: {amount}",
+    groupTitle: "Plans and rewards",
   },
 };

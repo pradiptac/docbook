@@ -3,10 +3,28 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowRight, HeartHandshake, Loader2, ShieldCheck } from "lucide-react";
 import { CmsIcon } from "@/components/cms/cms-icons";
 import { useT } from "@/components/i18n/locale-provider";
 import { inr } from "@/components/consult/format";
+import { OffersBox, type OfferChoice } from "@/components/offers/offers-box";
+import { rupees } from "@/components/offers/money";
+
+type CarePlanInfo = {
+  name: string;
+  monthLeft: number;
+  dayLeft: number;
+  /** Empty = every speciality. */
+  specialitySlugs: string[];
+  coveredMemberIds: string[];
+};
+
+const PLAN_ERROR_KEYS = {
+  CARE_PLAN_DAY_LIMIT: "offers.planLimitDay",
+  CARE_PLAN_MONTH_LIMIT: "offers.planLimitMonth",
+  CARE_PLAN_NOT_COVERED: "offers.planNotForTopic",
+  CARE_PLAN_MEMBER_NOT_COVERED: "offers.planNotForMember",
+} as const;
 
 type Option = {
   kind: "concern" | "speciality";
@@ -32,6 +50,7 @@ export function ConsultStart({
   openConsultId,
   initialTopic,
   timeoutMin,
+  carePlan = null,
 }: {
   enabled: boolean;
   options: Option[];
@@ -42,6 +61,7 @@ export function ConsultStart({
   openConsultId: string | null;
   initialTopic: string | null;
   timeoutMin: number;
+  carePlan?: CarePlanInfo | null;
 }) {
   const t = useT();
   const router = useRouter();
@@ -60,6 +80,15 @@ export function ConsultStart({
   const idem = useRef<string | null>(null);
   const choice = options.find((o) => keyOf(o) === picked) ?? null;
   const label = (o: Option) => (hindi && o.hindiName ? o.hindiName : o.name);
+  const [offer, setOffer] = useState<OfferChoice>({ couponCode: null, useCredit: false, payablePaise: null });
+  const [planOn, setPlanOn] = useState(true);
+  // The plan covers this topic, this person and still has consults left today and this month.
+  const planTopicOk = Boolean(carePlan && choice && (carePlan.specialitySlugs.length === 0 || carePlan.specialitySlugs.includes(choice.speciality.slug)));
+  const planMemberOk = Boolean(carePlan && (!member || member === self?.id || carePlan.coveredMemberIds.includes(member)));
+  const planLeft = carePlan ? Math.min(carePlan.monthLeft, carePlan.dayLeft) : 0;
+  const planUsable = planTopicOk && planMemberOk && planLeft > 0 && Boolean(choice && choice.feePaise > 0);
+  const usePlan = planUsable && planOn;
+  const payable = offer.payablePaise ?? choice?.feePaise ?? 0;
 
   function pick(o: Option) {
     setPicked(keyOf(o));
@@ -80,12 +109,23 @@ export function ConsultStart({
         familyMemberId: member && member !== self?.id ? member : undefined,
         symptoms: symptoms.trim() || undefined,
         idempotencyKey: idem.current,
+        ...(usePlan ? { useCarePlan: true } : { couponCode: offer.couponCode ?? undefined, useCredit: offer.useCredit || undefined }),
       }),
     }).catch(() => null);
     const body = res ? await res.json().catch(() => null) : null;
     if (!res?.ok) {
       setBusy(false);
-      setError({ message: res?.status === 409 ? t("consult.alreadyOpen") : (body?.message ?? t("consult.sendFailed")), consultId: body?.consultId });
+      // A failed attempt may be retried with other choices: use a fresh key.
+      idem.current = null;
+      const planKey = body?.code ? (PLAN_ERROR_KEYS as Record<string, string>)[body.code] : null;
+      setError({
+        message: planKey
+          ? t(planKey as Parameters<typeof t>[0])
+          : res?.status === 409 && body?.consultId
+            ? t("consult.alreadyOpen")
+            : (body?.message ?? t("consult.sendFailed")),
+        consultId: body?.consultId,
+      });
       return;
     }
     const paymentId = body?.checkout?.payment?.id as string | undefined;
@@ -184,6 +224,42 @@ export function ConsultStart({
             className="uv-input py-2 font-normal"
           />
         </label>
+        {signedIn && isPatient && enabled && choice && choice.feePaise > 0 && carePlan ? (
+          <label
+            className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors ${
+              usePlan ? "border-brand/40 bg-brand-soft/60" : "border-border bg-muted/40"
+            } ${planUsable ? "cursor-pointer" : "opacity-80"}`}
+          >
+            <input
+              type="checkbox"
+              checked={usePlan}
+              disabled={!planUsable}
+              onChange={(e) => setPlanOn(e.target.checked)}
+              className="mt-0.5 size-4 accent-brand"
+            />
+            <HeartHandshake className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium">{t("offers.useMyPlan", { n: carePlan.monthLeft })}</span>
+              <span className="text-xs text-muted-foreground">
+                {!planTopicOk
+                  ? t("offers.planNotForTopic")
+                  : !planMemberOk
+                    ? t("offers.planNotForMember")
+                    : carePlan.dayLeft <= 0
+                      ? t("offers.planLimitDay")
+                      : carePlan.monthLeft <= 0
+                        ? t("offers.planLimitMonth")
+                        : `${carePlan.name} · ${t("offers.planCovers")}`}
+              </span>
+            </span>
+          </label>
+        ) : null}
+        {signedIn && isPatient && enabled && choice && choice.feePaise > 0 && !usePlan ? (
+          <OffersBox
+            target={{ kind: "instant_consult", ...(choice.kind === "concern" ? { concernSlug: choice.slug } : { specialitySlug: choice.slug }) }}
+            onChange={setOffer}
+          />
+        ) : null}
         <div className="flex flex-wrap items-center gap-3">
           {!enabled ? (
             <p className="text-sm text-muted-foreground">{t("consult.noneOnline")}</p>
@@ -199,7 +275,11 @@ export function ConsultStart({
               className="uv-btn-primary h-11 gap-2 px-5 text-sm font-semibold disabled:opacity-50"
             >
               {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-              {choice && choice.feePaise > 0 ? t("consult.payAndStart", { price: inr(choice.feePaise) }) : t("consult.startFree")}
+              {usePlan
+                ? t("offers.startWithPlan")
+                : choice && choice.feePaise > 0
+                  ? t("consult.payAndStart", { price: offer.payablePaise != null ? rupees(payable) : inr(choice.feePaise) })
+                  : t("consult.startFree")}
             </button>
           )}
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">

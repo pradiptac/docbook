@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import Constants from "expo-constants";
 import { Button, ChipRow, ListRow, Muted, RowGroup, type IconName } from "@/components/ui";
+import { api } from "@/lib/api";
+import { useT } from "@/lib/i18n/locale";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 import { webScreenHref } from "@/lib/web-session";
@@ -135,6 +137,22 @@ export default function MoreScreen() {
   const { me, signOut } = useSession();
   const { workspace, available, setWorkspace } = useWorkspace();
   const [signingOut, setSigningOut] = useState(false);
+  const t = useT();
+  // Care plan and referral rows show only when those features are on.
+  const [offers, setOffers] = useState<{ plans: boolean; refer: boolean }>({ plans: false, refer: false });
+  useEffect(() => {
+    if (workspace !== "patient") return;
+    let live = true;
+    void Promise.all([
+      api.listCarePlans().then((r) => r.enabled).catch(() => false),
+      api.getReferral().then((r) => r.enabled || r.wallet.balancePaise > 0).catch(() => false),
+    ]).then(([plans, refer]) => {
+      if (live) setOffers({ plans, refer });
+    });
+    return () => {
+      live = false;
+    };
+  }, [workspace]);
 
   function open(item: Item) {
     if (item.href) router.push(item.href);
@@ -159,6 +177,17 @@ export default function MoreScreen() {
             }}
           />
         </View>
+      ) : null}
+
+      {workspace === "patient" && (offers.plans || offers.refer) ? (
+        <RowGroup title={t("offers.groupTitle")}>
+          {offers.plans ? (
+            <ListRow icon="heart-circle-outline" title={t("offers.myPlan")} onPress={() => router.push("/care-plan")} />
+          ) : null}
+          {offers.refer ? (
+            <ListRow icon="gift-outline" title={t("offers.referTitle")} onPress={() => router.push("/refer")} />
+          ) : null}
+        </RowGroup>
       ) : null}
 
       {SECTIONS[workspace].map((section) => (

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Gift } from "lucide-react";
 import {
   clampIndianMobileInput,
   isValidIndianMobile,
@@ -15,8 +16,11 @@ type Step = (typeof STEPS)[number];
 export function RegisterForm({
   nextPath,
   note,
+  referralCode = null,
 }: {
   nextPath?: string | null;
+  /** Friend's invite code from `?ref=`; claimed when the account is made. */
+  referralCode?: string | null;
   /** Line under the progress bar (defaults to the patients-are-free note). */
   note?: string;
 }) {
@@ -89,6 +93,7 @@ export function RegisterForm({
           email: email.trim(),
           password,
           ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+          ...(referralCode ? { referralCode } : {}),
         }),
       });
       if (!res.ok) {
@@ -137,6 +142,12 @@ export function RegisterForm({
         <p className="mt-2 text-xs text-muted-foreground">
           {note ?? t("common.patientsAlwaysFree")}
         </p>
+        {referralCode ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-ink">
+            <Gift className="size-3.5" aria-hidden />
+            {t("offers.inviteApplied", { code: referralCode })}
+          </p>
+        ) : null}
       </div>
 
       <div key={step} className={`flex flex-col gap-4 ${stepMotion}`}>

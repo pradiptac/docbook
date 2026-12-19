@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { CreditCard, MessageCircle, RefreshCcw, Stethoscope } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { listFamilyMembers, listInstantConsultOptions, listPatientConsults } from "@docbook/business-logic";
+import { getMyCarePlan, listFamilyMembers, listInstantConsultOptions, listPatientConsults } from "@docbook/business-logic";
 import { Breadcrumbs } from "@/components/discovery/breadcrumbs";
 import { DiscoveryHero } from "@/components/discovery/discovery-hero";
 import { PublicPage } from "@/components/discovery/public-page";
@@ -35,12 +35,26 @@ async function Content({ searchParams }: { searchParams: Promise<{ topic?: strin
   ]);
   const userId = ctx?.me.user.id ?? null;
   const isPatient = Boolean(ctx?.roles.includes("PATIENT"));
-  const [family, mine] = userId && isPatient
+  const [family, mine, myPlan] = userId && isPatient
     ? await Promise.all([
         listFamilyMembers(prisma, userId).catch(() => []),
         listPatientConsults(prisma, userId).catch(() => []),
+        getMyCarePlan(prisma, userId).catch(() => null),
       ])
-    : [[], []];
+    : [[], [], null];
+  const sub = myPlan?.subscription ?? null;
+  const planSlugs = sub?.plan.specialityIds.length
+    ? (await prisma.speciality.findMany({ where: { id: { in: sub.plan.specialityIds } }, select: { slug: true } })).map((x) => x.slug)
+    : [];
+  const carePlan = sub
+    ? {
+        name: sub.plan.name,
+        monthLeft: sub.usage.monthLeft,
+        dayLeft: sub.usage.dayLeft,
+        specialitySlugs: planSlugs,
+        coveredMemberIds: sub.coveredMemberIds,
+      }
+    : null;
   const open = mine.find((c) => c.status === "PENDING_PAYMENT" || c.status === "QUEUED" || c.status === "ACTIVE");
 
   const steps = [
@@ -89,6 +103,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ topic?: strin
         openConsultId={open?.id ?? null}
         initialTopic={sp.topic ?? null}
         timeoutMin={options.acceptTimeoutMin}
+        carePlan={carePlan}
       />
 
       <p className="rounded-2xl bg-muted px-4 py-3 text-[13px] text-muted-foreground">{t("consult.emergency")}</p>

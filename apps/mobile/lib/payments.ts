@@ -1,3 +1,4 @@
+import type { CheckoutOffers } from "@docbook/api-client";
 import { api } from "@/lib/api";
 
 const UNPAID = new Set(["PENDING", "FAILED"]);
@@ -53,13 +54,19 @@ export function isAwaitingPayment(row: {
  * - sandbox (local/CI): captured here, nothing to open.
  * - razorpay: caller opens the signed-in in-app pay screen (`/pay/<id>`).
  */
-export async function startAppointmentPayment(appointmentId: string): Promise<{
+export async function startAppointmentPayment(
+  appointmentId: string,
+  /** Coupon code and/or referral credit picked at checkout. */
+  offers: CheckoutOffers = {},
+): Promise<{
   mode: "sandbox" | "razorpay" | "already_paid";
   paymentId: string;
 }> {
   const checkout = await api.checkoutAppointment({
     appointmentId,
     idempotencyKey: appointmentPaymentKey(appointmentId),
+    ...(offers.couponCode ? { couponCode: offers.couponCode } : {}),
+    ...(offers.useCredit ? { useCredit: true } : {}),
   });
 
   if (checkout.payment.status === "PAID") {

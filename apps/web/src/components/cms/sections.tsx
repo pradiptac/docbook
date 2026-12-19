@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@docbook/database";
 import {
+  getAppLinkSmsConfig,
   getHomeShowcaseDoctors,
   getHomeStats,
   getTrustCounters,
@@ -38,6 +39,7 @@ import type { MessageKey } from "@docbook/i18n";
 import { cn } from "@/lib/utils";
 import { Translated } from "@/components/i18n/translated";
 import { HomeSearchBar } from "@/components/marketing/home-search-bar";
+import { AppLinkSmsForm } from "@/components/marketing/app-link-sms-form";
 import { CtaPulseLine, StepIllustration } from "@/components/marketing/home-illustrations";
 import { SpecialityTicker } from "@/components/marketing/home-motion/speciality-ticker";
 import { FlashlightGrid } from "@/components/marketing/home-motion/flashlight-grid";
@@ -1033,7 +1035,12 @@ function Cta({ s, ctx }: { s: Section; ctx: RenderCtx }) {
 }
 
 async function AppDownloadInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
-  const b = await loadPlatformBranding();
+  // Request-time settings (the SMS form depends on a DLT template id).
+  await connection();
+  const [b, sms] = await Promise.all([
+    loadPlatformBranding(),
+    getAppLinkSmsConfig(prisma).catch(() => ({ enabled: false, templateId: null })),
+  ]);
   const anyApp = Boolean(b.playStoreUrl || b.appStoreUrl || b.androidApkUrl);
   if (!anyApp && !ctx.preview) return null;
   const img = image(s.props.image);
@@ -1055,6 +1062,8 @@ async function AppDownloadInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
               <p className="rounded-lg bg-white/70 px-3 py-2 text-sm text-[var(--cms-muted)]">Add an app link in Admin → Settings → General to show download buttons here.</p>
             ) : null}
           </div>
+          {/* Shown only when a DLT template for the app-link SMS is set. */}
+          {sms.enabled ? <AppLinkSmsForm /> : null}
         </div>
         <div className="flex justify-center">
           {img ? (

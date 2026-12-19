@@ -139,7 +139,24 @@ export async function createAppointmentCheckout(
       });
     }
   }
-  if (open) {
+  // A patient who changes the coupon or credit choice mid-checkout gets a new
+  // order at the new price. The old order is marked FAILED (not CANCELLED) so a
+  // late capture on it is still processed and refunded, never lost; its coupon
+  // and credit go back right away.
+  const wantCode = input.couponCode?.trim().toUpperCase() || null;
+  const wantCredit = Boolean(input.useCredit);
+  if (open && (open.couponCode !== wantCode || open.creditPaise > 0 !== wantCredit)) {
+    const superseded = await db.payment.updateMany({
+      where: { id: open.id, status: { in: ["CREATED", "PENDING"] } },
+      data: { status: "FAILED" },
+    });
+    if (superseded.count > 0) {
+      const { releaseCouponForPayment } = await import("../offers/coupons");
+      const { restoreCreditSpend } = await import("../offers/credits");
+      await releaseCouponForPayment(db, open.id, "Checkout changed.");
+      await restoreCreditSpend(db, open.id, "Checkout changed.");
+    }
+  } else if (open) {
     return {
       payment: open,
       order: {
@@ -165,7 +182,25 @@ export async function createAppointmentCheckout(
 
   const { splitAppointmentAmount } = await import("./platform-fee");
   const split = splitAppointmentAmount(feePaise);
-  const amountPaise = split.totalPaise;
+  // Coupon off the doctor's fee, then referral credit; GST is worked out on
+  // what is paid when the invoice is issued.
+  const { resolveOffers, commitOffers } = await import("../offers/checkout");
+  const specs = await db.doctorSpeciality.findMany({
+    where: { doctorProfileId: appointment.doctorProfileId },
+    select: { specialityId: true },
+  });
+  const offers = await resolveOffers(db, payerUserId, {
+    listPaise: split.doctorPaise,
+    extraPaise: split.platformFeePaise,
+    target: {
+      kind: "appointment",
+      doctorProfileId: appointment.doctorProfileId,
+      specialityIds: specs.map((x) => x.specialityId),
+    },
+    couponCode: input.couponCode,
+    useCredit: input.useCredit,
+  });
+  const amountPaise = offers.price.payablePaise;
 
   const order = await provider.createOrder({
     amountPaise,
@@ -185,6 +220,9 @@ export async function createAppointmentCheckout(
         providerOrderId: order.orderId,
         amountPaise,
         platformFeePaise: split.platformFeePaise,
+        discountPaise: offers.price.discountPaise,
+        creditPaise: offers.price.creditPaise,
+        couponCode: offers.coupon?.code ?? null,
         currency: order.currency,
         status: "PENDING",
         purpose: "APPOINTMENT",
@@ -195,10 +233,15 @@ export async function createAppointmentCheckout(
           receipt: order.orderId,
           doctorFeePaise: split.doctorPaise,
           platformFeePaise: split.platformFeePaise,
+          listPaise: split.totalPaise,
+          discountPaise: offers.price.discountPaise,
+          creditPaise: offers.price.creditPaise,
+          taxPaise: offers.price.taxPaise,
         },
       },
       include: paymentInclude,
     });
+    await commitOffers(tx, { userId: payerUserId, paymentId: created.id, offers });
     await tx.appointment.update({
       where: { id: appointment.id },
       data: {
@@ -216,6 +259,9 @@ export async function createAppointmentCheckout(
           orderId: order.orderId,
           amountPaise,
           platformFeePaise: split.platformFeePaise,
+          couponCode: offers.coupon?.code ?? null,
+          discountPaise: offers.price.discountPaise,
+          creditPaise: offers.price.creditPaise,
         },
       },
     });
@@ -438,7 +484,15 @@ export async function issueInvoice(
 
 async function markAppointmentPaidOrRefund(
   db: PrismaClient,
-  payment: { id: string; appointmentId: string | null; amountPaise: number; payerUserId: string },
+  payment: {
+    id: string;
+    appointmentId: string | null;
+    amountPaise: number;
+    payerUserId: string;
+    discountPaise: number;
+    creditPaise: number;
+    couponCode: string | null;
+  },
   providerPaymentId: string,
   provider: PaymentProvider,
 ) {
@@ -449,6 +503,51 @@ async function markAppointmentPaidOrRefund(
     where: { id: payment.appointmentId },
   });
   if (!appointment) return;
+
+  // The visit was already paid through another order (e.g. the patient changed
+  // the coupon and paid the new order): refund this capture alone and leave
+  // the visit's own payment state untouched.
+  if (appointment.paymentStatus === "PAID") {
+    const already = await db.payment.findFirst({
+      where: { appointmentId: appointment.id, status: "PAID", id: { not: payment.id } },
+      select: { id: true },
+    });
+    if (already) {
+      await db.payment.update({
+        where: { id: payment.id },
+        data: { status: "REFUND_PENDING", providerPaymentId, paidAt: new Date() },
+      });
+      const refund = await provider.createRefund({
+        providerPaymentId,
+        amountPaise: payment.amountPaise,
+        notes: { reason: "duplicate_payment" },
+      });
+      await db.refund.create({
+        data: {
+          paymentId: payment.id,
+          amountPaise: payment.amountPaise,
+          status: refund.status === "processed" ? "PROCESSED" : "PENDING",
+          providerRefundId: refund.providerRefundId,
+          reason: "Visit was already paid through another order.",
+          processedAt: refund.status === "processed" ? new Date() : null,
+        },
+      });
+      await db.payment.update({
+        where: { id: payment.id },
+        data: { status: refund.status === "processed" ? "REFUNDED" : "REFUND_PENDING" },
+      });
+      await db.auditLog.create({
+        data: {
+          actorId: payment.payerUserId,
+          action: "payment.duplicate_capture_refunded",
+          entityType: "payment",
+          entityId: payment.id,
+          metadata: { appointmentId: appointment.id, keptPaymentId: already.id },
+        },
+      });
+      return;
+    }
+  }
 
   // Late payment after hold expired / cancelled — refund, do not double-book.
   if (
@@ -506,6 +605,8 @@ async function markAppointmentPaidOrRefund(
         data: { paymentStatus: "REFUNDED" },
       });
     }
+    const { onOfferPaymentRefunded } = await import("../offers/checkout");
+    await onOfferPaymentRefunded(db, payment.id).catch(() => undefined);
     await db.auditLog.create({
       data: {
         actorId: payment.payerUserId,
@@ -530,10 +631,12 @@ async function markAppointmentPaidOrRefund(
     where: { id: appointment.id },
     data: { paymentStatus: "PAID" },
   });
+  const { offerLineDescription, onOfferPaymentCaptured } = await import("../offers/checkout");
+  await onOfferPaymentCaptured(db, payment.id);
   await issueInvoice(db, payment.id, {
     amountPaise: payment.amountPaise,
     currency: "INR",
-    lineDescription: "Consultation fee",
+    lineDescription: offerLineDescription("Consultation fee", payment),
   });
 
   if (appointment.status === "HELD") {
@@ -719,6 +822,26 @@ export async function processPaymentWebhook(
     const orderId = entity?.order_id ?? payload.payload?.order?.entity?.id;
     const providerPaymentId = entity?.id;
 
+    // Care plan renewals arrive as subscription charges, not order captures.
+    if (opts.eventType === "subscription.charged") {
+      const sub = (opts.payload as { payload?: { subscription?: { entity?: { id?: string } } } }).payload?.subscription?.entity;
+      const { renewCarePlanFromCharge } = await import("../offers/care-plans");
+      const handled =
+        sub?.id && entity?.id
+          ? await renewCarePlanFromCharge(db, {
+              provider: opts.provider,
+              providerSubscriptionId: sub.id,
+              providerPaymentId: entity.id,
+              amountPaise: entity.amount ?? 0,
+            })
+          : false;
+      await db.webhookEvent.update({
+        where: { id: stored.id },
+        data: { status: handled ? "PROCESSED" : "IGNORED", processedAt: new Date() },
+      });
+      return { webhookEventId: stored.id, status: handled ? "PROCESSED" : "IGNORED" };
+    }
+
     // Only a capture moves money: "authorized" can still be voided.
     const isCapture = opts.eventType === "payment.captured";
 
@@ -757,7 +880,10 @@ export async function processPaymentWebhook(
       };
     }
 
-    if (payment.purpose === "APPOINTMENT") {
+    if (payment.purpose === "CARE_PLAN") {
+      const { activateCarePlanFromPayment } = await import("../offers/care-plans");
+      await activateCarePlanFromPayment(db, payment, providerPaymentId, paymentProvider);
+    } else if (payment.purpose === "APPOINTMENT") {
       await markAppointmentPaidOrRefund(
         db,
         payment,
@@ -945,6 +1071,10 @@ export async function initiateRefund(
       data: { paymentStatus: "REFUNDED" },
     });
   }
+  if (amountPaise >= remaining) {
+    const { onOfferPaymentRefunded } = await import("../offers/checkout");
+    await onOfferPaymentRefunded(db, payment.id).catch(() => undefined);
+  }
 
   await db.auditLog.create({
     data: {
@@ -974,6 +1104,11 @@ export function toPaymentDto(row: PaymentWithRelations) {
     subscriptionId: row.subscriptionId,
     instantConsultId: row.instantConsultId,
     planId: row.planId,
+    carePlanSubscriptionId: row.carePlanSubscriptionId,
+    providerSubscriptionId: row.providerSubscriptionId,
+    discountPaise: row.discountPaise,
+    creditPaise: row.creditPaise,
+    couponCode: row.couponCode,
     paidAt: row.paidAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     appointment: row.appointment,

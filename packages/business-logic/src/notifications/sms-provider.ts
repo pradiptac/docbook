@@ -2,6 +2,8 @@ export type SmsMessage = {
   to: string;
   body: string;
   channel?: "sms" | "whatsapp";
+  /** DLT-registered template id (India). Logged by the console provider. */
+  dltTemplateId?: string | null;
 };
 
 export type SmsSendResult = {
@@ -27,7 +29,8 @@ export function createConsoleSmsProvider(sink?: SmsMessage[]): SmsProvider {
       const prod = process.env.NODE_ENV === "production";
       const to = prod ? `…${message.to.slice(-4)}` : message.to;
       const body = prod ? "[redacted: configure TWILIO_* to deliver SMS]" : JSON.stringify(message.body);
-      console.info(`[docbook:${channel}:${messageId}] to=${to} body=${body}`);
+      const tpl = message.dltTemplateId ? ` dlt=${message.dltTemplateId}` : "";
+      console.info(`[docbook:${channel}:${messageId}] to=${to}${tpl} body=${body}`);
       return { provider: "console", messageId, channel };
     },
   };

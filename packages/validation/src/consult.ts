@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prescriptionItemSchema } from "./prescription";
+import { checkoutOffersSchema } from "./offers";
 
 /** Longest text message in an instant consult chat. */
 export const CONSULT_MESSAGE_MAX = 2000;
@@ -18,7 +19,10 @@ export const createInstantConsultSchema = z
       .nullable()
       .transform((v) => (v ? v : null)),
     idempotencyKey: z.string().trim().min(8).max(120),
+    /** Use the patient's care plan allowance instead of paying. */
+    useCarePlan: z.boolean().optional(),
   })
+  .extend(checkoutOffersSchema.shape)
   .refine((v) => Boolean(v.concernSlug || v.specialitySlug), {
     message: "Pick a health concern or a speciality.",
     path: ["specialitySlug"],

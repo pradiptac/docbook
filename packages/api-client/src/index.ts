@@ -155,8 +155,101 @@ export type PaymentDto = {
   purpose: string;
   appointmentId: string | null;
   instantConsultId?: string | null;
+  carePlanSubscriptionId?: string | null;
+  providerSubscriptionId?: string | null;
+  discountPaise?: number;
+  creditPaise?: number;
+  couponCode?: string | null;
   paidAt: string | null;
   createdAt: string;
+};
+
+/** Coupon code and referral credit sent with a checkout. */
+export type CheckoutOffers = { couponCode?: string | null; useCredit?: boolean };
+
+export type OfferQuote = {
+  ok: boolean;
+  error: { code: string; message: string } | null;
+  listPaise: number;
+  extraPaise: number;
+  discountPaise: number;
+  creditPaise: number;
+  payablePaise: number;
+  taxPaise: number;
+  creditBalancePaise: number;
+  creditBlockedByCoupon: boolean;
+  combineAllowed: boolean;
+  coupon: { code: string; description: string | null } | null;
+};
+
+export type CarePlanPeriod = "MONTHLY" | "QUARTERLY" | "YEARLY";
+
+export type CarePlan = {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  pricePaise: number;
+  period: CarePlanPeriod;
+  membersCovered: number;
+  consultsPerMonth: number;
+  consultsPerDay: number;
+  specialityIds: string[];
+  specialities: string[];
+  isActive: boolean;
+  sortOrder: number;
+};
+
+export type MyCarePlan = {
+  enabled: boolean;
+  plans: CarePlan[];
+  family: Array<{ id: string; name: string; relationship: string }>;
+  subscription: {
+    id: string;
+    status: "PENDING" | "ACTIVE" | "CANCELLED" | "EXPIRED";
+    plan: CarePlan;
+    currentPeriodStart: string | null;
+    currentPeriodEnd: string | null;
+    renews: boolean;
+    coveredMemberIds: string[];
+    usage: { month: number; day: number; monthLeft: number; dayLeft: number };
+    recent: Array<{ consultId: string; topic: string; status: string; counted: boolean; createdAt: string }>;
+  } | null;
+};
+
+export type CreditLedgerItem = {
+  id: string;
+  kind: "EARN" | "SPEND" | "EXPIRE" | "REVERSE";
+  amountPaise: number;
+  note: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+};
+
+export type ReferralSummary = {
+  enabled: boolean;
+  code: string | null;
+  invitePath: string | null;
+  creditPaise: number;
+  expiryDays: number;
+  combineWithCoupon: boolean;
+  wallet: { balancePaise: number; nextExpiry: { at: string; paise: number } | null; ledger: CreditLedgerItem[] };
+  referredBy: string | null;
+  canClaim: boolean;
+  invites: Array<{ id: string; name: string; status: string; createdAt: string; rewardedAt: string | null }>;
+  counts: { invited: number; rewarded: number };
+};
+
+export type CarePlanCheckout = {
+  payment: { id: string; status: string; amountPaise: number };
+  order: {
+    orderId: string;
+    providerSubscriptionId: string | null;
+    publicKey: string;
+    amountPaise: number;
+    currency: string;
+    provider: string;
+  };
 };
 
 export type DoctorMeDto = {
@@ -297,6 +390,8 @@ export function createApiClient(options: ApiClientOptions) {
       email: string;
       password: string;
       phone?: string;
+      /** A friend's invite code. */
+      referralCode?: string;
     }) {
       return request<{ user: { id: string; name: string; email: string } }>(
         "/api/v1/auth/register",
@@ -430,6 +525,56 @@ export function createApiClient(options: ApiClientOptions) {
       );
     },
 
+    /* ---- Plans and offers ---- */
+
+    /** Price preview with a coupon and/or credit (server-checked again at checkout). */
+    async quoteOffers(input: {
+      kind: "appointment" | "instant_consult";
+      appointmentId?: string;
+      doctorSlug?: string;
+      feePaise?: number | null;
+      concernSlug?: string;
+      specialitySlug?: string;
+    } & CheckoutOffers) {
+      return request<OfferQuote>("/api/v1/offers/quote", json("POST", input));
+    },
+
+    /** Public list of care plans on sale (`enabled: false` when the feature is off). */
+    async listCarePlans() {
+      return request<{ enabled: boolean; plans: CarePlan[] }>("/api/v1/care-plans");
+    },
+
+    async getMyCarePlan() {
+      return request<MyCarePlan>("/api/v1/me/care-plan");
+    },
+
+    /** Starts buying a plan: pay `payment.id` on the pay page. */
+    async buyCarePlan(input: { planCode: string; idempotencyKey: string }) {
+      return request<CarePlanCheckout>("/api/v1/me/care-plan/checkout", json("POST", input));
+    },
+
+    /** Stops renewal at the end of the paid period. */
+    async cancelCarePlan() {
+      return request<MyCarePlan>("/api/v1/me/care-plan/cancel", { method: "POST" });
+    },
+
+    async setCarePlanMembers(memberIds: string[]) {
+      return request<MyCarePlan>("/api/v1/me/care-plan/members", json("PUT", { memberIds }));
+    },
+
+    async getReferral() {
+      return request<ReferralSummary>("/api/v1/me/referral");
+    },
+
+    async claimReferral(code: string) {
+      return request<{ status: string }>("/api/v1/me/referral/claim", json("POST", { code }));
+    },
+
+    /** "Send me the app" SMS (public, rate limited). */
+    async sendAppLinkSms(phone: string) {
+      return request<{ sent: boolean }>("/api/v1/app-link/sms", json("POST", { phone }));
+    },
+
     async listMyAppointments() {
       return request<AppointmentDto[]>("/api/v1/appointments/me");
     },
@@ -513,7 +658,7 @@ export function createApiClient(options: ApiClientOptions) {
     async checkoutAppointment(input: {
       appointmentId: string;
       idempotencyKey: string;
-    }) {
+    } & CheckoutOffers) {
       return request<PaymentCheckoutResult>(
         "/api/v1/payments/appointments/checkout",
         { method: "POST", body: JSON.stringify(input) },
@@ -799,7 +944,9 @@ export function createApiClient(options: ApiClientOptions) {
       familyMemberId?: string;
       symptoms?: string;
       idempotencyKey: string;
-    }) {
+      /** Use the patient's care plan: no payment when covered. */
+      useCarePlan?: boolean;
+    } & CheckoutOffers) {
       return request<{
         consult: { id: string; status: ConsultStatus };
         checkout: {
@@ -1614,6 +1761,8 @@ export type ConsultListItem = {
   status: ConsultStatus;
   topic: string;
   feePaise: number;
+  /** Paid from the patient's care plan (no charge). */
+  coveredByPlan?: boolean;
   doctorName: string | null;
   createdAt: string;
   endedAt: string | null;

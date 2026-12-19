@@ -9,21 +9,24 @@ import {
   AREA_LABEL,
   navGroupsFor,
   type NavArea,
+  type NavFeature,
   type NavGroup,
 } from "./nav-config";
 
 export function SideNav({
   area,
   clinicStaff = false,
+  features,
   onNavigate,
   className,
 }: {
   area: NavArea;
   clinicStaff?: boolean;
+  features?: NavFeature[];
   onNavigate?: () => void;
   className?: string;
 }) {
-  const groups = navGroupsFor(area, { clinicStaff });
+  const groups = navGroupsFor(area, { clinicStaff, features });
   return (
     <nav
       aria-label={`${AREA_LABEL[area]} navigation`}

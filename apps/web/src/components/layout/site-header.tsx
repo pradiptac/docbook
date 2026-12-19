@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { homePathForRoles } from "@/lib/role-home";
+import { loadNavFeatures } from "@/lib/nav-features";
 import type { NavArea } from "./nav-config";
 import { SiteHeaderBar, type HeaderBranding } from "./site-header-bar";
 
@@ -48,9 +49,10 @@ async function SiteHeaderWithSession({
   variant,
   area,
 }: Omit<SiteHeaderProps, "compact">) {
-  const [ctx, branding] = await Promise.all([
+  const [ctx, branding, features] = await Promise.all([
     getCurrentUserContext(),
     loadPlatformBranding(),
+    area === "patient" ? loadNavFeatures() : Promise.resolve([]),
   ]);
   const headerBranding = toHeaderBranding(branding);
   if (!ctx) {
@@ -75,6 +77,7 @@ async function SiteHeaderWithSession({
       variant={variant}
       area={area}
       clinicStaff={isClinicStaffOnly(ctx.roles)}
+      navFeatures={features}
       branding={headerBranding}
     />
   );
