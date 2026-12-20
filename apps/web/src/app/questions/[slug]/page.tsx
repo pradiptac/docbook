@@ -85,7 +85,6 @@ async function Content({ params }: { params: Params }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <article className="uv-fade-up relative overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-7">
-            <span aria-hidden className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full bg-brand-soft blur-2xl" />
             <div className="relative flex flex-col gap-3">
               <p className="flex flex-wrap items-center gap-2 text-xs">
                 <Link

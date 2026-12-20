@@ -77,6 +77,8 @@ export const gu: MessageTree = {
     goToSlide: "સ્લાઇડ {n} પર જાઓ",
     bandTitle: "ચેકઅપથી ટેસ્ટ સુધી, માથાથી પગ સુધી",
     bandSupport: "સ્ટેથોસ્કોપ, લેબ ટેસ્ટ, સ્કેન અને તેને વાંચતા ડૉક્ટર, તમારા દરેક અંગ માટે.",
+    motionTitle: "તમારી સાથે ચાલતી સંભાળ",
+    motionSupport: "બુકિંગથી રિપોર્ટ સુધી, દરેક પગલા પાછળ શું થાય છે.",
     playTicker: "સ્ક્રોલ ચલાવો",
     statsTitle: "આંકડામાં {brand}",
     statDoctors: "ચકાસાયેલ ડૉક્ટરો",

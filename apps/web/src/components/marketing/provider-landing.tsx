@@ -264,7 +264,7 @@ function ClinicPreview() {
             </div>
           ))}
         </div>
-        <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-slate-500">OPD queue</p>
+        <p className="mt-5 text-xs font-medium text-slate-500">OPD queue</p>
         <ul className="mt-2 flex flex-col gap-2">
           {queue.map((q) => (
             <li key={`${q.token}-${q.who}`} className="flex items-center gap-3 rounded-xl bg-[#f8fafc] px-3 py-2 text-sm ring-1 ring-black/[.04]">
@@ -287,7 +287,7 @@ function ClinicPreview() {
 function SectionTitle({ eyebrow, title, className }: { eyebrow?: string; title: string; className?: string }) {
   return (
     <div className={cn("mb-8 flex flex-col gap-2", className)}>
-      {eyebrow ? <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">{eyebrow}</p> : null}
+      {eyebrow ? <p className="text-sm font-medium text-slate-500">{eyebrow}</p> : null}
       <h2 className="max-w-2xl text-2xl font-semibold tracking-[-0.02em] text-balance text-[#10302d] sm:text-[32px] sm:leading-tight">{title}</h2>
     </div>
   );
@@ -306,7 +306,7 @@ export function ProviderLanding({ audience }: { audience: Audience }) {
         <section className={cn("relative isolate overflow-hidden px-4 pb-16 pt-10 sm:px-6 sm:pt-16", tone.hero)}>
           <div className="mx-auto grid w-full max-w-6xl items-start gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)] lg:gap-14">
             <div className="uv-fade-up flex flex-col gap-5 pt-2 lg:pt-8">
-              <span className={cn("inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em]", tone.soft, tone.ink)}>
+              <span className={cn("inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-medium", tone.soft, tone.ink)}>
                 <HeroIcon aria-hidden className="size-3.5" /> {c.eyebrow}
               </span>
               <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.03em] text-balance text-[#10302d] sm:text-5xl lg:text-[56px]">
@@ -431,7 +431,7 @@ export function ProviderLanding({ audience }: { audience: Audience }) {
 
         {/* Closing band */}
         <section className="px-4 pb-20 sm:px-6">
-          <div className="relative isolate mx-auto flex w-full max-w-6xl flex-col items-center gap-5 overflow-hidden rounded-[2rem] bg-[linear-gradient(135deg,#0f3f3c,#12555a_55%,#1b4f73)] px-6 py-14 text-center">
+          <div className="relative isolate mx-auto flex w-full max-w-6xl flex-col items-center gap-5 overflow-hidden rounded-[2rem] bg-[#0f3f3c] px-6 py-14 text-center">
             <div aria-hidden className="cms-care-pattern absolute inset-0 -z-10 opacity-[.12] invert" />
             <h2 className="max-w-xl text-[28px] font-semibold leading-tight tracking-[-0.025em] text-white sm:text-4xl">
               {audience === "doctor" ? "Your next patient is looking for you" : "Give patients an easier way in"}

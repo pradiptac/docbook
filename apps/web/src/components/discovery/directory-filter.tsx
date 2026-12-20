@@ -84,7 +84,7 @@ export function DirectoryFilter({
         groups.map(([group, list]) => (
           <section key={group || "all"} className="flex flex-col gap-2.5">
             {group ? (
-              <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{group}</h2>
+              <h2 className="text-sm font-medium text-muted-foreground">{group}</h2>
             ) : null}
             <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((it) => (

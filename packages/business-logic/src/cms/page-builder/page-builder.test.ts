@@ -167,3 +167,34 @@ describe("section analytics", () => {
     expect(pickVariant("x", 100, 0.99)).toBe("b");
   });
 });
+
+import { addMissingHomeSections, defaultHomeDoc as homeDoc, missingHomeSections } from "./templates";
+
+describe("addMissingHomeSections", () => {
+  it("adds nothing to the current default home page", () => {
+    const doc = homeDoc();
+    expect(missingHomeSections(doc)).toEqual([]);
+    expect(addMissingHomeSections(doc)).toBe(doc);
+  });
+
+  it("puts each missing section after the one it follows by default and keeps the rest", () => {
+    const full = homeDoc();
+    const old = { ...full, sections: full.sections.filter((s) => !["medicalBand", "motionCards", "slider"].includes(s.type)) };
+    const before = old.sections.map((s) => s.id);
+    const next = addMissingHomeSections(old);
+    const types = next.sections.map((s) => s.type);
+    expect(missingHomeSections(next)).toEqual([]);
+    expect(types[types.indexOf("medicalBand") - 1]).toBe("specialityGrid");
+    expect(types[types.indexOf("motionCards") - 1]).toBe("careJourney");
+    expect(types[types.indexOf("slider") - 1]).toBe("motionCards");
+    expect(next.sections.filter((s) => before.includes(s.id)).map((s) => s.id)).toEqual(before);
+  });
+
+  it("falls back to just after the hero when no neighbour is on the page", () => {
+    const full = homeDoc();
+    const hero = full.sections.find((s) => s.type === "hero")!;
+    const next = addMissingHomeSections({ ...full, sections: [hero] });
+    expect(next.sections[0]!.id).toBe(hero.id);
+    expect(next.sections.length).toBe(6);
+  });
+});

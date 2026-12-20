@@ -66,11 +66,6 @@ function StoreButton({
         size === "md" ? "h-[52px] gap-3 pl-3.5 pr-5" : "h-11 gap-2.5 pl-3 pr-4",
       )}
     >
-      {/* soft shine that sweeps across on hover */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 -left-1/2 -z-10 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/15 to-transparent opacity-0 transition-[left,opacity] duration-700 group-hover:left-full group-hover:opacity-100 motion-reduce:hidden"
-      />
       {logo}
       <span className="flex flex-col whitespace-nowrap text-left leading-none">
         <span className={cn("tracking-wide text-white/70", size === "md" ? "text-[10.5px]" : "text-[10px]")}>{kicker}</span>

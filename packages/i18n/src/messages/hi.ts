@@ -77,6 +77,8 @@ export const hi: MessageTree = {
     goToSlide: "स्लाइड {n} पर जाएँ",
     bandTitle: "जाँच से टेस्ट तक, सिर से पाँव तक",
     bandSupport: "स्टेथोस्कोप, लैब टेस्ट, स्कैन और उन्हें पढ़ने वाले डॉक्टर, आपके हर हिस्से के लिए।",
+    motionTitle: "देखभाल जो आपके साथ चलती है",
+    motionSupport: "बुकिंग से रिपोर्ट तक, हर कदम के पीछे क्या होता है।",
     playTicker: "स्क्रॉल चलाएँ",
     statsTitle: "आंकड़ों में {brand}",
     statDoctors: "सत्यापित डॉक्टर",

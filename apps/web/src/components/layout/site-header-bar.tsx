@@ -376,7 +376,7 @@ function MobileMenu({
             ) : null}
             {area ? null : (
               <div className="mt-2 flex flex-col gap-0.5 border-t border-border pt-2">
-                <p className="px-2.5 pb-1 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="px-2.5 pb-1 pt-1 text-xs font-medium text-muted-foreground">
                   {t("nav.forProviders")}
                 </p>
                 <Link href="/for-doctors" onClick={close} className={sheetLinkClass}>
@@ -441,7 +441,7 @@ function MobileMenu({
             )}
             {branding?.playStoreUrl || branding?.appStoreUrl || branding?.androidApkUrl ? (
               <div className="flex flex-col gap-2.5 border-t border-border pt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground">
                   {t("home.getTheApp")}
                 </p>
                 <AppStoreButtons

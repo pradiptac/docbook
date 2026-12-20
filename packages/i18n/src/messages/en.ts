@@ -74,6 +74,8 @@ export type MessageTree = {
     goToSlide: string;
     bandTitle: string;
     bandSupport: string;
+    motionTitle: string;
+    motionSupport: string;
     playTicker: string;
     statsTitle: string;
     statDoctors: string;
@@ -1521,6 +1523,8 @@ export const en: MessageTree = {
     goToSlide: "Go to slide {n}",
     bandTitle: "From check-ups to tests, head to toe",
     bandSupport: "Stethoscopes, lab tests, scans and the doctors who read them, for every part of you.",
+    motionTitle: "Care that keeps moving with you",
+    motionSupport: "From booking to reports, here is what happens behind each step.",
     playTicker: "Play scrolling",
     statsTitle: "{brand} in numbers",
     statDoctors: "Verified doctors",

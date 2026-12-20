@@ -31,6 +31,9 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
       s.design.spacing = "spacious";
     }),
     make("careJourney"),
+    make("motionCards", (s) => {
+      s.design.background = "white";
+    }),
     make("slider", (s) => {
       s.design.background = "white";
     }),
@@ -56,6 +59,40 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
     }),
   );
   return { version: 2, theme: { ...DEFAULT_THEME }, sections, experiment: null };
+}
+
+/** Home sections added after the page was first built; the builder offers to add any that are missing. */
+export const HOME_RECOMMENDED_TYPES = ["careNeeds", "medicalBand", "careJourney", "motionCards", "slider"] as const;
+
+export function missingHomeSections(doc: PageDoc): string[] {
+  const have = new Set(doc.sections.map((s) => s.type));
+  return HOME_RECOMMENDED_TYPES.filter((t) => !have.has(t));
+}
+
+/**
+ * Adds the missing recommended sections, each with its default content,
+ * right after the section it follows on the default home page (or after
+ * the hero when none of those is on the page). Nothing else changes.
+ */
+export function addMissingHomeSections(doc: PageDoc): PageDoc {
+  const missing = missingHomeSections(doc);
+  if (!missing.length) return doc;
+  const reference = defaultHomeDoc().sections;
+  const sections = [...doc.sections];
+  for (const type of missing) {
+    const at = reference.findIndex((s) => s.type === type);
+    const fresh = reference[at];
+    if (!fresh) continue;
+    let insertAt = -1;
+    for (let i = at - 1; i >= 0 && insertAt < 0; i--) {
+      const prevType = reference[i]!.type;
+      const idx = sections.map((s) => s.type).lastIndexOf(prevType);
+      if (idx >= 0) insertAt = idx + 1;
+    }
+    if (insertAt < 0) insertAt = sections.length ? 1 : 0;
+    sections.splice(insertAt, 0, fresh);
+  }
+  return { ...doc, sections };
 }
 
 export type StarterTemplate = {

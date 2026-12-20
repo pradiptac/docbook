@@ -98,7 +98,6 @@ export function AppPromoBanner({
       )}
     >
       <div className="relative overflow-hidden rounded-[22px] bg-white/95 p-4 pr-7 shadow-[0_24px_60px_-20px_rgb(15_42_40/0.45)] ring-1 ring-black/[.06] backdrop-blur-md sm:p-5 sm:pr-8">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-40 rounded-full bg-[radial-gradient(closest-side,rgb(158_230_211/0.55),transparent)]" />
         <button
           type="button"
           onClick={() => dismiss("closed")}
@@ -108,7 +107,7 @@ export function AppPromoBanner({
           <X aria-hidden className="size-3" strokeWidth={2.25} />
         </button>
         <div className="relative flex items-start gap-3.5">
-          <span className="inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[linear-gradient(140deg,#14b8a6,#0f766e_60%,#1b4f73)] text-white shadow-[0_8px_18px_-8px_rgb(15_118_110/0.8)]">
+          <span className="inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#0f766e] text-white">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={logoUrl} alt="" className="size-9 object-contain" />

@@ -66,8 +66,10 @@ import {
   SECTION_DEFS,
   SECTION_GROUP_LABELS,
   checkDoc,
+  addMissingHomeSections,
   createSection,
   getSectionDef,
+  missingHomeSections,
   newId,
   type Background,
   type DocIssue,
@@ -258,6 +260,8 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
   const issues = useMemo(() => checkDoc(doc), [doc]);
   const errors = issues.filter((i) => i.level === "error");
   const selected = doc.sections.find((s) => s.id === selectedId) ?? null;
+  const isHomePage = meta.category === "home" || slug === "frontpage";
+  const missingHome = useMemo(() => (isHomePage ? missingHomeSections(doc) : []), [isHomePage, doc]);
 
   const flash = useCallback((text: string, tone?: "error") => {
     setToast({ text, tone });
@@ -631,6 +635,26 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
           </nav>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {leftTab === "sections" ? (
+              <>
+              {isHomePage && !showingB && missingHome.length ? (
+                <div className="m-3 rounded-lg border border-teal-200 bg-teal-50 p-3 text-[13px] text-teal-950">
+                  <p className="font-medium">New sections are ready for this page</p>
+                  <p className="mt-1 text-teal-900/80">
+                    {missingHome.map((t) => getSectionDef(t)?.name ?? t).join(", ")}. They are added where they fit, with
+                    starter content you can edit. Publish when you&rsquo;re happy.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      update((d) => addMissingHomeSections(d));
+                      flash(`Added ${missingHome.length} section${missingHome.length === 1 ? "" : "s"}. Not published yet.`);
+                    }}
+                    className="mt-2 inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-xs font-semibold text-white hover:bg-teal-800"
+                  >
+                    Add them
+                  </button>
+                </div>
+              ) : null}
               <SectionList
                 doc={doc}
                 locale={locale}
@@ -643,6 +667,7 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
                 onMove={move}
                 onAdd={(at) => setAdding({ at })}
               />
+              </>
             ) : leftTab === "page" ? (
               <PagePanel
                 doc={doc}

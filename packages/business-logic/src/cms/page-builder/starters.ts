@@ -149,3 +149,51 @@ export function sliderStarter(): Record<string, FieldValue> {
     ],
   };
 }
+
+/** Four animated cards, each pointing to a part of the site that already exists. */
+export function motionCardsStarter(): Record<string, FieldValue> {
+  return {
+    items: [
+      {
+        _id: "m1",
+        motion: "calendarBook",
+        title: { en: "Live slots, booked in a minute", hi: "खुले स्लॉट, एक मिनट में बुकिंग" },
+        body: {
+          en: "See real open times in clinic or by video and pick the one that suits you.",
+          hi: "क्लिनिक या वीडियो के असली खुले समय देखें और अपने हिसाब से चुनें।",
+        },
+        cta: { label: { en: "Find a doctor", hi: "डॉक्टर खोजें" }, href: "/search" },
+      },
+      {
+        _id: "m2",
+        motion: "heartbeat",
+        title: { en: "Verified specialists", hi: "वेरिफ़ाइड विशेषज्ञ" },
+        body: {
+          en: "Doctors and clinics are verified before they are listed.",
+          hi: "डॉक्टर और क्लिनिक लिस्ट होने से पहले वेरिफ़ाई किए जाते हैं।",
+        },
+        cta: { label: { en: "Browse specialities", hi: "विशेषज्ञताएँ देखें" }, href: "/specialities" },
+      },
+      {
+        _id: "m3",
+        motion: "brainCalm",
+        title: { en: "Ask a doctor, free and private", hi: "डॉक्टर से पूछें, मुफ़्त और निजी" },
+        body: {
+          en: "Real questions from patients, answered by verified doctors.",
+          hi: "मरीज़ों के असली सवाल, वेरिफ़ाइड डॉक्टरों के जवाब।",
+        },
+        cta: { label: { en: "Ask a question", hi: "सवाल पूछें" }, href: "/questions/ask" },
+      },
+      {
+        _id: "m4",
+        motion: "microscope",
+        title: { en: "Reports in your health record", hi: "रिपोर्ट आपके हेल्थ रिकॉर्ड में" },
+        body: {
+          en: "Book a lab test, give the sample at home or at the lab, and find the report with your visits.",
+          hi: "लैब टेस्ट बुक करें, सैंपल घर पर या लैब में दें, और रिपोर्ट अपनी विज़िट के साथ पाएँ।",
+        },
+        cta: { label: { en: "See lab tests", hi: "लैब टेस्ट देखें" }, href: "/lab-tests" },
+      },
+    ],
+  };
+}
