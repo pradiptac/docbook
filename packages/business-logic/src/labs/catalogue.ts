@@ -193,8 +193,22 @@ export async function listLabFilters(db: PrismaClient) {
   };
 }
 
+/** Sitemap: live test pages, only while the lab feature is switched on. */
+export async function listPublicLabTestSlugs(db: PrismaClient, take = 5000) {
+  const config = await getLabsConfig(db);
+  if (!config.labsEnabled) return { enabled: false, tests: [] as Array<{ slug: string; updatedAt: Date }> };
+  const tests = await db.labTest.findMany({
+    where: LIVE_TEST_WHERE,
+    orderBy: [{ updatedAt: "desc" }],
+    take,
+    select: { slug: true, updatedAt: true },
+  });
+  return { enabled: true, tests };
+}
+
 /** One test page: the test, its lab, concerns and more from the same lab. */
 export async function getLabTestPage(db: PrismaClient, slug: string) {
+  if (!(await getLabsConfig(db)).labsEnabled) fail("NOT_FOUND", "That test isn't available.", 404);
   const row = await db.labTest.findFirst({ where: { slug, ...LIVE_TEST_WHERE }, select: cardSelect });
   if (!row) fail("NOT_FOUND", "That test isn't available.", 404);
   const [concerns, more, lab] = await Promise.all([

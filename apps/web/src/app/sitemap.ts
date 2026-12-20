@@ -1,7 +1,13 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { cmsPagePublicPath, getDirectory, listPublicArticleSlugs, listPublicQuestionSlugs } from "@docbook/business-logic";
+import {
+  cmsPagePublicPath,
+  getDirectory,
+  listPublicArticleSlugs,
+  listPublicLabTestSlugs,
+  listPublicQuestionSlugs,
+} from "@docbook/business-logic";
 
 function siteUrl() {
   return (
@@ -14,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const base = siteUrl();
 
-  const [doctors, clinics, cmsPages, seoPages, directory, questions, articles] = await Promise.all([
+  const [doctors, clinics, cmsPages, seoPages, directory, questions, articles, labs] = await Promise.all([
     prisma.doctorProfile.findMany({
       where: { verificationStatus: "APPROVED", isDemo: false },
       select: { slug: true, updatedAt: true },
@@ -44,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getDirectory(prisma).catch(() => ({ cities: [], specialities: [] })),
     listPublicQuestionSlugs(prisma).catch(() => []),
     listPublicArticleSlugs(prisma).catch(() => []),
+    listPublicLabTestSlugs(prisma).catch(() => ({ enabled: false, tests: [] })),
   ]);
 
   const staticEntries: MetadataRoute.Sitemap = [
@@ -59,6 +66,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/questions`, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}/health`, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}/health/write-for-us`, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${base}/support`, changeFrequency: "monthly", priority: 0.3 },
+    // The lab test catalogue only exists while labs are switched on.
+    ...(labs.enabled ? [{ url: `${base}/lab-tests`, changeFrequency: "daily" as const, priority: 0.7 }] : []),
   ];
 
   // Directory hubs: each city, and each speciality page inside it.
@@ -120,6 +130,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: q.updatedAt,
       changeFrequency: "monthly" as const,
       priority: 0.5,
+    })),
+    ...labs.tests.map((t) => ({
+      url: `${base}/lab-tests/${t.slug}`,
+      lastModified: t.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
     })),
     ...clinics.map((c) => ({
       url: `${base}/clinic/${c.slug}`,

@@ -216,7 +216,7 @@ export async function uploadBrandingAsset(
     await store.delete(previousKey);
   }
 
-  bustSettingCache(settingKey);
+  await bustSettingCache(settingKey);
 
   const url = brandingAssetPublicUrl(input.kind, stored.objectKey)!;
   return { kind: input.kind, url, objectKey: stored.objectKey };
@@ -255,7 +255,7 @@ export async function removeBrandingAsset(
     await getObjectStore().delete(previousKey);
   }
 
-  bustSettingCache(settingKey);
+  await bustSettingCache(settingKey);
 }
 
 export async function readBrandingAsset(

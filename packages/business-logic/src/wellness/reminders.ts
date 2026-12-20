@@ -4,6 +4,7 @@ import { AuthorizationError } from "../authz/permissions";
 import { inQuietHours, notifyUser } from "../engagement/inbox";
 import { istDateString, istMinuteOfDay } from "../engagement/dates";
 import { getLabsConfig } from "../labs/config";
+import { serverTranslator, userLocale } from "../users/locale";
 
 /** Defaults shown before the patient saves anything (everything off). */
 export const WELLNESS_DEFAULTS = {
@@ -128,11 +129,19 @@ export async function updateWellnessReminders(db: PrismaClient, userId: string, 
 
 /* ---------------- Sweep ---------------- */
 
-const COPY: Record<WellnessKind, { title: string; body: string; href: string }> = {
-  water: { title: "Time for a glass of water", body: "A few sips now keeps you fresh through the day.", href: "/patient/reminders" },
-  move: { title: "Time to stretch", body: "Stand up, roll your shoulders and walk for two minutes.", href: "/patient/reminders" },
-  checkup: { title: "Your checkup is due", body: "It's been a while since your last visit. Book a checkup when it suits you.", href: "/search" },
-};
+/** Push text keys (sent in the patient's language, English by default). */
+const COPY = {
+  water: { title: "server.wellWaterTitle", body: "server.wellWaterBody", href: "/patient/reminders" },
+  move: { title: "server.wellMoveTitle", body: "server.wellMoveBody", href: "/patient/reminders" },
+  checkup: { title: "server.wellCheckupTitle", body: "server.wellCheckupBody", href: "/search" },
+} as const satisfies Record<WellnessKind, { title: string; body: string; href: string }>;
+
+/** A reminder's title and body in the given locale. */
+export function wellnessReminderText(kind: WellnessKind, preferredLocale: string | null | undefined) {
+  const tr = serverTranslator(userLocale(preferredLocale));
+  const c = COPY[kind];
+  return { title: tr(c.title), body: tr(c.body), href: c.href };
+}
 
 /** Engagement sweep step: water, movement and checkup reminders by push. */
 export async function sendWellnessReminders(db: PrismaClient, now = new Date()): Promise<{ wellnessPushes: number }> {
@@ -155,8 +164,9 @@ export async function sendWellnessReminders(db: PrismaClient, now = new Date()):
     }
     // Claim the slot first so two sweeps never both send it.
     await db.wellnessReminder.update({ where: { userId: s.userId }, data });
+    const user = await db.user.findUnique({ where: { id: s.userId }, select: { preferredLocale: true } });
     for (const kind of due) {
-      const c = COPY[kind];
+      const c = wellnessReminderText(kind, user?.preferredLocale);
       await notifyUser(db, { userId: s.userId, kind: "reminder", title: c.title, body: c.body, href: c.href }, { now, inbox: kind === "checkup" });
       sent += 1;
     }

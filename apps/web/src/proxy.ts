@@ -6,6 +6,7 @@ import { clientIpFromHeaders } from "@/lib/client-ip";
 import { prisma } from "@docbook/database";
 import { resolveSlugRedirect, slugFormatProblem } from "@docbook/business-logic/public-slug";
 import { embedFrameAncestors, getEmbedDomains } from "@docbook/business-logic/embed-domains";
+import { cachedPublicRouteExists, publicRouteFor } from "@docbook/business-logic/route-exists";
 
 const PROFILE_PATH = /^\/(doctor|clinic|book)\/([^/]+)\/?$/;
 
@@ -32,6 +33,26 @@ async function profileRedirect(request: NextRequest): Promise<NextResponse | nul
   const url = request.nextUrl.clone();
   url.pathname = `/${match[1]}/${current}`;
   return NextResponse.redirect(url, 308);
+}
+
+/** Path with no route: Next answers it with the not-found page and a real 404. */
+const NOT_FOUND_PATH = "/_docbook/not-found";
+
+/**
+ * Unknown slugs on public pages get a real 404 (audit M2). Pages stream a
+ * 200 shell before they can call notFound(), so the lookup happens here, on
+ * a short cache. Lookup errors let the page render (fail open).
+ */
+async function missingPublicRoute(request: NextRequest): Promise<NextResponse | null> {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const route = publicRouteFor(request.nextUrl.pathname, request.nextUrl.searchParams);
+  if (!route) return null;
+  const exists = await cachedPublicRouteExists(prisma, route).catch(() => null);
+  if (exists !== false) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = NOT_FOUND_PATH;
+  url.search = "";
+  return NextResponse.rewrite(url);
 }
 
 function envInt(name: string, fallback: number): number {
@@ -129,6 +150,12 @@ async function embedResponse(request: NextRequest): Promise<NextResponse> {
     slug = "";
   }
   const kind = request.nextUrl.searchParams.get("kind") === "clinic" ? "clinic" : "doctor";
+  const missing = await missingPublicRoute(request);
+  if (missing) {
+    missing.headers.set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+    missing.headers.set("X-Frame-Options", "SAMEORIGIN");
+    return missing;
+  }
   const domains = slug ? await getEmbedDomains(prisma, kind, slug).catch(() => [] as string[]) : [];
   const response = NextResponse.next();
   response.headers.set("Content-Security-Policy", `${embedFrameAncestors(domains)}; base-uri 'self'; object-src 'none'`);
@@ -145,7 +172,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!pathname.startsWith("/api/")) {
-    return (await profileRedirect(request)) ?? NextResponse.next();
+    return (await profileRedirect(request)) ?? (await missingPublicRoute(request)) ?? NextResponse.next();
   }
 
   if (request.method === "OPTIONS") {
@@ -227,5 +254,19 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/v1/:path*", "/doctor/:slug", "/clinic/:slug", "/book/:slug", "/embed/:path*"],
+  matcher: [
+    "/api/v1/:path*",
+    "/doctor/:slug",
+    "/clinic/:slug",
+    "/book/:slug",
+    "/pages/:slug",
+    "/questions/:slug",
+    "/health/:slug",
+    "/lab-tests",
+    "/lab-tests/:slug",
+    "/doctors/:city/:speciality",
+    "/india/:state/:city",
+    "/lobby/:clinic/:branch",
+    "/embed/:path*",
+  ],
 };

@@ -89,8 +89,8 @@ If this server is staging, this is expected; if it's production, it blocks launc
 - `/doctor/no-such-doctor`, `/clinic/no-such-clinic`, `/book/no-such-doctor`, `/pages/about`, `/doctors/pune/cardiology` (no doctors), and any made-up city all return **200** with a "Page not found" body. Only truly unknown routes return 404.
 - **Cause:** `notFound()` runs inside streamed `Suspense` content after the 200 header has been sent.
 - **Impact (revised):** smaller than first stated. Next.js already adds `<meta name="robots" content="noindex">` to these pages, so search engines won't index them. What remains is that monitoring and link checkers see 200.
-- **Why it isn't a quick fix:** with `cacheComponents`, the root layout's static shell, sent with status 200, streams before the page runs. The doctor page already looks up the slug before streaming and still returns 200. A true 404 would need a lookup in the request proxy before every profile page.
-- **Status: not changed; downgrade to Low.** Separately, `/doctors/<unknown-city>/<speciality>` keeps a title like "Cardiology doctors in Nowhere", though it is noindexed.
+- **Why it wasn't a quick fix:** with `cacheComponents`, the root layout's static shell, sent with status 200, streams before the page runs, so `notFound()` in the page can't change the status.
+- **Status: fixed (web 0.13.1).** The request proxy (`apps/web/src/proxy.ts`) now checks that the slug exists before the page renders and, when it doesn't, rewrites to a path with no route, which Next answers with the normal not-found page and a real **404**. The check (`packages/business-logic/src/discovery/route-exists.ts`) uses the same visibility rules as each page and covers `/doctor/*`, `/clinic/*` (after the old-address 308), `/book/*`, `/pages/*` (including landing pages), `/questions/*`, `/health/*`, `/lab-tests/*`, `/doctors/<city>/<speciality>`, `/india/<state>/<city>`, `/lobby/<clinic>/<branch>` and `/embed/book/*`. Static routes beside a slug (`/doctor/settings`, `/questions/ask`, …) are never checked. Answers are cached (Redis when `REDIS_URL` is set, else in-process): 60 s for pages that exist, 10 s for missing ones. If the lookup fails the page renders as before (fail open). A page that has just been published or approved can still answer 404 for up to 10 s.
 
 ### M3. Search box ignores speciality words
 - On `/search` (and `GET /api/v1/doctors?q=`), "cardiologist", "cardiology", "Orthopedics" and "ortho" all return **0 doctors**. Doctor names match, and the speciality filter (`?speciality=cardiology`) returns 2.
@@ -152,7 +152,7 @@ One-off: `/register/doctor` took 16 s on one load as admin. Three repeat loads t
 
 1. H1 and H2 — small dependency fixes.
 2. H3 — align `DOCBOOK_DATA_KEY` between web and worker, rotate affected endpoint secrets, retry jobs.
-3. M1, M5 and M3 — fixed in PR #35. M2 downgraded (see above).
+3. M1, M5 and M3 — fixed in PR #35. M2 fixed in web 0.13.1 (see above).
 4. M4 — Redis-backed rate limiting.
 5. H4 and M6 — decide whether this host is staging or production, then configure integrations and clean the data.
 6. Then a second pass with patient, doctor and clinic test accounts for booking, payment, clinic portal and telemedicine.
