@@ -47,6 +47,7 @@ import {
   Shield,
   Smartphone,
   HeartPulse,
+  Route,
   BriefcaseMedical,
   Sparkles,
   Table,
@@ -138,6 +139,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   mail: Mail,
   smartphone: Smartphone,
   "heart-pulse": HeartPulse,
+  route: Route,
   "briefcase-medical": BriefcaseMedical,
   "message-circle": MessageCircle,
 };

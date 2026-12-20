@@ -192,6 +192,19 @@ export const SECTION_DEFS: SectionDef[] = [
     ],
   },
   {
+    type: "careJourney",
+    name: "After you book",
+    description: "Reminder, queue, medicines and follow-up on one line that draws as it scrolls in.",
+    group: "content",
+    icon: "route",
+    fields: [
+      eyebrow,
+      title("home.journeyTitle"),
+      { ...subtitle, fallbackKey: "home.journeySupport" } as FieldDef,
+      { kind: "toggle", key: "showLink", label: "Show “How it works” link", default: true },
+    ],
+  },
+  {
     type: "specialityGrid",
     name: "Speciality grid",
     description: "Tiles with icons, glow on hover and staggered entrance.",

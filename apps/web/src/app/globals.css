@@ -939,6 +939,30 @@
   transition: stroke-dashoffset 800ms ease-out calc(var(--db-d, 0ms) + 250ms);
 }
 
+/* Care journey (components/marketing/care-journey.tsx): runs once on reveal. */
+@keyframes db-cj-swing {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(12deg); }
+  40% { transform: rotate(-9deg); }
+  60% { transform: rotate(5deg); }
+  80% { transform: rotate(-2deg); }
+}
+@keyframes db-cj-advance { from { transform: translateX(0); } to { transform: translateX(-10px); } }
+.db-cj-swing { transform-box: fill-box; transform-origin: 50% 0; }
+.db-cj-advance { transform: translateX(-10px); }
+.js [data-reveal] .db-cj-advance { transform: none; }
+.js [data-reveal] .db-cj-line { transform: scaleX(0); }
+.js [data-reveal].is-in .db-cj-line { transform: scaleX(1); transition: transform 1600ms cubic-bezier(0.4, 0, 0.2, 1) 250ms; }
+.js [data-reveal].is-in .db-cj-swing { animation: db-cj-swing 900ms ease-out calc(var(--db-d, 0ms) + 250ms) both; }
+.js [data-reveal].is-in .db-cj-advance {
+  animation: db-cj-advance 600ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--db-d, 0ms) + 400ms) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] .db-cj-advance { transform: translateX(-10px); animation: none !important; }
+  .db-cj-swing { animation: none !important; }
+  .js [data-reveal] .db-cj-line { transform: none; transition: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .db-ill-float,
   .db-ill-float-slow,

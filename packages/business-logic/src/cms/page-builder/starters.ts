@@ -31,3 +31,60 @@ export function providerBandStarter(): Record<string, FieldValue> {
     clinicCta: { label: en("Register your clinic"), href: "/for-clinics" },
   };
 }
+
+/** Patient questions for the home page, answered only with what the site already promises. */
+export function homeFaqStarter(): Record<string, FieldValue> {
+  return {
+    title: { en: "Questions patients ask", hi: "मरीज़ों के सवाल" },
+    items: [
+      {
+        _id: "q1",
+        q: { en: "Do I pay to book?", hi: "क्या बुक करने के पैसे लगते हैं?" },
+        a: {
+          en: "No. Booking is free for patients. You pay the doctor's consultation fee, online or at the clinic.",
+          hi: "नहीं। मरीज़ों के लिए बुकिंग मुफ़्त है। आप डॉक्टर की फ़ीस ऑनलाइन या क्लिनिक पर देते हैं।",
+        },
+      },
+      {
+        _id: "q2",
+        q: { en: "Are the doctors verified?", hi: "क्या डॉक्टर वेरिफ़ाइड हैं?" },
+        a: {
+          en: "Yes. Doctors and clinics are verified before they are listed.",
+          hi: "हाँ। डॉक्टर और क्लिनिक लिस्ट होने से पहले वेरिफ़ाई किए जाते हैं।",
+        },
+      },
+      {
+        _id: "q3",
+        q: { en: "Can I see a doctor by video?", hi: "क्या मैं वीडियो पर डॉक्टर से बात कर सकता हूँ?" },
+        a: {
+          en: "Yes. Pick what's bothering you, pay once, and a verified doctor joins the chat in minutes.",
+          hi: "हाँ। अपनी परेशानी चुनें, एक बार भुगतान करें, और कुछ ही मिनटों में वेरिफ़ाइड डॉक्टर चैट में जुड़ जाते हैं।",
+        },
+      },
+      {
+        _id: "q4",
+        q: { en: "Do I need an account to search?", hi: "क्या खोजने के लिए अकाउंट चाहिए?" },
+        a: {
+          en: "No. Search and compare doctors freely. You sign in only when you book.",
+          hi: "नहीं। डॉक्टर खोजें और तुलना करें। साइन इन सिर्फ़ बुक करते समय करना होता है।",
+        },
+      },
+      {
+        _id: "q5",
+        q: { en: "Will I get a reminder before my visit?", hi: "क्या विज़िट से पहले रिमाइंडर मिलेगा?" },
+        a: {
+          en: "Many doctors and clinics send a reminder by SMS or WhatsApp before your visit. Your booking is always saved in your visits.",
+          hi: "कई डॉक्टर और क्लिनिक विज़िट से पहले SMS या WhatsApp पर रिमाइंडर भेजते हैं। आपकी बुकिंग हमेशा आपकी विज़िट में सेव रहती है।",
+        },
+      },
+      {
+        _id: "q6",
+        q: { en: "Is my health information private?", hi: "क्या मेरी स्वास्थ्य जानकारी निजी रहती है?" },
+        a: {
+          en: "Yes. Your health details stay private, and you can manage your privacy settings from your account.",
+          hi: "हाँ। आपकी स्वास्थ्य जानकारी निजी रहती है, और आप अपने अकाउंट से प्राइवेसी सेटिंग बदल सकते हैं।",
+        },
+      },
+    ],
+  };
+}

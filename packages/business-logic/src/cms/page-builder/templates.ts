@@ -1,4 +1,5 @@
 import { createSection, normalizeDoc, DEFAULT_THEME } from "./normalize";
+import { homeFaqStarter } from "./starters";
 import type { PageDoc, Section } from "./types";
 
 function make(type: string, patch?: (s: Section) => void): Section {
@@ -26,6 +27,7 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
       s.design.background = "white";
       s.design.spacing = "spacious";
     }),
+    make("careJourney"),
     make("cities"),
     make("trust"),
   ];
@@ -38,6 +40,10 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
     );
   }
   sections.push(
+    make("faq", (s) => {
+      Object.assign(s.props, homeFaqStarter());
+      s.design.background = "white";
+    }),
     make("providerBand"),
     make("cta", (s) => {
       s.props.audience = "patients";

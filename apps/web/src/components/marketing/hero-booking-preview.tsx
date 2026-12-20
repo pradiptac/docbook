@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { BadgeCheck, Bell, MapPin, Stethoscope } from "lucide-react";
+import { BadgeCheck, CalendarCheck2, MapPin, Stethoscope } from "lucide-react";
 import { Translated } from "@/components/i18n/translated";
 
 /**
@@ -123,7 +123,7 @@ export function HeroBookingPreview() {
             />
           </svg>
           <p className="mt-2 flex items-center gap-1.5 text-[13px] text-[var(--cms-muted)]">
-            <Bell className="size-3.5" strokeWidth={1.75} />
+            <CalendarCheck2 className="size-3.5" strokeWidth={1.75} />
             <Translated id="home.previewReminder" />
           </p>
         </div>

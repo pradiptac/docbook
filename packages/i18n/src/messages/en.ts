@@ -85,6 +85,17 @@ export type MessageTree = {
     previewBooked: string;
     previewBookedBody: string;
     previewReminder: string;
+    journeyTitle: string;
+    journeySupport: string;
+    journey1Title: string;
+    journey1Body: string;
+    journey2Title: string;
+    journey2Body: string;
+    journey3Title: string;
+    journey3Body: string;
+    journey4Title: string;
+    journey4Body: string;
+    journeyLink: string;
     closeBanner: string;
     playVideo: string;
     leadName: string;
@@ -1515,7 +1526,18 @@ export const en: MessageTree = {
     previewEvening: "Evening",
     previewBooked: "Slot booked",
     previewBookedBody: "Today, 11:30 am · Pay at the clinic",
-    previewReminder: "Reminder by SMS before your visit",
+    previewReminder: "Saved to your visits",
+    journeyTitle: "Care that **continues after you book**",
+    journeySupport: "{brand} stays with you from the booking to the follow-up.",
+    journey1Title: "Saved in your visits",
+    journey1Body: "Your booking sits in your visits, and many doctors send an SMS or WhatsApp reminder before you go.",
+    journey2Title: "Your place in the queue",
+    journey2Body: "When the clinic runs its queue on {brand}, see how many patients are ahead of you.",
+    journey3Title: "Prescriptions and medicines",
+    journey3Body: "Prescriptions written on {brand} stay in your account, with a dose log you can tick off.",
+    journey4Title: "Follow-ups and records",
+    journey4Body: "Book the follow-up your doctor suggests and keep reports, vaccines and past visits in one place.",
+    journeyLink: "See how it works",
     closeBanner: "Close",
     playVideo: "Play video",
     leadName: "Your name",

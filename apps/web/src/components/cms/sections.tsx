@@ -54,6 +54,7 @@ import { CmsIcon } from "./cms-icons";
 import { ManualStats } from "./manual-stats";
 import { AnnouncementBar, VideoPlayer, type VideoSource } from "./cms-client";
 import { HeroBookingPreview } from "@/components/marketing/hero-booking-preview";
+import { CareJourney } from "@/components/marketing/care-journey";
 import { SectionHeading, SectionShell, hasText, type RenderCtx } from "./section-shell";
 import { LeadFormSection, LogoWall, Pricing, Testimonials } from "./sections-extra";
 import { CareNeeds, ProviderBand } from "./sections-care";
@@ -653,6 +654,15 @@ const DEFAULT_TRUST: Array<{ icon: IconType; label: MessageKey }> = [
   { icon: Lock, label: "home.trustPrivate" },
 ];
 
+function CareJourneySection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="home.journeyTitle" subtitleFallbackKey="home.journeySupport" />
+      <CareJourney brand={ctx.brand} showLink={bool(s.props.showLink, true)} />
+    </SectionShell>
+  );
+}
+
 function Trust({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   const typed = items(s.props.items);
   const list: Array<{ key: string; icon: ReactNode; text: ReactNode }> = typed.length
@@ -1116,6 +1126,7 @@ export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: Render
   leadForm: LeadFormSection,
   logoWall: LogoWall,
   careNeeds: CareNeeds,
+  careJourney: CareJourneySection,
   providerBand: ProviderBand,
 };
 
