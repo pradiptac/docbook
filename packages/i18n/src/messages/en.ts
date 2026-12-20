@@ -1400,6 +1400,25 @@ export type MessageTree = {
     navReach: string;
     navWidget: string;
   };
+  server: {
+    wellWaterTitle: string;
+    wellWaterBody: string;
+    wellMoveTitle: string;
+    wellMoveBody: string;
+    wellCheckupTitle: string;
+    wellCheckupBody: string;
+    reachSubject: string;
+    reachHello: string;
+    reachSponsored: string;
+    reachFeatured: string;
+    reachPackages: string;
+    reachPackage: string;
+    reachPackageDone: string;
+    reachNote: string;
+    reachMore: string;
+    reachInboxTitle: string;
+    reachInboxBody: string;
+  };
 };
 
 export const en: MessageTree = {
@@ -2824,5 +2843,25 @@ export const en: MessageTree = {
     navLabPortal: "Lab test bookings",
     navReach: "Sponsored listing",
     navWidget: "Booking widget",
+  },
+  /** Text the server sends: push reminders and emails. */
+  server: {
+    wellWaterTitle: "Time for a glass of water",
+    wellWaterBody: "A few sips now keeps you fresh through the day.",
+    wellMoveTitle: "Time to stretch",
+    wellMoveBody: "Stand up, roll your shoulders and walk for two minutes.",
+    wellCheckupTitle: "Your checkup is due",
+    wellCheckupBody: "It's been a while since your last visit. Book a checkup when it suits you.",
+    reachSubject: "Your listing reach for {month}",
+    reachHello: "Hello {name},",
+    reachSponsored: "Sponsored: {views} views, {visits} profile visits",
+    reachFeatured: "Featured: {views} views, {visits} profile visits",
+    reachPackages: "Your packages:",
+    reachPackage: "{name}: {delivered} of {purchased} views delivered",
+    reachPackageDone: "{name}: {delivered} of {purchased} views delivered (finished)",
+    reachNote: "Views are counted once per person per day, and visits from search robots are left out.",
+    reachMore: "See more: {url}",
+    reachInboxTitle: "Listing reach for {month}",
+    reachInboxBody: "{views} views, {visits} profile visits.",
   },
 };

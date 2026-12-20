@@ -4,6 +4,7 @@ import {
   encryptWebhookSecret,
 } from "../webhooks/crypto";
 import { validateStorageSetting } from "../storage/record-store";
+import { announceSettingChange, listenForSettingChanges } from "./invalidation";
 
 export type SettingSource = "database" | "environment" | "unset";
 
@@ -19,6 +20,11 @@ export type SettingFieldView = {
 };
 
 const cache = new Map<string, { at: number; value: string | null }>();
+/**
+ * Fallback only: with Redis, a change is announced to every process and
+ * their caches drop it at once (see ./invalidation). Without Redis, or while
+ * it is down, other processes see a change within this time.
+ */
 const CACHE_TTL_MS = 60_000;
 
 function maskSecret(raw: string): string {
@@ -26,12 +32,23 @@ function maskSecret(raw: string): string {
   return `••••••••${raw.slice(-4)}`;
 }
 
-export function bustSettingCache(key?: string) {
+/** Drop this process's cached copy only. */
+function dropLocal(key?: string | null) {
   if (!key) {
     cache.clear();
     return;
   }
   cache.delete(key);
+}
+
+/**
+ * A setting changed: drop it here and tell every other process (web servers,
+ * workers) to drop it too. Await it where the change must be visible
+ * everywhere before replying.
+ */
+export function bustSettingCache(key?: string): Promise<void> {
+  dropLocal(key);
+  return announceSettingChange(key);
 }
 
 function nonemptySetting(value: string | null | undefined): string | null {
@@ -50,6 +67,7 @@ export async function getSystemSetting(
   key: string,
   fallbackEnvVar?: string,
 ): Promise<{ value: string | null; source: SettingSource }> {
+  listenForSettingChanges(dropLocal);
   const cached = cache.get(key);
   let dbValue: string | null;
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
@@ -208,7 +226,7 @@ export async function upsertSystemSetting(
     },
   });
 
-  bustSettingCache(input.key);
+  await bustSettingCache(input.key);
   return row;
 }
 

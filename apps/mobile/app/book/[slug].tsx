@@ -35,6 +35,8 @@ import { colors } from "@/lib/theme";
 
 const DAYS_AHEAD = 14;
 
+const NO_OFFER: OfferChoice = { couponCode: null, useCredit: false, payablePaise: null };
+
 const RELATIONSHIP_LABELS: Record<string, string> = {
   SELF: "Self",
   PARENT: "Parent",
@@ -92,8 +94,23 @@ export default function BookScreen() {
   const [error, setError] = useState<string | null>(null);
   const [heldId, setHeldId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [offer, setOffer] = useState<OfferChoice>({ couponCode: null, useCredit: false, payablePaise: null });
+  const [offer, setOffer] = useState<OfferChoice>(NO_OFFER);
+  const [payChoice, setPayChoice] = useState<"online" | "in_hand">("online");
+  const [paymentsUp, setPaymentsUp] = useState(true);
   const slotsRequest = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getPaymentsStatus()
+      .then((s) => {
+        if (!cancelled) setPaymentsUp(s.available);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!slug || !me) return;
@@ -179,6 +196,20 @@ export default function BookScreen() {
       });
   }, [slug, me, date, locationId, associationId, slotsVersion]);
 
+  // What this booking does about the fee (same rules as the server and web:
+  // gateway down or "in hand" means pay at the clinic, so no coupon or credit).
+  const slotFeePaise =
+    availability?.slots.find((s) => s.startsAt === selectedSlot)?.feePaise ?? availability?.feePaise ?? null;
+  const needsPayment = Boolean(slotFeePaise && slotFeePaise > 0);
+  const payMode = availability?.paymentMode ?? "IN_HAND";
+  const payOnline =
+    needsPayment && paymentsUp && (payMode === "ONLINE" || (payMode === "ONLINE_OR_IN_HAND" && payChoice === "online"));
+
+  // Paying at the clinic drops any coupon or credit picked for online payment.
+  useEffect(() => {
+    if (!payOnline) setOffer(NO_OFFER);
+  }, [payOnline]);
+
   if (!sessionLoading && !me && slug) {
     const qs = new URLSearchParams();
     if (rescheduleId) qs.set("rescheduleId", rescheduleId);
@@ -242,6 +273,7 @@ export default function BookScreen() {
         startsAt: selectedSlot,
         idempotencyKey: `mobile_${slug}_${selectedSlot}_${Date.now()}`,
         modality,
+        ...(payMode === "ONLINE_OR_IN_HAND" ? { payMode: payChoice } : {}),
         ...(locationId ? { practiceLocationId: locationId } : {}),
         ...(associationId ? { associationId } : {}),
         ...(familyMemberId ? { familyMemberId } : {}),
@@ -256,7 +288,10 @@ export default function BookScreen() {
 
       setHeldId(hold.id);
       try {
-        const result = await startAppointmentPayment(hold.id, { couponCode: offer.couponCode, useCredit: offer.useCredit });
+        const result = await startAppointmentPayment(
+          hold.id,
+          payOnline ? { couponCode: offer.couponCode, useCredit: offer.useCredit } : {},
+        );
         if (result.mode === "razorpay") {
           router.replace(payScreenHref(result.paymentId));
         } else {
@@ -444,13 +479,32 @@ export default function BookScreen() {
           ) : null}
         </Panel>
 
-        {!rescheduleId && selectedSlot && slug && (availability?.slots.find((s) => s.startsAt === selectedSlot)?.feePaise ?? availability?.feePaise) ? (
+        {!rescheduleId && selectedSlot && needsPayment && paymentsUp && payMode === "ONLINE_OR_IN_HAND" ? (
+          <Panel>
+            <SectionLabel>How would you like to pay?</SectionLabel>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              <Chip
+                label="Pay online now"
+                selected={payChoice === "online"}
+                onPress={() => setPayChoice("online")}
+              />
+              <Chip
+                label={modality === "TELEMEDICINE" ? "Pay the doctor directly" : "Pay at the clinic"}
+                selected={payChoice === "in_hand"}
+                onPress={() => setPayChoice("in_hand")}
+              />
+            </View>
+            <Muted>
+              {payChoice === "online"
+                ? "UPI, card or net banking. Refunds follow the cancellation policy."
+                : "Pay when you see the doctor."}
+            </Muted>
+          </Panel>
+        ) : null}
+
+        {!rescheduleId && selectedSlot && slug && payOnline ? (
           <OffersBox
-            target={{
-              kind: "appointment",
-              doctorSlug: slug,
-              feePaise: availability?.slots.find((s) => s.startsAt === selectedSlot)?.feePaise ?? availability?.feePaise ?? null,
-            }}
+            target={{ kind: "appointment", doctorSlug: slug, feePaise: slotFeePaise }}
             onChange={setOffer}
           />
         ) : null}

@@ -8,7 +8,8 @@
     "./rate-limit": "./src/security/rate-limit.ts",
     "./page-builder": "./src/cms/page-builder/index.ts",
     "./public-slug": "./src/profiles/public-slug.ts",
-    "./embed-domains": "./src/embed/domains.ts"
+    "./embed-domains": "./src/embed/domains.ts",
+    "./route-exists": "./src/discovery/route-exists.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

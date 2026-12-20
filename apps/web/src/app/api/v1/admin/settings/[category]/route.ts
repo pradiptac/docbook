@@ -110,9 +110,10 @@ export async function PATCH(request: Request, ctx: Ctx) {
       });
     }
 
-    if (category === "general") {
-      revalidatePath("/", "layout");
-    }
+    // upsertSystemSetting already dropped the setting in every process (Redis
+    // pub/sub). Pages read settings per request; this also refreshes any
+    // cached render of this process (feature switches live in every category).
+    revalidatePath("/", "layout");
 
     const fields = await listSettingsByCategory(prisma, category, [
       ...SETTINGS_DEFS[category],

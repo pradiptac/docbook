@@ -18,6 +18,8 @@ import {
 import { RatingInline } from "@/components/profile/profile-parts";
 import { OffersBox, type OfferChoice } from "@/components/offers/offers-box";
 
+const NO_OFFER: OfferChoice = { couponCode: null, useCredit: false, payablePaise: null };
+
 type Slot = { startsAt: string; endsAt: string; feePaise: number | null };
 
 type Availability = {
@@ -190,7 +192,7 @@ export function BookClient({
       : "IN_PERSON",
   );
   const [slotGone, setSlotGone] = useState(false);
-  const [offer, setOffer] = useState<OfferChoice>({ couponCode: null, useCredit: false, payablePaise: null });
+  const [offer, setOffer] = useState<OfferChoice>(NO_OFFER);
   const requestId = useRef(0);
   const userChangedContext = useRef(false);
 
@@ -479,8 +481,9 @@ export function BookClient({
         appointmentId: visit.id,
         // Stable per visit: a retry reuses the same order, never a second charge.
         idempotencyKey: `appt-${visit.id}`,
-        couponCode: offer.couponCode ?? undefined,
-        useCredit: offer.useCredit || undefined,
+        // Coupons and credit only apply to online payment, never to pay at the clinic.
+        couponCode: (payOnline ? offer.couponCode : null) ?? undefined,
+        useCredit: (payOnline && offer.useCredit) || undefined,
       }),
     });
     const checkout = (await checkoutRes.json().catch(() => null)) as {
@@ -884,7 +887,10 @@ export function BookClient({
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      onClick={() => setPayChoice(o.value)}
+                      onClick={() => {
+                        setPayChoice(o.value);
+                        if (o.value === "in_hand") setOffer(NO_OFFER);
+                      }}
                       className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${
                         on ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-border bg-card hover:border-foreground/30"
                       }`}

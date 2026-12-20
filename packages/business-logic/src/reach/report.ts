@@ -3,6 +3,8 @@ import { getEmailProvider, type EmailProvider } from "../notifications/provider"
 import { channelEnabled, notifyUser } from "../engagement/inbox";
 import { appLink } from "../engagement/whatsapp";
 import { utcToIstParts } from "../appointments/time";
+import { LOCALE_LABELS } from "@docbook/i18n";
+import { serverTranslator, userLocale } from "../users/locale";
 
 /** YYYY-MM of the IST month before `now`. */
 export function previousIstMonth(now = new Date()): { month: string; start: Date; end: Date } {
@@ -11,6 +13,65 @@ export function previousIstMonth(now = new Date()): { month: string; start: Date
   const m = p.month === 1 ? 12 : p.month - 1;
   const month = `${y}-${String(m).padStart(2, "0")}`;
   return { month, start: new Date(Date.UTC(y, m - 1, 1)), end: new Date(Date.UTC(p.year, p.month - 1, 1)) };
+}
+
+export type ReachReportFigures = {
+  name: string;
+  /** YYYY-MM */
+  month: string;
+  sponsored: { impressions: number; clicks: number };
+  featured: { impressions: number; clicks: number };
+  campaigns: Array<{ name: string; delivered: number; purchased: number; finished: boolean }>;
+  link: string;
+};
+
+/** "2026-11" as a month name in the locale ("November 2026", "नवंबर 2026"). */
+function monthLabel(month: string, bcp47: string): string {
+  const [y, m] = month.split("-").map(Number);
+  if (!y || !m) return month;
+  try {
+    return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(bcp47, { month: "long", year: "numeric", timeZone: "UTC" });
+  } catch {
+    return month;
+  }
+}
+
+/** The monthly report email and inbox note, in the doctor's language. */
+export function reachReportText(f: ReachReportFigures, preferredLocale: string | null | undefined) {
+  const locale = userLocale(preferredLocale);
+  const tr = serverTranslator(locale);
+  // Indian digit grouping with Latin digits in every language.
+  const n = (v: number) => v.toLocaleString("en-IN");
+  const month = monthLabel(f.month, LOCALE_LABELS[locale].bcp47);
+  const subject = tr("server.reachSubject", { month });
+  const lines = [
+    tr("server.reachHello", { name: f.name }),
+    "",
+    `${subject}:`,
+    `- ${tr("server.reachSponsored", { views: n(f.sponsored.impressions), visits: n(f.sponsored.clicks) })}`,
+    `- ${tr("server.reachFeatured", { views: n(f.featured.impressions), visits: n(f.featured.clicks) })}`,
+    ...(f.campaigns.length ? ["", tr("server.reachPackages")] : []),
+    ...f.campaigns.map(
+      (c) =>
+        `- ${tr(c.finished ? "server.reachPackageDone" : "server.reachPackage", {
+          name: c.name,
+          delivered: n(c.delivered),
+          purchased: n(c.purchased),
+        })}`,
+    ),
+    "",
+    tr("server.reachNote"),
+    tr("server.reachMore", { url: f.link }),
+  ];
+  return {
+    subject,
+    text: lines.join("\n"),
+    inboxTitle: tr("server.reachInboxTitle", { month }),
+    inboxBody: tr("server.reachInboxBody", {
+      views: n(f.sponsored.impressions + f.featured.impressions),
+      visits: n(f.sponsored.clicks + f.featured.clicks),
+    }),
+  };
 }
 
 /**
@@ -31,7 +92,7 @@ export async function sendMonthlyReachReports(db: PrismaClient, now = new Date()
   for (const id of doctors.slice(0, 2000)) {
     const done = await db.reachReportLog.findUnique({ where: { doctorProfileId_month: { doctorProfileId: id, month } } });
     if (done) continue;
-    const doctor = await db.doctorProfile.findUnique({ where: { id }, select: { userId: true, displayName: true, user: { select: { name: true, email: true } } } });
+    const doctor = await db.doctorProfile.findUnique({ where: { id }, select: { userId: true, displayName: true, user: { select: { name: true, email: true, preferredLocale: true } } } });
     if (!doctor) continue;
     // Claim first so two workers never send the same report.
     try {
@@ -49,32 +110,32 @@ export async function sendMonthlyReachReports(db: PrismaClient, now = new Date()
       orderBy: { createdAt: "desc" },
       take: 5,
     });
-    const name = doctor.displayName?.trim() || doctor.user.name;
-    const lines = [
-      `Hello ${name},`,
-      "",
-      `Your listing reach for ${month}:`,
-      `- Sponsored: ${(sp.impressions ?? 0).toLocaleString("en-IN")} views, ${(sp.clicks ?? 0).toLocaleString("en-IN")} profile visits`,
-      `- Featured: ${(ft.impressions ?? 0).toLocaleString("en-IN")} views, ${(ft.clicks ?? 0).toLocaleString("en-IN")} profile visits`,
-      ...(campaigns.length ? ["", "Your packages:"] : []),
-      ...campaigns.map(
-        (c) =>
-          `- ${c.package.name}: ${Math.min(c.viewsDelivered, c.viewsPurchased).toLocaleString("en-IN")} of ${c.viewsPurchased.toLocaleString("en-IN")} views delivered${c.status === "COMPLETED" ? " (finished)" : ""}`,
-      ),
-      "",
-      "Views are counted once per person per day, and visits from search robots are left out.",
-      `See more: ${appLink("/doctor/reach")}`,
-    ];
+    const report = reachReportText(
+      {
+        name: doctor.displayName?.trim() || doctor.user.name,
+        month,
+        sponsored: { impressions: sp.impressions ?? 0, clicks: sp.clicks ?? 0 },
+        featured: { impressions: ft.impressions ?? 0, clicks: ft.clicks ?? 0 },
+        campaigns: campaigns.map((c) => ({
+          name: c.package.name,
+          delivered: Math.min(c.viewsDelivered, c.viewsPurchased),
+          purchased: c.viewsPurchased,
+          finished: c.status === "COMPLETED",
+        })),
+        link: appLink("/doctor/reach"),
+      },
+      doctor.user.preferredLocale,
+    );
     if (doctor.user.email && (await channelEnabled(db, doctor.userId, "email", now))) {
-      await email.send({ to: doctor.user.email, subject: `Your listing reach for ${month}`, text: lines.join("\n") }).catch(() => null);
+      await email.send({ to: doctor.user.email, subject: report.subject, text: report.text }).catch(() => null);
     }
     await notifyUser(
       db,
       {
         userId: doctor.userId,
         kind: "summary",
-        title: `Listing reach for ${month}`,
-        body: `${((sp.impressions ?? 0) + (ft.impressions ?? 0)).toLocaleString("en-IN")} views, ${((sp.clicks ?? 0) + (ft.clicks ?? 0)).toLocaleString("en-IN")} profile visits.`,
+        title: report.inboxTitle,
+        body: report.inboxBody,
         href: "/doctor/reach",
       },
       { now, push: false },

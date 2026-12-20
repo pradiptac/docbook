@@ -76,6 +76,8 @@ export type AvailabilityResponse = {
   practiceLocationId: string | null;
   associationId: string | null;
   clinicBranchId: string | null;
+  /** Doctor's / clinic's rule for paying the fee. */
+  paymentMode?: "ONLINE" | "ONLINE_OR_IN_HAND" | "IN_HAND";
   slots: Array<{ startsAt: string; endsAt: string; feePaise: number | null }>;
 };
 
@@ -510,6 +512,8 @@ export function createApiClient(options: ApiClientOptions) {
       associationId?: string;
       familyMemberId?: string;
       modality?: "IN_PERSON" | "TELEMEDICINE";
+      /** Patient's choice when the doctor takes the fee online or in hand. */
+      payMode?: "online" | "in_hand";
       idempotencyKey: string;
     }) {
       return request<AppointmentDto>("/api/v1/appointments/holds", {
@@ -744,6 +748,11 @@ export function createApiClient(options: ApiClientOptions) {
       return request<PaymentDto>(
         `/api/v1/payments/${encodeURIComponent(paymentId)}`,
       );
+    },
+
+    /** Whether online payment is available right now (else pay in hand). */
+    async getPaymentsStatus() {
+      return request<{ available: boolean; provider: string | null; message: string | null }>("/api/v1/payments/status");
     },
 
     async simulatePaymentCapture(paymentId: string) {

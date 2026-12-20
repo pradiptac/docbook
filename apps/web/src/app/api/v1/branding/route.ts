@@ -19,7 +19,8 @@ export async function GET() {
       },
       {
         headers: {
-          "cache-control": "public, max-age=60, stale-while-revalidate=300",
+          // Revalidate every time: a branding change in admin shows at once.
+          "cache-control": "no-cache",
         },
       },
     );
