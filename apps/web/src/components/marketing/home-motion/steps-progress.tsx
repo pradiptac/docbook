@@ -12,7 +12,7 @@ import { useReducedMotionSafe } from "./use-reduced-motion";
 /**
  * "How it works" stepper: a line draws from step 1 to step 3 as the section
  * scrolls through the viewport, and each step's number lights up once the
- * line reaches it. Without JS or with reduced motion, all steps show as done.
+ * line reaches it. Step text is always fully readable. Without JS or with reduced motion, all steps show as done.
  */
 export function StepsProgress({
   steps,
@@ -59,7 +59,7 @@ export function StepsProgress({
         return (
           <li key={step.key} className="relative flex flex-col gap-3">
             <span
-              className={`relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-500 ${
+              className={`relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-[background-color,color,transform] duration-300 ${
                 done
                   ? "scale-100 bg-[var(--cms-accent,#0a0a0a)] text-white shadow-[0_0_0_6px_var(--cms-canvas,#F8F4ED)]"
                   : "scale-90 bg-white text-neutral-500 shadow-[0_0_0_6px_var(--cms-canvas,#F8F4ED)] ring-1 ring-black/15"
@@ -67,11 +67,8 @@ export function StepsProgress({
             >
               {i + 1}
             </span>
-            <div
-              className={`flex flex-col gap-3 transition-opacity duration-500 ${done ? "opacity-100" : "opacity-55"}`}
-            >
-              {step.content}
-            </div>
+            {/* Content stays fully readable; only the number tracks progress. */}
+            <div className="flex flex-col gap-3">{step.content}</div>
           </li>
         );
       })}

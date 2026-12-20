@@ -78,6 +78,13 @@ export type MessageTree = {
     chipVerified: string;
     chipLiveSlots: string;
     chipFree: string;
+    previewSpeciality: string;
+    previewVisit: string;
+    previewMorning: string;
+    previewEvening: string;
+    previewBooked: string;
+    previewBookedBody: string;
+    previewReminder: string;
     closeBanner: string;
     playVideo: string;
     leadName: string;
@@ -1502,6 +1509,13 @@ export const en: MessageTree = {
     chipVerified: "Verified doctors",
     chipLiveSlots: "Live slots",
     chipFree: "Free for patients",
+    previewSpeciality: "General physician",
+    previewVisit: "Clinic visit · Indiranagar",
+    previewMorning: "Morning",
+    previewEvening: "Evening",
+    previewBooked: "Slot booked",
+    previewBookedBody: "Today, 11:30 am · Pay at the clinic",
+    previewReminder: "Reminder by SMS before your visit",
     closeBanner: "Close",
     playVideo: "Play video",
     leadName: "Your name",

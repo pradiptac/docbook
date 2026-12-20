@@ -1437,12 +1437,10 @@
 .cms-bg-warm { background: #fbf5ec; }
 .cms-bg-brand { background: var(--cms-accent-soft); }
 .cms-bg-dark { background: #0f2e2c; color: #eaf6f3; --cms-ink: #f4fbf9; --cms-muted: #b5cdc9; }
+/* "Soft light": one calm tone shift of the canvas, like morning light in a
+ * waiting room. No second hue. */
 .cms-bg-gradient {
-  background:
-    radial-gradient(40rem 22rem at 12% -10%, #d6f1ea 0%, transparent 70%),
-    radial-gradient(34rem 20rem at 92% 6%, #dcebfa 0%, transparent 70%),
-    radial-gradient(36rem 22rem at 50% 115%, #e9e6fb 0%, transparent 70%),
-    var(--cms-canvas);
+  background: linear-gradient(180deg, #e8f4f0 0%, var(--cms-canvas) 70%);
 }
 
 /* Soft "plus" pattern: a gentle care motif, never clinical red. */
@@ -1498,6 +1496,31 @@
 .cms-faq details[open]::details-content { block-size: auto; }
 .cms-faq summary::-webkit-details-marker { display: none; }
 .cms-faq details[open] .cms-faq-icon { transform: rotate(45deg); }
+
+/* Hero booking preview: plays once. Slots settle in, one is picked, the
+ * confirmation slip rises, its tick draws and the heartbeat traces once. */
+@keyframes db-bk-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes db-bk-pick-on {
+  from { background-color: color-mix(in srgb, var(--cms-accent-soft) 70%, transparent); color: var(--cms-accent-ink); }
+  to { background-color: var(--cms-accent); color: #fff; }
+}
+@keyframes db-bk-press { 0%, 100% { transform: none; } 50% { transform: scale(0.94); } }
+@keyframes db-bk-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.db-bk-slot { animation: db-bk-rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(300ms + var(--i, 0) * 40ms) backwards; }
+.db-bk-pick {
+  background: var(--cms-accent); color: #fff;
+  animation:
+    db-bk-rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(300ms + var(--i, 0) * 40ms) backwards,
+    db-bk-pick-on 240ms ease-out 1100ms backwards,
+    db-bk-press 240ms ease-out 1100ms;
+}
+.db-bk-confirm { animation: db-bk-rise 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 1500ms backwards; }
+.db-bk-tick, .db-bk-ecg { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.db-bk-tick { animation: db-bk-stroke 420ms ease-out 1850ms backwards; }
+.db-bk-ecg { animation: db-bk-stroke 1400ms cubic-bezier(0.4, 0, 0.2, 1) 2050ms backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .db-bk-slot, .db-bk-pick, .db-bk-confirm, .db-bk-tick, .db-bk-ecg { animation: none; }
+}
 
 @keyframes cms-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .cms-marquee { animation: cms-marquee 40s linear infinite; }

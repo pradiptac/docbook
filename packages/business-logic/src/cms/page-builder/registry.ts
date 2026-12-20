@@ -82,13 +82,13 @@ export const SECTION_DEFS: SectionDef[] = [
         label: "Layout",
         default: "care",
         options: [
-          { value: "care", label: "Centred with floating care cards" },
-          { value: "split", label: "Text left, image right" },
+          { value: "care", label: "Text left, booking preview right" },
+          { value: "split", label: "Text left, your image right" },
           { value: "gradient", label: "Centred, soft gradient only" },
           { value: "video", label: "Video background" },
         ],
       },
-      { kind: "toggle", key: "showBrand", label: "Show platform name above headline", default: true },
+      { kind: "toggle", key: "showBrand", label: "Show platform name above headline (video layout)", default: true },
       eyebrow,
       {
         kind: "text",
