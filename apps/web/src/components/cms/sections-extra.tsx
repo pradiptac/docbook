@@ -213,7 +213,7 @@ async function PricingInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
               className={cn(
                 "relative flex flex-col gap-5 cms-rounded p-6 transition-transform duration-300 hover:-translate-y-1",
                 hot
-                  ? "bg-[var(--cms-ink,#0f2e2c)] bg-[linear-gradient(160deg,#0f3d3a,#123a52)] text-white shadow-xl ring-1 ring-white/10"
+                  ? "bg-[var(--cms-ink,#0f2e2c)] text-white shadow-md ring-1 ring-white/10"
                   : "bg-white text-[var(--cms-ink)] shadow-sm ring-1 ring-black/5",
               )}
             >

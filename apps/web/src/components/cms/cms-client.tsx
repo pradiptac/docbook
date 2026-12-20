@@ -118,16 +118,15 @@ export function VideoPlayer({
     <button
       type="button"
       onClick={() => setPlaying(true)}
-      className="group relative block aspect-video w-full overflow-hidden cms-rounded bg-[linear-gradient(135deg,#dcf1ec,#e3edfb)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--cms-accent)]"
+      className="group relative block aspect-video w-full overflow-hidden cms-rounded bg-[var(--cms-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--cms-accent)]"
       aria-label={t("home.playVideo")}
     >
       {poster ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster} alt={posterAlt} className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        <img src={poster} alt={posterAlt} className="absolute inset-0 size-full object-cover" />
       ) : null}
-      <span className="absolute inset-0 bg-[radial-gradient(closest-side,transparent,rgb(15_46_44/0.25))]" />
-      <span className="absolute left-1/2 top-1/2 inline-flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[var(--cms-accent)] shadow-lg transition-transform group-hover:scale-110">
-        <span className="absolute inset-0 animate-ping rounded-full bg-white/60 motion-reduce:hidden" />
+      <span className="absolute inset-0 bg-[rgb(15_46_44/0.12)]" />
+      <span className="absolute left-1/2 top-1/2 inline-flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[var(--cms-accent)] shadow-md transition-colors group-hover:bg-[var(--cms-accent-soft)]">
         <Play className="relative size-6 translate-x-0.5 fill-current" aria-hidden />
       </span>
     </button>

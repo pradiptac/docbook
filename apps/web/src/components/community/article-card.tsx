@@ -23,7 +23,7 @@ export function ArticleCard({
       style={{ ["--i" as string]: Math.min(index, 8) }}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_16px_34px_-22px_rgb(15_42_40/0.55)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
     >
-      <span className="relative block aspect-[16/9] overflow-hidden bg-gradient-to-br from-brand-soft via-info-soft to-success-soft">
+      <span className="relative block aspect-[16/9] overflow-hidden bg-brand-soft">
         {a.coverImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -31,7 +31,7 @@ export function ArticleCard({
             alt={a.coverAlt ?? ""}
             loading="lazy"
             decoding="async"
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+            className="size-full object-cover"
           />
         ) : (
           <span className="flex size-full items-center justify-center">

@@ -145,7 +145,7 @@ export function CmsSlider({
               >
                 <span
                   className={cn(
-                    "block h-1.5 rounded-full transition-all duration-300",
+                    "block h-1.5 rounded-full transition-colors duration-200",
                     i === index ? "w-6 bg-[var(--cms-accent)]" : "w-1.5 bg-[var(--cms-ink)]/20 group-hover:bg-[var(--cms-ink)]/40",
                   )}
                 />

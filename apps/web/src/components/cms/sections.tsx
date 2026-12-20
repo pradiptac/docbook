@@ -400,7 +400,7 @@ async function SpecialityTiles({ s }: { s: Section }) {
               {SPOT_FOR_SPECIALITY[slug] ? (
                 <MedicalSpot name={SPOT_FOR_SPECIALITY[slug]!} className="size-12" />
               ) : (
-                <span className="inline-flex size-10 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-white motion-reduce:transition-none motion-reduce:group-hover:transform-none">
+                <span className="inline-flex size-10 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-colors duration-200 group-hover:bg-white">
                   <Icon className="size-5" aria-hidden />
                 </span>
               )}
@@ -604,7 +604,7 @@ function Cities({ s, ctx }: { s: Section; ctx: RenderCtx }) {
               href={`/search?city=${encodeURIComponent(city)}`}
               className="group flex min-h-14 items-center gap-3 cms-rounded border border-[var(--cms-accent)]/10 bg-white px-4 py-3 text-[15px] font-medium text-[var(--cms-ink)] transition-colors hover:border-[var(--cms-accent)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
             >
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform group-hover:scale-110">
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">
                 <MapPin className="size-4" aria-hidden />
               </span>
               {city}
@@ -910,7 +910,7 @@ function Bento({ s, ctx }: { s: Section; ctx: RenderCtx }) {
                 </p>
               </div>
               {img ? (
-                <CmsImg img={img} sizes="(min-width: 1024px) 400px, 100vw" className="mt-2 max-h-56 w-full rounded-xl object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
+                <CmsImg img={img} sizes="(min-width: 1024px) 400px, 100vw" className="mt-2 max-h-56 w-full rounded-xl object-cover" />
               ) : null}
             </li>
           );
@@ -1121,7 +1121,7 @@ function Gallery({ s, ctx }: { s: Section; ctx: RenderCtx }) {
             <li key={str(it._id, String(i))} style={{ ["--i" as string]: i }} className={cn(carousel && "w-[78%] shrink-0 snap-start sm:w-[42%] lg:w-[30%]")}>
               <figure className="group overflow-hidden cms-rounded bg-white ring-1 ring-black/5">
                 <div className="overflow-hidden">
-                  <CmsImg img={img} sizes="(min-width: 1024px) 380px, 50vw" className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                  <CmsImg img={img} sizes="(min-width: 1024px) 380px, 50vw" className="aspect-[4/3] w-full object-cover" />
                 </div>
                 {hasText(it.caption) ? (
                   <figcaption className="p-3 text-left text-sm text-[var(--cms-muted)]">
@@ -1166,11 +1166,10 @@ function Cta({ s, ctx }: { s: Section; ctx: RenderCtx }) {
       <div
         className={cn(
           "relative isolate mx-auto w-full max-w-6xl overflow-hidden rounded-[calc(var(--cms-radius)*1.6)] px-6 py-14 text-center sm:px-12 sm:py-16",
-          dark ? "bg-white/5 ring-1 ring-white/10" : "bg-[linear-gradient(135deg,#dff3ee,#e6f0fb)]",
+          dark ? "bg-white/5 ring-1 ring-white/10" : "bg-[var(--cms-accent-soft)]",
         )}
       >
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute -left-16 -top-24 size-80 rounded-full bg-[radial-gradient(closest-side,#ffffff,transparent)] opacity-70 blur-2xl" />
           <div className="cms-care-pattern absolute inset-0 opacity-70" />
           {bool(p.pulseLine, true) ? <CtaPulseLine className="absolute inset-x-0 bottom-5 h-16 w-full sm:bottom-8" /> : null}
         </div>
@@ -1207,7 +1206,7 @@ async function AppDownloadInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   const img = image(s.props.image);
   return (
     <SectionShell section={s} ctx={ctx}>
-      <div className="grid items-center gap-10 overflow-hidden cms-rounded bg-[linear-gradient(135deg,#dff3ee,#e6f0fb)] p-8 text-left sm:p-12 lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid items-center gap-10 overflow-hidden cms-rounded bg-[var(--cms-accent-soft)] p-8 text-left sm:p-12 lg:grid-cols-[1.2fr_1fr]">
         <div className="flex flex-col gap-4">
           <h2 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-[var(--cms-ink)] sm:text-[32px]">
             <CmsText value={s.props.title} fallbackKey="home.getTheApp" brand={ctx.brand} emphasis strongClassName="text-[var(--cms-accent)] font-semibold" />

@@ -138,7 +138,7 @@ export function SlotPicker({
           <div className="flex flex-col gap-2.5">
             {groups.map((g) => (
               <div key={g.key}>
-                <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{labels[g.key]}</p>
+                <p className="mb-1 text-xs font-medium text-muted-foreground">{labels[g.key]}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {g.slots.map((s) => (
                     <button
