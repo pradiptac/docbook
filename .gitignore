@@ -68,3 +68,6 @@ apps/web/blob-report/
 
 # server-only Compose settings (HTTPS, certificates)
 infrastructure/docker/docker-compose.override.yml
+
+# design-taste-frontend image library (112 MB); restore with: npx skills install
+.claude/skills/design-taste-frontend/assets/
