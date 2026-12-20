@@ -1,5 +1,6 @@
 "use client";
 
+import { MedicalSpot, spotForConcern } from "@/components/illustrations/medical-spots";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -160,9 +161,13 @@ export function ConsultStart({
                   }`}
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
-                      <CmsIcon name={o.icon} className="size-4.5" />
-                    </span>
+                    {spotForConcern(o.name, o.icon) ? (
+                      <MedicalSpot name={spotForConcern(o.name, o.icon)!} className="size-10" />
+                    ) : (
+                      <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
+                        <CmsIcon name={o.icon} className="size-4.5" />
+                      </span>
+                    )}
                     <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">{inr(o.feePaise)}</span>
                   </span>
                   <span className="text-[15px] font-semibold leading-snug">{label(o)}</span>

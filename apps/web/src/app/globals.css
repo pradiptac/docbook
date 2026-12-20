@@ -1693,3 +1693,132 @@
 .db-slider-track::-webkit-scrollbar {
   display: none;
 }
+
+/* Medical spots (components/illustrations/medical-spots.tsx): small tilt on hover. */
+.db-spot {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .db-spot,
+.group:focus-visible .db-spot {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+/* Medical icon band (components/cms/medical-band.tsx): two slow rows. */
+@keyframes db-band {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-50% - 0.5rem)); }
+}
+.db-band-mask {
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.db-band-track {
+  animation: db-band 60s linear infinite;
+}
+.db-band-reverse {
+  animation-direction: reverse;
+}
+.db-band-paused,
+.group\/band:hover .db-band-track,
+.group\/band:focus-within .db-band-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .db-spot { transition: none; }
+  .group:hover .db-spot { transform: none; }
+  .db-band-track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; }
+  .db-band-track > li[aria-hidden] { display: none; }
+  .db-band-mask { mask-image: none; }
+  .db-band-toggle { display: none; }
+}
+
+/* Medical motion (components/illustrations/medical-motion.tsx): gentle
+   loops that run only while .is-playing (on screen). */
+.db-mo [class*="db-mo-"] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-play-state: paused;
+  animation-delay: var(--d, 0ms);
+  animation-iteration-count: infinite;
+}
+.db-mo.is-playing [class*="db-mo-"] {
+  animation-play-state: running;
+}
+@keyframes db-mo-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.db-mo .db-mo-trace { stroke-dasharray: 0.4 0.6; animation: db-mo-trace 2.4s linear infinite; }
+@keyframes db-mo-beat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.1); } 28% { transform: scale(1); } 42% { transform: scale(1.06); } 56% { transform: scale(1); } }
+.db-mo .db-mo-beat { animation: db-mo-beat 1.2s ease-in-out infinite; }
+@keyframes db-mo-ping { from { transform: scale(0.8); opacity: 0.55; } to { transform: scale(1.35); opacity: 0; } }
+.db-mo .db-mo-ping { opacity: 0; animation: db-mo-ping 1.2s ease-out infinite; }
+@keyframes db-mo-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.db-mo .db-mo-breathe { transform-origin: 50% 0; animation: db-mo-breathe 4s ease-in-out infinite; }
+@keyframes db-mo-air { 0% { transform: translateY(34px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
+.db-mo .db-mo-air { opacity: 0; animation: db-mo-air 2.7s ease-out infinite; }
+@keyframes db-mo-rung { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.15); } }
+.db-mo .db-mo-rung { animation: db-mo-rung 3.2s ease-in-out infinite; }
+@keyframes db-mo-level { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.9); } }
+.db-mo .db-mo-level { transform-origin: 50% 100%; animation: db-mo-level 3s ease-in-out infinite; }
+@keyframes db-mo-bubble { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateY(-48px); opacity: 0; } }
+.db-mo .db-mo-bubble { opacity: 0; animation: db-mo-bubble 2.1s ease-in infinite; }
+@keyframes db-mo-hop {
+  0% { transform: translate(-36px, -66px); opacity: 0; }
+  15% { opacity: 1; }
+  55% { transform: translate(-30px, 18px); }
+  63% { transform: translate(-30px, 12px); }
+  70%, 88% { transform: translate(-30px, 18px); opacity: 1; }
+  100% { transform: translate(-30px, 18px); opacity: 0; }
+}
+.db-mo .db-mo-hop { animation: db-mo-hop 3s ease-in infinite; }
+@keyframes db-mo-bell { 0%, 34%, 100% { transform: rotate(0); } 6% { transform: rotate(14deg); } 14% { transform: rotate(-12deg); } 22% { transform: rotate(8deg); } 28% { transform: rotate(-4deg); } }
+.db-mo .db-mo-bell { transform-origin: 50% 0; animation: db-mo-bell 3s ease-in-out infinite; }
+@keyframes db-mo-ring { 0%, 30%, 100% { opacity: 0; } 8%, 22% { opacity: 1; } }
+.db-mo .db-mo-ring { opacity: 0; animation: db-mo-ring 3s ease-in-out infinite; }
+@keyframes db-mo-wave { from { transform: scale(1); opacity: 0.6; } to { transform: scale(2.3); opacity: 0; } }
+.db-mo .db-mo-wave { opacity: 0; animation: db-mo-wave 1.8s ease-out infinite; }
+@keyframes db-mo-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
+.db-mo .db-mo-dot { animation: db-mo-dot 1.2s ease-in-out infinite; }
+@keyframes db-mo-seek {
+  0% { transform: translate(0, 0); opacity: 1; }
+  18% { transform: translate(27px, 0); }
+  36% { transform: translate(54px, 0); }
+  52%, 90% { transform: translate(54px, 22px); opacity: 1; }
+  100% { transform: translate(54px, 22px); opacity: 0; }
+}
+.db-mo .db-mo-seek { animation: db-mo-seek 6s ease-in-out infinite; }
+@keyframes db-mo-tick { 0%, 52% { transform: scale(0); } 60% { transform: scale(1.15); } 66%, 90% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.db-mo .db-mo-tick { animation: db-mo-tick 6s ease-out infinite; }
+.db-mo .db-mo-mercury { fill: #ef8b7c; }
+.db-mo .db-mo-bulb { fill: #ef8b7c; }
+@keyframes db-mo-mercury { 0%, 15% { transform: scaleY(1); fill: #ef8b7c; } 70%, 100% { transform: scaleY(0.42); fill: #5fbfa9; } }
+@keyframes db-mo-bulb { 0%, 15% { fill: #ef8b7c; } 70%, 100% { fill: #5fbfa9; } }
+.db-mo .db-mo-mercury { transform-origin: 50% 100%; animation: db-mo-mercury 5s ease-in-out infinite alternate; }
+.db-mo .db-mo-bulb { animation: db-mo-bulb 5s ease-in-out infinite alternate; }
+@keyframes db-mo-spin { to { transform: rotate(360deg); } }
+.db-mo .db-mo-sun { animation: db-mo-spin 14s linear infinite; }
+@keyframes db-mo-drop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+.db-mo .db-mo-drop { animation: db-mo-drop 2.5s ease-in-out infinite; }
+@keyframes db-mo-split-l { 0%, 20% { transform: translateX(0) scale(1); } 80%, 100% { transform: translateX(-17px) scale(0.78); } }
+@keyframes db-mo-split-r { 0%, 20% { transform: translateX(0) scale(1); } 80%, 100% { transform: translateX(17px) scale(0.78); } }
+.db-mo .db-mo-split-l { animation: db-mo-split-l 4s ease-in-out infinite alternate; }
+.db-mo .db-mo-split-r { animation: db-mo-split-r 4s ease-in-out infinite alternate; }
+@keyframes db-mo-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.db-mo .db-mo-float { animation: db-mo-float 3s ease-in-out infinite; }
+@keyframes db-mo-signal { 0% { stroke-dashoffset: 1; opacity: 0; } 15% { opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.db-mo .db-mo-signal { stroke-dasharray: 1; animation: db-mo-signal 2s ease-out infinite; }
+@keyframes db-mo-spark { 0%, 100% { transform: scale(0.6); opacity: 0.3; } 50% { transform: scale(1.2); opacity: 1; } }
+.db-mo .db-mo-spark { animation: db-mo-spark 2s ease-in-out infinite; }
+/* The shorthand above resets play-state and delay, so set them again. */
+.db-mo [class*="db-mo-"] { animation-delay: var(--d, 0ms); }
+.db-mo:not(.is-playing) [class*="db-mo-"] { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .db-mo [class*="db-mo-"] { animation: none !important; }
+  .db-mo .db-mo-trace,
+  .db-mo .db-mo-signal { stroke-dasharray: none; }
+  .db-mo .db-mo-ping,
+  .db-mo .db-mo-wave,
+  .db-mo .db-mo-air,
+  .db-mo .db-mo-bubble { opacity: 0; }
+  .db-mo .db-mo-ring { opacity: 1; }
+  .db-mo .db-mo-hop { transform: translate(-30px, 18px); }
+  .db-mo .db-mo-split-l { transform: translateX(-17px) scale(0.78); }
+  .db-mo .db-mo-split-r { transform: translateX(17px) scale(0.78); }
+}

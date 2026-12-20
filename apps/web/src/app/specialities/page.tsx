@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { MedicalSpot, SPOT_FOR_SPECIALITY } from "@/components/illustrations/medical-spots";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -48,7 +49,7 @@ async function Content() {
           { name: "Specialities", path: "/specialities" },
         ]}
       />
-      <DiscoveryHero art="doctor"
+      <DiscoveryHero motion="heartbeat"
         eyebrow={
           <>
             <Stethoscope className="size-3.5" aria-hidden />
@@ -76,6 +77,7 @@ async function Content() {
           key: s.slug,
           title: s.name,
           href: searchPath(s),
+          visual: <MedicalSpot name={SPOT_FOR_SPECIALITY[s.slug] ?? "stethoscope"} className="size-11" />,
           terms: s.slug,
           meta: [
             plural(s.doctorCount, "doctor"),

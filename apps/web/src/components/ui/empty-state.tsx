@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { MedicalArt, type MedicalArtName } from "@/components/illustrations/medical-art"
+import { MedicalMotion, type MotionName } from "@/components/illustrations/medical-motion"
 
 function EmptyState({
   icon,
@@ -8,6 +9,7 @@ function EmptyState({
   description,
   action,
   art = "empty",
+  motion,
   className,
   ...props
 }: Omit<ComponentProps<"div">, "title"> & {
@@ -17,6 +19,8 @@ function EmptyState({
   action?: ReactNode
   /** Illustration above the text; pass false for a compact, icon-only state. */
   art?: MedicalArtName | false
+  /** Looping motion graphic in place of the still picture. */
+  motion?: MotionName
 }) {
   return (
     <div
@@ -27,9 +31,9 @@ function EmptyState({
       )}
       {...props}
     >
-      {art ? (
+      {art || motion ? (
         <div className="relative w-32">
-          <MedicalArt name={art} />
+          {motion ? <MedicalMotion name={motion} /> : art ? <MedicalArt name={art} /> : null}
           {icon ? (
             <div className="absolute right-0 bottom-1 flex size-9 items-center justify-center rounded-full bg-card text-brand-ink ring-1 ring-border [&_svg:not([class*='size-'])]:size-4">
               {icon}

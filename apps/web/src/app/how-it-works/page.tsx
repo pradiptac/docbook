@@ -200,7 +200,7 @@ export default async function HowItWorksPage() {
           { name: "How it works", path: "/how-it-works" },
         ]}
       />
-      <DiscoveryHero art="calendar"
+      <DiscoveryHero motion="calendarBook"
         eyebrow={
           <>
             <MessageSquareHeart className="size-3.5" aria-hidden />

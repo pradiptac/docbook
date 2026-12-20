@@ -72,6 +72,8 @@ export type MessageTree = {
     pauseSlides: string;
     playSlides: string;
     goToSlide: string;
+    bandTitle: string;
+    bandSupport: string;
     playTicker: string;
     statsTitle: string;
     statDoctors: string;
@@ -1517,6 +1519,8 @@ export const en: MessageTree = {
     pauseSlides: "Pause slides",
     playSlides: "Play slides",
     goToSlide: "Go to slide {n}",
+    bandTitle: "From check-ups to tests, head to toe",
+    bandSupport: "Stethoscopes, lab tests, scans and the doctors who read them, for every part of you.",
     playTicker: "Play scrolling",
     statsTitle: "{brand} in numbers",
     statDoctors: "Verified doctors",

@@ -11,7 +11,7 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
-import { MedicalArt } from "@/components/illustrations/medical-art";
+import { MedicalMotion } from "@/components/illustrations/medical-motion";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { CalendarCheck, Clock3 } from "lucide-react";
 
@@ -115,7 +115,7 @@ async function Content({
             {appointment.doctor.displayName}, {formatIst(appointment.startsAt)}
           </p>
         </div>
-        <MedicalArt name="calendar" className="ml-auto hidden w-36 shrink-0 sm:block" />
+        <MedicalMotion name="calendarBook" className="ml-auto hidden w-36 shrink-0 sm:block" />
       </div>
 
       <section className="uv-fade-up-delay uv-panel flex flex-col p-0 text-sm">

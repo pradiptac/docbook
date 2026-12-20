@@ -75,6 +75,8 @@ export const pa: MessageTree = {
     pauseSlides: "ਸਲਾਈਡ ਰੋਕੋ",
     playSlides: "ਸਲਾਈਡ ਚਲਾਓ",
     goToSlide: "ਸਲਾਈਡ {n} ’ਤੇ ਜਾਓ",
+    bandTitle: "ਜਾਂਚ ਤੋਂ ਟੈਸਟ ਤੱਕ, ਸਿਰ ਤੋਂ ਪੈਰਾਂ ਤੱਕ",
+    bandSupport: "ਸਟੈਥੋਸਕੋਪ, ਲੈਬ ਟੈਸਟ, ਸਕੈਨ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਪੜ੍ਹਨ ਵਾਲੇ ਡਾਕਟਰ, ਤੁਹਾਡੇ ਹਰ ਅੰਗ ਲਈ।",
     playTicker: "ਸਕ੍ਰੋਲ ਚਲਾਓ",
     statsTitle: "ਅੰਕੜਿਆਂ ਵਿੱਚ {brand}",
     statDoctors: "ਪ੍ਰਮਾਣਿਤ ਡਾਕਟਰ",

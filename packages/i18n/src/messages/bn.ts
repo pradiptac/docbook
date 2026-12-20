@@ -75,6 +75,8 @@ export const bn: MessageTree = {
     pauseSlides: "স্লাইড থামান",
     playSlides: "স্লাইড চালান",
     goToSlide: "স্লাইড {n}-এ যান",
+    bandTitle: "চেক-আপ থেকে টেস্ট, মাথা থেকে পা",
+    bandSupport: "স্টেথোস্কোপ, ল্যাব টেস্ট, স্ক্যান আর সেগুলো দেখার ডাক্তার, আপনার শরীরের প্রতিটি অংশের জন্য।",
     playTicker: "স্ক্রল চালু করুন",
     statsTitle: "সংখ্যায় {brand}",
     statDoctors: "যাচাই করা ডাক্তার",

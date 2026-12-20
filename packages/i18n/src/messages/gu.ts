@@ -75,6 +75,8 @@ export const gu: MessageTree = {
     pauseSlides: "સ્લાઇડ રોકો",
     playSlides: "સ્લાઇડ ચલાવો",
     goToSlide: "સ્લાઇડ {n} પર જાઓ",
+    bandTitle: "ચેકઅપથી ટેસ્ટ સુધી, માથાથી પગ સુધી",
+    bandSupport: "સ્ટેથોસ્કોપ, લેબ ટેસ્ટ, સ્કેન અને તેને વાંચતા ડૉક્ટર, તમારા દરેક અંગ માટે.",
     playTicker: "સ્ક્રોલ ચલાવો",
     statsTitle: "આંકડામાં {brand}",
     statDoctors: "ચકાસાયેલ ડૉક્ટરો",

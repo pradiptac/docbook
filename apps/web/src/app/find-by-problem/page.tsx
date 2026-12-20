@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { MedicalSpot, spotForConcern } from "@/components/illustrations/medical-spots";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -40,9 +41,13 @@ function ConcernGrid({ list, hindi }: { list: PublicHealthConcern[]; hindi: bool
             href={concernHref(c)}
             className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_14px_30px_-20px_rgb(15_42_40/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
           >
-            <span className="inline-flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-ink transition-transform duration-300 group-hover:rotate-[-6deg]">
-              <CmsIcon name={c.icon} className="size-5" />
-            </span>
+            {spotForConcern(c.name, c.icon) ? (
+              <MedicalSpot name={spotForConcern(c.name, c.icon)!} className="size-12" />
+            ) : (
+              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-ink transition-transform duration-300 group-hover:rotate-[-6deg]">
+                <CmsIcon name={c.icon} className="size-5" />
+              </span>
+            )}
             <span className="flex flex-col gap-0.5">
               <span className="text-[15px] font-semibold leading-snug text-foreground">
                 {hindi && c.hindiName ? c.hindiName : c.name}
@@ -88,7 +93,7 @@ async function Content() {
           { name: t("discover.findByProblem"), path: "/find-by-problem" },
         ]}
       />
-      <DiscoveryHero art="find" eyebrow={t("discover.findByProblem")} title={t("discover.findTitle")} subtitle={t("discover.findSubtitle")}>
+      <DiscoveryHero motion="feverCool" eyebrow={t("discover.findByProblem")} title={t("discover.findTitle")} subtitle={t("discover.findSubtitle")}>
         <form action="/search" method="get" role="search" className="flex max-w-xl items-center gap-2 rounded-2xl border border-border bg-background p-1.5">
           <label className="flex min-w-0 flex-1 items-center gap-2.5 px-2.5">
             <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />

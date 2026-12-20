@@ -15,6 +15,8 @@ export type DirectoryItem = {
   group?: string;
   /** Extra words the filter matches (aliases, state name …). */
   terms?: string;
+  /** Picture shown instead of the shared icon. */
+  visual?: ReactNode;
 };
 
 function norm(v: string) {
@@ -91,7 +93,9 @@ export function DirectoryFilter({
                     href={it.href}
                     className="group flex h-full items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-brand/40 hover:shadow-[0_12px_28px_-18px_rgb(15_42_40/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
                   >
-                    {icon ? (
+                    {it.visual ? (
+                      <span className="shrink-0 transition-transform duration-300 group-hover:-rotate-6 motion-reduce:transition-none">{it.visual}</span>
+                    ) : icon ? (
                       <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
                         {icon}
                       </span>
