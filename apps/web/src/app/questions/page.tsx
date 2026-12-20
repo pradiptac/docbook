@@ -66,7 +66,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
           { name: t("qa.crumb"), path: "/questions" },
         ]}
       />
-      <DiscoveryHero
+      <DiscoveryHero art="chat"
         eyebrow={
           <>
             <MessageCircleQuestion className="size-3.5" aria-hidden />

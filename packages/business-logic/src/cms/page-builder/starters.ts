@@ -88,3 +88,60 @@ export function homeFaqStarter(): Record<string, FieldValue> {
     ],
   };
 }
+
+/** Four slides that each point to a part of the site that already exists. */
+export function sliderStarter(): Record<string, FieldValue> {
+  return {
+    title: { en: "More ways we can help", hi: "हम और कैसे मदद कर सकते हैं" },
+    slides: [
+      {
+        _id: "s1",
+        art: "video",
+        tone: "sky",
+        eyebrow: { en: "From home", hi: "घर से" },
+        title: { en: "See a doctor by video", hi: "वीडियो पर डॉक्टर से मिलें" },
+        body: {
+          en: "Pick what's bothering you, pay once, and a verified doctor joins the chat in minutes.",
+          hi: "अपनी परेशानी चुनें, एक बार भुगतान करें, और कुछ ही मिनटों में वेरिफ़ाइड डॉक्टर चैट में जुड़ते हैं।",
+        },
+        cta: { label: { en: "Start a consultation", hi: "परामर्श शुरू करें" }, href: "/consult" },
+      },
+      {
+        _id: "s2",
+        art: "lab",
+        tone: "mint",
+        eyebrow: { en: "Lab tests", hi: "लैब टेस्ट" },
+        title: { en: "Lab tests, report in your record", hi: "लैब टेस्ट, रिपोर्ट आपके रिकॉर्ड में" },
+        body: {
+          en: "Book tests and health packages, give the sample at home or at the lab, and get the report in your health record.",
+          hi: "टेस्ट और हेल्थ पैकेज बुक करें, सैंपल घर पर या लैब में दें, और रिपोर्ट अपने हेल्थ रिकॉर्ड में पाएँ।",
+        },
+        cta: { label: { en: "Browse lab tests", hi: "लैब टेस्ट देखें" }, href: "/lab-tests" },
+      },
+      {
+        _id: "s3",
+        art: "find",
+        tone: "peach",
+        eyebrow: { en: "Not sure who to see?", hi: "किससे मिलें, पता नहीं?" },
+        title: { en: "Start from what you feel", hi: "जो महसूस हो रहा है, वहीं से शुरू करें" },
+        body: {
+          en: "Pick a problem or a part of the body and we'll show doctors who treat it.",
+          hi: "कोई परेशानी या शरीर का हिस्सा चुनें, हम उसका इलाज करने वाले डॉक्टर दिखाएँगे।",
+        },
+        cta: { label: { en: "Find by problem", hi: "परेशानी से खोजें" }, href: "/find-by-problem" },
+      },
+      {
+        _id: "s4",
+        art: "library",
+        tone: "mint",
+        eyebrow: { en: "Health library", hi: "हेल्थ लाइब्रेरी" },
+        title: { en: "Read before your visit", hi: "मिलने से पहले पढ़ें" },
+        body: {
+          en: "Clear, practical reading from verified doctors. No jargon, no scare stories.",
+          hi: "वेरिफ़ाइड डॉक्टरों के साफ़, काम के लेख। न मुश्किल शब्द, न डराने वाली बातें।",
+        },
+        cta: { label: { en: "Open the library", hi: "लाइब्रेरी खोलें" }, href: "/health" },
+      },
+    ],
+  };
+}

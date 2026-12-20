@@ -1,8 +1,9 @@
 "use client";
 
+import { MedicalArt } from "@/components/illustrations/medical-art";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Building2, HeartHandshake, MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { Building2, HeartHandshake, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { RatingInline } from "@/components/profile/profile-parts";
 import { useT } from "@/components/i18n/locale-provider";
@@ -935,9 +936,7 @@ function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
-      <span className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <SearchX className="size-6" aria-hidden />
-      </span>
+      <MedicalArt name="find" className="w-36" />
       <p className="text-lg font-semibold text-foreground">{title}</p>
       <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
       {action ? <div className="mt-2">{action}</div> : null}

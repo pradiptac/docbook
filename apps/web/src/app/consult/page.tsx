@@ -72,7 +72,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ topic?: strin
           { name: t("consult.eyebrow"), path: "/consult" },
         ]}
       />
-      <DiscoveryHero eyebrow={t("consult.eyebrow")} title={t("consult.landingTitle")} subtitle={t("consult.landingSubtitle")}>
+      <DiscoveryHero art="video" eyebrow={t("consult.eyebrow")} title={t("consult.landingTitle")} subtitle={t("consult.landingSubtitle")}>
         <p className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
           <span className={`size-2 rounded-full ${options.doctorsOnline ? "bg-emerald-500" : "bg-muted-foreground/50"}`} aria-hidden />
           {options.doctorsOnline ? t("consult.doctorsOnline", { n: options.doctorsOnline }) : t("consult.noneOnline")}

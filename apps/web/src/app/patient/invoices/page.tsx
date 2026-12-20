@@ -47,7 +47,7 @@ async function InvoicesContent() {
         </div>
 
         {invoices.length === 0 ? (
-          <EmptyState
+          <EmptyState art="shield"
             icon={<ReceiptText aria-hidden />}
             title="No invoices yet"
             description="Tax invoices appear here after you pay for a visit or a plan."

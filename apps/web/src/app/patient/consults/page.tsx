@@ -29,7 +29,7 @@ async function Content() {
         }
       />
       {rows.length === 0 ? (
-        <EmptyState
+        <EmptyState art="video"
           icon={<MessageCircle aria-hidden />}
           title={t("consult.noConsults")}
           description={t("consult.tilesSubtitle")}

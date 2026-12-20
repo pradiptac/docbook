@@ -38,7 +38,7 @@ async function Content() {
           { name: t("articles.writeForUs"), path: "/health/write-for-us" },
         ]}
       />
-      <DiscoveryHero
+      <DiscoveryHero art="writing"
         eyebrow={
           <>
             <PenLine className="size-3.5" aria-hidden />

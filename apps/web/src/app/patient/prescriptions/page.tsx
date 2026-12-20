@@ -50,7 +50,7 @@ async function Content() {
       />
 
       {rows.length === 0 ? (
-        <EmptyState
+        <EmptyState art="pills"
           icon={<Pill aria-hidden />}
           title="No prescriptions yet"
           description="When a doctor writes a prescription after your visit, it shows up here."

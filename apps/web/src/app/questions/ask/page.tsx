@@ -41,7 +41,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ speciality?: 
           { name: t("qa.askCta"), path: "/questions/ask" },
         ]}
       />
-      <DiscoveryHero
+      <DiscoveryHero art="chat"
         eyebrow={
           <>
             <MessageCircleQuestion className="size-3.5" aria-hidden />

@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { MedicalArt } from "@/components/illustrations/medical-art";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -139,12 +140,11 @@ const COPY: Record<Audience, Copy> = {
   },
 };
 
-const TONE: Record<Audience, { soft: string; ink: string; ring: string; glow: string; accent: string; hero: string }> = {
+const TONE: Record<Audience, { soft: string; ink: string; ring: string; accent: string; hero: string }> = {
   doctor: {
     soft: "bg-[#E4F4EF]",
     ink: "text-[#0f5d55]",
     ring: "ring-[#0f766e]/15",
-    glow: "bg-[radial-gradient(closest-side,rgb(158_230_211/0.55),transparent)]",
     accent: "text-[#0f766e]",
     hero: "bg-[linear-gradient(160deg,#eef8f5,#f6f7f8_55%)]",
   },
@@ -152,7 +152,6 @@ const TONE: Record<Audience, { soft: string; ink: string; ring: string; glow: st
     soft: "bg-[#E6F0FB]",
     ink: "text-[#1d4f86]",
     ring: "ring-[#1d4f86]/15",
-    glow: "bg-[radial-gradient(closest-side,rgb(147_197_253/0.5),transparent)]",
     accent: "text-[#1d5fa8]",
     hero: "bg-[linear-gradient(160deg,#edf3fb,#f6f7f8_55%)]",
   },
@@ -305,7 +304,6 @@ export function ProviderLanding({ audience }: { audience: Audience }) {
       <main className="flex flex-1 flex-col">
         {/* Hero with the sign-up form beside the pitch */}
         <section className={cn("relative isolate overflow-hidden px-4 pb-16 pt-10 sm:px-6 sm:pt-16", tone.hero)}>
-          <div aria-hidden className={cn("pointer-events-none absolute -right-40 -top-40 -z-10 size-[36rem] rounded-full blur-2xl", tone.glow)} />
           <div className="mx-auto grid w-full max-w-6xl items-start gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)] lg:gap-14">
             <div className="uv-fade-up flex flex-col gap-5 pt-2 lg:pt-8">
               <span className={cn("inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em]", tone.soft, tone.ink)}>
@@ -331,6 +329,7 @@ export function ProviderLanding({ audience }: { audience: Audience }) {
                   {c.cross.label}
                 </Link>
               </p>
+              <MedicalArt name={audience === "doctor" ? "doctor" : "clinic"} className="hidden max-w-[20rem] lg:block" />
             </div>
             <div id="signup" className="uv-fade-up-delay scroll-mt-20 rounded-3xl bg-white p-6 shadow-[0_24px_60px_-32px_rgb(15_42_40/0.35)] ring-1 ring-black/5 sm:p-8">
               <h2 className="mb-1 text-xl font-semibold tracking-[-0.01em] text-[#10302d]">{c.signupTitle}</h2>

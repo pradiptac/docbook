@@ -161,7 +161,7 @@ async function Content() {
             </Link>
           </div>
           {queue.length === 0 ? (
-            <EmptyState
+            <EmptyState art="calendar"
               title="No appointments today"
               description="When patients book, they will show up here."
             />

@@ -75,7 +75,7 @@ async function Content({ hub }: { hub: CityHub }) {
           { name: `${hub.city}, ${hub.state.name}`, path },
         ]}
       />
-      <DiscoveryHero
+      <DiscoveryHero art="clinic"
         eyebrow={
           <>
             <MapPin className="size-3.5" aria-hidden />

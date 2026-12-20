@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
+import { MedicalArt } from "@/components/illustrations/medical-art";
 import { getCurrentUserContext } from "@/lib/session";
 import { homePathForRoles } from "@/lib/role-home";
 
@@ -43,6 +44,7 @@ async function ForbiddenContent({
   return (
     <PageShell width="sm" chrome="marketing">
       <div className="flex flex-col gap-4">
+        <MedicalArt name="shield" className="max-w-[10rem]" />
         <p className="uv-label">Access</p>
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
           {title}

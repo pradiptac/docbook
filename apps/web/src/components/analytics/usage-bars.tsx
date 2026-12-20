@@ -8,7 +8,7 @@ export function DayBars({
 }) {
   if (days.length === 0 || days.every((d) => d.count === 0)) {
     return (
-      <EmptyState
+      <EmptyState art={false}
         title="No bookings in this period"
         description="Daily booking counts will appear here once appointments come in."
       />

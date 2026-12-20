@@ -88,7 +88,7 @@ async function Content() {
           { name: t("discover.findByProblem"), path: "/find-by-problem" },
         ]}
       />
-      <DiscoveryHero eyebrow={t("discover.findByProblem")} title={t("discover.findTitle")} subtitle={t("discover.findSubtitle")}>
+      <DiscoveryHero art="find" eyebrow={t("discover.findByProblem")} title={t("discover.findTitle")} subtitle={t("discover.findSubtitle")}>
         <form action="/search" method="get" role="search" className="flex max-w-xl items-center gap-2 rounded-2xl border border-border bg-background p-1.5">
           <label className="flex min-w-0 flex-1 items-center gap-2.5 px-2.5">
             <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />

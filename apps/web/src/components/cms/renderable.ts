@@ -26,4 +26,8 @@ export const RENDERABLE_TYPES = [
   "pricing",
   "leadForm",
   "logoWall",
+  "careNeeds",
+  "careJourney",
+  "providerBand",
+  "slider",
 ] as const;
