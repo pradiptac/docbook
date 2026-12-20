@@ -131,7 +131,7 @@ export function ClinicStaffClient() {
         <section className="uv-panel flex flex-col gap-3 p-4 text-sm">
           <h2 className="font-heading text-base font-semibold">{t("portal.members")}</h2>
           {staff.length === 0 ? (
-            <EmptyState
+            <EmptyState art="doctor"
               className="py-8"
               icon={<Users aria-hidden />}
               title="No team members yet"
@@ -161,7 +161,7 @@ export function ClinicStaffClient() {
         <section className="uv-panel flex flex-col gap-3 p-4 text-sm">
           <h2 className="font-heading text-base font-semibold">{t("portal.invitations")}</h2>
           {invitations.length === 0 ? (
-            <EmptyState
+            <EmptyState art="doctor"
               className="py-8"
               icon={<Mail aria-hidden />}
               title="No pending invitations"

@@ -1635,3 +1635,61 @@
 [data-theme="docbook-dark"] .summernote-host .note-btn.active { background: var(--accent); }
 [data-theme="docbook-dark"] .summernote-host .note-dropdown-menu { background: var(--popover); color: var(--popover-foreground); border-color: var(--border); }
 [data-theme="docbook-dark"] .summernote-host .note-statusbar { background: var(--muted); border-color: var(--border); }
+
+/* Medical art (components/illustrations/medical-art.tsx): one short entrance
+   when the page loads, then still. --d staggers the pieces of a scene. */
+@keyframes db-art-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes db-art-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes db-art-fill {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes db-art-drop {
+  0% { opacity: 0; transform: translateY(-14px); }
+  70% { opacity: 1; transform: translateY(2px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes db-art-swing {
+  0% { transform: rotate(-40deg); }
+  60% { transform: rotate(14deg); }
+  100% { transform: rotate(0deg); }
+}
+.db-art .db-art-pop,
+.db-art .db-art-drop,
+.db-art .db-art-fill,
+.db-art .db-art-swing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: db-art-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both;
+}
+.db-art .db-art-drop { animation-name: db-art-drop; animation-duration: 640ms; }
+.db-art .db-art-fill { transform-origin: bottom; animation-name: db-art-fill; animation-duration: 700ms; }
+.db-art .db-art-swing { animation-name: db-art-swing; animation-duration: 1100ms; }
+.db-art .db-art-draw {
+  stroke-dasharray: 1;
+  animation: db-art-draw 700ms ease-out var(--d, 0ms) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .db-art .db-art-pop,
+  .db-art .db-art-drop,
+  .db-art .db-art-fill,
+  .db-art .db-art-swing,
+  .db-art .db-art-draw {
+    animation: none;
+  }
+  .db-art .db-art-draw { stroke-dasharray: none; }
+}
+
+/* CMS slider (components/cms/cms-slider.tsx): native scroller, no bar. */
+.db-slider-track {
+  scrollbar-width: none;
+}
+.db-slider-track::-webkit-scrollbar {
+  display: none;
+}

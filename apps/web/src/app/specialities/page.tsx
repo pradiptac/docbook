@@ -48,7 +48,7 @@ async function Content() {
           { name: "Specialities", path: "/specialities" },
         ]}
       />
-      <DiscoveryHero
+      <DiscoveryHero art="doctor"
         eyebrow={
           <>
             <Stethoscope className="size-3.5" aria-hidden />

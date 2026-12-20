@@ -68,7 +68,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
           { name: t("articles.crumb"), path: "/health" },
         ]}
       />
-      <DiscoveryHero
+      <DiscoveryHero art="library"
         eyebrow={
           <>
             <BookOpenText className="size-3.5" aria-hidden />

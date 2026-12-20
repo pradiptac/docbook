@@ -28,6 +28,9 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
       s.design.spacing = "spacious";
     }),
     make("careJourney"),
+    make("slider", (s) => {
+      s.design.background = "white";
+    }),
     make("cities"),
     make("trust"),
   ];
@@ -253,6 +256,10 @@ export function cityTemplateDoc(): PageDoc {
       }),
       make("steps", (s) => {
         s.design.background = "white";
+      }),
+      make("slider", (s) => {
+        s.props.layout = "cards";
+        s.props.autoplay = false;
       }),
       make("faq", (s) => {
         s.props.title = en("Questions about seeing a {speciality} doctor in {city}");

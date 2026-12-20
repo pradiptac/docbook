@@ -1,6 +1,6 @@
 import type { MessageKey } from "@docbook/i18n";
 import type { FieldDef, SectionDef } from "./types";
-import { careNeedsStarter, providerBandStarter } from "./starters";
+import { careNeedsStarter, providerBandStarter, sliderStarter } from "./starters";
 
 export const ICON_OPTIONS = [
   { value: "search", label: "Search" },
@@ -63,6 +63,22 @@ const icon = (key = "icon"): FieldDef => ({
   options: ICON_OPTIONS,
   default: "check",
 });
+
+/** Medical illustrations a slider can show (see apps/web medical-art.tsx). */
+export const SLIDE_ART_OPTIONS = [
+  { value: "doctor", label: "Doctor's clipboard" },
+  { value: "clinic", label: "Clinic" },
+  { value: "calendar", label: "Booked visit" },
+  { value: "video", label: "Video consultation" },
+  { value: "lab", label: "Lab tests" },
+  { value: "pills", label: "Medicines" },
+  { value: "library", label: "Health reading" },
+  { value: "chat", label: "Ask a doctor" },
+  { value: "find", label: "Find by problem" },
+  { value: "map", label: "Map" },
+  { value: "shield", label: "Privacy" },
+  { value: "app", label: "Phone app" },
+];
 
 /** Every section type the builder offers. Order here is the order in "Add section". */
 export const SECTION_DEFS: SectionDef[] = [
@@ -189,6 +205,64 @@ export const SECTION_DEFS: SectionDef[] = [
         ],
       },
       { kind: "toggle", key: "showVideo", label: "Show the video consultation card", default: true },
+    ],
+  },
+  {
+    type: "slider",
+    name: "Slider",
+    description: "Slides that move on their own or by swipe: a medical picture or your photo, heading, text and button.",
+    group: "content",
+    icon: "slides",
+    starter: sliderStarter,
+    fields: [
+      eyebrow,
+      title(),
+      subtitle,
+      {
+        kind: "list",
+        key: "slides",
+        label: "Slides",
+        itemLabel: "Slide",
+        titleKey: "title",
+        max: 10,
+        fields: [
+          {
+            kind: "select",
+            key: "art",
+            label: "Picture",
+            default: "doctor",
+            options: SLIDE_ART_OPTIONS,
+          },
+          { kind: "image", key: "image", label: "Your own photo (replaces the picture)", aspect: 4 / 3 },
+          {
+            kind: "select",
+            key: "tone",
+            label: "Colour",
+            default: "mint",
+            options: [
+              { value: "mint", label: "Mint" },
+              { value: "sky", label: "Sky blue" },
+              { value: "peach", label: "Peach" },
+            ],
+          },
+          { kind: "text", key: "eyebrow", label: "Small label", localized: true, max: 40 },
+          { kind: "text", key: "title", label: "Heading", localized: true, max: 90 },
+          { kind: "textarea", key: "body", label: "Text", localized: true, max: 260 },
+          { kind: "link", key: "cta", label: "Button" },
+        ],
+      },
+      {
+        kind: "select",
+        key: "layout",
+        label: "Layout",
+        default: "single",
+        options: [
+          { value: "single", label: "One large slide at a time" },
+          { value: "cards", label: "Several cards side by side" },
+        ],
+      },
+      { kind: "toggle", key: "autoplay", label: "Move to the next slide on its own", default: true },
+      { kind: "number", key: "interval", label: "Seconds per slide", min: 3, max: 15, default: 6 },
     ],
   },
   {

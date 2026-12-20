@@ -48,6 +48,7 @@ import {
   Smartphone,
   HeartPulse,
   Route,
+  GalleryHorizontalEnd,
   BriefcaseMedical,
   Sparkles,
   Table,
@@ -140,6 +141,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   smartphone: Smartphone,
   "heart-pulse": HeartPulse,
   route: Route,
+  slides: GalleryHorizontalEnd,
   "briefcase-medical": BriefcaseMedical,
   "message-circle": MessageCircle,
 };

@@ -1,11 +1,13 @@
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { MedicalArt, type MedicalArtName } from "@/components/illustrations/medical-art"
 
 function EmptyState({
   icon,
   title,
   description,
   action,
+  art = "empty",
   className,
   ...props
 }: Omit<ComponentProps<"div">, "title"> & {
@@ -13,6 +15,8 @@ function EmptyState({
   title: ReactNode
   description?: ReactNode
   action?: ReactNode
+  /** Illustration above the text; pass false for a compact, icon-only state. */
+  art?: MedicalArtName | false
 }) {
   return (
     <div
@@ -23,7 +27,16 @@ function EmptyState({
       )}
       {...props}
     >
-      {icon ? (
+      {art ? (
+        <div className="relative w-32">
+          <MedicalArt name={art} />
+          {icon ? (
+            <div className="absolute right-0 bottom-1 flex size-9 items-center justify-center rounded-full bg-card text-brand-ink ring-1 ring-border [&_svg:not([class*='size-'])]:size-4">
+              {icon}
+            </div>
+          ) : null}
+        </div>
+      ) : icon ? (
         <div className="flex size-10 items-center justify-center rounded-full bg-card text-muted-foreground ring-1 ring-border [&_svg:not([class*='size-'])]:size-5">
           {icon}
         </div>

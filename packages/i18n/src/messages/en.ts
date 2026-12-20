@@ -69,6 +69,9 @@ export type MessageTree = {
     searchTry: string;
     moreSpecialities: string;
     pauseTicker: string;
+    pauseSlides: string;
+    playSlides: string;
+    goToSlide: string;
     playTicker: string;
     statsTitle: string;
     statDoctors: string;
@@ -1511,6 +1514,9 @@ export const en: MessageTree = {
     searchTry: "Try “{term}”",
     moreSpecialities: "More specialities",
     pauseTicker: "Pause scrolling",
+    pauseSlides: "Pause slides",
+    playSlides: "Play slides",
+    goToSlide: "Go to slide {n}",
     playTicker: "Play scrolling",
     statsTitle: "{brand} in numbers",
     statDoctors: "Verified doctors",

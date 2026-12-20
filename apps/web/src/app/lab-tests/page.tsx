@@ -97,7 +97,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
   return (
     <>
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: t("labs.title"), path: "/lab-tests" }]} />
-      <DiscoveryHero eyebrow={t("labs.eyebrow")} title={t("labs.title")} subtitle={t("labs.subtitle")}>
+      <DiscoveryHero art="lab" eyebrow={t("labs.eyebrow")} title={t("labs.title")} subtitle={t("labs.subtitle")}>
         <form action="/lab-tests" method="get" role="search" className="flex max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-background p-1.5 sm:flex-row sm:items-center">
           <label className="flex min-w-0 flex-1 items-center gap-2.5 px-2.5">
             <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />

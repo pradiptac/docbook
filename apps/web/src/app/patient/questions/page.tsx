@@ -33,7 +33,7 @@ async function Content() {
     <div className="flex flex-col gap-5">
       <PageHeader className="uv-fade-up" eyebrow={t("qa.eyebrow")} title={t("qa.myQuestions")} description={t("qa.myIntro")} actions={ask} />
       {rows.length === 0 ? (
-        <EmptyState icon={<MessageCircleQuestion aria-hidden />} title={t("qa.noMine")} description={t("qa.emptyHint")} action={ask} />
+        <EmptyState art="chat" icon={<MessageCircleQuestion aria-hidden />} title={t("qa.noMine")} description={t("qa.emptyHint")} action={ask} />
       ) : (
         <ul className="uv-panel flex flex-col divide-y divide-border p-0">
           {rows.map((r) => (

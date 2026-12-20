@@ -109,7 +109,7 @@ export function CountersClient({
       <ul className="flex flex-col gap-3">
         {initialCounters.length === 0 ? (
           <li>
-            <EmptyState
+            <EmptyState art="clinic"
               icon={<LayoutGrid aria-hidden />}
               title="No OPD counters yet"
               description="Create a counter above to run a token queue at your front desk."

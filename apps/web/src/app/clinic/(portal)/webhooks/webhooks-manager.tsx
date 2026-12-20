@@ -250,7 +250,7 @@ export function WebhooksManager({ basePath }: { basePath: string }) {
       <section className="uv-panel flex flex-col gap-3 p-6 text-sm">
         <h2 className="font-heading text-lg font-medium">Endpoints</h2>
         {endpoints.length === 0 ? (
-          <EmptyState
+          <EmptyState art={false}
             icon={<Webhook aria-hidden />}
             title="No webhooks yet"
             description="Add an https endpoint above to receive booking events in your own systems."

@@ -127,7 +127,7 @@ async function PatientHomeContent() {
           </Link>
         </div>
         {upcoming.length === 0 ? (
-          <EmptyState
+          <EmptyState art="calendar"
             title="No upcoming visits"
             description="Find an approved doctor and book a slot when you are ready."
             action={

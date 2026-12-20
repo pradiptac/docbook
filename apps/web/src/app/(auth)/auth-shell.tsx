@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/branding/brand-mark";
+import { MedicalArt } from "@/components/illustrations/medical-art";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 
@@ -31,6 +32,7 @@ export async function AuthShell({
         </div>
       </header>
       <main className="flex flex-1 flex-col items-center px-4 pb-16 pt-6 sm:pt-12">
+        <MedicalArt name="shield" className="uv-fade-up mb-2 hidden w-40 sm:block" />
         <div className="uv-fade-up w-full max-w-[400px] rounded-xl border border-border bg-card p-6 text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-8">
           <div className="mb-6 flex flex-col gap-1.5">
             <h1 className="font-sans text-xl font-semibold tracking-[-0.01em] text-foreground">

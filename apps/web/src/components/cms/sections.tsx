@@ -55,6 +55,8 @@ import { ManualStats } from "./manual-stats";
 import { AnnouncementBar, VideoPlayer, type VideoSource } from "./cms-client";
 import { HeroBookingPreview } from "@/components/marketing/hero-booking-preview";
 import { CareJourney } from "@/components/marketing/care-journey";
+import { MedicalArt, type MedicalArtName } from "@/components/illustrations/medical-art";
+import { CmsSlider } from "./cms-slider";
 import { SectionHeading, SectionShell, hasText, type RenderCtx } from "./section-shell";
 import { LeadFormSection, LogoWall, Pricing, Testimonials } from "./sections-extra";
 import { CareNeeds, ProviderBand } from "./sections-care";
@@ -654,6 +656,80 @@ const DEFAULT_TRUST: Array<{ icon: IconType; label: MessageKey }> = [
   { icon: Lock, label: "home.trustPrivate" },
 ];
 
+const SLIDE_TONES: Record<string, string> = {
+  mint: "bg-[#e3f4ef]",
+  sky: "bg-[#e6eefb]",
+  peach: "bg-[#fdeee9]",
+};
+const SLIDE_ART = new Set<MedicalArtName>([
+  "doctor", "clinic", "calendar", "video", "lab", "pills", "library", "chat", "find", "map", "shield", "app",
+]);
+
+function SliderSection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const list = items(s.props.slides).filter((it) => hasText(it.title) || image(it.image));
+  if (!list.length) return null;
+  const layout = str(s.props.layout, "single") === "cards" ? "cards" : "single";
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} />
+      <CmsSlider layout={layout} autoplay={bool(s.props.autoplay, true)} interval={num(s.props.interval, 6)}>
+        {list.map((it, i) => {
+          const img = image(it.image);
+          const artName = str(it.art, "doctor") as MedicalArtName;
+          const art = SLIDE_ART.has(artName) ? artName : "doctor";
+          const tone = SLIDE_TONES[str(it.tone, "mint")] ?? SLIDE_TONES.mint;
+          const picture = img ? (
+            <CmsImg img={img} sizes="(min-width: 1024px) 480px, 90vw" className="aspect-[4/3] w-full cms-rounded object-cover" />
+          ) : (
+            <MedicalArt name={art} />
+          );
+          const text = (
+            <div className={cn("flex flex-col items-start gap-2 text-left", layout === "cards" && "flex-1")}>
+              {hasText(it.eyebrow) ? (
+                <p className="text-sm font-medium text-[var(--cms-accent)]">
+                  <CmsText value={it.eyebrow} />
+                </p>
+              ) : null}
+              <h3
+                className={cn(
+                  "font-semibold tracking-[-0.01em] text-balance text-[var(--cms-ink)]",
+                  layout === "single" ? "text-2xl sm:text-[2rem] sm:leading-tight" : "text-lg",
+                )}
+              >
+                <CmsText value={it.title} brand={ctx.brand} />
+              </h3>
+              {hasText(it.body) ? (
+                <p className={cn("text-pretty text-[var(--cms-muted)]", layout === "single" ? "max-w-md text-base" : "text-[15px]")}>
+                  <CmsText value={it.body} brand={ctx.brand} />
+                </p>
+              ) : null}
+              {link(it.cta) ? (
+                <div className={layout === "single" ? "mt-3" : "mt-auto pt-2"}>
+                  <CmsButton value={it.cta} variant={layout === "single" ? "primary" : "ghost"} ctx={ctx} />
+                </div>
+              ) : null}
+            </div>
+          );
+          return layout === "single" ? (
+            <div
+              key={str(it._id, String(i))}
+              className={cn("grid items-center gap-6 cms-rounded px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:py-10", tone)}
+            >
+              {text}
+              <div className="order-first mx-auto w-full max-w-[16rem] md:order-none md:max-w-none">{picture}</div>
+            </div>
+          ) : (
+            <div key={str(it._id, String(i))} className="flex h-full flex-col gap-4 cms-rounded bg-white p-5 ring-1 ring-black/5">
+              <div className={cn("cms-rounded px-6 py-3", img ? "p-0" : tone)}>{picture}</div>
+              {text}
+            </div>
+          );
+        })}
+      </CmsSlider>
+    </SectionShell>
+  );
+}
+
 function CareJourneySection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   return (
     <SectionShell section={s} ctx={ctx}>
@@ -1127,6 +1203,7 @@ export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: Render
   logoWall: LogoWall,
   careNeeds: CareNeeds,
   careJourney: CareJourneySection,
+  slider: SliderSection,
   providerBand: ProviderBand,
 };
 

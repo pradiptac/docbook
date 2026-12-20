@@ -45,7 +45,7 @@ async function Content() {
           { name: "Cities", path: "/cities" },
         ]}
       />
-      <DiscoveryHero
+      <DiscoveryHero art="map"
         eyebrow={
           <>
             <MapPin className="size-3.5" aria-hidden />
