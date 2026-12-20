@@ -53,7 +53,8 @@ import { CmsHtml, CmsText } from "./cms-text";
 import { CmsIcon } from "./cms-icons";
 import { ManualStats } from "./manual-stats";
 import { AnnouncementBar, VideoPlayer, type VideoSource } from "./cms-client";
-import { HeroCareArt, HeroSplitArt } from "./hero-art";
+import { HeroBookingPreview } from "@/components/marketing/hero-booking-preview";
+import { CareJourney } from "@/components/marketing/care-journey";
 import { SectionHeading, SectionShell, hasText, type RenderCtx } from "./section-shell";
 import { LeadFormSection, LogoWall, Pricing, Testimonials } from "./sections-extra";
 import { CareNeeds, ProviderBand } from "./sections-care";
@@ -192,23 +193,20 @@ async function HeroSearch() {
   return <HomeSearchBar specialities={await loadSpecialities()} />;
 }
 
-function TrustChips({ dark }: { dark?: boolean }) {
+function TrustChips({ dark, center }: { dark?: boolean; center?: boolean }) {
   const chips: Array<{ icon: IconType; label: MessageKey }> = [
     { icon: BadgeCheck, label: "home.chipVerified" },
     { icon: CalendarClock, label: "home.chipLiveSlots" },
     { icon: IndianRupee, label: "home.chipFree" },
   ];
   return (
-    <ul className="flex flex-wrap items-center justify-center gap-2">
+    <ul className={cn("flex flex-wrap items-center gap-x-5 gap-y-2", center && "justify-center")}>
       {chips.map(({ icon: Icon, label }) => (
         <li
           key={label}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium",
-            dark ? "bg-white/10 text-white ring-1 ring-white/20" : "bg-white/80 text-[var(--cms-accent-ink)] ring-1 ring-[var(--cms-accent)]/15 backdrop-blur",
-          )}
+          className={cn("inline-flex items-center gap-1.5 text-sm", dark ? "text-white/80" : "text-[var(--cms-muted)]")}
         >
-          <Icon className="size-3.5" aria-hidden />
+          <Icon className={cn("size-4", dark ? "text-white" : "text-[var(--cms-accent)]")} aria-hidden />
           <Translated id={label} />
         </li>
       ))}
@@ -221,18 +219,18 @@ function HeroCopy({ s, ctx, center, dark }: { s: Section; ctx: RenderCtx; center
   const showSearch = bool(p.showSearch, true);
   return (
     <div className={cn("flex w-full flex-col gap-5 sm:gap-6", center ? "items-center text-center" : "items-start text-left")}>
-      {bool(p.showBrand, true) ? (
+      {dark && bool(p.showBrand, true) ? (
         <p className={cn("db-hero-in font-sans text-[3rem] font-semibold leading-none tracking-[-0.045em] sm:text-7xl", dark ? "text-white" : "text-[var(--cms-ink)]")}>
           {ctx.brand}
         </p>
       ) : null}
       {hasText(p.eyebrow) ? (
-        <span className={cn("db-hero-in inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold", dark ? "bg-white/10 text-white" : "bg-[var(--cms-accent-soft)] text-[var(--cms-accent-ink)]")}>
-          <HeartPulse className="size-4" aria-hidden />
+        <span className={cn("db-hero-in inline-flex items-center gap-2 text-sm font-medium", dark ? "text-white/85" : "text-[var(--cms-accent-ink)]")}>
+          <HeartPulse className="size-4" strokeWidth={1.75} aria-hidden />
           <CmsText value={p.eyebrow} />
         </span>
       ) : null}
-      <h1 className={cn("db-hero-in-d1 max-w-2xl font-sans text-[32px] font-normal leading-[1.15] tracking-[-0.025em] text-balance sm:text-[44px]", dark ? "text-white" : "text-[var(--cms-ink)]/90")}>
+      <h1 className={cn("db-hero-in-d1 max-w-2xl font-sans text-[34px] font-normal leading-[1.12] tracking-[-0.025em] text-balance sm:text-[48px]", dark ? "text-white" : "text-[var(--cms-ink)]")}>
         <CmsText
           value={p.headline}
           fallbackKey="home.heroTitle"
@@ -259,7 +257,7 @@ function HeroCopy({ s, ctx, center, dark }: { s: Section; ctx: RenderCtx; center
       ) : null}
       {bool(p.showTrustChips, true) ? (
         <div className="db-hero-in-d2">
-          <TrustChips dark={dark} />
+          <TrustChips dark={dark} center={center} />
         </div>
       ) : null}
     </div>
@@ -269,27 +267,6 @@ function HeroCopy({ s, ctx, center, dark }: { s: Section; ctx: RenderCtx; center
 function Hero({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   const variant = str(s.props.variant, "care");
   const parallax = s.design.animation === "parallax";
-  if (variant === "split") {
-    const img = image(s.props.image);
-    return (
-      <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden" bleed>
-        <div aria-hidden className="cms-care-pattern pointer-events-none absolute inset-0 -z-10" />
-        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.05fr_1fr]">
-          <HeroCopy s={s} ctx={ctx} center={false} />
-          <div className={cn("db-hero-in-d2", parallax && "cms-parallax-art")}>
-            {img ? (
-              <div className="relative">
-                <div aria-hidden className="absolute -inset-4 -z-10 rounded-[2rem] bg-[var(--cms-accent-soft)] rotate-2" />
-                <CmsImg img={img} priority sizes="(min-width: 1024px) 520px, 100vw" className="aspect-[4/3] w-full cms-rounded object-cover shadow-xl" />
-              </div>
-            ) : (
-              <HeroSplitArt />
-            )}
-          </div>
-        </div>
-      </SectionShell>
-    );
-  }
   if (variant === "video") {
     const src = str(s.props.videoUrl);
     const poster = image(s.props.poster);
@@ -316,12 +293,31 @@ function Hero({ s, ctx }: { s: Section; ctx: RenderCtx }) {
       </SectionShell>
     );
   }
+  if (variant === "gradient") {
+    return (
+      <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden" bleed>
+        <div aria-hidden className="cms-care-pattern pointer-events-none absolute inset-0 -z-10" />
+        <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+          <HeroCopy s={s} ctx={ctx} center />
+        </div>
+      </SectionShell>
+    );
+  }
+  // "care" (default) and "split": copy and search on the left, the booking
+  // preview (or the uploaded photo) on the right.
+  const img = variant === "split" ? image(s.props.image) : null;
   return (
     <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden" bleed>
       <div aria-hidden className="cms-care-pattern pointer-events-none absolute inset-0 -z-10" />
-      {variant === "care" ? <HeroCareArt parallax={parallax} /> : null}
-      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
-        <HeroCopy s={s} ctx={ctx} center />
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,26rem)] lg:gap-16">
+        <HeroCopy s={s} ctx={ctx} center={false} />
+        <div className={cn("db-hero-in-d2", parallax && "cms-parallax-art")}>
+          {img ? (
+            <CmsImg img={img} priority sizes="(min-width: 1024px) 416px, 100vw" className="aspect-[4/5] w-full cms-rounded object-cover shadow-[0_24px_48px_-24px_rgb(15_42_40/0.28)]" />
+          ) : (
+            <HeroBookingPreview />
+          )}
+        </div>
       </div>
     </SectionShell>
   );
@@ -658,6 +654,15 @@ const DEFAULT_TRUST: Array<{ icon: IconType; label: MessageKey }> = [
   { icon: Lock, label: "home.trustPrivate" },
 ];
 
+function CareJourneySection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="home.journeyTitle" subtitleFallbackKey="home.journeySupport" />
+      <CareJourney brand={ctx.brand} showLink={bool(s.props.showLink, true)} />
+    </SectionShell>
+  );
+}
+
 function Trust({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   const typed = items(s.props.items);
   const list: Array<{ key: string; icon: ReactNode; text: ReactNode }> = typed.length
@@ -864,7 +869,7 @@ function ImageText({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           {img ? (
             <CmsImg img={img} sizes="(min-width: 1024px) 560px, 100vw" className="aspect-[4/3] w-full cms-rounded object-cover shadow-lg" />
           ) : (
-            <HeroSplitArt />
+            <HeroBookingPreview />
           )}
         </div>
       </div>
@@ -1121,6 +1126,7 @@ export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: Render
   leadForm: LeadFormSection,
   logoWall: LogoWall,
   careNeeds: CareNeeds,
+  careJourney: CareJourneySection,
   providerBand: ProviderBand,
 };
 

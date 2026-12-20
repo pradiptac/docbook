@@ -82,13 +82,13 @@ export const SECTION_DEFS: SectionDef[] = [
         label: "Layout",
         default: "care",
         options: [
-          { value: "care", label: "Centred with floating care cards" },
-          { value: "split", label: "Text left, image right" },
+          { value: "care", label: "Text left, booking preview right" },
+          { value: "split", label: "Text left, your image right" },
           { value: "gradient", label: "Centred, soft gradient only" },
           { value: "video", label: "Video background" },
         ],
       },
-      { kind: "toggle", key: "showBrand", label: "Show platform name above headline", default: true },
+      { kind: "toggle", key: "showBrand", label: "Show platform name above headline (video layout)", default: true },
       eyebrow,
       {
         kind: "text",
@@ -189,6 +189,19 @@ export const SECTION_DEFS: SectionDef[] = [
         ],
       },
       { kind: "toggle", key: "showVideo", label: "Show the video consultation card", default: true },
+    ],
+  },
+  {
+    type: "careJourney",
+    name: "After you book",
+    description: "Reminder, queue, medicines and follow-up on one line that draws as it scrolls in.",
+    group: "content",
+    icon: "route",
+    fields: [
+      eyebrow,
+      title("home.journeyTitle"),
+      { ...subtitle, fallbackKey: "home.journeySupport" } as FieldDef,
+      { kind: "toggle", key: "showLink", label: "Show “How it works” link", default: true },
     ],
   },
   {
