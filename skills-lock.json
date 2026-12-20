@@ -14,6 +14,13 @@
       "source": "Nutlope/hallmark",
       "sourceType": "github"
     },
+    "karpathy-guidelines": {
+      "commit": "2c606141936f1eeef17fa3043a72095b4765b9c2",
+      "computedHash": "e64131803b0a34b8c39afc11338a74f8305cf8f69f750620bdf6cb38f6865c52",
+      "skillPath": "skills/karpathy-guidelines/SKILL.md",
+      "source": "multica-ai/andrej-karpathy-skills",
+      "sourceType": "github"
+    },
     "taste-copywriting": {
       "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
       "computedHash": "a28154560b68fb4e0c659df38eee0569394133d0bb15ab16b6d527a295ed11b0",
