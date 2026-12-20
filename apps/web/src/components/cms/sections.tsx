@@ -742,6 +742,64 @@ function SliderSection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   );
 }
 
+function MotionCardsSection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const list = items(s.props.items).filter((it) => hasText(it.title)).slice(0, 6);
+  if (!list.length) return null;
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="home.motionTitle" subtitleFallbackKey="home.motionSupport" />
+      <ul
+        className={cn(
+          "grid gap-4 text-left sm:grid-cols-2",
+          list.length >= 4 ? "lg:grid-cols-4" : list.length === 3 ? "lg:grid-cols-3" : "",
+          s.design.animation !== "none" && "db-stagger",
+        )}
+      >
+        {list.map((it, i) => {
+          const name = str(it.motion, "heartbeat") as MotionName;
+          const cta = link(it.cta);
+          const inner = (
+            <>
+              <div className="cms-rounded bg-[var(--cms-accent-soft)]/60 px-4 py-2">
+                <MedicalMotion name={(MOTION_NAMES as readonly string[]).includes(name) ? name : "heartbeat"} />
+              </div>
+              <h3 className="mt-4 text-[17px] font-semibold leading-snug text-[var(--cms-ink)]">
+                <CmsText value={it.title} brand={ctx.brand} />
+              </h3>
+              {hasText(it.body) ? (
+                <p className="mt-1.5 text-[15px] text-pretty text-[var(--cms-muted)]">
+                  <CmsText value={it.body} brand={ctx.brand} />
+                </p>
+              ) : null}
+              {cta && hasText(cta.label) ? (
+                <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-medium text-[var(--cms-accent)]">
+                  <CmsText value={cta.label} />
+                  <span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span>
+                </span>
+              ) : null}
+            </>
+          );
+          const cls = "group flex h-full flex-col cms-rounded bg-white p-4 ring-1 ring-black/5";
+          return (
+            <li key={str(it._id, String(i))} style={{ ["--i" as string]: i }}>
+              {cta ? (
+                <Link
+                  href={cta.href}
+                  className={cn(cls, "transition-shadow hover:shadow-[0_14px_30px_-20px_rgb(15_42_40/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]")}
+                >
+                  {inner}
+                </Link>
+              ) : (
+                <div className={cls}>{inner}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </SectionShell>
+  );
+}
+
 function MedicalBandSection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   const rows = str(s.props.rows, "both");
   return (
@@ -1227,6 +1285,7 @@ export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: Render
   careJourney: CareJourneySection,
   slider: SliderSection,
   medicalBand: MedicalBandSection,
+  motionCards: MotionCardsSection,
   providerBand: ProviderBand,
 };
 

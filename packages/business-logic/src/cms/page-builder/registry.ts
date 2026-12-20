@@ -1,6 +1,6 @@
 import type { MessageKey } from "@docbook/i18n";
 import type { FieldDef, SectionDef } from "./types";
-import { careNeedsStarter, providerBandStarter, sliderStarter } from "./starters";
+import { careNeedsStarter, motionCardsStarter, providerBandStarter, sliderStarter } from "./starters";
 
 export const ICON_OPTIONS = [
   { value: "search", label: "Search" },
@@ -241,6 +241,39 @@ export const SECTION_DEFS: SectionDef[] = [
           { value: "both", label: "Equipment and body parts" },
           { value: "equipment", label: "Test equipment only" },
           { value: "body", label: "Body parts only" },
+        ],
+      },
+    ],
+  },
+  {
+    type: "motionCards",
+    name: "Care in motion",
+    description: "Up to six cards, each with a looping medical animation, a heading, text and a link.",
+    group: "content",
+    icon: "heart-pulse",
+    starter: motionCardsStarter,
+    fields: [
+      eyebrow,
+      title("home.motionTitle"),
+      { ...subtitle, fallbackKey: "home.motionSupport" } as FieldDef,
+      {
+        kind: "list",
+        key: "items",
+        label: "Cards",
+        itemLabel: "Card",
+        titleKey: "title",
+        max: 6,
+        fields: [
+          {
+            kind: "select",
+            key: "motion",
+            label: "Animation",
+            default: "heartbeat",
+            options: SLIDE_MOTION_OPTIONS.filter((o) => o.value !== "none"),
+          },
+          { kind: "text", key: "title", label: "Heading", localized: true, max: 80 },
+          { kind: "textarea", key: "body", label: "Text", localized: true, max: 200 },
+          { kind: "link", key: "cta", label: "Link" },
         ],
       },
     ],

@@ -31,4 +31,5 @@ export const RENDERABLE_TYPES = [
   "providerBand",
   "slider",
   "medicalBand",
+  "motionCards",
 ] as const;
