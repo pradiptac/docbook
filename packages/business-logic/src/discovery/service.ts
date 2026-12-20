@@ -101,6 +101,10 @@ export type DoctorSearchResult = {
   consultsDone?: number | null;
   /** Typical minutes to accept an instant consult; null below the badge minimum. */
   responseMin?: number | null;
+  /** Paid placement: "sponsored" (view package) or "featured" (promoted); null otherwise. */
+  placement?: "sponsored" | "featured" | null;
+  /** Sponsored campaign shown (for reach counting). */
+  campaignId?: string | null;
 };
 
 /**
@@ -250,6 +254,36 @@ export async function searchDoctors(
     );
   }
 
+  // Sponsored listings (view packages): up to N at the top of the first page,
+  // only doctors who also match every filter, always labelled "Sponsored".
+  const sponsoredFor = new Map<string, string>();
+  if (offset === 0 && !query.available) {
+    const { getLabsConfig } = await import("../labs/config");
+    const config = await getLabsConfig(db).catch(() => null);
+    if (config?.reachEnabled) {
+      const { pickSponsored } = await import("../reach/campaigns");
+      const picks = await pickSponsored(db, { city: query.city ?? null, specialitySlug: query.speciality ?? null }, config.reachSlots, now).catch(() => []);
+      if (picks.length) {
+        const sponsoredRows = await db.doctorProfile.findMany({
+          where: { AND: [where, { id: { in: picks.map((p) => p.doctorProfileId) } }] },
+          include: doctorCardInclude,
+        });
+        const ordered = picks
+          .map((p) => sponsoredRows.find((r) => r.id === p.doctorProfileId))
+          .filter((r): r is DoctorCard => Boolean(r));
+        for (const r of ordered) sponsoredFor.set(r.id, picks.find((p) => p.doctorProfileId === r.id)!.campaignId);
+        if (ordered.length) {
+          rows = [...ordered, ...rows.filter((r) => !sponsoredFor.has(r.id))];
+          await Promise.all(
+            ordered.filter((d) => !nextMap.has(d.id)).map(async (doctor) => {
+              nextMap.set(doctor.id, await findNextAvailableSlot(db, doctor, now));
+            }),
+          );
+        }
+      }
+    }
+  }
+
   const { getDoctorConsultBadges } = await import("../instant-consult/service");
   const badges = await getDoctorConsultBadges(
     db,
@@ -288,6 +322,8 @@ export async function searchDoctors(
       nextAvailableAt: nextMap.get(doctor.id) ?? null,
       consultsDone: badges.get(doctor.id)?.consultsDone ?? null,
       responseMin: badges.get(doctor.id)?.responseMin ?? null,
+      placement: sponsoredFor.has(doctor.id) ? ("sponsored" as const) : promotedActive ? ("featured" as const) : null,
+      campaignId: sponsoredFor.get(doctor.id) ?? null,
     };
   });
 

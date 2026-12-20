@@ -14,6 +14,11 @@ vi.mock("@docbook/business-logic", () => ({
   releaseStaleOffers: vi.fn(async () => ({ coupons: 1, credits: 0 })),
   expireCredits: vi.fn(async () => ({ lots: 0, paise: 0 })),
   sweepReferralRewards: vi.fn(async () => 0),
+  releaseStaleLabBookings: vi.fn(async () => ({ released: 2 })),
+  getReachStore: vi.fn(() => ({ kind: "memory" })),
+  flushListingEvents: vi.fn(async () => ({ rows: 4, completed: 1 })),
+  completeFinishedCampaigns: vi.fn(async () => 0),
+  releaseStaleReachCheckouts: vi.fn(async () => ({ cancelled: 0 })),
 }));
 
 import { prisma } from "@docbook/database";
@@ -39,6 +44,10 @@ describe("hold-expiry processor", () => {
       offers: { coupons: 1, credits: 0 },
       credits: { lots: 0, paise: 0 },
       referrals: 0,
+      labs: { released: 2 },
+      reach: { rows: 4, completed: 1 },
+      reachExpired: null,
+      reachCheckouts: { cancelled: 0 },
       mode: "sweep",
     });
     expect(expireStaleHolds).toHaveBeenCalled();

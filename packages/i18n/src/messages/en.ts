@@ -1128,6 +1128,278 @@ export type MessageTree = {
     creditBalance: string;
     groupTitle: string;
   };
+  labs: {
+    title: string;
+    eyebrow: string;
+    subtitle: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    searchCta: string;
+    city: string;
+    allCities: string;
+    byConcern: string;
+    allConcerns: string;
+    allTests: string;
+    testsFor: string;
+    resultCount: string;
+    kindFilter: string;
+    kindAll: string;
+    kindTests: string;
+    kindPackages: string;
+    kindTest: string;
+    package: string;
+    includesCount: string;
+    includes: string;
+    noResults: string;
+    pages: string;
+    prev: string;
+    next: string;
+    disclaimer: string;
+    sample: string;
+    sampleBlood: string;
+    sampleUrine: string;
+    sampleStool: string;
+    sampleSwab: string;
+    sampleSaliva: string;
+    sampleImaging: string;
+    sampleOther: string;
+    turnaround: string;
+    reportInHours: string;
+    reportInDays: string;
+    homeCollection: string;
+    homeYesFee: string;
+    homeYesFree: string;
+    homeNo: string;
+    labOnly: string;
+    preparation: string;
+    noPreparation: string;
+    helpsWith: string;
+    price: string;
+    payFirstNote: string;
+    moreFromLab: string;
+    addToCart: string;
+    inCart: string;
+    viewCart: string;
+    otherLabInCart: string;
+    replaceCart: string;
+    keepCart: string;
+    cartCount: string;
+    cartTitle: string;
+    cartIntro: string;
+    cartEmpty: string;
+    browseTests: string;
+    fromLab: string;
+    addMore: string;
+    removeTest: string;
+    howSample: string;
+    modeHome: string;
+    modeHomeHint: string;
+    modeHomeOff: string;
+    modeVisit: string;
+    modeVisitHint: string;
+    address: string;
+    addressPlaceholder: string;
+    pincode: string;
+    check: string;
+    pinHint: string;
+    pinOk: string;
+    pinNo: string;
+    visitAt: string;
+    contactPhone: string;
+    contactPhoneHint: string;
+    whenHome: string;
+    whenVisit: string;
+    pickDay: string;
+    spotsLeft: string;
+    noSlots: string;
+    testsTotal: string;
+    collectionFee: string;
+    payAndBook: string;
+    cancelNote: string;
+    errPickSlot: string;
+    errAddress: string;
+    errPincode: string;
+    errGeneric: string;
+    suggestedBy: string;
+    suggestionSomeGone: string;
+    suggestionBooked: string;
+    suggestionMissing: string;
+    payLabTitle: string;
+    payReachTitle: string;
+    payDone: string;
+    payOpen: string;
+    myTitle: string;
+    myIntro: string;
+    myEmpty: string;
+    bookTests: string;
+    paidBanner: string;
+    progress: string;
+    stPending: string;
+    stBooked: string;
+    stCollected: string;
+    stProcessing: string;
+    stReport: string;
+    stCompleted: string;
+    stCancelled: string;
+    openReport: string;
+    reportSaved: string;
+    testsHeading: string;
+    couponLine: string;
+    total: string;
+    refunded: string;
+    collectionAddress: string;
+    labAddress: string;
+    payNow: string;
+    cancelOrder: string;
+    keepOrder: string;
+    cancelRefund: string;
+    cancelUnpaid: string;
+    portalTitle: string;
+    portalIntro: string;
+    portalNotLab: string;
+    portalEmpty: string;
+    filterStatus: string;
+    actCollected: string;
+    actProcessing: string;
+    actComplete: string;
+    actUploadReport: string;
+    actReplaceReport: string;
+    cancelReason: string;
+    cancelReasonHint: string;
+    cancelFullRefund: string;
+    catalogueTitle: string;
+    catalogueIntro: string;
+    addTest: string;
+    editTest: string;
+    close: string;
+    fName: string;
+    fKind: string;
+    fPrice: string;
+    fPrepHint: string;
+    fDescription: string;
+    fIncludes: string;
+    fConcerns: string;
+    fHome: string;
+    fActive: string;
+    save: string;
+    saved: string;
+    off: string;
+    noTestsYet: string;
+    homeSettings: string;
+    pincodesLabel: string;
+    pincodesHint: string;
+    feeLabel: string;
+    noticeLabel: string;
+    noticeNone: string;
+    noticeHours: string;
+    windowsTitle: string;
+    windowsHint: string;
+    windowsNone: string;
+    winMode: string;
+    winDay: string;
+    winCapacity: string;
+    winAdd: string;
+    winRemove: string;
+    wdSun: string;
+    wdMon: string;
+    wdTue: string;
+    wdWed: string;
+    wdThu: string;
+    wdFri: string;
+    wdSat: string;
+    suggestTitle: string;
+    suggestIntro: string;
+    suggestVisit: string;
+    suggestLab: string;
+    suggestTests: string;
+    suggestFilter: string;
+    suggestNote: string;
+    suggestNoteHint: string;
+    suggestSend: string;
+    suggestSent: string;
+    suggestPickTests: string;
+    suggestNoVisits: string;
+    suggestNoLabs: string;
+    suggestBooked: string;
+    suggestWaiting: string;
+    copyLink: string;
+    embedTitle: string;
+    embedIntro: string;
+    embedSnippet: string;
+    embedSnippetHint: string;
+    embedNotApproved: string;
+    copySnippet: string;
+    copied: string;
+    embedPreview: string;
+    embedDomains: string;
+    embedDomainsHint: string;
+    embedAddDomain: string;
+    embedRemove: string;
+    embedNoDomains: string;
+    embedBadDomain: string;
+    embedNoSlots: string;
+    embedMoreTimes: string;
+    embedFooter: string;
+    embedAnalytics: string;
+    embedAnalyticsHint: string;
+    sponsored: string;
+    sponsoredTitle: string;
+    featured: string;
+    featuredTitle: string;
+    reachTitle: string;
+    reachIntro: string;
+    reachPaid: string;
+    reachDelivered: string;
+    reachRemaining: string;
+    reachClicks30: string;
+    reachCtr: string;
+    reachChart: string;
+    reachChartAlt: string;
+    reachSplit: string;
+    reachCampaigns: string;
+    reachActive: string;
+    reachDone: string;
+    reachEverywhere: string;
+    reachUntil: string;
+    reachProgress: string;
+    reachBuy: string;
+    reachBuyHint: string;
+    reachNotApproved: string;
+    reachViews: string;
+    reachValidity: string;
+    reachBuyCta: string;
+    reachNoPackages: string;
+    reachFairNote: string;
+    wellTitle: string;
+    wellIntro: string;
+    wellWater: string;
+    wellWaterHint: string;
+    wellMove: string;
+    wellMoveHint: string;
+    wellCheckup: string;
+    wellCheckupDue: string;
+    wellCheckupNoVisit: string;
+    wellCheckupEvery: string;
+    months: string;
+    wellEvery: string;
+    everyMin: string;
+    everyHours: string;
+    wellDay: string;
+    wellDayHint: string;
+    wellFrom: string;
+    wellTo: string;
+    wellQuiet: string;
+    wellQuietHint: string;
+    wellSave: string;
+    wellSaved: string;
+    wellPushNote: string;
+    wellPushLink: string;
+    navMyLabs: string;
+    navWellness: string;
+    navLabPortal: string;
+    navReach: string;
+    navWidget: string;
+  };
 };
 
 export const en: MessageTree = {
@@ -2280,5 +2552,277 @@ export const en: MessageTree = {
     couponTitle: "Coupon and credit",
     creditBalance: "Credit balance: {amount}",
     groupTitle: "Plans and rewards",
+  },
+  labs: {
+    title: "Lab tests",
+    eyebrow: "Tests from partner labs",
+    subtitle: "Book blood tests and health packages. Give the sample at home or at the lab, and get the report in your health record.",
+    searchLabel: "Search lab tests",
+    searchPlaceholder: "Thyroid, CBC, vitamin D…",
+    searchCta: "Search",
+    city: "City",
+    allCities: "All cities",
+    byConcern: "Browse by health concern",
+    allConcerns: "All",
+    allTests: "All tests and packages",
+    testsFor: "Tests for {concern}",
+    resultCount: "{n} found",
+    kindFilter: "Show",
+    kindAll: "All",
+    kindTests: "Tests",
+    kindPackages: "Packages",
+    kindTest: "Test",
+    package: "Package",
+    includesCount: "{n} tests included",
+    includes: "What's included ({n})",
+    noResults: "No tests match. Try another word or city.",
+    pages: "Pages",
+    prev: "Previous",
+    next: "Next",
+    disclaimer: "Test results need a doctor to read them. If you feel very unwell, see a doctor or call 112.",
+    sample: "Sample",
+    sampleBlood: "Blood",
+    sampleUrine: "Urine",
+    sampleStool: "Stool",
+    sampleSwab: "Swab",
+    sampleSaliva: "Saliva",
+    sampleImaging: "Scan or X-ray",
+    sampleOther: "Other",
+    turnaround: "Report time",
+    reportInHours: "Report in {n} hours",
+    reportInDays: "Report in {n} days",
+    homeCollection: "Home collection",
+    homeYesFee: "Available · {fee} visit fee",
+    homeYesFree: "Available · no visit fee",
+    homeNo: "Lab visit only",
+    labOnly: "Lab visit only",
+    preparation: "Before the test",
+    noPreparation: "No special preparation needed.",
+    helpsWith: "Often asked for with:",
+    price: "Price",
+    payFirstNote: "You pay when you book. Cancel before the sample is taken for a refund as per the refund policy.",
+    moreFromLab: "More from {lab}",
+    addToCart: "Add to cart",
+    inCart: "In cart",
+    viewCart: "View cart",
+    otherLabInCart: "Your cart has tests from {lab}. One order can have tests from one lab only.",
+    replaceCart: "Start a new cart",
+    keepCart: "Keep my cart",
+    cartCount: "{count} in cart · {lab}",
+    cartTitle: "Your lab test cart",
+    cartIntro: "Choose how to give the sample, pick a time and pay to book.",
+    cartEmpty: "Your cart is empty.",
+    browseTests: "Browse lab tests",
+    fromLab: "From {lab}",
+    addMore: "Add more tests",
+    removeTest: "Remove {name}",
+    howSample: "How do you want to give the sample?",
+    modeHome: "Home collection",
+    modeHomeHint: "A lab staff member comes to your address.",
+    modeHomeOff: "Not available for every test in this cart.",
+    modeVisit: "Visit the lab",
+    modeVisitHint: "Go to the lab at the time you pick.",
+    address: "Address for collection",
+    addressPlaceholder: "House or flat, street, area, landmark",
+    pincode: "Pincode",
+    check: "Check",
+    pinHint: "We'll check the lab collects in your area.",
+    pinOk: "The lab collects in this area.",
+    pinNo: "The lab doesn't collect in this pincode. Choose a lab visit instead.",
+    visitAt: "Visit {lab} at the time you choose.",
+    contactPhone: "Phone for the lab (optional)",
+    contactPhoneHint: "If different from your account",
+    whenHome: "When should they come?",
+    whenVisit: "When will you visit?",
+    pickDay: "Pick a day",
+    spotsLeft: "{n} left",
+    noSlots: "No open times on this day. Try another day.",
+    testsTotal: "Tests",
+    collectionFee: "Home visit fee",
+    payAndBook: "Pay {amount} and book",
+    cancelNote: "Cancel any time before the sample is taken. The refund follows the visit refund policy.",
+    errPickSlot: "Pick a time first.",
+    errAddress: "Enter the full address for home collection.",
+    errPincode: "Enter a 6-digit pincode.",
+    errGeneric: "Something went wrong. Please try again.",
+    suggestedBy: "Suggested by {doctor}",
+    suggestionSomeGone: "{n} of the suggested tests aren't available any more.",
+    suggestionBooked: "You've already booked these tests. See the order.",
+    suggestionMissing: "We couldn't find this suggestion.",
+    payLabTitle: "Pay for lab tests",
+    payReachTitle: "Pay for sponsored views",
+    payDone: "Payment received. Taking you to your order…",
+    payOpen: "Open your order",
+    myTitle: "Lab tests",
+    myIntro: "Your lab test orders, their status and reports.",
+    myEmpty: "No lab tests yet. Book one and it will show here.",
+    bookTests: "Book lab tests",
+    paidBanner: "Payment received. Your tests are booked.",
+    progress: "Order progress",
+    stPending: "Awaiting payment",
+    stBooked: "Booked",
+    stCollected: "Sample collected",
+    stProcessing: "Processing",
+    stReport: "Report ready",
+    stCompleted: "Completed",
+    stCancelled: "Cancelled",
+    openReport: "Open your report",
+    reportSaved: "Also saved in your health record.",
+    testsHeading: "Tests",
+    couponLine: "Coupon {code}",
+    total: "Total",
+    refunded: "Refunded",
+    collectionAddress: "Collection address",
+    labAddress: "Lab address",
+    payNow: "Pay now",
+    cancelOrder: "Cancel order",
+    keepOrder: "Keep order",
+    cancelRefund: "You'll get {percent}% back ({amount}).",
+    cancelUnpaid: "Nothing has been paid, so nothing is charged.",
+    portalTitle: "Lab test bookings",
+    portalIntro: "Orders from patients. Move each one on as you go and upload the report as a PDF.",
+    portalNotLab: "This clinic isn't a partner lab yet. Ask the platform team to turn on lab tests for it.",
+    portalEmpty: "No orders here yet.",
+    filterStatus: "Filter by status",
+    actCollected: "Mark sample collected",
+    actProcessing: "Mark processing",
+    actComplete: "Mark completed",
+    actUploadReport: "Upload report (PDF)",
+    actReplaceReport: "Replace report",
+    cancelReason: "Reason (the patient sees this)",
+    cancelReasonHint: "e.g. no staff free in that area",
+    cancelFullRefund: "Cancel with full refund",
+    catalogueTitle: "Tests and settings",
+    catalogueIntro: "Your tests and packages, home collection area and the times you take samples.",
+    addTest: "Add a test",
+    editTest: "Edit {name}",
+    close: "Close",
+    fName: "Name",
+    fKind: "Type",
+    fPrice: "Price (₹)",
+    fPrepHint: "e.g. 10–12 hours fasting; water is fine",
+    fDescription: "Short description",
+    fIncludes: "Tests included (one per line)",
+    fConcerns: "Health concerns (for browsing)",
+    fHome: "Home collection available",
+    fActive: "Listed for patients",
+    save: "Save",
+    saved: "Saved.",
+    off: "Off",
+    noTestsYet: "No tests yet. Add your first test or package.",
+    homeSettings: "Home collection",
+    pincodesLabel: "Pincodes you collect in",
+    pincodesHint: "Separate with commas or spaces. Leave empty to offer lab visits only.",
+    feeLabel: "Home visit fee (₹)",
+    noticeLabel: "Booking notice",
+    noticeNone: "No notice",
+    noticeHours: "{n} hours before",
+    windowsTitle: "Collection and visit times",
+    windowsHint: "Weekly windows patients can book, with how many orders each can take.",
+    windowsNone: "No times yet. Add one so patients can book.",
+    winMode: "For",
+    winDay: "Day",
+    winCapacity: "Orders",
+    winAdd: "Add a time",
+    winRemove: "Remove this time",
+    wdSun: "Sunday",
+    wdMon: "Monday",
+    wdTue: "Tuesday",
+    wdWed: "Wednesday",
+    wdThu: "Thursday",
+    wdFri: "Friday",
+    wdSat: "Saturday",
+    suggestTitle: "Suggest lab tests",
+    suggestIntro: "Pick tests from one partner lab. Your patient gets a link that opens a ready cart.",
+    suggestVisit: "Visit",
+    suggestLab: "Lab",
+    suggestTests: "Tests",
+    suggestFilter: "Filter tests",
+    suggestNote: "Note for the patient (optional)",
+    suggestNoteHint: "e.g. come fasting in the morning",
+    suggestSend: "Send to patient ({n})",
+    suggestSent: "Sent. The patient has the booking link.",
+    suggestPickTests: "Pick at least one test.",
+    suggestNoVisits: "Tests can be suggested after a confirmed or completed visit.",
+    suggestNoLabs: "No partner labs are listing tests yet.",
+    suggestBooked: "Booked",
+    suggestWaiting: "Not booked yet",
+    copyLink: "Copy link",
+    embedTitle: "Booking widget",
+    embedIntro: "Show your next open times on your own website. Patients pick a time there and finish booking on a secure page.",
+    embedSnippet: "Code for your website",
+    embedSnippetHint: "Paste this where the widget should appear.",
+    embedNotApproved: "The widget shows times once your profile is approved.",
+    copySnippet: "Copy code",
+    copied: "Copied",
+    embedPreview: "Preview",
+    embedDomains: "Sites allowed to show it",
+    embedDomainsHint: "Only these sites can show the widget. example.com also covers www.example.com; *.example.com covers every subdomain.",
+    embedAddDomain: "Add site",
+    embedRemove: "Remove {domain}",
+    embedNoDomains: "No sites yet. Until you add one, the widget only works on this platform.",
+    embedBadDomain: "Enter a site like example.com",
+    embedNoSlots: "No open times in the next few days.",
+    embedMoreTimes: "See all times",
+    embedFooter: "Booking by {brand}",
+    embedAnalytics: "Booked through your website",
+    embedAnalyticsHint: "Last 14 days, from the booking widget.",
+    sponsored: "Sponsored",
+    sponsoredTitle: "Paid placement. It is shown higher, but ratings and reviews are never changed.",
+    featured: "Featured",
+    featuredTitle: "A promoted listing. It is shown higher, but ratings and reviews are never changed.",
+    reachTitle: "Sponsored listing",
+    reachIntro: "Buy a set of views at the top of search for your speciality and city. Always labelled Sponsored; it never changes ratings or reviews.",
+    reachPaid: "Payment received. Your views start now.",
+    reachDelivered: "Views delivered",
+    reachRemaining: "Views left",
+    reachClicks30: "Clicks (30 days)",
+    reachCtr: "Click rate",
+    reachChart: "Paid views, last 30 days",
+    reachChartAlt: "{views} paid views in the last 30 days",
+    reachSplit: "Sponsored {sponsored} · Featured {featured}",
+    reachCampaigns: "Your packages",
+    reachActive: "Running",
+    reachDone: "Finished",
+    reachEverywhere: "All cities and specialities",
+    reachUntil: "until {date}",
+    reachProgress: "{delivered} of {total} views · {clicks} clicks",
+    reachBuy: "Buy views",
+    reachBuyHint: "Pay once. Views are shown until they're used up or the package ends.",
+    reachNotApproved: "You can buy views once your profile is approved.",
+    reachViews: "{n} views",
+    reachValidity: "{n} days",
+    reachBuyCta: "Buy",
+    reachNoPackages: "No packages on sale right now.",
+    reachFairNote: "A view counts once per person per day. Bots and repeat views are never charged.",
+    wellTitle: "Wellness reminders",
+    wellIntro: "Gentle nudges to drink water, move and book your checkup. All off until you turn them on.",
+    wellWater: "Drink water",
+    wellWaterHint: "A reminder to have a glass of water.",
+    wellMove: "Move and stretch",
+    wellMoveHint: "A reminder to stand up and walk for a bit.",
+    wellCheckup: "Checkup due",
+    wellCheckupDue: "Next checkup due around {date}, from your last visit.",
+    wellCheckupNoVisit: "We'll remind you once you have a completed visit.",
+    wellCheckupEvery: "Checkup every",
+    months: "{n} months",
+    wellEvery: "Every",
+    everyMin: "{n} minutes",
+    everyHours: "{n} hours",
+    wellDay: "Your day",
+    wellDayHint: "Reminders only come between these times.",
+    wellFrom: "From",
+    wellTo: "To",
+    wellQuiet: "Quiet hours",
+    wellQuietHint: "No reminders in this window, e.g. lunch or a nap.",
+    wellSave: "Save reminders",
+    wellSaved: "Reminders saved.",
+    wellPushNote: "Reminders come as phone notifications from the app.",
+    wellPushLink: "Notification settings",
+    navMyLabs: "Lab tests",
+    navWellness: "Wellness reminders",
+    navLabPortal: "Lab test bookings",
+    navReach: "Sponsored listing",
+    navWidget: "Booking widget",
   },
 };

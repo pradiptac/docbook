@@ -9,7 +9,7 @@ function fail(code: string, message: string, status = 400): never {
   throw new AuthorizationError(code, message, status);
 }
 
-export type CheckoutKind = "appointment" | "instant_consult";
+export type CheckoutKind = "appointment" | "instant_consult" | "lab_order";
 
 /** What a coupon is being applied to. */
 export type CouponTarget = {
@@ -48,6 +48,9 @@ export async function assertCouponUsable(
       break;
     case "APPOINTMENTS":
       if (target.kind !== "appointment") fail("COUPON_NOT_APPLICABLE", "This code works on booked appointments only.");
+      break;
+    case "LAB_TESTS":
+      if (target.kind !== "lab_order") fail("COUPON_NOT_APPLICABLE", "This code works on lab tests only.");
       break;
     case "SPECIALITIES":
       if (!target.specialityIds.some((s) => coupon.specialityIds.includes(s))) {

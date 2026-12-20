@@ -10,6 +10,7 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { RxForm } from "./rx-form";
+import { LabSuggestForm } from "./lab-suggest-form";
 import { Pill } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getStatusMeta } from "@/lib/status";
@@ -42,6 +43,13 @@ async function Content() {
     take: 30,
   });
 
+  const suggestVisits = await prisma.appointment.findMany({
+    where: { doctorProfileId: doctor.id, status: { in: ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION", "COMPLETED"] } },
+    include: { patient: { select: { name: true } } },
+    orderBy: { startsAt: "desc" },
+    take: 30,
+  });
+
   const prescriptions = (
     await listDoctorPrescriptions(prisma, ctx.me.user.id)
   ).map(toPrescriptionDto);
@@ -68,6 +76,19 @@ async function Content() {
             label: `${a.patient.name}, ${a.startsAt.toLocaleString("en-IN", {
               timeZone: "Asia/Kolkata",
             })}, ${getStatusMeta(a.status).label}`,
+          }))}
+        />
+      </section>
+
+      <section className="uv-fade-up-delay flex flex-col gap-3" id="lab-tests">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-heading text-xl font-medium">{t("labs.suggestTitle")}</h2>
+          <p className="text-sm text-muted-foreground">{t("labs.suggestIntro")}</p>
+        </div>
+        <LabSuggestForm
+          visits={suggestVisits.map((a) => ({
+            id: a.id,
+            label: `${a.patient.name}, ${a.startsAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}`,
           }))}
         />
       </section>

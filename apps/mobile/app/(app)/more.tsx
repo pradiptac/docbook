@@ -140,6 +140,8 @@ export default function MoreScreen() {
   const t = useT();
   // Care plan and referral rows show only when those features are on.
   const [offers, setOffers] = useState<{ plans: boolean; refer: boolean }>({ plans: false, refer: false });
+  // Lab tests and wellness reminders show only when those features are on.
+  const [care, setCare] = useState<{ labs: boolean; wellness: boolean }>({ labs: false, wellness: false });
   useEffect(() => {
     if (workspace !== "patient") return;
     let live = true;
@@ -148,6 +150,12 @@ export default function MoreScreen() {
       api.getReferral().then((r) => r.enabled || r.wallet.balancePaise > 0).catch(() => false),
     ]).then(([plans, refer]) => {
       if (live) setOffers({ plans, refer });
+    });
+    void Promise.all([
+      api.listLabTests({ limit: 1 }).then((r) => r.enabled).catch(() => false),
+      api.getWellnessReminders().then((r) => r.enabled).catch(() => false),
+    ]).then(([labs, wellness]) => {
+      if (live) setCare({ labs, wellness });
     });
     return () => {
       live = false;
@@ -186,6 +194,20 @@ export default function MoreScreen() {
           ) : null}
           {offers.refer ? (
             <ListRow icon="gift-outline" title={t("offers.referTitle")} onPress={() => router.push("/refer")} />
+          ) : null}
+        </RowGroup>
+      ) : null}
+
+      {workspace === "patient" && (care.labs || care.wellness) ? (
+        <RowGroup title={t("labs.eyebrow")}>
+          {care.labs ? (
+            <>
+              <ListRow icon="flask-outline" title={t("labs.bookTests")} onPress={() => router.push("/lab-tests")} />
+              <ListRow icon="document-text-outline" title={t("labs.myTitle")} subtitle={t("labs.myIntro")} onPress={() => router.push("/my-lab-tests")} />
+            </>
+          ) : null}
+          {care.wellness ? (
+            <ListRow icon="water-outline" title={t("labs.wellTitle")} onPress={() => router.push("/wellness")} />
           ) : null}
         </RowGroup>
       ) : null}

@@ -49,11 +49,8 @@ async function SiteHeaderWithSession({
   variant,
   area,
 }: Omit<SiteHeaderProps, "compact">) {
-  const [ctx, branding, features] = await Promise.all([
-    getCurrentUserContext(),
-    loadPlatformBranding(),
-    area === "patient" ? loadNavFeatures() : Promise.resolve([]),
-  ]);
+  const [ctx, branding] = await Promise.all([getCurrentUserContext(), loadPlatformBranding()]);
+  const features = area && area !== "admin" ? await loadNavFeatures(area, ctx?.me.user.id ?? null) : [];
   const headerBranding = toHeaderBranding(branding);
   if (!ctx) {
     return (

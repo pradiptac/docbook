@@ -25,6 +25,8 @@ type PaymentPayload = {
   appointmentId?: string | null;
   instantConsultId?: string | null;
   carePlanSubscriptionId?: string | null;
+  labBookingId?: string | null;
+  reachCampaignId?: string | null;
   providerSubscriptionId?: string | null;
   discountPaise?: number;
   creditPaise?: number;
@@ -68,6 +70,13 @@ function consultHref(id: string) {
 
 function confirmedHref(appointmentId: string) {
   return `/book/confirmed?id=${encodeURIComponent(appointmentId)}&paid=1`;
+}
+
+/** Lab tests and sponsored views have their own pages after payment. */
+function extraHref(p: PaymentPayload): string | null {
+  if (p.labBookingId) return `/patient/lab-tests/${encodeURIComponent(p.labBookingId)}?paid=1`;
+  if (p.reachCampaignId) return "/doctor/reach?paid=1";
+  return null;
 }
 
 export function PayPageClient({ brandName }: { brandName: string }) {
@@ -114,14 +123,19 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       if (result.kind === "ok") {
         setPayment(result.payment);
         if (result.payment.status === "PAID") {
+          const extra = extraHref(result.payment);
           setMessage(
-            result.payment.carePlanSubscriptionId
+            extra
+              ? t("labs.payDone")
+              : result.payment.carePlanSubscriptionId
               ? t("offers.payPlanDone")
               : result.payment.instantConsultId
               ? "Payment received. Finding a doctor for you…"
               : "Payment received. Taking you to your booking…",
           );
-          if (result.payment.carePlanSubscriptionId) {
+          if (extra) {
+            router.push(extra);
+          } else if (result.payment.carePlanSubscriptionId) {
             router.push(CARE_PLAN_HREF);
           } else if (result.payment.instantConsultId) {
             router.push(consultHref(result.payment.instantConsultId));
@@ -192,7 +206,11 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       key: publicKey,
       ...orderRef,
       name: brandName,
-      description: payment.carePlanSubscriptionId
+      description: payment.labBookingId
+        ? t("labs.payLabTitle")
+        : payment.reachCampaignId
+        ? t("labs.payReachTitle")
+        : payment.carePlanSubscriptionId
         ? t("offers.payPlanTitle")
         : payment.instantConsultId
           ? "Online consultation"
@@ -223,7 +241,11 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       />
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 py-10">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
-          {payment?.carePlanSubscriptionId
+          {payment?.labBookingId
+            ? t("labs.payLabTitle")
+            : payment?.reachCampaignId
+            ? t("labs.payReachTitle")
+            : payment?.carePlanSubscriptionId
             ? t("offers.payPlanTitle")
             : payment?.instantConsultId
               ? "Pay for online consult"
@@ -262,7 +284,11 @@ export function PayPageClient({ brandName }: { brandName: string }) {
               </p>
             ) : null}
             {paid ? (
-              payment.carePlanSubscriptionId ? (
+              extraHref(payment) ? (
+                <Link href={extraHref(payment)!} className="uv-btn-primary h-10 w-fit">
+                  {t("labs.payOpen")}
+                </Link>
+              ) : payment.carePlanSubscriptionId ? (
                 <Link href={CARE_PLAN_HREF} className="uv-btn-primary h-10 w-fit">
                   {t("offers.openMyPlan")}
                 </Link>

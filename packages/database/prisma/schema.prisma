@@ -69,6 +69,9 @@ model User {
   referralsMade           Referral[]                @relation("ReferralInviter")
   referredBy              Referral?                 @relation("ReferralInvitee")
   creditEntries           CreditLedgerEntry[]
+  labBookings             LabBooking[]
+  labSuggestions          LabSuggestion[]
+  wellnessReminder        WellnessReminder?
 
   @@unique([email])
   @@unique([phone])
@@ -298,6 +301,8 @@ model DoctorProfile {
   instantEndMin            Int?
   /// Lowest instant-consult price (paise) the doctor takes; null = any price.
   instantFeePaise          Int?
+  /// Booking widget: sites allowed to embed it (host names, "*.example.com" for subdomains).
+  embedDomains             String[]             @default([])
   /// Free follow-up window after a completed visit or consult: messages and a follow-up booking cost nothing.
   followUpFreeDays         Int                  @default(7)
   /// Free text shown to patients, e.g. "I reply between 6 and 8 pm".
@@ -366,6 +371,9 @@ model DoctorProfile {
   healthAnswers      HealthAnswer[]
   articlesAuthored   HealthArticle[]           @relation("ArticleAuthorDoctor")
   articlesReviewed   HealthArticle[]           @relation("ArticleReviewerDoctor")
+  labSuggestions     LabSuggestion[]
+  reachCampaigns     ReachCampaign[]
+  listingStats       ListingStatDay[]
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
@@ -388,6 +396,7 @@ model Speciality {
   instantConsults InstantConsult[]
   healthQuestions HealthQuestion[]
   healthArticles  HealthArticle[]
+  reachPackages   ReachPackage[]
 
   @@index([isActive, sortOrder])
   @@map("speciality")
@@ -703,6 +712,15 @@ model Clinic {
   lateRefundPercent        Int                  @default(50)
   /// How patients pay the consultation fee when booking online.
   paymentMode              PaymentMode          @default(IN_HAND)
+  /// Partner lab (Phase C): set by a Super Admin; its tests are sold to patients.
+  isLab                    Boolean              @default(false)
+  /// Home sample collection: pincodes served and the fee added once per order (paise).
+  labCollectionPincodes    String[]             @default([])
+  labCollectionFeePaise    Int                  @default(0)
+  /// Shortest notice for a collection or lab-visit slot, in hours.
+  labNoticeHours           Int                  @default(2)
+  /// Booking widget: sites allowed to embed it (host names, "*.example.com" for subdomains).
+  embedDomains             String[]             @default([])
   customDomainVerifiedAt   DateTime?
   /// Extra GSTINs for multi-entity clinics (JSON string array).
   additionalGstins         Json?
@@ -743,9 +761,14 @@ model Clinic {
   staffShifts      StaffShift[]
   patientLinks     ClinicPatientLink[]
   announcements    Announcement[]
+  labTests         LabTest[]
+  labWindows       LabCollectionWindow[]
+  labBookings      LabBooking[]
+  labSuggestions   LabSuggestion[]
   landingTemplate  LandingTemplate?          @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
 
   @@index([verificationStatus])
+  @@index([isLab])
   @@index([isSandbox, sandboxExpiresAt])
   @@index([facilityType])
   @@index([landingTemplateId])
@@ -1182,6 +1205,10 @@ model Appointment {
   providerChangedAt    DateTime?
   /// When the 0–10 "would you recommend" request went to the patient.
   npsSentAt            DateTime?
+  /// Where the booking came from: "embed" (booking widget on another site); null = Docbook itself.
+  bookingChannel       String?
+  /// Host of the site the widget sat on (no path or query).
+  bookingChannelRef    String?
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
 
@@ -1213,6 +1240,7 @@ model Appointment {
   @@index([clinicBranchId, queueDate])
   @@index([doctorProfileId, queueDate])
   @@index([opdCounterId, queueDate])
+  @@index([bookingChannel, createdAt])
   @@map("appointment")
 }
 
@@ -1587,6 +1615,10 @@ enum PaymentPurpose {
   INSTANT_CONSULT
   /// Patient care plan purchase or renewal (Phase B).
   CARE_PLAN
+  /// Lab tests ordered by a patient (Phase C).
+  LAB_TEST
+  /// Sponsored listing views bought by a doctor (Phase C).
+  REACH_PACKAGE
 }
 
 enum PaymentRecordStatus {
@@ -1650,6 +1682,10 @@ model Payment {
   providerSubscriptionId String?
   /// Patient care plan this payment buys or renews (purpose CARE_PLAN).
   carePlanSubscriptionId String?
+  /// Lab booking this payment is for (purpose LAB_TEST).
+  labBookingId           String?
+  /// Sponsored listing campaign this payment buys (purpose REACH_PACKAGE).
+  reachCampaignId        String?
   /// Coupon discount taken off the list price (paise); amountPaise is what was charged.
   discountPaise          Int                 @default(0)
   /// Referral credit spent on this payment (paise).
@@ -1666,6 +1702,8 @@ model Payment {
   plan                 SubscriptionPlan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
   instantConsult       InstantConsult?       @relation(fields: [instantConsultId], references: [id], onDelete: SetNull)
   carePlanSubscription CarePlanSubscription? @relation(fields: [carePlanSubscriptionId], references: [id], onDelete: SetNull)
+  labBooking           LabBooking?           @relation(fields: [labBookingId], references: [id], onDelete: SetNull)
+  reachCampaign        ReachCampaign?        @relation(fields: [reachCampaignId], references: [id], onDelete: SetNull)
   invoice              Invoice?
   refunds              Refund[]
   couponRedemption     CouponRedemption?
@@ -1673,6 +1711,8 @@ model Payment {
   @@index([payerUserId, createdAt])
   @@index([instantConsultId])
   @@index([carePlanSubscriptionId])
+  @@index([labBookingId])
+  @@index([reachCampaignId])
   @@index([provider, providerOrderId])
   @@index([appointmentId])
   @@index([subscriptionId])
@@ -2994,6 +3034,8 @@ enum CouponScope {
   DOCTORS
   INSTANT_CONSULT
   APPOINTMENTS
+  /// Lab test orders only (Phase C).
+  LAB_TESTS
 }
 
 model Coupon {
@@ -3133,4 +3175,324 @@ model CreditLedgerEntry {
   @@index([paymentId])
   @@index([referralId])
   @@map("credit_ledger_entry")
+}
+
+/**
+ * ---------------- Phase C: lab tests ----------------
+ */
+
+enum LabItemKind {
+  TEST
+  PACKAGE
+}
+
+enum LabCollectionMode {
+  /// A phlebotomist visits the patient's address.
+  HOME
+  /// The patient visits the lab.
+  LAB_VISIT
+}
+
+enum LabBookingStatus {
+  PENDING_PAYMENT
+  BOOKED
+  SAMPLE_COLLECTED
+  PROCESSING
+  REPORT_READY
+  COMPLETED
+  CANCELLED
+}
+
+/// A test or package a partner lab (clinic with isLab) sells to patients.
+model LabTest {
+  id              String      @id @default(cuid())
+  clinicId        String
+  /// Public address: /lab-tests/{slug}.
+  slug            String      @unique
+  kind            LabItemKind @default(TEST)
+  name            String
+  description     String?
+  /// Packages: the tests it includes (names).
+  includes        String[]    @default([])
+  pricePaise      Int
+  preparation     String?
+  /// Hours from sample to report.
+  turnaroundHours Int         @default(24)
+  /// blood | urine | stool | swab | saliva | imaging | other
+  sampleType      String      @default("blood")
+  /// Can the sample be collected at home (else lab visit only).
+  homeCollection  Boolean     @default(true)
+  /// Health concerns this test helps with (browse by concern).
+  concernIds      String[]    @default([])
+  isActive        Boolean     @default(true)
+  sortOrder       Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, name])
+  @@index([isActive, kind])
+  @@index([clinicId, isActive])
+  @@map("lab_test")
+}
+
+/// Weekly window a lab takes home collections or lab visits in, with a cap.
+model LabCollectionWindow {
+  id        String            @id @default(cuid())
+  clinicId  String
+  mode      LabCollectionMode
+  /// 0 = Sunday … 6 = Saturday (IST).
+  weekday   Int
+  /// IST minutes from midnight.
+  startMin  Int
+  endMin    Int
+  /// Bookings this window can take per day.
+  capacity  Int               @default(4)
+  isActive  Boolean           @default(true)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, mode, weekday])
+  @@map("lab_collection_window")
+}
+
+/// A patient's lab order (one lab per order); paid first.
+model LabBooking {
+  id                 String            @id @default(cuid())
+  patientUserId      String
+  familyMemberId     String?
+  clinicId           String
+  /// Branch for a lab visit (the lab's primary branch when unset).
+  clinicBranchId     String?
+  status             LabBookingStatus  @default(PENDING_PAYMENT)
+  mode               LabCollectionMode
+  windowId           String?
+  slotStart          DateTime
+  slotEnd            DateTime
+  /// Home collection address.
+  addressLine        String?
+  pincode            String?
+  contactPhone       String?
+  itemsPaise         Int
+  collectionFeePaise Int               @default(0)
+  discountPaise      Int               @default(0)
+  creditPaise        Int               @default(0)
+  /// What the patient pays (tax-inclusive).
+  totalPaise         Int
+  couponCode         String?
+  /// Doctor suggestion this order came from.
+  suggestionId       String?
+  notes              String?
+  idempotencyKey     String            @unique
+  sampleCollectedAt  DateTime?
+  processingAt       DateTime?
+  reportReadyAt      DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  cancelledBy        String?
+  cancelReason       String?
+  /// Health record that holds the report PDF.
+  reportRecordId     String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  patient  User                      @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  clinic   Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  items    LabBookingItem[]
+  history  LabBookingStatusHistory[]
+  payments Payment[]
+
+  @@index([patientUserId, createdAt])
+  @@index([clinicId, status, slotStart])
+  @@index([windowId, slotStart])
+  @@index([status, createdAt])
+  @@map("lab_booking")
+}
+
+model LabBookingItem {
+  id         String      @id @default(cuid())
+  bookingId  String
+  labTestId  String?
+  kind       LabItemKind @default(TEST)
+  name       String
+  pricePaise Int
+
+  booking LabBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("lab_booking_item")
+}
+
+model LabBookingStatusHistory {
+  id         String            @id @default(cuid())
+  bookingId  String
+  fromStatus LabBookingStatus?
+  toStatus   LabBookingStatus
+  actorId    String?
+  note       String?
+  createdAt  DateTime          @default(now())
+
+  booking LabBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
+  @@map("lab_booking_status_history")
+}
+
+/// Tests a doctor suggests after a visit; the patient books them in one tap.
+model LabSuggestion {
+  id              String    @id @default(cuid())
+  /// Unguessable token in the one-tap link.
+  token           String    @unique
+  appointmentId   String
+  doctorProfileId String
+  patientUserId   String
+  familyMemberId  String?
+  clinicId        String
+  testIds         String[]
+  note            String?
+  bookingId       String?
+  bookedAt        DateTime?
+  createdAt       DateTime  @default(now())
+
+  doctor  DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  patient User          @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  clinic  Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+  @@index([patientUserId, createdAt])
+  @@map("lab_suggestion")
+}
+
+/**
+ * ---------------- Phase C: sponsored listings ----------------
+ */
+
+enum ReachCampaignStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  /// All views delivered (or the validity ended).
+  COMPLETED
+  CANCELLED
+}
+
+/// Admin-defined view package, e.g. 5,000 views in Pune for dentists.
+model ReachPackage {
+  id           String   @id @default(cuid())
+  name         String
+  views        Int
+  pricePaise   Int
+  /// Shown only for searches in this city (null = any city).
+  city         String?
+  /// Shown only for this speciality (null = any speciality).
+  specialityId String?
+  /// Days the doctor has to use the views.
+  validityDays Int      @default(90)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  speciality Speciality?     @relation(fields: [specialityId], references: [id], onDelete: SetNull)
+  campaigns  ReachCampaign[]
+
+  @@index([isActive, sortOrder])
+  @@map("reach_package")
+}
+
+/// A doctor's purchase of a view package: shown as "Sponsored" until delivered.
+model ReachCampaign {
+  id              String              @id @default(cuid())
+  doctorProfileId String
+  packageId       String
+  city            String?
+  specialityId    String?
+  viewsPurchased  Int
+  viewsDelivered  Int                 @default(0)
+  clicks          Int                 @default(0)
+  pricePaise      Int
+  status          ReachCampaignStatus @default(PENDING_PAYMENT)
+  startsAt        DateTime?
+  endsAt          DateTime?
+  completedAt     DateTime?
+  idempotencyKey  String              @unique
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  doctor   DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  package  ReachPackage  @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  payments Payment[]
+
+  @@index([status, city, specialityId])
+  @@index([doctorProfileId, status])
+  @@map("reach_campaign")
+}
+
+/// Daily listing impressions and clicks per doctor and placement (no personal data).
+model ListingStatDay {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  /// featured | sponsored
+  placement       String
+  /// Sponsored campaign ("" for featured).
+  campaignId      String   @default("")
+  day             DateTime @db.Date
+  impressions     Int      @default(0)
+  clicks          Int      @default(0)
+
+  doctor DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorProfileId, placement, campaignId, day])
+  @@index([day])
+  @@map("listing_stat_day")
+}
+
+/// Monthly reach report sent to a doctor (one per month).
+model ReachReportLog {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  /// YYYY-MM the report covers.
+  month           String
+  sentAt          DateTime @default(now())
+
+  @@unique([doctorProfileId, month])
+  @@map("reach_report_log")
+}
+
+/**
+ * ---------------- Phase C: wellness reminders ----------------
+ */
+
+/// Opt-in water, movement and checkup-due reminders (one row per patient).
+model WellnessReminder {
+  userId             String    @id
+  waterOn            Boolean   @default(false)
+  /// Minutes between water reminders.
+  waterEveryMin      Int       @default(120)
+  moveOn             Boolean   @default(false)
+  moveEveryMin       Int       @default(60)
+  /// Active day for water and movement reminders (IST minutes).
+  dayStartMin        Int       @default(480)
+  dayEndMin          Int       @default(1260)
+  checkupOn          Boolean   @default(false)
+  /// Months between checkups, counted from the last completed visit.
+  checkupEveryMonths Int       @default(12)
+  /// Nothing is sent in quiet hours (IST minutes; may wrap midnight).
+  quietStartMin      Int?
+  quietEndMin        Int?
+  lastWaterAt        DateTime?
+  lastMoveAt         DateTime?
+  /// Checkup reminder sent for this due date (YYYY-MM-DD), so it goes once.
+  checkupNudgedFor   String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([waterOn])
+  @@index([moveOn])
+  @@index([checkupOn])
+  @@map("wellness_reminder")
 }

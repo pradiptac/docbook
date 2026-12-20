@@ -89,10 +89,8 @@ export function AppShell({
 }
 
 async function SideNavForUser({ area }: { area: NavArea }) {
-  const [ctx, features] = await Promise.all([
-    getCurrentUserContext(),
-    area === "patient" ? loadNavFeatures() : Promise.resolve([]),
-  ]);
+  const ctx = await getCurrentUserContext();
+  const features = area === "admin" ? [] : await loadNavFeatures(area, ctx?.me.user.id ?? null);
   return (
     <SideNav
       area={area}

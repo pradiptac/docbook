@@ -5,6 +5,7 @@ import { takeRateLimitAsync } from "@docbook/business-logic/rate-limit";
 import { clientIpFromHeaders } from "@/lib/client-ip";
 import { prisma } from "@docbook/database";
 import { resolveSlugRedirect, slugFormatProblem } from "@docbook/business-logic/public-slug";
+import { embedFrameAncestors, getEmbedDomains } from "@docbook/business-logic/embed-domains";
 
 const PROFILE_PATH = /^\/(doctor|clinic|book)\/([^/]+)\/?$/;
 
@@ -107,8 +108,41 @@ function applyCors(request: NextRequest, response: NextResponse): NextResponse {
   return response;
 }
 
+const EMBED_PATH = /^\/embed\/book\/([^/]+)\/?$/;
+
+/**
+ * Booking widget: only this site and the owner's listed sites may frame it.
+ * The global headers in next.config skip /embed/, so this is its only CSP.
+ */
+async function embedResponse(request: NextRequest): Promise<NextResponse> {
+  const match = EMBED_PATH.exec(request.nextUrl.pathname);
+  if (!match) {
+    const other = NextResponse.next();
+    other.headers.set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+    other.headers.set("X-Frame-Options", "SAMEORIGIN");
+    return other;
+  }
+  let slug = "";
+  try {
+    slug = decodeURIComponent(match[1]!).toLowerCase().slice(0, 160);
+  } catch {
+    slug = "";
+  }
+  const kind = request.nextUrl.searchParams.get("kind") === "clinic" ? "clinic" : "doctor";
+  const domains = slug ? await getEmbedDomains(prisma, kind, slug).catch(() => [] as string[]) : [];
+  const response = NextResponse.next();
+  response.headers.set("Content-Security-Policy", `${embedFrameAncestors(domains)}; base-uri 'self'; object-src 'none'`);
+  if (!domains.length) response.headers.set("X-Frame-Options", "SAMEORIGIN");
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/embed/")) {
+    return embedResponse(request);
+  }
 
   if (!pathname.startsWith("/api/")) {
     return (await profileRedirect(request)) ?? NextResponse.next();
@@ -193,5 +227,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/v1/:path*", "/doctor/:slug", "/clinic/:slug", "/book/:slug"],
+  matcher: ["/api/v1/:path*", "/doctor/:slug", "/clinic/:slug", "/book/:slug", "/embed/:path*"],
 };

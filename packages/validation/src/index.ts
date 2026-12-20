@@ -23,6 +23,7 @@ export * from "./assistant";
 export * from "./prescription";
 export * from "./consult";
 export * from "./offers";
+export * from "./labs";
 export * from "./community";
 export * from "./review";
 export * from "./waitlist";

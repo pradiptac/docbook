@@ -6,6 +6,7 @@ import { Building2, HeartHandshake, MapPin, Search, SearchX, SlidersHorizontal, 
 import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { RatingInline } from "@/components/profile/profile-parts";
 import { useT } from "@/components/i18n/locale-provider";
+import { trackListingClick, useListingImpression } from "@/components/reach/listing-tracker";
 import {
   EMPTY_DOCTOR_FILTERS,
   type Available,
@@ -25,6 +26,9 @@ type DoctorResult = {
   nextAvailableAt: string | null;
   /** Paid promotion that is active now; always labelled on the card. */
   isFeatured?: boolean;
+  /** "sponsored" (a bought views package) or "featured"; both always labelled. */
+  placement?: "sponsored" | "featured" | null;
+  campaignId?: string | null;
   /** Real counts only; null below 5 so small numbers are never shown. */
   consultsDone?: number | null;
   responseMin?: number | null;
@@ -804,20 +808,33 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
   const location = d.primaryLocation
     ? `${d.primaryLocation.name}, ${d.primaryLocation.city}`
     : null;
+  const placement = d.placement ?? (d.isFeatured ? "featured" : null);
+  const seenRef = useListingImpression(d.id, placement, d.campaignId);
   return (
-    <li className={cardClass}>
+    <li
+      ref={seenRef}
+      className={cardClass}
+      onClickCapture={placement ? () => trackListingClick(d.id, placement, d.campaignId) : undefined}
+    >
       <Avatar label={initialsOf(d.displayName)} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 className="font-sans text-[17px] font-semibold leading-snug tracking-normal text-foreground">
           <Link href={`/doctor/${d.slug}`} className={stretchedLink}>
             {d.displayName ?? d.slug}
           </Link>
-          {d.isFeatured ? (
+          {placement === "sponsored" ? (
+            <span
+              className="ml-2 inline-flex translate-y-[-2px] items-center rounded-full border border-border bg-muted px-2 py-0.5 align-middle text-[11px] font-semibold text-muted-foreground"
+              title={t("labs.sponsoredTitle")}
+            >
+              {t("labs.sponsored")}
+            </span>
+          ) : d.isFeatured ? (
             <span
               className="ml-2 inline-flex translate-y-[-2px] items-center rounded-full bg-info-soft px-2 py-0.5 align-middle text-[11px] font-semibold text-info"
-              title="A promoted listing. It is shown higher, but ratings and reviews are never changed."
+              title={t("labs.featuredTitle")}
             >
-              Featured
+              {t("labs.featured")}
             </span>
           ) : null}
         </h2>

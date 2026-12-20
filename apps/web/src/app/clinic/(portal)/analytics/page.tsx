@@ -70,6 +70,24 @@ async function Content() {
         <DayBars days={data.series.days} />
       </section>
 
+      <section className="uv-panel flex flex-col gap-2 p-5" aria-labelledby="embed-bookings">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="embed-bookings" className="font-heading text-lg font-medium">{t("labs.embedAnalytics")}</h2>
+          <span className="font-heading text-2xl font-semibold tabular-nums">{data.embedBookingsLast14Days}</span>
+        </div>
+        <p className="text-sm text-muted-foreground">{t("labs.embedAnalyticsHint")}</p>
+        {data.embedSites.length ? (
+          <ul className="text-sm">
+            {data.embedSites.map((s) => (
+              <li key={s.host} className="flex justify-between gap-2 py-0.5">
+                <span className="font-mono text-xs">{s.host}</span>
+                <span className="tabular-nums text-muted-foreground">{s.count}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
       <section className="uv-fade-up-delay-2 grid gap-4 sm:grid-cols-2">
         <div className="uv-panel flex flex-col gap-3 p-5">
           <h2 className="font-heading text-lg font-medium">{t("portal.byBranch")}</h2>

@@ -76,6 +76,19 @@ async function Content() {
           </ul>
         </div>
       </section>
+
+      <section className="uv-panel flex flex-col gap-3 p-5" aria-labelledby="by-channel">
+        <h2 id="by-channel" className="font-heading text-lg font-medium">Bookings by source</h2>
+        <ul className="text-sm text-muted-foreground">
+          {data.bookingsByChannel.map((c) => (
+            <li key={c.channel} className="flex justify-between gap-2 py-0.5">
+              <span>{c.channel === "embed" ? "Booking widget on own sites" : c.channel === "docbook" ? "Docbook site and app" : c.channel}</span>
+              <span className="tabular-nums">{c.count}</span>
+            </li>
+          ))}
+          {data.bookingsByChannel.length === 0 ? <li>No bookings in window.</li> : null}
+        </ul>
+      </section>
     </>
   );
 }
