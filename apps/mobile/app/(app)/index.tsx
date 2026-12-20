@@ -3,76 +3,99 @@ import { Redirect, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { AppointmentDto } from "@docbook/api-client";
-import { Button, ListRow, Notice, Pill, RowGroup, StateView, statusTone, type IconName } from "@/components/ui";
+import { Button, ListRow, Notice, Pill, RowGroup, StateView, statusTone } from "@/components/ui";
 import { api } from "@/lib/api";
-import { formatIst, statusLabel } from "@/lib/format";
+import { dayChipLabel, formatCalendarDate, formatIstTime, istIsoDate, istYmdOf, statusLabel } from "@/lib/format";
 import { isAwaitingPayment } from "@/lib/payments";
-import { useSession } from "@/lib/session";
-import { colors } from "@/lib/theme";
+import { colors, radius, spacing, type } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 import { useT } from "@/lib/i18n/locale";
 import { WORKSPACE_HOME, useWorkspace } from "@/lib/workspace";
 
 const UPCOMING = new Set(["HELD", "PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"]);
 
-const SHORTCUTS: Array<{ label: string; icon: IconName; href: string }> = [
-  { label: "Medicines", icon: "medkit-outline", href: "/medicines" },
-  { label: "Health record", icon: "folder-open-outline", href: "/health" },
-  { label: "Prescriptions", icon: "document-text-outline", href: "/prescriptions" },
-  { label: "Vaccines", icon: "shield-checkmark-outline", href: "/vaccines" },
-  { label: "Family", icon: "people-outline", href: "/family" },
-  { label: "Invoices", icon: "receipt-outline", href: "/invoices" },
-];
+type FollowUp = { id: string; dueDate: string; note: string | null; doctor?: { slug?: string; name?: string } };
 
+/**
+ * Patient home. Order follows what matters today: the next visit (with the
+ * live queue on the day), follow-ups the doctor asked for, a quick consult,
+ * then the health tools that keep working after a visit.
+ */
 export default function HomeScreen() {
-  const { me } = useSession();
   const t = useT();
   const { workspace } = useWorkspace();
   const insets = useSafeAreaInsets();
+  const enabled = workspace === "patient";
   const visits = useLoad(() => api.listMyAppointments(), [], {
     fallback: "Could not load your visits.",
-    enabled: workspace === "patient",
+    enabled,
   });
-
+  const followUps = useLoad(
+    () => api.listFollowUps().then((r) => r.followUps as FollowUp[]).catch(() => [] as FollowUp[]),
+    [],
+    { enabled },
+  );
   if (workspace !== "patient") return <Redirect href={WORKSPACE_HOME[workspace]} />;
-
   const now = Date.now();
   const upcoming = (visits.data ?? [])
     .filter((a) => UPCOMING.has(a.status) && new Date(a.endsAt).getTime() > now - 3_600_000)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const next = upcoming[0];
-  const firstName = me?.user.name?.trim().split(/\s+/)[0] ?? "there";
+  const due = (followUps.data ?? []).slice(0, 2);
+  const reload = () => {
+    void visits.reload();
+    void followUps.reload();
+  };
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: 20, paddingTop: insets.top + 16, gap: 14, paddingBottom: 40 }}
-      refreshControl={<RefreshControl refreshing={visits.refreshing} onRefresh={() => void visits.reload()} />}
+      contentContainerStyle={{
+        padding: spacing.screen,
+        paddingTop: insets.top + spacing.lg,
+        gap: spacing.lg,
+        paddingBottom: spacing.xxl + spacing.sm,
+      }}
+      refreshControl={<RefreshControl refreshing={visits.refreshing} onRefresh={reload} tintColor={colors.primary} />}
     >
-      <View style={{ gap: 2 }}>
-        <Text style={{ color: colors.primary, fontWeight: "700", fontSize: 13, letterSpacing: 1 }}>DOCBOOK</Text>
-        <Text style={{ color: colors.ink, fontWeight: "700", fontSize: 26 }}>Hello, {firstName}</Text>
-        <Text style={{ color: colors.muted, fontSize: 15 }}>Take care of yourself and your family.</Text>
+      <View style={{ gap: spacing.xs }}>
+        <Text style={[type.footnote, { color: colors.muted }]}>{formatCalendarDate(istIsoDate())}</Text>
+        <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.ink }]}>
+          Your care
+        </Text>
       </View>
 
       <Pressable
         onPress={() => router.push("/(app)/search")}
         accessibilityRole="search"
-        style={{
+        accessibilityLabel="Find a doctor or speciality"
+        style={({ pressed }) => ({
           flexDirection: "row",
           alignItems: "center",
-          gap: 10,
+          gap: spacing.sm + 2,
           backgroundColor: colors.panel,
           borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: 14,
-          paddingHorizontal: 14,
-          minHeight: 50,
-        }}
+          borderColor: pressed ? colors.primary : colors.border,
+          borderRadius: radius.md,
+          paddingHorizontal: spacing.md + 2,
+          minHeight: 48,
+        })}
       >
         <Ionicons name="search" size={18} color={colors.muted} />
-        <Text style={{ color: colors.muted, fontSize: 15 }}>Find a doctor or speciality</Text>
+        <Text style={[type.subhead, { color: colors.muted }]}>Find a doctor or speciality</Text>
       </Pressable>
+
+      <StateView loading={visits.loading} error={visits.error} onRetry={() => void visits.reload()}>
+        {next ? (
+          <NextVisit visit={next} more={upcoming.length - 1} />
+        ) : (
+          <Notice icon="calendar-outline">No upcoming visits. Book one whenever you need care.</Notice>
+        )}
+      </StateView>
+
+      {due.map((f) => (
+        <FollowUpCard key={f.id} followUp={f} />
+      ))}
 
       <Pressable
         onPress={() => router.push("/consult")}
@@ -80,53 +103,45 @@ export default function HomeScreen() {
         style={({ pressed }) => ({
           flexDirection: "row",
           alignItems: "center",
-          gap: 12,
-          backgroundColor: pressed ? colors.primarySoft : colors.mint,
+          gap: spacing.md,
+          backgroundColor: pressed ? colors.mint : colors.panel,
           borderWidth: 1,
-          borderColor: colors.primarySoft,
-          borderRadius: 16,
-          padding: 14,
+          borderColor: colors.border,
+          borderRadius: radius.lg,
+          padding: spacing.lg,
         })}
       >
-        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="chatbubbles" size={20} color="#fff" />
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: colors.primarySoft,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons name="videocam-outline" size={22} color={colors.primary} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: colors.ink, fontWeight: "700", fontSize: 16 }}>{t("consult.consultNow")}</Text>
-          <Text style={{ color: colors.muted, fontSize: 13 }}>{t("consult.tilesTitle")}</Text>
+          <Text style={[type.headline, { color: colors.ink }]}>{t("consult.consultNow")}</Text>
+          <Text style={[type.footnote, { color: colors.muted }]}>{t("consult.tilesTitle")}</Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>
 
-      <StateView loading={visits.loading} error={visits.error} onRetry={() => void visits.reload()}>
-        {next ? <NextVisit visit={next} more={upcoming.length - 1} /> : (
-          <Notice icon="calendar-outline">No upcoming visits. Book one whenever you need care.</Notice>
-        )}
-      </StateView>
+      <RowGroup title="Your health">
+        <ListRow icon="medkit-outline" title="Medicines" subtitle="Today's doses and your log" onPress={() => router.push("/medicines")} />
+        <ListRow icon="document-text-outline" title="Prescriptions" onPress={() => router.push("/prescriptions")} />
+        <ListRow icon="folder-open-outline" title="Health record" subtitle="Reports, vitals and past visits" onPress={() => router.push("/health")} />
+        <ListRow icon="flask-outline" title="Lab tests" subtitle="Book tests and see your reports" onPress={() => router.push("/my-lab-tests")} />
+        <ListRow icon="shield-checkmark-outline" title="Vaccines" onPress={() => router.push("/vaccines")} />
+      </RowGroup>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        {SHORTCUTS.map((s) => (
-          <Pressable
-            key={s.href}
-            onPress={() => router.push(s.href)}
-            accessibilityRole="button"
-            style={({ pressed }) => ({
-              width: "31%",
-              flexGrow: 1,
-              backgroundColor: pressed ? colors.primarySoft : colors.panel,
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderRadius: 14,
-              paddingVertical: 14,
-              alignItems: "center",
-              gap: 6,
-            })}
-          >
-            <Ionicons name={s.icon} size={22} color={colors.primary} />
-            <Text style={{ color: colors.ink, fontSize: 13, fontWeight: "600" }}>{s.label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <RowGroup title="Family and payments">
+        <ListRow icon="people-outline" title="Family" subtitle="Book and keep records for them too" onPress={() => router.push("/family")} />
+        <ListRow icon="receipt-outline" title="Invoices" onPress={() => router.push("/invoices")} />
+      </RowGroup>
 
       <RowGroup title="After your visit">
         <ListRow icon="chatbubbles-outline" title={t("consult.myConsults")} onPress={() => router.push("/consults")} />
@@ -137,34 +152,132 @@ export default function HomeScreen() {
   );
 }
 
+/** The appointment slip: date and time on the left, who and where on the right. */
 function NextVisit({ visit, more }: { visit: AppointmentDto; more: number }) {
   const awaiting = isAwaitingPayment(visit);
+  const ymd = istYmdOf(visit.startsAt);
+  const today = ymd === istIsoDate();
+  const queue = useLoad(
+    () => api.visitQueuePosition(visit.id).then((r) => r.queue).catch(() => null),
+    [visit.id],
+    { enabled: today && (visit.status === "CONFIRMED" || visit.status === "CHECKED_IN"), pollMs: 60_000 },
+  );
+  const tone = awaiting ? "amber" : statusTone(visit.status);
   return (
     <Pressable
       onPress={() => router.push(`/visit/${visit.id}`)}
       accessibilityRole="button"
-      style={{ backgroundColor: colors.primary, borderRadius: 18, padding: 16, gap: 8 }}
+      accessibilityLabel={`Next visit: ${visit.doctor?.displayName ?? "your doctor"}, ${dayChipLabel(ymd)} at ${formatIstTime(visit.startsAt)}`}
+      style={({ pressed }) => ({
+        backgroundColor: colors.panel,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: pressed ? colors.primary : colors.border,
+        padding: spacing.lg,
+        gap: spacing.md,
+      })}
     >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ color: "#d8f3ef", fontWeight: "700", fontSize: 12, letterSpacing: 0.6 }}>NEXT VISIT</Text>
-        <Pill label={statusLabel(visit.status)} tone={awaiting ? "amber" : statusTone(visit.status) === "teal" ? "mint" : statusTone(visit.status)} />
+      <View style={{ flexDirection: "row", gap: spacing.md + 2 }}>
+        <View
+          style={{
+            minWidth: 88,
+            paddingHorizontal: spacing.sm,
+            borderRadius: radius.md,
+            backgroundColor: colors.primarySoft,
+            paddingVertical: spacing.sm + 2,
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 2,
+          }}
+        >
+          <Text style={[type.caption, { color: colors.primaryInk }]}>{dayChipLabel(ymd)}</Text>
+          <Text style={[type.headline, { color: colors.primaryInk, fontVariant: ["tabular-nums"] }]}>
+            {formatIstTime(visit.startsAt)}
+          </Text>
+        </View>
+        <View style={{ flex: 1, gap: spacing.xs }}>
+          <Text style={[type.footnote, { color: colors.muted }]}>Next visit</Text>
+          <Text style={[type.headline, { color: colors.ink }]} numberOfLines={1}>
+            {visit.doctor?.displayName ?? "Your doctor"}
+          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
+            <Pill label={awaiting ? "Payment due" : statusLabel(visit.status)} tone={tone} />
+            {visit.modality === "TELEMEDICINE" ? (
+              <Text style={[type.footnote, { color: colors.muted }]}>Video visit</Text>
+            ) : null}
+          </View>
+          {visit.familyMember?.fullName ? (
+            <Text style={[type.footnote, { color: colors.muted }]}>For {visit.familyMember.fullName}</Text>
+          ) : null}
+        </View>
       </View>
-      <Text style={{ color: "#fff", fontSize: 19, fontWeight: "700" }}>{visit.doctor?.displayName ?? "Your doctor"}</Text>
-      <Text style={{ color: "#e6fffb", fontSize: 15 }}>
-        {formatIst(visit.startsAt)}
-        {visit.modality === "TELEMEDICINE" ? " · Video visit" : ""}
-      </Text>
-      {visit.familyMember?.fullName ? (
-        <Text style={{ color: "#e6fffb", fontSize: 13 }}>For {visit.familyMember.fullName}</Text>
+
+      {queue.data ? (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: spacing.sm,
+            backgroundColor: colors.bg,
+            borderRadius: radius.sm,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm + 2,
+          }}
+        >
+          <Ionicons name="people-outline" size={16} color={colors.primary} />
+          <Text style={[type.footnote, { color: colors.ink, flex: 1 }]}>
+            {queue.data.ahead === 0
+              ? "You're next in line"
+              : `${queue.data.ahead} ${queue.data.ahead === 1 ? "person" : "people"} ahead of you, about ${queue.data.etaMin} min`}
+            {queue.data.runningLateMin ? ` · running ${queue.data.runningLateMin} min late` : ""}
+          </Text>
+        </View>
       ) : null}
-      <View style={{ marginTop: 4 }}>
-        <Button label={awaiting ? "Finish payment" : "View details"} variant="ghost" compact onPress={() => router.push(`/visit/${visit.id}`)} />
-      </View>
+
+      {awaiting ? (
+        <Button label="Finish payment" compact onPress={() => router.push(`/visit/${visit.id}`)} />
+      ) : null}
       {more > 0 ? (
-        <Text style={{ color: "#d8f3ef", fontSize: 13 }}>
-          +{more} more upcoming visit{more === 1 ? "" : "s"}
+        <Text style={[type.footnote, { color: colors.muted }]}>
+          {more} more upcoming visit{more === 1 ? "" : "s"}
         </Text>
       ) : null}
     </Pressable>
+  );
+}
+
+/** A follow-up the doctor asked for, with a direct way to book it. */
+function FollowUpCard({ followUp }: { followUp: FollowUp }) {
+  const slug = followUp.doctor?.slug;
+  const overdue = followUp.dueDate.slice(0, 10) < istIsoDate();
+  return (
+    <View
+      style={{
+        backgroundColor: colors.panel,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.border,
+        padding: spacing.lg,
+        gap: spacing.md,
+      }}
+    >
+      <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "flex-start" }}>
+        <Ionicons name="refresh-circle-outline" size={22} color={colors.primary} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[type.headline, { color: colors.ink }]}>
+            Follow-up {overdue ? "was due" : "due"} {dayChipLabel(followUp.dueDate.slice(0, 10))}
+          </Text>
+          {followUp.doctor?.name ? (
+            <Text style={[type.footnote, { color: colors.muted }]}>Suggested by {followUp.doctor.name}</Text>
+          ) : null}
+          {followUp.note ? (
+            <Text style={[type.subhead, { color: colors.ink, marginTop: spacing.xs }]} numberOfLines={3}>
+              {followUp.note}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      {slug ? <Button label="Book follow-up" variant="ghost" compact onPress={() => router.push(`/book/${slug}`)} /> : null}
+    </View>
   );
 }

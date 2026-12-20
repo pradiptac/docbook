@@ -114,17 +114,17 @@ export function Button({
         variant === "ghost" && styles.buttonGhost,
         variant === "danger" && styles.buttonDanger,
         (disabled || loading) && styles.buttonDisabled,
-        pressed && { opacity: 0.85 },
+        pressed && (variant === "primary" ? { backgroundColor: colors.primaryPressed, transform: [{ scale: 0.98 }] } : { opacity: 0.85 }),
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === "ghost" ? colors.primary : "#fff"} />
+        <ActivityIndicator color={variant === "ghost" ? colors.primary : colors.onPrimary} />
       ) : (
         <Text
           style={[
             styles.buttonLabel,
-            variant === "ghost" && { color: colors.primary },
-            variant === "danger" && { color: "#fff" },
+            variant === "ghost" && { color: colors.primaryInk },
+            variant === "danger" && { color: colors.onPrimary },
           ]}
         >
           {label}
@@ -305,7 +305,7 @@ export type PillTone = "teal" | "mint" | "grey" | "amber" | "red";
 
 const PILL: Record<PillTone, { bg: string; fg: string }> = {
   teal: { bg: colors.primarySoft, fg: colors.primary },
-  mint: { bg: colors.mint, fg: "#047857" },
+  mint: { bg: colors.mint, fg: colors.primaryInk },
   grey: { bg: colors.greySoft, fg: colors.muted },
   amber: { bg: colors.amberSoft, fg: colors.amber },
   red: { bg: colors.dangerSoft, fg: colors.danger },
@@ -385,7 +385,7 @@ export function ToggleRow({
         onValueChange={onChange}
         disabled={disabled}
         trackColor={{ true: colors.primary, false: colors.border }}
-        thumbColor="#fff"
+        thumbColor={colors.panel}
         accessibilityLabel={label}
       />
     </View>
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   rowTitle: {
     color: colors.ink,
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   rowSubtitle: {
     color: colors.muted,
@@ -505,9 +505,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   group: {
     borderRadius: 16,
@@ -518,10 +518,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: colors.muted,
-    fontSize: 13,
-    fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
+    fontSize: 14,
+    fontWeight: "600",
     marginTop: 4,
   },
   label: {
@@ -537,7 +535,7 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   chipWrap: {
     flexDirection: "row",
@@ -580,7 +578,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.ink,
   },
   muted: {
@@ -599,7 +597,7 @@ const styles = StyleSheet.create({
   field: {
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: "#fff",
+    backgroundColor: colors.panel,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -626,7 +624,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   buttonLabel: {
-    color: "#fff",
+    color: colors.onPrimary,
     fontSize: 16,
     fontWeight: "600",
   },
@@ -636,7 +634,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: "#fff",
+    backgroundColor: colors.panel,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -650,8 +648,8 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   chipLabelSelected: {
-    color: colors.primary,
-    fontWeight: "700",
+    color: colors.primaryInk,
+    fontWeight: "600",
   },
   error: {
     color: colors.danger,
