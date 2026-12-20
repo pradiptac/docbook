@@ -80,6 +80,21 @@ export const SLIDE_ART_OPTIONS = [
   { value: "app", label: "Phone app" },
 ];
 
+/** Looping motion graphics a slide can show (see apps/web medical-motion.tsx). */
+export const SLIDE_MOTION_OPTIONS = [
+  { value: "none", label: "None (use the picture above)" },
+  { value: "heartbeat", label: "Heartbeat on a monitor" },
+  { value: "breathing", label: "Breathing lungs" },
+  { value: "dna", label: "Turning DNA" },
+  { value: "labBubbles", label: "Lab tubes bubbling" },
+  { value: "pillReminder", label: "Medicine reminder" },
+  { value: "videoCall", label: "Doctor on a video call" },
+  { value: "calendarBook", label: "Booking a day" },
+  { value: "feverCool", label: "Fever coming down" },
+  { value: "microscope", label: "Cell under a microscope" },
+  { value: "brainCalm", label: "Calm brain" },
+];
+
 /** Every section type the builder offers. Order here is the order in "Add section". */
 export const SECTION_DEFS: SectionDef[] = [
   // ── Heroes ────────────────────────────────────────────────────────────
@@ -208,6 +223,29 @@ export const SECTION_DEFS: SectionDef[] = [
     ],
   },
   {
+    type: "medicalBand",
+    name: "Medical icons band",
+    description: "Two slow rows of colour pictures: test equipment and body parts. Pauses on hover.",
+    group: "content",
+    icon: "heart-pulse",
+    fields: [
+      eyebrow,
+      title("home.bandTitle"),
+      { ...subtitle, fallbackKey: "home.bandSupport" } as FieldDef,
+      {
+        kind: "select",
+        key: "rows",
+        label: "Rows",
+        default: "both",
+        options: [
+          { value: "both", label: "Equipment and body parts" },
+          { value: "equipment", label: "Test equipment only" },
+          { value: "body", label: "Body parts only" },
+        ],
+      },
+    ],
+  },
+  {
     type: "slider",
     name: "Slider",
     description: "Slides that move on their own or by swipe: a medical picture or your photo, heading, text and button.",
@@ -232,6 +270,13 @@ export const SECTION_DEFS: SectionDef[] = [
             label: "Picture",
             default: "doctor",
             options: SLIDE_ART_OPTIONS,
+          },
+          {
+            kind: "select",
+            key: "motion",
+            label: "Animated picture (replaces the picture)",
+            default: "none",
+            options: SLIDE_MOTION_OPTIONS,
           },
           { kind: "image", key: "image", label: "Your own photo (replaces the picture)", aspect: 4 / 3 },
           {

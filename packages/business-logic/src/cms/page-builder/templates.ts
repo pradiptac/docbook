@@ -22,6 +22,9 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
       s.design.background = "white";
     }),
     make("specialityGrid"),
+    make("medicalBand", (s) => {
+      s.design.background = "white";
+    }),
     make("doctorCarousel"),
     make("steps", (s) => {
       s.design.background = "white";

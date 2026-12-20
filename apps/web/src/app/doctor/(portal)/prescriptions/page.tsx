@@ -96,7 +96,7 @@ async function Content() {
       <section className="uv-fade-up-delay-2 flex flex-col gap-3">
         <h2 className="font-heading text-xl font-medium">{t("portal.recent")}</h2>
         {prescriptions.length === 0 ? (
-          <EmptyState art="pills"
+          <EmptyState art="pills" motion="pillReminder"
             icon={<Pill aria-hidden />}
             title="No prescriptions yet"
             description="Prescriptions you write after a completed visit appear here."

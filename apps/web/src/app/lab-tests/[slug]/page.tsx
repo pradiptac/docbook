@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { MedicalMotion } from "@/components/illustrations/medical-motion";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -129,6 +130,7 @@ async function Content({ params }: { params: Params }) {
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="uv-panel flex flex-col gap-3 p-5">
+            <MedicalMotion name="microscope" className="mx-auto hidden w-44 lg:block" />
             <p className="text-sm text-muted-foreground">{t("labs.price")}</p>
             <p className="font-heading text-3xl font-semibold tabular-nums">{rupees(test.pricePaise)}</p>
             <AddToCart id={test.id} lab={{ slug: test.lab.slug, name: test.lab.name }} size="lg" />

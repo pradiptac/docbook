@@ -97,6 +97,7 @@ export function sliderStarter(): Record<string, FieldValue> {
       {
         _id: "s1",
         art: "video",
+        motion: "videoCall",
         tone: "sky",
         eyebrow: { en: "From home", hi: "घर से" },
         title: { en: "See a doctor by video", hi: "वीडियो पर डॉक्टर से मिलें" },
@@ -109,6 +110,7 @@ export function sliderStarter(): Record<string, FieldValue> {
       {
         _id: "s2",
         art: "lab",
+        motion: "labBubbles",
         tone: "mint",
         eyebrow: { en: "Lab tests", hi: "लैब टेस्ट" },
         title: { en: "Lab tests, report in your record", hi: "लैब टेस्ट, रिपोर्ट आपके रिकॉर्ड में" },
@@ -121,6 +123,7 @@ export function sliderStarter(): Record<string, FieldValue> {
       {
         _id: "s3",
         art: "find",
+        motion: "heartbeat",
         tone: "peach",
         eyebrow: { en: "Not sure who to see?", hi: "किससे मिलें, पता नहीं?" },
         title: { en: "Start from what you feel", hi: "जो महसूस हो रहा है, वहीं से शुरू करें" },
@@ -133,6 +136,7 @@ export function sliderStarter(): Record<string, FieldValue> {
       {
         _id: "s4",
         art: "library",
+        motion: "brainCalm",
         tone: "mint",
         eyebrow: { en: "Health library", hi: "हेल्थ लाइब्रेरी" },
         title: { en: "Read before your visit", hi: "मिलने से पहले पढ़ें" },

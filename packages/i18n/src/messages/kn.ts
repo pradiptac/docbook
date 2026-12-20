@@ -75,6 +75,8 @@ export const kn: MessageTree = {
     pauseSlides: "ಸ್ಲೈಡ್ ನಿಲ್ಲಿಸಿ",
     playSlides: "ಸ್ಲೈಡ್ ಆರಂಭಿಸಿ",
     goToSlide: "ಸ್ಲೈಡ್ {n}ಗೆ ಹೋಗಿ",
+    bandTitle: "ತಪಾಸಣೆಯಿಂದ ಪರೀಕ್ಷೆಯವರೆಗೆ, ತಲೆಯಿಂದ ಕಾಲಿನವರೆಗೆ",
+    bandSupport: "ಸ್ಟೆತೊಸ್ಕೋಪ್, ಲ್ಯಾಬ್ ಪರೀಕ್ಷೆ, ಸ್ಕ್ಯಾನ್ ಮತ್ತು ಅವನ್ನು ಓದುವ ವೈದ್ಯರು, ನಿಮ್ಮ ದೇಹದ ಪ್ರತಿ ಭಾಗಕ್ಕೂ.",
     playTicker: "ಸ್ಕ್ರೋಲ್ ಆರಂಭಿಸಿ",
     statsTitle: "ಸಂಖ್ಯೆಗಳಲ್ಲಿ {brand}",
     statDoctors: "ಪರಿಶೀಲಿತ ವೈದ್ಯರು",

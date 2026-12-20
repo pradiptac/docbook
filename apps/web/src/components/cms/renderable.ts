@@ -30,4 +30,5 @@ export const RENDERABLE_TYPES = [
   "careJourney",
   "providerBand",
   "slider",
+  "medicalBand",
 ] as const;

@@ -1,4 +1,5 @@
 import { Suspense, cache, type ReactNode } from "react";
+import { MedicalSpot, SPOT_FOR_ICON } from "@/components/illustrations/medical-spots";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowRight, Check, Hospital, Stethoscope, Video } from "lucide-react";
@@ -48,9 +49,13 @@ async function NeedTiles({ s }: { s: Section }) {
               href={href}
               className="db-press group flex h-full min-h-[8.5rem] flex-col justify-between gap-4 cms-rounded bg-white p-4 ring-1 ring-[var(--cms-ink)]/[.07] transition-[box-shadow,background-color] duration-200 hover:bg-[#fbfdfc] hover:ring-[var(--cms-accent)]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)] sm:p-5"
             >
-              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-[var(--cms-accent-soft)] text-[var(--cms-accent-ink)] transition-colors duration-200 group-hover:bg-[var(--cms-accent)] group-hover:text-white">
-                <CmsIcon name={it.icon} className="size-5" />
-              </span>
+              {SPOT_FOR_ICON[str(it.icon)] ? (
+                <MedicalSpot name={SPOT_FOR_ICON[str(it.icon)]!} className="size-14" />
+              ) : (
+                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-[var(--cms-accent-soft)] text-[var(--cms-accent-ink)] transition-colors duration-200 group-hover:bg-[var(--cms-accent)] group-hover:text-white">
+                  <CmsIcon name={it.icon} className="size-5" />
+                </span>
+              )}
               <span className="flex flex-col gap-1">
                 <span className="text-[15px] font-medium leading-snug text-[var(--cms-ink)] sm:text-base">
                   <CmsText value={it.title} />

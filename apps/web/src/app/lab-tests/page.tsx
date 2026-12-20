@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { MedicalSpot, spotForLabTest } from "@/components/illustrations/medical-spots";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -31,7 +32,8 @@ function TestCard({ test, t }: { test: LabTestCard; t: Awaited<ReturnType<typeof
   return (
     <li className="uv-panel flex flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+        <MedicalSpot name={test.kind === "PACKAGE" ? "firstAid" : spotForLabTest(test.name)} className="size-11 shrink-0" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           {test.kind === "PACKAGE" ? (
             <span className="w-fit rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">{t("labs.package")}</span>
           ) : null}
@@ -97,7 +99,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
   return (
     <>
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: t("labs.title"), path: "/lab-tests" }]} />
-      <DiscoveryHero art="lab" eyebrow={t("labs.eyebrow")} title={t("labs.title")} subtitle={t("labs.subtitle")}>
+      <DiscoveryHero motion="labBubbles" eyebrow={t("labs.eyebrow")} title={t("labs.title")} subtitle={t("labs.subtitle")}>
         <form action="/lab-tests" method="get" role="search" className="flex max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-background p-1.5 sm:flex-row sm:items-center">
           <label className="flex min-w-0 flex-1 items-center gap-2.5 px-2.5">
             <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />

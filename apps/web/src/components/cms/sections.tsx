@@ -1,4 +1,5 @@
 import { Suspense, cache, type ComponentType, type ReactNode } from "react";
+import { MedicalSpot, SPOT_FOR_SPECIALITY } from "@/components/illustrations/medical-spots";
 import { connection } from "next/server";
 import Link from "next/link";
 import {
@@ -57,6 +58,9 @@ import { HeroBookingPreview } from "@/components/marketing/hero-booking-preview"
 import { CareJourney } from "@/components/marketing/care-journey";
 import { MedicalArt, type MedicalArtName } from "@/components/illustrations/medical-art";
 import { CmsSlider } from "./cms-slider";
+import { MedicalMotion } from "@/components/illustrations/medical-motion";
+import { MOTION_NAMES, type MotionName } from "@/components/illustrations/medical-motion-names";
+import { MedicalBand } from "./medical-band";
 import { SectionHeading, SectionShell, hasText, type RenderCtx } from "./section-shell";
 import { LeadFormSection, LogoWall, Pricing, Testimonials } from "./sections-extra";
 import { CareNeeds, ProviderBand } from "./sections-care";
@@ -393,9 +397,13 @@ async function SpecialityTiles({ s }: { s: Section }) {
               href={`/search?speciality=${encodeURIComponent(slug)}`}
               className="db-press group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 cms-rounded bg-white p-4 text-[var(--cms-ink)] ring-1 ring-[var(--cms-accent)]/10 transition-colors hover:bg-[var(--cms-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
             >
-              <span className="inline-flex size-10 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-white motion-reduce:transition-none motion-reduce:group-hover:transform-none">
-                <Icon className="size-5" aria-hidden />
-              </span>
+              {SPOT_FOR_SPECIALITY[slug] ? (
+                <MedicalSpot name={SPOT_FOR_SPECIALITY[slug]!} className="size-12" />
+              ) : (
+                <span className="inline-flex size-10 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-white motion-reduce:transition-none motion-reduce:group-hover:transform-none">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+              )}
               <span className="text-[15px] font-semibold leading-snug">{name}</span>
             </Link>
           </li>
@@ -678,8 +686,12 @@ function SliderSection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           const artName = str(it.art, "doctor") as MedicalArtName;
           const art = SLIDE_ART.has(artName) ? artName : "doctor";
           const tone = SLIDE_TONES[str(it.tone, "mint")] ?? SLIDE_TONES.mint;
+          const motionName = str(it.motion, "none") as MotionName;
+          const motion = (MOTION_NAMES as readonly string[]).includes(motionName) ? motionName : null;
           const picture = img ? (
             <CmsImg img={img} sizes="(min-width: 1024px) 480px, 90vw" className="aspect-[4/3] w-full cms-rounded object-cover" />
+          ) : motion ? (
+            <MedicalMotion name={motion} />
           ) : (
             <MedicalArt name={art} />
           );
@@ -726,6 +738,16 @@ function SliderSection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           );
         })}
       </CmsSlider>
+    </SectionShell>
+  );
+}
+
+function MedicalBandSection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  const rows = str(s.props.rows, "both");
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="home.bandTitle" subtitleFallbackKey="home.bandSupport" />
+      <MedicalBand rows={rows === "equipment" || rows === "body" ? rows : "both"} />
     </SectionShell>
   );
 }
@@ -1204,6 +1226,7 @@ export const SECTION_RENDERERS: Record<string, (props: { s: Section; ctx: Render
   careNeeds: CareNeeds,
   careJourney: CareJourneySection,
   slider: SliderSection,
+  medicalBand: MedicalBandSection,
   providerBand: ProviderBand,
 };
 
