@@ -27,7 +27,8 @@ import {
 import { api } from "@/lib/api";
 import { formatIstTime, istIsoDate } from "@/lib/format";
 import { useSession } from "@/lib/session";
-import { colors } from "@/lib/theme";
+import { colors, hues, type Hue } from "@/lib/theme";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 import { webScreenHref } from "@/lib/web-session";
 
@@ -104,9 +105,9 @@ export default function DoctorHomeScreen() {
               />
             </View>
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <Stat label="Waiting" value={active.length} />
-              <Stat label="Seen" value={done} />
-              <Stat label="Today" value={queue.length} />
+              <Stat label="Waiting" value={active.length} icon="hourglass-outline" hue="amber" />
+              <Stat label="Seen" value={done} icon="checkmark-circle-outline" hue="mint" />
+              <Stat label="Today" value={queue.length} icon="calendar-outline" hue="sky" />
             </View>
             {note ? <Notice>{note}</Notice> : null}
             <ErrorText>{error}</ErrorText>
@@ -254,11 +255,18 @@ export default function DoctorHomeScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value, icon, hue }: { label: string; value: number; icon: keyof typeof Ionicons.glyphMap; hue: Hue }) {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.panel, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 12 }}>
-      <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700" }}>{value}</Text>
-      <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "600" }}>{label}</Text>
+    <View
+      style={{ flex: 1, backgroundColor: colors.panel, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 6 }}
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+    >
+      <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: hues[hue].soft, alignItems: "center", justifyContent: "center" }}>
+        <Ionicons name={icon} size={15} color={hues[hue].ink} />
+      </View>
+      <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{value}</Text>
+      <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "500" }}>{label}</Text>
     </View>
   );
 }

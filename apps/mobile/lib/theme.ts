@@ -55,3 +55,32 @@ export const type = {
   footnote: { fontSize: 13, lineHeight: 18, fontWeight: "400" as const },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: "500" as const },
 };
+
+/**
+ * Small-component colours (icon tiles, chips, stat icons), the same seven
+ * hues as the web (`--hue-*`). Each pair passes 4.5:1 as ink on its soft tile.
+ * Surfaces, text and buttons stay on the neutrals and the teal accent above.
+ */
+export const hues = {
+  teal: { ink: "#0E7C74", soft: "#DDF3EF" },
+  sky: { ink: "#1F6FB2", soft: "#E2EFFB" },
+  lavender: { ink: "#6A4FB8", soft: "#EEE9FB" },
+  peach: { ink: "#B4502A", soft: "#FDEBE2" },
+  mint: { ink: "#2E7D4F", soft: "#E3F5EA" },
+  amber: { ink: "#946200", soft: "#FCF1D6" },
+  rose: { ink: "#B23A5B", soft: "#FBE7EE" },
+} as const;
+
+export type Hue = keyof typeof hues;
+export const HUE_ORDER: Hue[] = ["teal", "sky", "lavender", "peach", "mint", "amber", "rose"];
+
+export function hueAt(i: number): Hue {
+  return HUE_ORDER[((i % HUE_ORDER.length) + HUE_ORDER.length) % HUE_ORDER.length]!;
+}
+
+/** A stable hue for a key (an icon name or a label), as on the web. */
+export function hueFor(key: string): Hue {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+  return hueAt(Math.abs(h));
+}

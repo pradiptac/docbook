@@ -15,7 +15,7 @@ import {
   type TextInputProps,
   type ViewProps,
 } from "react-native";
-import { colors, spacing } from "@/lib/theme";
+import { colors, hueFor, hues, spacing, type Hue } from "@/lib/theme";
 
 export function Screen({ children, style, ...rest }: ViewProps) {
   return (
@@ -234,6 +234,7 @@ export function ListRow({
   onPress,
   badge,
   external,
+  tone,
 }: {
   title: string;
   subtitle?: string | null;
@@ -243,7 +244,10 @@ export function ListRow({
   badge?: number;
   /** Opens a web page: shows a small globe instead of a chevron. */
   external?: boolean;
+  /** Icon tile colour; by default a stable hue picked from the icon. */
+  tone?: Hue;
 }) {
+  const hue = hues[tone ?? hueFor(icon ?? title)];
   return (
     <Pressable
       onPress={onPress}
@@ -252,8 +256,8 @@ export function ListRow({
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.greySoft }]}
     >
       {icon ? (
-        <View style={styles.rowIcon}>
-          <Ionicons name={icon} size={18} color={colors.primary} />
+        <View style={[styles.rowIcon, { backgroundColor: hue.soft }]}>
+          <Ionicons name={icon} size={18} color={hue.ink} />
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
@@ -301,9 +305,13 @@ export function Label({ children }: { children: ReactNode }) {
   return <Text style={styles.label}>{children}</Text>;
 }
 
-export type PillTone = "teal" | "mint" | "grey" | "amber" | "red";
+export type PillTone = "teal" | "mint" | "grey" | "amber" | "red" | "sky" | "lavender" | "peach" | "rose";
 
 const PILL: Record<PillTone, { bg: string; fg: string }> = {
+  sky: { bg: hues.sky.soft, fg: hues.sky.ink },
+  lavender: { bg: hues.lavender.soft, fg: hues.lavender.ink },
+  peach: { bg: hues.peach.soft, fg: hues.peach.ink },
+  rose: { bg: hues.rose.soft, fg: hues.rose.ink },
   teal: { bg: colors.primarySoft, fg: colors.primary },
   mint: { bg: colors.mint, fg: colors.primaryInk },
   grey: { bg: colors.greySoft, fg: colors.muted },
