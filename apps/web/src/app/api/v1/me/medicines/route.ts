@@ -7,7 +7,7 @@ export async function GET() {
   return meRoute((userId) => medicineDashboard(prisma, userId));
 }
 
-/** `{ prescriptionId }` to add every line of a prescription, or `{ medicineName, dosage, times, days }`. */
+/** `{ prescriptionId }` to add every line of a prescription, or `{ medicineName, dosage, times, days, pillsLeft?, refillAtPills? }`. */
 export async function POST(request: Request) {
   return meRoute(
     async (userId) => {
@@ -20,6 +20,8 @@ export async function POST(request: Request) {
         dosage: typeof b.dosage === "string" ? b.dosage : null,
         times: Array.isArray(b.times) ? b.times.map(String) : [],
         days: b.days == null || b.days === "" ? null : Number(b.days),
+        pillsLeft: b.pillsLeft,
+        refillAtPills: b.refillAtPills,
       });
     },
     { status: 201 },

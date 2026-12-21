@@ -67,3 +67,10 @@ export type DoctorProfessionalInput = z.infer<typeof doctorProfessionalSchema>;
 export type DoctorPracticeInput = z.infer<typeof doctorPracticeSchema>;
 export type DoctorConsultationInput = z.infer<typeof doctorConsultationSchema>;
 export type DoctorAvailabilityInput = z.infer<typeof doctorAvailabilitySchema>;
+
+/** Doctor settings: home visits. Fee in paise; PIN codes are 6 digits. */
+export const homeVisitSettingsSchema = z.object({
+  offersHomeVisits: z.boolean(),
+  homeVisitFeePaise: z.number().int().min(0).max(10_000_000).nullable(),
+  homeVisitPincodes: z.array(z.string().trim().regex(/^[1-9]\d{5}$/, "Use 6-digit PIN codes.")).max(200),
+});

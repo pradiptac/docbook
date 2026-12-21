@@ -4,6 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Clock, Pause, Pill, Play, Plus, SkipForward, Trash2, Undo2 } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { HUE_TILE, type Hue } from "@/lib/hues";
+import {
+  CopyMedicineList,
+  REFILL_AT_OPTIONS,
+  RefillPanel,
+  StockBar,
+  StockEditor,
+  type RefillInfo,
+} from "./medicine-refill";
 
 type Reminder = {
   id: string;
@@ -15,6 +24,12 @@ type Reminder = {
   endDate: string | null;
   active: boolean;
   daysLeft: number | null;
+  pillsLeft: number | null;
+  refillAtPills: number;
+  stockDaysLeft: number | null;
+  stockLevel: "ok" | "low" | "out" | null;
+  fromPrescription: boolean;
+  refill: RefillInfo | null;
 };
 type Slot = {
   reminderId: string;
@@ -80,6 +95,11 @@ async function send(url: string, init: RequestInit): Promise<boolean> {
   }
 }
 
+/** Icon tile colour: stock state when tracked, else teal. */
+function stockHue(r: Reminder): Hue {
+  return r.stockLevel === "out" ? "rose" : r.stockLevel === "low" ? "amber" : r.stockLevel === "ok" ? "mint" : "teal";
+}
+
 export function MedicineBoard() {
   const t = useT();
   const [data, setData] = useState<Dashboard | null>(null);
@@ -141,7 +161,14 @@ export function MedicineBoard() {
     const res = await fetch("/api/v1/me/medicines", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ medicineName: f.get("name"), dosage: f.get("dosage"), days: f.get("days"), times }),
+      body: JSON.stringify({
+        medicineName: f.get("name"),
+        dosage: f.get("dosage"),
+        days: f.get("days"),
+        times,
+        pillsLeft: f.get("pillsLeft") || null,
+        refillAtPills: f.get("refillAtPills"),
+      }),
     }).catch(() => null);
     if (!res) {
       setError(t("engage.saveFailed"));
@@ -310,12 +337,15 @@ export function MedicineBoard() {
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold">{t("engage.mReminders")}</h2>
-          {!adding ? (
-            <button type="button" className="uv-btn-secondary h-9" onClick={() => setAdding(true)}>
-              <Plus className="size-4" aria-hidden />
-              {t("engage.mAdd")}
-            </button>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <CopyMedicineList reminders={data.reminders} />
+            {!adding ? (
+              <button type="button" className="uv-btn-secondary h-9" onClick={() => setAdding(true)}>
+                <Plus className="size-4" aria-hidden />
+                {t("engage.mAdd")}
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {adding ? (
@@ -391,6 +421,20 @@ export function MedicineBoard() {
               <span className="font-medium">{t("engage.mDays")}</span>
               <input name="days" type="number" min={1} max={365} className="uv-input h-10" placeholder={t("engage.mDaysPlaceholder")} />
             </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="font-medium">Tablets/doses left</span>
+              <input name="pillsLeft" type="number" min={0} max={9999} className="uv-input h-10" placeholder="Optional, e.g. 30" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="font-medium">Remind me to reorder at</span>
+              <select name="refillAtPills" defaultValue="5" className="uv-input h-10">
+                {REFILL_AT_OPTIONS.map((n) => (
+                  <option key={n} value={n}>
+                    {n} left
+                  </option>
+                ))}
+              </select>
+            </label>
             {error ? (
               <p role="alert" className="text-sm text-destructive sm:col-span-3">
                 {error}
@@ -413,7 +457,7 @@ export function MedicineBoard() {
           <ul className="grid gap-2 sm:grid-cols-2">
             {data.reminders.map((r) => (
               <li key={r.id} className={`uv-panel flex items-start gap-3 p-3 ${r.active ? "" : "opacity-60"}`}>
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${HUE_TILE[stockHue(r)]}`}>
                   <Pill className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -430,6 +474,9 @@ export function MedicineBoard() {
                           ? t("engage.mEnded")
                           : t("engage.mDaysLeft", { count: r.daysLeft })}
                   </p>
+                  <StockBar r={r} />
+                  <StockEditor r={r} onSaved={() => void load()} />
+                  <RefillPanel r={r} onChanged={() => void load()} />
                 </div>
                 <button
                   type="button"

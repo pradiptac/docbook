@@ -25,6 +25,11 @@ function Token({ r, tone }: { r: Row; tone: "now" | "wait" | "booked" }) {
       {r.walkIn ? <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">walk-in</span> : null}
       {r.checkedInForm ? <span className="rounded bg-brand-soft px-1 text-[10px] text-brand">form</span> : null}
       {r.late ? <span className="rounded bg-warning-soft px-1 text-[10px] text-warning">late</span> : null}
+      {r.patientConfirmed ? (
+        <span className="rounded bg-hue-mint-soft px-1 text-[10px] text-hue-mint" title="Patient confirmed from the reminder">
+          confirmed
+        </span>
+      ) : null}
       {tone === "booked" ? <span className="text-xs tabular-nums text-muted-foreground">{time(r.startsAt)}</span> : null}
     </li>
   );

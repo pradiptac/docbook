@@ -4,7 +4,7 @@ import { trackEvent } from "@/lib/track";
 import { MedicalArt } from "@/components/illustrations/medical-art";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Building2, HeartHandshake, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
+import { Building2, HeartHandshake, House, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { RatingInline } from "@/components/profile/profile-parts";
 import { useT } from "@/components/i18n/locale-provider";
@@ -48,6 +48,7 @@ type ClinicResult = {
 };
 
 type Speciality = { id: string; name: string; slug: string };
+export type InsurerOption = { id: string; name: string };
 type Tab = "doctors" | "clinics";
 /** Default is `relevance` ("Recommended") — API featured / promote order. */
 type Sort = "relevance" | "rating" | "soonest" | "fee";
@@ -102,6 +103,8 @@ function setDoctorParams(params: URLSearchParams, f: Filters) {
   if (f.gender) params.set("gender", f.gender);
   if (f.language) params.set("language", f.language);
   if (f.video) params.set("video", "1");
+  if (f.homeVisit) params.set("homeVisit", "1");
+  if (f.insurer) params.set("insurer", f.insurer);
 }
 
 function doctorFilterCount(f: Filters): number {
@@ -111,7 +114,9 @@ function doctorFilterCount(f: Filters): number {
     (f.minRating ? 1 : 0) +
     (f.gender ? 1 : 0) +
     (f.language ? 1 : 0) +
-    (f.video ? 1 : 0)
+    (f.video ? 1 : 0) +
+    (f.homeVisit ? 1 : 0) +
+    (f.insurer ? 1 : 0)
   );
 }
 
@@ -187,6 +192,8 @@ export function SearchClient({
   languages = [],
   initialDoctorFilters = EMPTY_DOCTOR_FILTERS,
   initialConcern = null,
+  insurers = [],
+  myInsurers = [],
 }: {
   specialities: Speciality[];
   initialTab?: Tab;
@@ -198,6 +205,10 @@ export function SearchClient({
   languages?: string[];
   initialDoctorFilters?: DoctorFilters;
   initialConcern?: SearchConcern | null;
+  /** Active insurers and TPAs for the Insurance filter. */
+  insurers?: InsurerOption[];
+  /** Insurers on the signed-in patient's saved policies (hint only). */
+  myInsurers?: InsurerOption[];
 }) {
   const [filters, setFilters] = useState<Filters>({
     tab: initialTab,
@@ -340,6 +351,8 @@ export function SearchClient({
       }}
       onSpeciality={(speciality) => apply({ speciality, concern: "" })}
       languages={languages}
+      insurers={insurers}
+      myInsurers={myInsurers}
       onDoctorFilters={(patch) => apply(patch)}
       onSort={setSort}
       onClear={clearFilters}
@@ -570,6 +583,8 @@ function FilterPanel({
   onTab,
   onSpeciality,
   languages,
+  insurers,
+  myInsurers,
   onDoctorFilters,
   onSort,
   onClear,
@@ -581,6 +596,8 @@ function FilterPanel({
   onTab: (tab: Tab) => void;
   onSpeciality: (slug: string) => void;
   languages: string[];
+  insurers: InsurerOption[];
+  myInsurers: InsurerOption[];
   onDoctorFilters: (patch: Partial<DoctorFilters>) => void;
   onSort: (sort: Sort) => void;
   onClear: () => void;
@@ -664,6 +681,34 @@ function FilterPanel({
               onChange={(language) => onDoctorFilters({ language })}
             />
           ) : null}
+          {insurers.length ? (
+            <div className="flex flex-col gap-1.5">
+              <FilterSelect
+                label="Insurance"
+                value={filters.insurer}
+                options={[
+                  { value: "", label: "Any insurance" },
+                  ...insurers.map((i) => ({ value: i.id, label: i.name })),
+                ]}
+                onChange={(insurer) => onDoctorFilters({ insurer })}
+              />
+              {!filters.insurer
+                ? myInsurers
+                    .filter((m) => insurers.some((i) => i.id === m.id))
+                    .slice(0, 2)
+                    .map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => onDoctorFilters({ insurer: m.id })}
+                        className="self-start rounded-lg bg-hue-mint-soft px-2.5 py-1 text-left text-xs font-medium text-hue-mint hover:opacity-90"
+                      >
+                        Filter by your insurer: {m.name}
+                      </button>
+                    ))
+                : null}
+            </div>
+          ) : null}
           <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-foreground/85 hover:bg-muted">
             <input
               type="checkbox"
@@ -672,6 +717,16 @@ function FilterPanel({
               className="size-4 shrink-0 accent-primary"
             />
             Offers video consult
+          </label>
+          <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-foreground/85 hover:bg-muted">
+            <input
+              type="checkbox"
+              checked={filters.homeVisit}
+              onChange={(e) => onDoctorFilters({ homeVisit: e.target.checked })}
+              className="size-4 shrink-0 accent-primary"
+            />
+            <House className="size-4 shrink-0 text-hue-peach" aria-hidden />
+            Home visit
           </label>
         </>
       ) : null}

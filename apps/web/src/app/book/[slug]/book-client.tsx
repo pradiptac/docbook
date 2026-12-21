@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, CalendarX, CreditCard, Info, MapPin, Moon, Sun, Sunrise, Sunset, Video } from "lucide-react";
+import { Banknote, CalendarX, CreditCard, House, Info, MapPin, Moon, Sun, Sunrise, Sunset, Video } from "lucide-react";
 import { usePaymentsAvailable } from "@/components/payments/use-payments-available";
 import {
   formatPublicFee,
@@ -22,6 +22,14 @@ import { OffersBox, type OfferChoice } from "@/components/offers/offers-box";
 const NO_OFFER: OfferChoice = { couponCode: null, useCredit: false, payablePaise: null };
 
 type Slot = { startsAt: string; endsAt: string; feePaise: number | null };
+
+type Modality = "IN_PERSON" | "TELEMEDICINE" | "HOME_VISIT";
+
+const VISIT_TYPES = [
+  ["IN_PERSON", "In person", MapPin, "text-hue-teal"],
+  ["TELEMEDICINE", "Video consult", Video, "text-hue-sky"],
+  ["HOME_VISIT", "Home visit", House, "text-hue-peach"],
+] as const;
 
 type Availability = {
   timezone: string;
@@ -134,6 +142,7 @@ export function BookClient({
   doctorName,
   doctorSummary,
   offersTelemedicine = false,
+  homeVisit = null,
   contexts,
   isAuthed,
   initialAssociationId,
@@ -149,13 +158,15 @@ export function BookClient({
   doctorName: string;
   doctorSummary?: DoctorSummary;
   offersTelemedicine?: boolean;
+  /** Set when the doctor makes home visits: the fee and PIN codes served. */
+  homeVisit?: { feePaise: number | null; pincodes: string[] } | null;
   contexts: BookingContext;
   isAuthed: boolean;
   initialAssociationId?: string | null;
   initialLocationId?: string | null;
   initialDate?: string | null;
   initialStartsAt?: string | null;
-  initialModality?: "IN_PERSON" | "TELEMEDICINE";
+  initialModality?: Modality;
   fromWaitlist?: boolean;
   waitlistId?: string | null;
   /** Came from a doctor's or clinic's booking widget on their own site. */
@@ -190,11 +201,19 @@ export function BookClient({
   const [noneInWindow, setNoneInWindow] = useState(false);
   const [showLateNight, setShowLateNight] = useState(false);
   const [familyLoaded, setFamilyLoaded] = useState(false);
-  const [modality, setModality] = useState<"IN_PERSON" | "TELEMEDICINE">(
+  const [modality, setModality] = useState<Modality>(
     offersTelemedicine && initialModality === "TELEMEDICINE"
       ? "TELEMEDICINE"
-      : "IN_PERSON",
+      : homeVisit && initialModality === "HOME_VISIT"
+        ? "HOME_VISIT"
+        : "IN_PERSON",
   );
+  const [visitAddress, setVisitAddress] = useState("");
+  const [visitPincode, setVisitPincode] = useState("");
+  const isHomeVisit = modality === "HOME_VISIT";
+  const pinComplete = /^[1-9]\d{5}$/.test(visitPincode);
+  const pinServed = Boolean(homeVisit && pinComplete && homeVisit.pincodes.includes(visitPincode));
+  const homeVisitReady = !isHomeVisit || (pinServed && visitAddress.trim().length >= 10);
   const [slotGone, setSlotGone] = useState(false);
   const [offer, setOffer] = useState<OfferChoice>(NO_OFFER);
   const requestId = useRef(0);
@@ -206,7 +225,7 @@ export function BookClient({
     if (initialLocationId) params.set("locationId", initialLocationId);
     if (initialDate) params.set("date", initialDate);
     if (initialStartsAt) params.set("startsAt", initialStartsAt);
-    if (initialModality === "TELEMEDICINE") params.set("modality", "TELEMEDICINE");
+    if (initialModality === "TELEMEDICINE" || initialModality === "HOME_VISIT") params.set("modality", initialModality);
     if (fromWaitlist) params.set("from", "waitlist");
     if (waitlistId) params.set("waitlistId", waitlistId);
     if (channel) {
@@ -415,7 +434,11 @@ export function BookClient({
     return { groups, lateNight };
   }, [availability]);
 
-  const feePaise = selectedSlot?.feePaise ?? availability?.feePaise ?? doctorSummary?.feePaise ?? null;
+  // A home visit has its own fee; the slot's fee is for the clinic visit.
+  const feePaise =
+    isHomeVisit && homeVisit
+      ? homeVisit.feePaise
+      : (selectedSlot?.feePaise ?? availability?.feePaise ?? doctorSummary?.feePaise ?? null);
   const feeLabel = formatPublicFee(feePaise);
   const paymentsDown = Boolean(payments && !payments.available);
   const needsPayment = Boolean(feePaise && feePaise > 0);
@@ -423,10 +446,15 @@ export function BookClient({
   // What this booking will do about the fee (gateway down → pay in hand).
   const payOnline =
     needsPayment && !paymentsDown && (payMode === "ONLINE" || (payMode === "ONLINE_OR_IN_HAND" && payChoice === "online"));
-  const inHandLabel = modality === "TELEMEDICINE" ? "Pay the doctor directly" : "Pay at the clinic";
+  const inHandLabel =
+    modality === "TELEMEDICINE" ? "Pay the doctor directly" : isHomeVisit ? "Pay the doctor at the visit" : "Pay at the clinic";
 
   async function createHold(opts?: { andConfirm?: boolean }) {
     if (!selectedSlot || !selectedContext) return;
+    if (!homeVisitReady) {
+      setError(pinComplete && !pinServed ? "The doctor does not visit this PIN code." : "Add your address and PIN code for the home visit.");
+      return;
+    }
     if (!isAuthed) {
       router.push(`/login?next=${encodeURIComponent(loginNext)}`);
       return;
@@ -449,6 +477,7 @@ export function BookClient({
           associationId: selectedContext.associationId ?? undefined,
           familyMemberId: familyMemberId || undefined,
           modality,
+          ...(isHomeVisit ? { visitAddress: visitAddress.trim(), visitPincode } : {}),
           payMode: payMode === "ONLINE_OR_IN_HAND" ? payChoice : undefined,
           idempotencyKey,
           ...(channel ? { channel: channel.channel, channelRef: channel.ref ?? undefined } : {}),
@@ -638,7 +667,7 @@ export function BookClient({
             {selectedContext ? (
               <div className="min-w-0">
                 <dt className="text-muted-foreground">
-                  {modality === "TELEMEDICINE" ? "Billing location" : "Visit at"}
+                  {modality === "TELEMEDICINE" ? "Billing location" : isHomeVisit ? "Doctor comes from" : "Visit at"}
                 </dt>
                 <dd className="truncate font-semibold text-foreground">{selectedContext.label}</dd>
                 <dd className="truncate text-muted-foreground">{selectedContext.sublabel}</dd>
@@ -660,18 +689,22 @@ export function BookClient({
         </aside>
 
         <section className="uv-fade-up-delay flex min-w-0 flex-col gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
-          {offersTelemedicine || contextCount > 1 || (isAuthed && familyMembers.length > 1) ? (
+          {offersTelemedicine || homeVisit || contextCount > 1 || (isAuthed && familyMembers.length > 1) ? (
             <div className="flex flex-col gap-4">
-              {offersTelemedicine ? (
+              {offersTelemedicine || homeVisit ? (
                 <fieldset className="flex flex-col gap-2">
                   <legend className="mb-2 text-sm font-semibold text-foreground">Visit type</legend>
-                  <div className="grid max-w-sm grid-cols-2 gap-1 rounded-xl bg-muted p-1">
-                    {(
-                      [
-                        ["IN_PERSON", "In person", MapPin],
-                        ["TELEMEDICINE", "Video consult", Video],
-                      ] as const
-                    ).map(([value, label, Icon]) => (
+                  <div
+                    className={`grid gap-1 rounded-xl bg-muted p-1 ${
+                      offersTelemedicine && homeVisit ? "max-w-lg grid-cols-3" : "max-w-sm grid-cols-2"
+                    }`}
+                  >
+                    {VISIT_TYPES.filter(
+                      ([value]) =>
+                        value === "IN_PERSON" ||
+                        (value === "TELEMEDICINE" && offersTelemedicine) ||
+                        (value === "HOME_VISIT" && homeVisit),
+                    ).map(([value, label, Icon, iconClass]) => (
                       <button
                         key={value}
                         type="button"
@@ -683,12 +716,56 @@ export function BookClient({
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        <Icon className="size-4" aria-hidden />
+                        <Icon className={`size-4 ${iconClass}`} aria-hidden />
                         {label}
                       </button>
                     ))}
                   </div>
                 </fieldset>
+              ) : null}
+              {isHomeVisit && homeVisit ? (
+                <div className="flex max-w-xl flex-col gap-3 rounded-xl border border-hue-peach/25 bg-hue-peach-soft/50 p-4">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <House className="size-4 text-hue-peach" aria-hidden /> Where should the doctor come?
+                  </p>
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
+                    Address
+                    <textarea
+                      className="uv-input min-h-[4.5rem] py-2 font-normal"
+                      value={visitAddress}
+                      onChange={(e) => setVisitAddress(e.target.value)}
+                      maxLength={300}
+                      placeholder="House or flat, building, street, area, landmark"
+                      autoComplete="street-address"
+                    />
+                  </label>
+                  <label className="flex max-w-[12rem] flex-col gap-1.5 text-sm font-medium text-foreground">
+                    PIN code
+                    <input
+                      className="uv-input h-10 font-normal tabular-nums"
+                      value={visitPincode}
+                      onChange={(e) => setVisitPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      placeholder="6 digits"
+                      aria-invalid={pinComplete && !pinServed}
+                      aria-describedby="hv-pin-status"
+                    />
+                  </label>
+                  <p id="hv-pin-status" className="text-xs" role="status">
+                    {!pinComplete ? (
+                      <span className="text-muted-foreground">
+                        The doctor visits {homeVisit.pincodes.length} PIN code{homeVisit.pincodes.length === 1 ? "" : "s"}.
+                      </span>
+                    ) : pinServed ? (
+                      <span className="text-success">The doctor visits {visitPincode}.</span>
+                    ) : (
+                      <span className="text-destructive">
+                        The doctor does not visit {visitPincode}. Choose an in-person{offersTelemedicine ? " or video" : ""} visit instead.
+                      </span>
+                    )}
+                  </p>
+                </div>
               ) : null}
               {contextCount > 1 ? (
                 <label className="flex max-w-xl flex-col gap-2 text-sm font-semibold text-foreground">
@@ -929,7 +1006,7 @@ export function BookClient({
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
               <p>
                 Online payment is unavailable right now.{" "}
-                {modality === "TELEMEDICINE"
+                {modality === "TELEMEDICINE" || isHomeVisit
                   ? "Your booking is still confirmed and you can pay the doctor directly."
                   : "Your booking is still confirmed and you can pay at the clinic."}
               </p>
@@ -949,8 +1026,8 @@ export function BookClient({
                 {[
                   payOnline && offer.payablePaise != null && offer.payablePaise !== (selectedSlot.feePaise ?? availability?.feePaise ?? null)
                     ? `₹${(offer.payablePaise / 100).toLocaleString("en-IN")}`
-                    : formatPublicFee(selectedSlot.feePaise ?? availability?.feePaise ?? null),
-                  modality === "TELEMEDICINE" ? "Video consult" : null,
+                    : formatPublicFee(isHomeVisit ? feePaise : (selectedSlot.feePaise ?? availability?.feePaise ?? null)),
+                  modality === "TELEMEDICINE" ? "Video consult" : isHomeVisit ? "Home visit" : null,
                   needsPayment ? (payOnline ? "Pay online after confirming" : inHandLabel) : null,
                 ]
                   .filter(Boolean)
@@ -967,7 +1044,7 @@ export function BookClient({
             ) : (
               <button
                 type="button"
-                disabled={pending}
+                disabled={pending || !homeVisitReady}
                 onClick={() =>
                   hold ? void confirmHold() : void createHold({ andConfirm: true })
                 }

@@ -11,6 +11,9 @@ export async function PATCH(request: Request, context: Ctx) {
     return updateReminder(prisma, userId, id, {
       active: typeof b.active === "boolean" ? b.active : undefined,
       times: Array.isArray(b.times) ? b.times.map(String) : undefined,
+      // Stock: tablets/doses left (null clears) and the reorder point (3, 5, 7 or 10).
+      pillsLeft: "pillsLeft" in b ? b.pillsLeft : undefined,
+      refillAtPills: "refillAtPills" in b ? b.refillAtPills : undefined,
     });
   });
 }

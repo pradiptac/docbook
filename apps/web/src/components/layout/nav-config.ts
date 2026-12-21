@@ -54,6 +54,8 @@ import {
   TicketPercent,
   Droplets,
   Code2,
+  Landmark,
+  History,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
@@ -112,6 +114,7 @@ const DOCTOR_NAV: NavGroup[] = [
         labelKey: "portal.prescriptions",
         icon: FileText,
       },
+      { href: "/doctor/refills", label: "Refill requests", icon: Pill },
       {
         href: "/doctor/analytics",
         label: "Analytics",
@@ -256,6 +259,11 @@ const CLINIC_NAV: NavGroup[] = [
         label: "Settings",
         icon: Settings,
       },
+      {
+        href: "/clinic/payouts",
+        label: "Payouts",
+        icon: Landmark,
+      },
     ],
   },
 ];
@@ -302,6 +310,7 @@ const PATIENT_NAV: NavGroup[] = [
         labelKey: "engage.healthRecord",
         icon: HeartPulse,
       },
+      { href: "/patient/timeline", label: "Health timeline", icon: History },
       {
         href: "/patient/lab-tests",
         label: "Lab tests",
@@ -345,6 +354,11 @@ const PATIENT_NAV: NavGroup[] = [
         label: "Family",
         labelKey: "engage.family",
         icon: Users,
+      },
+      {
+        href: "/patient/insurance",
+        label: "Insurance",
+        icon: ShieldCheck,
       },
       {
         href: "/patient/reviews",
@@ -454,6 +468,7 @@ const ADMIN_NAV: NavGroup[] = [
         icon: CalendarDays,
       },
       { href: "/admin/payments", label: "Payments", icon: Wallet },
+      { href: "/admin/payouts", label: "Payouts", icon: Landmark },
       { href: "/admin/consults", label: "Instant consults", icon: Zap },
       { href: "/admin/care-plans", label: "Care plans", icon: HeartHandshake },
       { href: "/admin/labs", label: "Partner labs", icon: FlaskConical },

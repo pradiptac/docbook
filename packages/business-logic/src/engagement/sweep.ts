@@ -2,12 +2,15 @@ import type { PrismaClient } from "@docbook/database";
 import { sendDueAppointmentReminders } from "../notifications/reminders";
 import { sendDueFollowUpReminders } from "./follow-ups";
 import { sendMedicineReminders } from "./medicines";
+import { sendLowStockNudges } from "../refills/refills";
 import { sendVisitNudges } from "./visits";
 import { sendVaccineReminders } from "./vaccines";
 import { sendDoctorWeekly, sendFeedbackRequests, sendInventoryAlerts, sendOwnerSummaries } from "./digests";
 import { runNewsletterStep } from "../community/newsletter";
 import { sendWellnessReminders } from "../wellness/reminders";
 import { sendMonthlyReachReports } from "../reach/report";
+import { sendProfileNudges } from "./profile-strength";
+import { sendAdminDigests } from "../analytics/admin-digest";
 
 export type SweepStep = (db: PrismaClient, now: Date) => Promise<Record<string, number>>;
 
@@ -31,6 +34,8 @@ export async function runEngagementSweep(
     ["appointments", async (d, n) => sendDueAppointmentReminders(d, n)],
     ["followUps", async (d, n) => sendDueFollowUpReminders(d, n)],
     ["medicines", async (d, n) => sendMedicineReminders(d, n)],
+    // Medicine stock at or below the reorder point (once per low spell).
+    ["lowStock", async (d, n) => sendLowStockNudges(d, n)],
     ["visits", async (d, n) => sendVisitNudges(d, n)],
     ["feedback", async (d, n) => sendFeedbackRequests(d, n)],
     ["inventory", async (d, n) => sendInventoryAlerts(d, n)],
@@ -42,6 +47,10 @@ export async function runEngagementSweep(
     // Phase C: water / movement / checkup reminders and the monthly reach report.
     ["wellness", async (d, n) => sendWellnessReminders(d, n)],
     ["reachReports", async (d, n) => sendMonthlyReachReports(d, n)],
+    // Thursday "finish your profile" nudge for doctors and clinic owners below 80%.
+    ["profileNudges", async (d, n) => sendProfileNudges(d, n)],
+    // Monday weekly digest and alerts for Super Admins.
+    ["adminDigest", async (d, n) => sendAdminDigests(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
   ];
   for (const [name, step] of steps) {

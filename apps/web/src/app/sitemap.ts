@@ -59,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/for-doctors`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/for-clinics`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/find-by-problem`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/check`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/consult`, changeFrequency: "daily", priority: 0.8 },
     { url: `${base}/cities`, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}/specialities`, changeFrequency: "daily", priority: 0.7 },
@@ -68,7 +69,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/health/write-for-us`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${base}/support`, changeFrequency: "monthly", priority: 0.3 },
     // The lab test catalogue only exists while labs are switched on.
-    ...(labs.enabled ? [{ url: `${base}/lab-tests`, changeFrequency: "daily" as const, priority: 0.7 }] : []),
+    ...(labs.enabled
+      ? [
+          { url: `${base}/lab-tests`, changeFrequency: "daily" as const, priority: 0.7 },
+          { url: `${base}/health-checkups`, changeFrequency: "weekly" as const, priority: 0.6 },
+        ]
+      : []),
   ];
 
   // Directory hubs: each city, and each speciality page inside it.

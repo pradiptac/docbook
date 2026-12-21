@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { BadgeCheck, CalendarClock, Clock3, GraduationCap, Languages, MapPin, Video } from "lucide-react";
+import { BadgeCheck, CalendarClock, Clock3, GraduationCap, House, Languages, MapPin, Video } from "lucide-react";
 import { SaveDoctorButton } from "@/components/engagement/save-doctor-button";
 import { prisma } from "@docbook/database";
 import { ProfileBlocks } from "@/components/cms/profile-blocks";
@@ -20,7 +20,9 @@ import {
   activeRunningLate,
   getDoctorProfileExtras,
   listSimilarDoctors,
+  listDoctorAcceptedInsurers,
 } from "@docbook/business-logic";
+import { InsuranceChips } from "@/components/discovery/insurance-chips";
 import { JsonLdScript } from "@/components/seo/json-ld";
 import { absoluteUrl, physicianJsonLd } from "@/lib/structured-data";
 import { ShareControl } from "@/components/profile/share-control";
@@ -106,7 +108,7 @@ async function Content({ params, searchParams }: Props) {
   if (!doctor) notFound();
   const primarySpeciality = doctor.specialities[0]?.speciality ?? null;
   const primaryCity = doctor.locations[0]?.city ?? null;
-  const [reviews, extras, similar] = await Promise.all([
+  const [reviews, extras, similar, acceptedInsurers] = await Promise.all([
     listDoctorReviews(prisma, slug),
     getDoctorProfileExtras(prisma, doctor.id),
     doctor.isDemo
@@ -116,6 +118,7 @@ async function Content({ params, searchParams }: Props) {
           specialitySlug: primarySpeciality?.slug ?? null,
           city: primaryCity,
         }).catch(() => []),
+    listDoctorAcceptedInsurers(prisma, doctor.id).catch(() => []),
   ]);
   const ctx = await getCurrentUserContext();
   const isOwner = Boolean(
@@ -149,6 +152,8 @@ async function Content({ params, searchParams }: Props) {
 
   const name = doctor.displayName ?? doctor.slug;
   const fee = formatPublicFee(doctor.consultationFeePaise);
+  const homeVisitAreas = doctor.offersHomeVisits ? doctor.homeVisitPincodes.length : 0;
+  const homeVisitFee = homeVisitAreas ? formatPublicFee(doctor.homeVisitFeePaise ?? doctor.consultationFeePaise) : null;
   const specialityLabel =
     doctor.specialities.map((s) => s.speciality.name).join(", ") || "Doctor";
   const primary = doctor.locations[0] ?? null;
@@ -175,6 +180,15 @@ async function Content({ params, searchParams }: Props) {
           </ProfileBadge>
         ) : null}
       </div>
+      {homeVisitAreas ? (
+        <p className="flex items-center gap-2 rounded-xl bg-hue-peach-soft px-3.5 py-2.5 text-sm text-foreground">
+          <House className="size-4 shrink-0 text-hue-peach" aria-hidden />
+          <span>
+            Home visits in {homeVisitAreas} area{homeVisitAreas === 1 ? "" : "s"}
+            {homeVisitFee ? <span className="text-foreground/75"> · {homeVisitFee}</span> : null}
+          </span>
+        </p>
+      ) : null}
       <div className="flex items-start gap-3 rounded-xl bg-brand-soft p-3.5">
         <CalendarClock className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
         <div>
@@ -277,6 +291,12 @@ async function Content({ params, searchParams }: Props) {
                     Video consult
                   </ProfileBadge>
                 ) : null}
+                {homeVisitAreas ? (
+                  <ProfileBadge>
+                    <House className="size-3.5 text-hue-peach" aria-hidden />
+                    Home visits in {homeVisitAreas} area{homeVisitAreas === 1 ? "" : "s"}
+                  </ProfileBadge>
+                ) : null}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5">
                 <RatingInline average={reviews.averageRating} count={reviews.count} />
@@ -341,6 +361,12 @@ async function Content({ params, searchParams }: Props) {
                   </li>
                 ))}
               </ul>
+            </ProfileSection>
+          ) : null}
+
+          {acceptedInsurers.length > 0 ? (
+            <ProfileSection title="Insurance accepted">
+              <InsuranceChips insurers={acceptedInsurers} />
             </ProfileSection>
           ) : null}
 

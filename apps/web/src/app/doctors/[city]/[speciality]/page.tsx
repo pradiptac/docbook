@@ -6,13 +6,16 @@ import { prisma } from "@docbook/database";
 import {
   CITY_TEMPLATE_SLUG,
   fillTemplateVars,
+  getCitySpecialityContent,
   getDirectory,
   getPublishedBuilderDoc,
   getSeoPageByPath,
   searchDoctors,
 } from "@docbook/business-logic";
 import { JsonLdScript } from "@/components/seo/json-ld";
-import { breadcrumbJsonLd, itemListJsonLd } from "@/lib/structured-data";
+import { breadcrumbJsonLd, faqPage, itemListJsonLd } from "@/lib/structured-data";
+import { BookOpen, ChevronDown, MessageCircleQuestion } from "lucide-react";
+import { HUE_TILE, hueAt, hueFor } from "@/lib/hues";
 import { CmsPageRenderer } from "@/components/cms/page-renderer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooterServer } from "@/components/marketing/site-footer-server";
@@ -43,8 +46,19 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const cityLabel = directory?.cities.find((c) => c.citySlug === city)?.city ?? titleCase(city);
   const specialityLabel = catalogue?.name ?? titleCase(speciality);
   const title = seo?.title ?? `${specialityLabel} doctors in ${cityLabel}`;
+  // Live counts (doctors, fee range, video visits) when there is data.
+  const content = seo?.description
+    ? null
+    : await getCitySpecialityContent(prisma, {
+        city: cityLabel,
+        citySlug: city,
+        specialitySlug: speciality,
+        specialityName: specialityLabel,
+        platformName: branding.platformName,
+      }).catch(() => null);
   const description =
     seo?.description ??
+    content?.metaDescription ??
     `Book approved ${specialityLabel} doctors in ${cityLabel} on ${branding.platformName}.`;
   return {
     title,
@@ -78,6 +92,15 @@ export default async function CitySpecialityPage({ params }: Params) {
   // Breadcrumb through the city hub when the directory knows this city.
   const hub = (await getDirectory(prisma).catch(() => null))?.cities.find((c) => c.citySlug === city) ?? null;
   const path = `/doctors/${city}/${speciality}`;
+  const branding = await loadPlatformBranding();
+  const content = await getCitySpecialityContent(prisma, {
+    city: hub?.city ?? cityLabel,
+    citySlug: city,
+    specialitySlug: speciality,
+    specialityName: specialityLabel,
+    platformName: branding.platformName,
+  }).catch(() => null);
+  const faqLd = content?.faqs.length ? faqPage(content.faqs) : null;
   const structured = [
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
@@ -111,9 +134,10 @@ export default async function CitySpecialityPage({ params }: Params) {
     );
   }
 
+  const placeName = hub?.city ?? cityLabel;
   return (
     <PageShell>
-      <JsonLdScript data={structured} />
+      <JsonLdScript data={faqLd ? [...structured, { "@context": "https://schema.org", ...faqLd }] : structured} />
       {hub ? (
         <Link
           href={`/india/${hub.state.slug}/${hub.citySlug}`}
@@ -127,8 +151,8 @@ export default async function CitySpecialityPage({ params }: Params) {
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
           {specialityLabel} in {cityLabel}
         </h1>
-        <p className="text-muted-foreground">
-          Approved doctors accepting online booking.
+        <p className="max-w-3xl text-muted-foreground">
+          {content?.intro || "Approved doctors accepting online booking."}
         </p>
       </div>
       <ul className="uv-fade-up-delay mt-8 flex flex-col gap-4">
@@ -154,6 +178,120 @@ export default async function CitySpecialityPage({ params }: Params) {
           </TrackedListItem>
         ))}
       </ul>
+
+      {content?.faqs.length ? (
+        <section className="mt-12 flex flex-col gap-3" aria-labelledby="faq-heading">
+          <h2 id="faq-heading" className="font-heading text-2xl font-semibold tracking-tight">
+            Common questions
+          </h2>
+          <div className="flex flex-col gap-2">
+            {content.faqs.map((f, i) => (
+              <details key={f.question} className="uv-panel group p-4" open={i === 0}>
+                <summary className="flex cursor-pointer list-none items-center gap-3 font-medium [&::-webkit-details-marker]:hidden">
+                  <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${HUE_TILE[hueAt(i)]}`}>
+                    <MessageCircleQuestion className="size-4" aria-hidden />
+                  </span>
+                  <span className="flex-1">{f.question}</span>
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="mt-2 pl-10 text-sm text-muted-foreground">{f.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {content && (content.questions.length || content.articles.length) ? (
+        <section className="mt-12 grid gap-6 lg:grid-cols-2">
+          {content.questions.length ? (
+            <div className="flex flex-col gap-3">
+              <h2 className="font-heading text-2xl font-semibold tracking-tight">Answered by doctors</h2>
+              <ul className="flex flex-col gap-2">
+                {content.questions.map((q, i) => (
+                  <li key={q.slug}>
+                    <Link href={`/questions/${q.slug}`} className="uv-panel flex items-start gap-3 p-4 transition-colors hover:bg-muted">
+                      <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${HUE_TILE[hueAt(i + 2)]}`}>
+                        <MessageCircleQuestion className="size-4" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium">{q.title}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {q.answers === 1 ? "1 answer" : `${q.answers} answers`}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link href={`/questions?speciality=${speciality}`} className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline">
+                More {specialityLabel} questions
+              </Link>
+            </div>
+          ) : null}
+          {content.articles.length ? (
+            <div className="flex flex-col gap-3">
+              <h2 className="font-heading text-2xl font-semibold tracking-tight">Health articles</h2>
+              <ul className="flex flex-col gap-2">
+                {content.articles.map((a, i) => (
+                  <li key={a.slug}>
+                    <Link href={`/health/${a.slug}`} className="uv-panel flex items-start gap-3 p-4 transition-colors hover:bg-muted">
+                      <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${HUE_TILE[hueAt(i + 4)]}`}>
+                        <BookOpen className="size-4" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium">{a.title}</span>
+                        <span className="line-clamp-2 text-xs text-muted-foreground">{a.summary}</span>
+                        <span className="text-xs text-muted-foreground">{a.readingMinutes} min read</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {content && (content.otherCities.length || content.otherSpecialities.length) ? (
+        <section className="mt-12 flex flex-col gap-6">
+          {content.otherCities.length ? (
+            <div className="flex flex-col gap-2">
+              <h2 className="text-base font-semibold">{specialityLabel} in other cities</h2>
+              <ul className="flex flex-wrap gap-2">
+                {content.otherCities.map((c) => (
+                  <li key={c.citySlug}>
+                    <Link
+                      href={`/doctors/${c.citySlug}/${speciality}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${HUE_TILE[hueFor(c.citySlug)]}`}
+                    >
+                      {c.city}
+                      <span className="text-xs opacity-75">{c.count}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {content.otherSpecialities.length ? (
+            <div className="flex flex-col gap-2">
+              <h2 className="text-base font-semibold">Other specialities in {placeName}</h2>
+              <ul className="flex flex-wrap gap-2">
+                {content.otherSpecialities.map((s) => (
+                  <li key={s.slug}>
+                    <Link
+                      href={`/doctors/${city}/${s.slug}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${HUE_TILE[hueFor(s.slug)]}`}
+                    >
+                      {s.name}
+                      <span className="text-xs opacity-75">{s.count}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
     </PageShell>
   );
 }

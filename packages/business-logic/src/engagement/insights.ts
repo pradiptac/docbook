@@ -69,6 +69,60 @@ export function scoreProfile(items: StrengthItem[]) {
   return total ? Math.round((got / total) * 100) : 0;
 }
 
+type DoctorStrengthInput = {
+  photoObjectKey: string | null;
+  bio: string | null;
+  consultationFeePaise: number | null;
+  weeklyAvailability: unknown;
+  languages: string[];
+  verificationStatus: string;
+  _count: { specialities: number; qualifications: number; locations: number; associations: number };
+};
+
+/** The doctor's profile checklist (pure: built from an already loaded profile). */
+export function doctorStrengthItems(d: DoctorStrengthInput, unrepliedReviews: number): StrengthItem[] {
+  return [
+    { key: "photo", label: "Add a profile photo", done: Boolean(d.photoObjectKey), weight: 15, href: "/doctor/settings" },
+    { key: "bio", label: "Write a short bio (2–3 lines)", done: (d.bio?.trim().length ?? 0) >= 80, weight: 10, href: "/doctor/settings" },
+    { key: "speciality", label: "Add your speciality", done: d._count.specialities > 0, weight: 10, href: "/doctor/settings" },
+    { key: "qualification", label: "Add qualifications", done: d._count.qualifications > 0, weight: 10, href: "/doctor/settings" },
+    { key: "fee", label: "Set your consultation fee", done: d.consultationFeePaise != null, weight: 10, href: "/doctor/settings" },
+    {
+      key: "where",
+      label: "Add where you practise",
+      done: d._count.locations + d._count.associations > 0,
+      weight: 15,
+      href: "/doctor/settings",
+    },
+    { key: "hours", label: "Set your weekly hours", done: Boolean(d.weeklyAvailability), weight: 10, href: "/doctor/settings" },
+    { key: "languages", label: "List the languages you speak", done: d.languages.length > 0, weight: 5, href: "/doctor/settings" },
+    { key: "verified", label: "Get your registration verified", done: d.verificationStatus === "APPROVED", weight: 10, href: "/doctor/settings" },
+    { key: "replies", label: "Reply to your reviews", done: unrepliedReviews === 0, weight: 5, href: "/doctor/reviews" },
+  ];
+}
+
+/** Profile strength for one doctor profile: score 0–100 and the checklist. */
+export async function doctorStrength(db: PrismaClient, doctorProfileId: string) {
+  const [d, unreplied] = await Promise.all([
+    db.doctorProfile.findUnique({
+      where: { id: doctorProfileId },
+      select: {
+        photoObjectKey: true,
+        bio: true,
+        consultationFeePaise: true,
+        weeklyAvailability: true,
+        languages: true,
+        verificationStatus: true,
+        _count: { select: { specialities: true, qualifications: true, locations: true, associations: true } },
+      },
+    }),
+    db.doctorReview.count({ where: { doctorProfileId, replyText: null, hidden: false } }),
+  ]);
+  if (!d) throw new AuthorizationError("DOCTOR_NOT_FOUND", "Doctor profile not found.", 404);
+  const items = doctorStrengthItems(d, unreplied);
+  return { score: scoreProfile(items), items };
+}
+
 /* ---------------- Doctor insights (D5) ---------------- */
 
 type Period = { from: Date; to: Date };
@@ -176,24 +230,7 @@ export async function doctorInsights(db: PrismaClient, userId: string, now = new
     if (k !== undefined) days[k]!.count += 1;
   }
 
-  const strengthItems: StrengthItem[] = [
-    { key: "photo", label: "Add a profile photo", done: Boolean(d.photoObjectKey), weight: 15, href: "/doctor/settings" },
-    { key: "bio", label: "Write a short bio (2–3 lines)", done: (d.bio?.trim().length ?? 0) >= 80, weight: 10, href: "/doctor/settings" },
-    { key: "speciality", label: "Add your speciality", done: d._count.specialities > 0, weight: 10, href: "/doctor/settings" },
-    { key: "qualification", label: "Add qualifications", done: d._count.qualifications > 0, weight: 10, href: "/doctor/settings" },
-    { key: "fee", label: "Set your consultation fee", done: d.consultationFeePaise != null, weight: 10, href: "/doctor/settings" },
-    {
-      key: "where",
-      label: "Add where you practise",
-      done: d._count.locations + d._count.associations > 0,
-      weight: 15,
-      href: "/doctor/settings",
-    },
-    { key: "hours", label: "Set your weekly hours", done: Boolean(d.weeklyAvailability), weight: 10, href: "/doctor/settings" },
-    { key: "languages", label: "List the languages you speak", done: d.languages.length > 0, weight: 5, href: "/doctor/settings" },
-    { key: "verified", label: "Get your registration verified", done: d.verificationStatus === "APPROVED", weight: 10, href: "/doctor/settings" },
-    { key: "replies", label: "Reply to your reviews", done: unreplied === 0, weight: 5, href: "/doctor/reviews" },
-  ];
+  const strengthItems = doctorStrengthItems(d, unreplied);
 
   return {
     doctor: { slug: d.slug, name: d.displayName?.trim() || d.user.name },

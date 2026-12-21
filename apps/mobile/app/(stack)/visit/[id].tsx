@@ -161,7 +161,7 @@ export default function VisitScreen() {
               <Text style={{ color: colors.ink, fontSize: 16 }}>{formatIst(appt.startsAt)}</Text>
               <Muted>
                 {[
-                  appt.modality === "TELEMEDICINE" ? "Video visit" : summary?.place ? `${summary.place.name}, ${summary.place.city}` : "In person",
+                  appt.modality === "TELEMEDICINE" ? "Video visit" : appt.modality === "HOME_VISIT" ? "Home visit" : summary?.place ? `${summary.place.name}, ${summary.place.city}` : "In person",
                   appt.familyMember?.fullName ? `for ${appt.familyMember.fullName}` : null,
                   appt.tokenNumber != null ? `Token ${appt.tokenNumber}` : null,
                 ]

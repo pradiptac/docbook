@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
+  clinicStrength,
   listClinicAssociationInbox,
   listClinicDayQueue,
   requireRoles,
@@ -21,6 +22,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PendingAssociationInbox } from "@/components/associations/pending-association-inbox";
+import { ProfileStrengthCard } from "@/components/profile/profile-strength-card";
+import { PatientConfirmedBadge } from "@/components/appointments/patient-confirmed-badge";
 import { humanizeEnum, fmtTime } from "@/lib/status";
 import { dayGreeting, todayLongLabel } from "@/lib/greeting";
 
@@ -129,6 +132,8 @@ async function Content() {
     );
   }
   const kpi = summarizeQueue(queue);
+  // Owners see how complete the clinic profile is (hidden at 100%).
+  const strength = isOwner ? await clinicStrength(prisma, clinic.id).catch(() => null) : null;
   const nextUp = queue.find(
     (a) =>
       a.status === "CONFIRMED" ||
@@ -179,6 +184,16 @@ async function Content() {
           />
         ) : null}
       </div>
+
+      {strength ? (
+        <div className="uv-fade-up-delay">
+          <ProfileStrengthCard
+            score={strength.score}
+            items={strength.items}
+            reason="Clinics with a logo, description and doctor timings get more bookings"
+          />
+        </div>
+      ) : null}
 
       <section className="uv-fade-up-delay grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <KpiCard label="Today's appointments" value={kpi.total} />
@@ -235,6 +250,7 @@ async function Content() {
                       {a.tokenNumber != null ? ` · Token ${a.tokenNumber}` : ""}
                     </p>
                   </div>
+                  <PatientConfirmedBadge confirmedAt={a.patientConfirmedAt} status={a.status} className="max-sm:hidden" />
                   <StatusBadge status={a.status} />
                 </li>
               ))}

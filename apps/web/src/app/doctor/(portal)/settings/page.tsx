@@ -2,7 +2,9 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getDoctorByUserId, getDoctorProfileExtras, getDoctorVisitPolicy, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { getDoctorByUserId, getDoctorProfileExtras, getDoctorVisitPolicy, listInsuranceProviders, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { AcceptedInsurersCard } from "@/components/settings/accepted-insurers-card";
+import { HomeVisitsCard } from "@/components/settings/home-visits-card";
 import { ProfileDetailsEditor } from "@/components/doctor/profile-details-editor";
 import { VisitPolicyCard } from "@/components/visits/visit-policy-card";
 import { getCurrentUserContext } from "@/lib/session";
@@ -26,6 +28,16 @@ const SECTIONS = [
     id: "details",
     label: "Profile details",
     description: "Education, experience, memberships, awards and questions patients ask, shown on your public page.",
+  },
+  {
+    id: "insurance",
+    label: "Insurance accepted",
+    description: "Insurers, TPAs and government schemes you accept.",
+  },
+  {
+    id: "home-visits",
+    label: "Home visits",
+    description: "Whether you visit patients at home, your fee and the PIN codes you cover.",
   },
   {
     id: "schedule",
@@ -120,6 +132,27 @@ async function Content({
       <ProfileDetailsEditor
         endpoint="/api/v1/me/profile-details"
         initial={await getDoctorProfileExtras(prisma, doctor.id)}
+      />
+    );
+  } else if (section === "insurance") {
+    const insurers = await listInsuranceProviders(prisma, { activeOnly: true, seed: true });
+    body = (
+      <AcceptedInsurersCard
+        endpoint="/api/v1/me/accepted-insurers"
+        insurers={insurers.map((i) => ({ id: i.id, name: i.name, kind: i.kind }))}
+        initialIds={doctor.acceptedInsurerIds ?? []}
+      />
+    );
+  } else if (section === "home-visits") {
+    body = (
+      <HomeVisitsCard
+        endpoint="/api/v1/me/home-visits"
+        initial={{
+          offersHomeVisits: doctor.offersHomeVisits,
+          homeVisitFeePaise: doctor.homeVisitFeePaise,
+          homeVisitPincodes: doctor.homeVisitPincodes,
+          consultationFeePaise: doctor.consultationFeePaise,
+        }}
       />
     );
   } else if (section === "schedule") {

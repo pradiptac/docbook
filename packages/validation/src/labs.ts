@@ -6,6 +6,9 @@ import { checkoutOffersSchema } from "./offers";
 export const LAB_ITEM_KINDS = ["TEST", "PACKAGE"] as const;
 export const LAB_SAMPLE_TYPES = ["blood", "urine", "stool", "swab", "saliva", "imaging", "other"] as const;
 export const LAB_COLLECTION_MODES = ["HOME", "LAB_VISIT"] as const;
+/** Health checkup packages: who a package is for. */
+export const CHECKUP_AUDIENCES = ["everyone", "women", "men", "seniors", "children", "diabetes", "heart"] as const;
+export type CheckupAudience = (typeof CHECKUP_AUDIENCES)[number];
 export type LabCollectionModeValue = (typeof LAB_COLLECTION_MODES)[number];
 
 /** Statuses a lab can move an order to (cancel and report upload have their own routes). */
@@ -34,6 +37,9 @@ export const labTestSchema = z.object({
   sampleType: z.enum(LAB_SAMPLE_TYPES).default("blood"),
   homeCollection: z.boolean().default(true),
   concernIds: z.array(z.string().trim().min(1).max(64)).max(20).default([]),
+  /** Packages only: who it is for, and whether a doctor reviews the results. */
+  audience: z.enum(CHECKUP_AUDIENCES).nullable().optional().default(null),
+  reviewIncluded: z.boolean().default(false),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(1000).default(0),
 });

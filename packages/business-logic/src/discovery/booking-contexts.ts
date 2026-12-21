@@ -38,6 +38,9 @@ export async function listDoctorBookingContexts(
       displayName: doctor.displayName,
       consultationFeePaise: doctor.consultationFeePaise,
       offersTelemedicine: doctor.offersTelemedicine,
+      offersHomeVisits: doctor.offersHomeVisits && doctor.homeVisitPincodes.length > 0,
+      homeVisitFeePaise: doctor.homeVisitFeePaise ?? doctor.consultationFeePaise,
+      homeVisitPincodes: doctor.offersHomeVisits ? doctor.homeVisitPincodes : [],
     },
     locations: doctor.locations.map((l) => ({
       id: l.id,

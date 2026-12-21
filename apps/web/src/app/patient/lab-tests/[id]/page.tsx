@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { AuthorizationError, getMyLabBooking } from "@docbook/business-logic";
+import { AuthorizationError, getMyLabBooking, packagesWithDoctorReview } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { LabOrderClient } from "./order-client";
 
@@ -14,7 +14,10 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     throw e;
   });
   if (!booking) notFound();
-  return <LabOrderClient initial={booking} />;
+  // Packages with a doctor's review: offer it once the report is in.
+  const reportIn = booking.status === "REPORT_READY" || booking.status === "COMPLETED";
+  const reviewPackages = reportIn ? await packagesWithDoctorReview(prisma, booking.items.map((i) => i.labTestId)) : [];
+  return <LabOrderClient initial={booking} reviewPackages={reviewPackages} />;
 }
 
 export default function LabOrderPage({ params }: { params: Promise<{ id: string }> }) {

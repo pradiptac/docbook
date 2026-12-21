@@ -38,13 +38,13 @@ export const STATIC_SIBLINGS: Record<string, readonly string[]> = {
   doctor: [
     "analytics", "announcements", "api-keys", "appointments", "articles", "associations", "booking-widget",
     "consult", "earnings", "feedback", "insights", "instant", "messages", "oauth-clients", "patients",
-    "prescriptions", "questions", "queue", "reach", "reviews", "schedule-exceptions", "settings", "share",
+    "prescriptions", "questions", "queue", "reach", "refills", "reviews", "schedule-exceptions", "settings", "share",
     "subscription", "telemedicine", "webhooks",
   ],
   clinic: [
     "analytics", "announcements", "api-keys", "appointments", "associations", "booking-widget", "feedback",
     "front-desk", "insights", "inventory", "lab-orders", "lab-tests", "oauth-clients", "opd-counters",
-    "patients", "reviews", "roster", "settings", "share", "staff", "subscription", "telemedicine", "webhooks",
+    "patients", "payouts", "reviews", "roster", "settings", "share", "staff", "subscription", "telemedicine", "webhooks",
   ],
   book: ["confirmed"],
   pages: [],
@@ -80,6 +80,8 @@ const ONE_KIND = {
 /** The existence check a public path needs, or null when none applies. */
 export function publicRouteFor(pathname: string, search?: URLSearchParams | null): PublicRoute | null {
   if (pathname === "/lab-tests" || pathname === "/lab-tests/") return { kind: "labsIndex" };
+  // Health checkups are lab packages: the page exists only while labs are on.
+  if (pathname === "/health-checkups" || pathname === "/health-checkups/") return { kind: "labsIndex" };
   let m = ONE.exec(pathname);
   if (m) {
     const section = m[1] as keyof typeof ONE_KIND;

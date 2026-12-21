@@ -6,6 +6,8 @@ import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { MessageKey } from "@docbook/i18n";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { SAMPLE_KEYS, rupees, turnaround } from "@/components/labs/lab-ui";
+import { CHECKUP_AUDIENCE_META, checkupAudience } from "@/lib/checkup-audiences";
+import { HUE_TILE } from "@/lib/hues";
 
 type Portal = {
   lab: {
@@ -30,6 +32,8 @@ type Portal = {
     sampleType: string;
     homeCollection: boolean;
     concernIds: string[];
+    audience: string | null;
+    reviewIncluded: boolean;
     isActive: boolean;
     sortOrder: number;
   }[];
@@ -421,6 +425,8 @@ const BLANK: Omit<Test, "id" | "slug"> = {
   sampleType: "blood",
   homeCollection: true,
   concernIds: [],
+  audience: null,
+  reviewIncluded: false,
   isActive: true,
   sortOrder: 0,
 };
@@ -467,6 +473,8 @@ function TestEditor({
           sampleType: f.sampleType,
           homeCollection: f.homeCollection,
           concernIds: f.concernIds,
+          audience: f.kind === "PACKAGE" ? f.audience : null,
+          reviewIncluded: f.kind === "PACKAGE" && f.reviewIncluded,
           isActive: f.isActive,
           sortOrder: f.sortOrder,
         };
@@ -597,6 +605,34 @@ function TestEditor({
             />
           </label>
         ) : null}
+        {f.kind === "PACKAGE" ? (
+          <>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="font-medium">Who it&apos;s for</span>
+              <select
+                value={f.audience ?? ""}
+                onChange={(e) => set({ audience: e.target.value || null })}
+                className="uv-input h-10"
+              >
+                <option value="">Not set (shown under full body checkups)</option>
+                {CHECKUP_AUDIENCE_META.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="inline-flex items-center gap-2 self-end pb-2 text-sm">
+              <input
+                type="checkbox"
+                checked={f.reviewIncluded}
+                onChange={(e) => set({ reviewIncluded: e.target.checked })}
+                className="size-4 accent-brand"
+              />
+              Our doctor reviews the results with the patient (we arrange it)
+            </label>
+          </>
+        ) : null}
       </div>
       {concerns.length ? (
         <fieldset className="flex flex-col gap-1.5">
@@ -721,6 +757,16 @@ export function CatalogueClient({ initial }: { initial: Portal }) {
                     {x.kind === "PACKAGE" ? (
                       <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">
                         {t("labs.package")}
+                      </span>
+                    ) : null}
+                    {x.kind === "PACKAGE" && checkupAudience(x.audience) ? (
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${HUE_TILE[checkupAudience(x.audience)!.hue]}`}>
+                        {checkupAudience(x.audience)!.label}
+                      </span>
+                    ) : null}
+                    {x.kind === "PACKAGE" && x.reviewIncluded ? (
+                      <span className="rounded-full bg-hue-mint-soft px-2 py-0.5 text-[11px] font-semibold text-hue-mint">
+                        Doctor review
                       </span>
                     ) : null}
                     {!x.isActive ? (
