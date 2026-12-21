@@ -4,7 +4,7 @@ import type { PrismaClient } from "@docbook/database";
  * Approximate centres of large Indian cities. Used to turn a visitor's
  * coordinates into a city name without sending them to a map service.
  */
-const CITY_CENTRES: Array<{ city: string; lat: number; lng: number }> = [
+export const CITY_CENTRES: Array<{ city: string; lat: number; lng: number }> = [
   { city: "Mumbai", lat: 19.076, lng: 72.8777 },
   { city: "Delhi", lat: 28.6139, lng: 77.209 },
   { city: "Bengaluru", lat: 12.9716, lng: 77.5946 },

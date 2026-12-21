@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { CITY_CENTRES } from "./nearest-city";
 
 export type SearchSuggestion =
   | { kind: "speciality"; id: string; label: string; slug: string }
@@ -141,4 +142,77 @@ export async function suggestSearch(
     .sort((a, b) => a.r - b.r || a.o - b.o || a.label.localeCompare(b.label))
     .slice(0, limit)
     .map(({ r: _r, o: _o, ...s }) => s as SearchSuggestion);
+}
+
+export type CitySuggestion = {
+  /** What goes into the City or PIN field. */
+  value: string;
+  label: string;
+  /** State, or the city and state for a PIN code. */
+  detail: string | null;
+};
+
+/**
+ * City field suggestions: cities (or PIN codes, when digits are typed) where
+ * Docbook has clinics or doctor chambers, plus large Indian cities. Matches
+ * anywhere in the name once 3 characters are typed.
+ */
+export async function suggestCities(
+  db: PrismaClient,
+  text: string,
+  opts: { limit?: number } = {},
+): Promise<CitySuggestion[]> {
+  const q = text.trim().toLowerCase();
+  const limit = opts.limit ?? 8;
+  if (q.length < 3) return [];
+  const isPin = /^\d+$/.test(q);
+  const where = isPin
+    ? { pinCode: { startsWith: q } }
+    : { city: { contains: q, mode: "insensitive" as const } };
+  const select = { city: true, state: true, pinCode: true } as const;
+  const [branches, chambers] = await Promise.all([
+    db.clinicBranch.findMany({
+      where: { ...where, isActive: true },
+      select,
+      take: 200,
+    }),
+    db.doctorPracticeLocation.findMany({ where, select, take: 200 }),
+  ]);
+  const rows = [...branches, ...chambers];
+  const out = new Map<string, CitySuggestion>();
+  if (isPin) {
+    for (const r of rows) {
+      const pin = r.pinCode.trim();
+      if (!out.has(pin))
+        out.set(pin, {
+          value: pin,
+          label: pin,
+          detail: `${tidy(r.city)}, ${tidy(r.state)}`,
+        });
+    }
+    return [...out.values()]
+      .sort((a, b) => a.label.localeCompare(b.label))
+      .slice(0, limit);
+  }
+  for (const r of rows) {
+    const city = tidy(r.city);
+    const key = city.toLowerCase();
+    if (city && !out.has(key))
+      out.set(key, { value: city, label: city, detail: tidy(r.state) || null });
+  }
+  for (const c of CITY_CENTRES) {
+    const key = c.city.toLowerCase();
+    if (key.includes(q) && !out.has(key))
+      out.set(key, { value: c.city, label: c.city, detail: null });
+  }
+  return [...out.values()]
+    .sort(
+      (a, b) =>
+        rank(a.label, q) - rank(b.label, q) || a.label.localeCompare(b.label),
+    )
+    .slice(0, limit);
+}
+
+function tidy(s: string): string {
+  return s.trim().replace(/\s+/g, " ");
 }
