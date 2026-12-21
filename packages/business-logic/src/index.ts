@@ -90,6 +90,7 @@ export * from "./assistant/parse";
 export * from "./assistant/llm";
 export * from "./assistant/service";
 export * from "./analytics/service";
+export * from "./analytics/traffic";
 export * from "./dlt/provider";
 export * from "./dlt/service";
 export * from "./telemedicine/provider";

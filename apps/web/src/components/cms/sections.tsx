@@ -1,3 +1,4 @@
+import { HUE_TILE, hueFor } from "@/lib/hues";
 import { Suspense, cache, type ComponentType, type ReactNode } from "react";
 import { SPOT_FOR_SPECIALITY } from "@/components/illustrations/medical-spots";
 import { connection } from "next/server";
@@ -204,19 +205,21 @@ async function HeroSearch() {
 }
 
 function TrustChips({ dark, center }: { dark?: boolean; center?: boolean }) {
-  const chips: Array<{ icon: IconType; label: MessageKey }> = [
-    { icon: BadgeCheck, label: "home.chipVerified" },
-    { icon: CalendarClock, label: "home.chipLiveSlots" },
-    { icon: IndianRupee, label: "home.chipFree" },
+  const chips: Array<{ icon: IconType; label: MessageKey; hue: string }> = [
+    { icon: BadgeCheck, label: "home.chipVerified", hue: "bg-hue-teal-soft text-hue-teal" },
+    { icon: CalendarClock, label: "home.chipLiveSlots", hue: "bg-hue-sky-soft text-hue-sky" },
+    { icon: IndianRupee, label: "home.chipFree", hue: "bg-hue-amber-soft text-hue-amber" },
   ];
   return (
     <ul className={cn("flex flex-wrap items-center gap-x-5 gap-y-2", center && "justify-center")}>
-      {chips.map(({ icon: Icon, label }) => (
+      {chips.map(({ icon: Icon, label, hue }) => (
         <li
           key={label}
-          className={cn("inline-flex items-center gap-1.5 text-sm", dark ? "text-white/80" : "text-[var(--cms-muted)]")}
+          className={cn("inline-flex items-center gap-2 text-sm", dark ? "text-white/80" : "text-[var(--cms-muted)]")}
         >
-          <Icon className={cn("size-4", dark ? "text-white" : "text-[var(--cms-accent)]")} aria-hidden />
+          <span className={cn("inline-flex size-6 items-center justify-center rounded-full", dark ? "bg-white/15 text-white" : hue)}>
+            <Icon className="size-3.5" aria-hidden />
+          </span>
           <Translated id={label} />
         </li>
       ))}
@@ -434,7 +437,7 @@ async function SpecialityTiles({ s }: { s: Section }) {
               {SPOT_FOR_SPECIALITY[slug] ? (
                 <MedicalSpot name={SPOT_FOR_SPECIALITY[slug]!} className="size-12" />
               ) : (
-                <span className="inline-flex size-10 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-colors duration-200 group-hover:bg-white">
+                <span className={cn("inline-flex size-10 items-center justify-center rounded-full", HUE_TILE[hueFor(slug)])}>
                   <Icon className="size-5" aria-hidden />
                 </span>
               )}

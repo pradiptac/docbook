@@ -17,7 +17,8 @@ export function SaveDoctorButton({ slug }: { slug: string }) {
 
   useEffect(() => {
     let alive = true;
-    void fetch(url, { cache: "no-store" })
+    const ctrl = new AbortController();
+    void fetch(url, { cache: "no-store", signal: ctrl.signal })
       .then(async (res) => {
         if (!alive) return;
         if (res.status === 401) {
@@ -25,12 +26,14 @@ export function SaveDoctorButton({ slug }: { slug: string }) {
           setSaved(false);
           return;
         }
-        const body = (await res.json().catch(() => ({ saved: false }))) as { saved: boolean };
+        const body = (await res.json().catch(() => ({ saved: false }))) as { saved: boolean; signedIn?: boolean };
+        if (body.signedIn === false) setSignedIn(false);
         setSaved(Boolean(body.saved));
       })
       .catch(() => alive && setSaved(false));
     return () => {
       alive = false;
+      ctrl.abort();
     };
   }, [url]);
 

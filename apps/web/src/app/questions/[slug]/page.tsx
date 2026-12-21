@@ -1,3 +1,5 @@
+import { HUE_TILE, hueFor } from "@/lib/hues";
+import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -93,7 +95,7 @@ async function Content({ params }: { params: Params }) {
                 >
                   {q.speciality.name}
                 </Link>
-                {q.concern ? <span className="rounded-full bg-muted px-2.5 py-0.5 font-medium text-foreground">{q.concern.name}</span> : null}
+                {q.concern ? <span className={cn("rounded-full px-2.5 py-0.5 font-medium", HUE_TILE[hueFor(q.concern.name)])}>{q.concern.name}</span> : null}
                 {chips.map((c) => (
                   <span key={c} className="rounded-full border border-border px-2.5 py-0.5 text-muted-foreground">
                     {c}

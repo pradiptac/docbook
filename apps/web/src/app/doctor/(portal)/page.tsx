@@ -1,3 +1,4 @@
+import { CalendarDays, CircleCheck, Hourglass, UserX } from "lucide-react";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -130,10 +131,10 @@ async function Content() {
       ) : null}
 
       <section className="uv-fade-up-delay grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <KpiCard label="Today's appointments" value={kpi.total} />
-        <KpiCard label="Waiting / in consult" value={kpi.waiting} />
-        <KpiCard label="Completed" value={kpi.completed} />
-        <KpiCard label="No-shows" value={kpi.noShow} />
+        <KpiCard label="Today's appointments" value={kpi.total} tone="teal" icon={<CalendarDays aria-hidden />} />
+        <KpiCard label="Waiting / in consult" value={kpi.waiting} tone="amber" icon={<Hourglass aria-hidden />} />
+        <KpiCard label="Completed" value={kpi.completed} tone="mint" icon={<CircleCheck aria-hidden />} />
+        <KpiCard label="No-shows" value={kpi.noShow} tone="rose" icon={<UserX aria-hidden />} />
       </section>
 
       {associationInbox.length > 0 ? (

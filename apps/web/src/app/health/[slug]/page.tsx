@@ -1,3 +1,5 @@
+import { HUE_TILE, hueFor } from "@/lib/hues";
+import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -157,7 +159,7 @@ async function Content({ params }: { params: Params }) {
             <nav aria-label={t("articles.topics")} className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-muted-foreground">{t("articles.topics")}:</span>
               {a.topics.map((x) => (
-                <Link key={x.slug} href={`/health?topic=${x.slug}`} className="rounded-full bg-muted px-3 py-1 text-sm text-foreground hover:bg-brand-soft hover:text-brand-ink">
+                <Link key={x.slug} href={`/health?topic=${x.slug}`} className={cn("rounded-full px-3 py-1 text-sm transition-opacity hover:opacity-80", HUE_TILE[hueFor(x.slug)])}>
                   {x.name}
                 </Link>
               ))}

@@ -49,6 +49,12 @@ export function settingOptions(key: string): SettingOption[] | null {
       }));
     case "general.default_theme":
       return DOCBOOK_THEMES.map((t) => ({ value: t.id, label: t.label }));
+    case "analytics.first_party":
+    case "analytics.respect_dnt":
+      return [
+        { value: "true", label: "On (default)" },
+        { value: "false", label: "Off" },
+      ];
     case "site.header_icons":
       return [
         { value: "true", label: "On: medical icons next to menu links (default)" },
@@ -215,7 +221,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "analytics",
     label: "Analytics and tracking",
-    description: "Google Analytics 4 and Meta Pixel on public pages. Leave a field empty to turn that tracker off.",
+    description: "Docbook's own visitor counting (Admin → Analytics), plus Google Analytics 4 and Meta Pixel on public pages. Leave an ID empty to turn that tracker off.",
   },
   {
     id: "ai",
@@ -332,6 +338,9 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "site.header_icons": "Icons in the top menu",
   "analytics.ga4_measurement_id": "Google Analytics 4 measurement ID",
   "analytics.meta_pixel_id": "Meta Pixel ID",
+  "analytics.first_party": "Count visitors for Admin → Analytics (no cookies, nothing sent to others)",
+  "analytics.respect_dnt": "Skip visitors whose browser asks not to be tracked",
+  "analytics.retention_days": "Keep visit records for (days)",
   "security.api_rate_limit": "API rate limit",
   "security.api_rate_window_ms": "API rate window (ms)",
   "security.oauth_access_token_ttl_sec": "OAuth access token TTL (sec)",
@@ -353,6 +362,7 @@ export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
   "general.android_apk_url": "https://downloads.example.com/docbook-0.3.1.apk",
   "analytics.ga4_measurement_id": "G-AB12CD34EF",
   "analytics.meta_pixel_id": "123456789012345",
+  "analytics.retention_days": "395",
   "ai.openai_base_url": "https://api.openai.com/v1",
   "ai.openai_model": "gpt-4o-mini",
   "storage.s3_bucket": "docbook-health-records",

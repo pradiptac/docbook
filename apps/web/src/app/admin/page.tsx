@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
+import { hueAt } from "@/lib/hues";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { greetingFor, todayLongLabel } from "@/lib/greeting";
@@ -193,12 +194,13 @@ async function Content() {
         }
       />
       <section className="uv-fade-up-delay grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        {cards.map((card) => (
+        {cards.map((card, i) => (
           <Link key={card.label} href={card.href} className="block">
             <KpiCard
               label={card.label}
               value={card.value}
               icon={card.icon}
+              tone={hueAt(i)}
               className="h-full transition-colors hover:bg-foreground/[.04]"
             />
           </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/track";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -114,9 +115,12 @@ async function fetchAvailability(
   );
   const body = (await res.json().catch(() => null)) as
     | Availability
-    | { message?: string }
+    | { code?: string; message?: string }
     | null;
   if (!res.ok) {
+    if (body && "code" in body && body.code === "NO_AVAILABILITY") {
+      throw new Error("This doctor hasn't opened online booking hours yet. Please check back soon or try another doctor.");
+    }
     throw new Error(
       (body && "message" in body && body.message) ||
         "Could not load availability.",
@@ -321,8 +325,10 @@ export function BookClient({
     const empties = new Set<string>();
     let fallback: { date: string; result: Availability } | null = null;
     try {
-      for (let i = 0; i < days.length; i += PROBE_BATCH) {
-        const batch = days.slice(i, i + PROBE_BATCH);
+      // Ask about the first day on its own: if the doctor has no hours at all
+      // the server says so once, instead of failing for every day in a batch.
+      for (let i = 0; i < days.length; i += i === 0 ? 1 : PROBE_BATCH) {
+        const batch = i === 0 ? days.slice(0, 1) : days.slice(i, i + PROBE_BATCH);
         const results = await Promise.all(
           batch.map((d) =>
             fetchAvailability(
@@ -505,11 +511,13 @@ export function BookClient({
         setError(err?.message ?? "Sandbox capture failed.");
         return;
       }
+      trackEvent("book_done", { slug, paid: true });
       router.push(`/book/confirmed?id=${encodeURIComponent(visit.id)}&paid=1`);
       router.refresh();
       return;
     }
     if (checkout?.payment?.id) {
+      trackEvent("book_done", { slug, paid: true });
       router.push(`/pay/${encodeURIComponent(checkout.payment.id)}`);
       return;
     }
@@ -552,6 +560,7 @@ export function BookClient({
         return;
       }
       const confirmed = body as AppointmentDto;
+      trackEvent("book_done", { slug, paid: false });
       router.push(`/book/confirmed?id=${encodeURIComponent(confirmed.id)}`);
       router.refresh();
     } catch {

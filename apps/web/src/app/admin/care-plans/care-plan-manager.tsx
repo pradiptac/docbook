@@ -146,15 +146,15 @@ export function CarePlanManager({
       ) : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Active members" value={data.totals.subscribers} icon={<Users className="size-4" aria-hidden />} />
-        <KpiCard label="Covered consults this month" value={data.totals.consultsThisMonth} icon={<Stethoscope className="size-4" aria-hidden />} />
-        <KpiCard
+        <KpiCard tone="teal" label="Active members" value={data.totals.subscribers} icon={<Users className="size-4" aria-hidden />} />
+        <KpiCard tone="sky" label="Covered consults this month" value={data.totals.consultsThisMonth} icon={<Stethoscope className="size-4" aria-hidden />} />
+        <KpiCard tone="lavender"
           label="Doctor payouts owed"
           value={rupees(data.totals.payoutsOwedPaise)}
           hint={`${data.totals.payoutsOwedCount} consults`}
           icon={<IndianRupee className="size-4" aria-hidden />}
         />
-        <KpiCard
+        <KpiCard tone="peach"
           label="Per-consult doctor rate"
           value={rupees(data.payoutPaise)}
           hint={<Link href="/admin/settings?section=offers" className="underline-offset-4 hover:underline">Change in settings</Link>}

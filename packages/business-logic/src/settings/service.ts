@@ -338,6 +338,13 @@ export function validateSettingValue(
   if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.")) return validateOffersSetting(key, v);
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
   if (key === "site.header_icons") return v === "true" || v === "false" ? null : "Pick on or off.";
+  if (key === "analytics.first_party" || key === "analytics.respect_dnt") {
+    return v === "true" || v === "false" ? null : "Pick on or off.";
+  }
+  if (key === "analytics.retention_days") {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 30 && n <= 1095 ? null : "Use a whole number of days from 30 to 1095.";
+  }
   if (key === "analytics.ga4_measurement_id") {
     return /^G-[A-Z0-9]{4,16}$/.test(v) ? null : "Enter the GA4 measurement ID, like G-AB12CD34EF.";
   }
@@ -481,6 +488,9 @@ export const SETTINGS_DEFS = {
   analytics: [
     { key: "analytics.ga4_measurement_id" },
     { key: "analytics.meta_pixel_id" },
+    { key: "analytics.first_party" },
+    { key: "analytics.respect_dnt" },
+    { key: "analytics.retention_days" },
   ],
   ai: [
     {

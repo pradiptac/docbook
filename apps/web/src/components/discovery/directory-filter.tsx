@@ -1,5 +1,7 @@
 "use client";
 
+import { HUE_TILE, hueFor } from "@/lib/hues";
+import { cn } from "@/lib/utils";
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Search, SearchX } from "lucide-react";
@@ -96,7 +98,7 @@ export function DirectoryFilter({
                     {it.visual ? (
                       <span className="shrink-0 transition-transform duration-300 group-hover:-rotate-6 motion-reduce:transition-none">{it.visual}</span>
                     ) : icon ? (
-                      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
+                      <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-xl", HUE_TILE[hueFor(String(it.href))])}>
                         {icon}
                       </span>
                     ) : null}

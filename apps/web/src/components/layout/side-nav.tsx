@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useT } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { HUE_BAR, HUE_INK, hueAt } from "@/lib/hues";
 import {
   activeHref,
   AREA_LABEL,
@@ -96,7 +97,7 @@ export function NavGroups({
                 aria-hidden
                 className={cn(
                   "h-4 w-1 rounded-full transition-colors duration-300",
-                  holdsActive ? "bg-brand" : isOpen ? "bg-foreground/25" : "bg-foreground/10 group-hover/key:bg-foreground/20",
+                  holdsActive || isOpen ? HUE_BAR[hueAt(gi)] : "bg-foreground/10 group-hover/key:bg-foreground/20",
                 )}
               />
               <span className="flex-1 truncate">{label}</span>
@@ -134,7 +135,7 @@ export function NavGroups({
                             : "text-muted-foreground hover:bg-foreground/[.04] hover:text-foreground",
                         )}
                       >
-                        <Icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+                        <Icon aria-hidden className={cn("size-4 shrink-0", HUE_INK[hueAt(gi)])} strokeWidth={1.75} />
                         <span className="truncate">{item.labelKey ? t(item.labelKey) : item.label}</span>
                       </Link>
                     </li>
