@@ -257,23 +257,63 @@ export async function doctorInsights(db: PrismaClient, userId: string, now = new
 
 /* ---------------- Earnings (D8) ---------------- */
 
-export async function doctorEarnings(db: PrismaClient, userId: string, months = 6, now = new Date()) {
+/** Longest span the earnings page breaks into months. */
+export const EARNINGS_MAX_MONTHS = 24;
+
+/**
+ * Earnings by IST month. With `range` (instants; `to` exclusive) the months
+ * run from the month of `from` to the month of `to`, the first and last
+ * clipped to the range, and payments are only those in the range. Without
+ * it, the last `months` whole months.
+ */
+export async function doctorEarnings(
+  db: PrismaClient,
+  userId: string,
+  months = 6,
+  now = new Date(),
+  range?: { from: Date; to: Date },
+) {
   const d = await doctorFor(db, userId);
   const out: { month: string; grossPaise: number; feesPaise: number; refundsPaise: number; netPaise: number; count: number }[] = [];
-  const ist = new Date(now.getTime() + 5.5 * 3600_000);
-  for (let i = months - 1; i >= 0; i--) {
-    const y = ist.getUTCFullYear();
-    const m = ist.getUTCMonth() - i;
-    const start = new Date(Date.UTC(y, m, 1) - 5.5 * 3600_000);
-    const end = new Date(Date.UTC(y, m + 1, 1) - 5.5 * 3600_000);
+  const IST = 5.5 * 3600_000;
+  let firstY: number, firstM: number, count: number;
+  if (range) {
+    const a = new Date(range.from.getTime() + IST);
+    const b = new Date(range.to.getTime() - 1 + IST);
+    firstY = a.getUTCFullYear();
+    firstM = a.getUTCMonth();
+    const span = (b.getUTCFullYear() - firstY) * 12 + (b.getUTCMonth() - firstM) + 1;
+    count = Math.max(1, Math.min(EARNINGS_MAX_MONTHS, span));
+  } else {
+    const ist = new Date(now.getTime() + IST);
+    firstY = ist.getUTCFullYear();
+    firstM = ist.getUTCMonth() - (months - 1);
+    count = months;
+  }
+  for (let i = 0; i < count; i++) {
+    const m = firstM + i;
+    let start = new Date(Date.UTC(firstY, m, 1) - IST);
+    let end = new Date(Date.UTC(firstY, m + 1, 1) - IST);
+    if (range) {
+      if (start < range.from) start = range.from;
+      if (end > range.to) end = range.to;
+    }
     const e = await earningsBetween(db, d.id, { from: start, to: end });
-    const label = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+    const label = new Date(Date.UTC(firstY, m, 1)).toISOString().slice(0, 7);
     out.push({ month: label, ...e });
   }
+  const inRange = range
+    ? {
+        OR: [
+          { paidAt: { gte: range.from, lt: range.to } },
+          { paidAt: null, createdAt: { gte: range.from, lt: range.to } },
+        ],
+      }
+    : {};
   const payments = await db.payment.findMany({
-    where: { purpose: "APPOINTMENT", appointment: { doctorProfileId: d.id }, status: { not: "CREATED" } },
+    where: { purpose: "APPOINTMENT", appointment: { doctorProfileId: d.id }, status: { not: "CREATED" }, ...inRange },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: range ? 1000 : 100,
     select: {
       id: true,
       amountPaise: true,
