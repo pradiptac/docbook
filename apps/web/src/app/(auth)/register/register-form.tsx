@@ -119,7 +119,7 @@ export function RegisterForm({
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 pb-2 backdrop-blur-md">
         <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-          <span className="font-medium uppercase tracking-wide text-foreground">
+          <span className="font-medium capitalize text-foreground">
             {step === "name"
               ? t("auth.stepName")
               : step === "contact"

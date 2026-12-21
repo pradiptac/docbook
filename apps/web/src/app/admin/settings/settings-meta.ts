@@ -80,6 +80,22 @@ export function settingOptions(key: string): SettingOption[] | null {
         { value: "search_only", label: "Allow AI search and answer bots, block AI training bots" },
         { value: "block", label: "Block all AI bots" },
       ];
+    case "join.doctor_theme":
+    case "join.clinic_theme":
+      return [
+        { value: "teal", label: "Teal (doctor default)" },
+        { value: "blue", label: "Blue (clinic default)" },
+        { value: "lavender", label: "Lavender" },
+        { value: "peach", label: "Peach" },
+      ];
+    case "join.doctor_visual":
+    case "join.clinic_visual":
+      return [
+        { value: "preview", label: "Booking page preview with live notes (default)" },
+        { value: "art", label: "Medical illustration" },
+        { value: "motion", label: "Moving medical illustration" },
+        { value: "none", label: "No picture" },
+      ];
     case "site.header_icons":
       return [
         { value: "true", label: "On: medical icons next to menu links (default)" },
@@ -300,6 +316,24 @@ export const SETTINGS_SECTIONS = [
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
 
 export const SETTINGS_FIELD_LABELS: Record<string, string> = {
+  "join.doctor_theme": "Colour theme",
+  "join.doctor_visual": "Picture under the text",
+  "join.doctor_eyebrow": "Small label above the headline",
+  "join.doctor_headline": "Headline",
+  "join.doctor_support": "Text under the headline",
+  "join.doctor_chips": "Chips (one per line)",
+  "join.doctor_stats": "Figures (one per line: figure | label)",
+  "join.doctor_signup_title": "Sign-up card title",
+  "join.doctor_signup_note": "Sign-up card note",
+  "join.clinic_theme": "Colour theme",
+  "join.clinic_visual": "Picture under the text",
+  "join.clinic_eyebrow": "Small label above the headline",
+  "join.clinic_headline": "Headline",
+  "join.clinic_support": "Text under the headline",
+  "join.clinic_chips": "Chips (one per line)",
+  "join.clinic_stats": "Figures (one per line: figure | label)",
+  "join.clinic_signup_title": "Sign-up card title",
+  "join.clinic_signup_note": "Sign-up card note",
   "general.platform_name": "Platform name",
   "general.tagline": "Tagline",
   "general.support_email": "Support email",
@@ -412,6 +446,20 @@ export const BRANDING_ASSET_FIELD_KEYS = new Set([
 
 /** Shown as input placeholders. Keep aligned with OPENAI_DEFAULT_* in business-logic. */
 export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
+  "join.doctor_eyebrow": "For doctors",
+  "join.doctor_headline": "Fill your calendar, *not your phone line*.",
+  "join.doctor_support": "Patients find you, see your live slots and book in a minute. You get a verified profile, your own page address and reminders that cut no-shows.",
+  "join.doctor_chips": "Free plan\nVerified badge\nIn clinic and video",
+  "join.doctor_stats": "10 min | to set up\n₹0 | to start\n24×7 | online booking",
+  "join.doctor_signup_title": "Create your doctor account",
+  "join.doctor_signup_note": "About 10 minutes. Booking opens after verification.",
+  "join.clinic_eyebrow": "For clinics and hospitals",
+  "join.clinic_headline": "One calm system for *every doctor and branch*.",
+  "join.clinic_support": "Bring your doctors, branches and front desk together. Patients book online, the OPD queue keeps moving, and you see how each day is going.",
+  "join.clinic_chips": "Free plan\nSeveral branches\nStaff roles",
+  "join.clinic_stats": "₹0 | to start\nAll | branches in one place\n24×7 | online booking",
+  "join.clinic_signup_title": "Register your clinic",
+  "join.clinic_signup_note": "Create the owner account first, then add your clinic and branches.",
   "general.play_store_url":
     "https://play.google.com/store/apps/details?id=…",
   "general.app_store_url": "https://apps.apple.com/in/app/…/id…",
@@ -450,6 +498,12 @@ export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
 
 /** Settings edited in a multi-line box. */
 export const SETTINGS_MULTILINE_KEYS = new Set([
+  "join.doctor_support",
+  "join.doctor_chips",
+  "join.doctor_stats",
+  "join.clinic_support",
+  "join.clinic_chips",
+  "join.clinic_stats",
   "seo.default_description",
   "seo.extra_disallow",
   "seo.org_same_as",
@@ -461,6 +515,12 @@ export const SETTINGS_MULTILINE_KEYS = new Set([
 
 /** A line of help under a field. */
 export const SETTINGS_FIELD_HINTS: Record<string, string> = {
+  "join.doctor_headline": "Put * around the words to colour, like *not your phone line*. Leave empty to keep the built-in text.",
+  "join.doctor_stats": "Up to 3. Only use figures that are true for every new sign-up.",
+  "join.doctor_chips": "Up to 5 short points, shown with a tick.",
+  "join.clinic_headline": "Put * around the words to colour, like *not your phone line*. Leave empty to keep the built-in text.",
+  "join.clinic_stats": "Up to 3. Only use figures that are true for every new sign-up.",
+  "join.clinic_chips": "Up to 5 short points, shown with a tick.",
   "analytics.weekly_digest": "Visitors, bookings, revenue and sign-ups for the week, plus alerts such as searches with no results and doctors who cannot be booked.",
   "analytics.digest_recipients": "Comma separated email addresses, in addition to every Super Admin.",
   "payouts.schedule_note": "Shown on the doctor earnings and clinic payouts pages. Plain words, one line.",

@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import { MedicalArt } from "@/components/illustrations/medical-art";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -15,11 +14,19 @@ import {
   ListOrdered,
   Palette,
   ShieldCheck,
-  Stethoscope,
   Users,
   Video,
   type LucideIcon,
 } from "lucide-react";
+import { connection } from "next/server";
+import { prisma } from "@docbook/database";
+import {
+  getJoinPageOptions,
+  splitJoinHeadline,
+  type JoinPageOptions,
+  type JoinTheme,
+} from "@docbook/business-logic";
+import { ProviderHero, themeVars, type HeroContent } from "./provider-hero";
 import { RegisterForm } from "@/app/(auth)/register/register-form";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooterServer } from "@/components/marketing/site-footer-server";
@@ -140,26 +147,38 @@ const COPY: Record<Audience, Copy> = {
   },
 };
 
-const TONE: Record<Audience, { soft: string; ink: string; ring: string; accent: string; hero: string }> = {
+/** Theme colours come from CSS variables set on <main> (see provider-hero). */
+const TONE = {
+  soft: "bg-[var(--jt-soft)]",
+  ink: "text-[var(--jt-ink)]",
+  ring: "ring-[var(--jt-ring)]",
+  accent: "text-[var(--jt-accent)]",
+};
+
+const DEFAULTS: Record<Audience, { theme: JoinTheme; headline: string; stats: Array<{ value: string; label: string }> }> = {
   doctor: {
-    soft: "bg-[#E4F4EF]",
-    ink: "text-[#0f5d55]",
-    ring: "ring-[#0f766e]/15",
-    accent: "text-[#0f766e]",
-    hero: "bg-[linear-gradient(160deg,#eef8f5,#f6f7f8_55%)]",
+    theme: "teal",
+    headline: "Fill your calendar, *not your phone line*.",
+    stats: [
+      { value: "10 min", label: "to set up" },
+      { value: "₹0", label: "to start" },
+      { value: "24×7", label: "online booking" },
+    ],
   },
   clinic: {
-    soft: "bg-[#E6F0FB]",
-    ink: "text-[#1d4f86]",
-    ring: "ring-[#1d4f86]/15",
-    accent: "text-[#1d5fa8]",
-    hero: "bg-[linear-gradient(160deg,#edf3fb,#f6f7f8_55%)]",
+    theme: "blue",
+    headline: "One calm system for *every doctor and branch*.",
+    stats: [
+      { value: "₹0", label: "to start" },
+      { value: "All", label: "branches in one place" },
+      { value: "24×7", label: "online booking" },
+    ],
   },
 };
 
 // ── Sign-up card ────────────────────────────────────────────────────────
 
-async function SignupCard({ audience }: { audience: Audience }) {
+async function SignupCard({ audience, note }: { audience: Audience; note?: string | null }) {
   const c = COPY[audience];
   const [ctx, branding] = await Promise.all([getCurrentUserContext(), loadPlatformBranding()]);
   if (ctx) {
@@ -178,7 +197,7 @@ async function SignupCard({ audience }: { audience: Audience }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <RegisterForm nextPath={c.next} note={`${c.signupNote} Free on ${branding.platformName}.`} />
+      <RegisterForm nextPath={c.next} note={`${note ?? c.signupNote} Free on ${branding.platformName}.`} />
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link href={`/login?next=${encodeURIComponent(c.next)}`} className="font-semibold text-foreground underline-offset-4 hover:underline">
@@ -294,52 +313,52 @@ function SectionTitle({ eyebrow, title, className }: { eyebrow?: string; title: 
 }
 
 export function ProviderLanding({ audience }: { audience: Audience }) {
-  const c = COPY[audience];
-  const tone = TONE[audience];
-  const HeroIcon = audience === "doctor" ? Stethoscope : Hospital;
-  const signupFallback: ReactNode = <div className="db-shimmer h-72 rounded-2xl" aria-hidden />;
   return (
     <div className="flex min-h-full flex-1 flex-col bg-canvas">
       <SiteHeader />
-      <main className="flex flex-1 flex-col">
-        {/* Hero with the sign-up form beside the pitch */}
-        <section className={cn("relative isolate overflow-hidden px-4 pb-16 pt-10 sm:px-6 sm:pt-16", tone.hero)}>
-          <div className="mx-auto grid w-full max-w-6xl items-start gap-10 lg:grid-cols-[1.1fr_minmax(0,420px)] lg:gap-14">
-            <div className="uv-fade-up flex flex-col gap-5 pt-2 lg:pt-8">
-              <span className={cn("inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-medium", tone.soft, tone.ink)}>
-                <HeroIcon aria-hidden className="size-3.5" /> {c.eyebrow}
-              </span>
-              <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.03em] text-balance text-[#10302d] sm:text-5xl lg:text-[56px]">
-                {c.headline[0]}
-                <span className={tone.accent}>{c.headline[1]}</span>
-                {c.headline[2]}
-              </h1>
-              <p className="max-w-xl text-lg text-pretty text-slate-600">{c.support}</p>
-              <ul className="flex flex-wrap gap-2">
-                {c.chips.map((chip) => (
-                  <li key={chip} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-black/[.06]">
-                    <Check aria-hidden className={cn("size-3.5", tone.accent)} strokeWidth={2.5} />
-                    {chip}
-                  </li>
-                ))}
-              </ul>
-              <p className="text-sm text-slate-500">
-                {c.cross.text}{" "}
-                <Link href={c.cross.href} className={cn("font-semibold underline-offset-4 hover:underline", tone.accent)}>
-                  {c.cross.label}
-                </Link>
-              </p>
-              <MedicalArt name={audience === "doctor" ? "doctor" : "clinic"} className="hidden max-w-[20rem] lg:block" />
-            </div>
-            <div id="signup" className="uv-fade-up-delay scroll-mt-20 rounded-3xl bg-white p-6 shadow-[0_24px_60px_-32px_rgb(15_42_40/0.35)] ring-1 ring-black/5 sm:p-8">
-              <h2 className="mb-1 text-xl font-semibold tracking-[-0.01em] text-[#10302d]">{c.signupTitle}</h2>
-              <p className="mb-5 text-sm text-slate-500">Free to start. No card needed.</p>
-              <Suspense fallback={signupFallback}>
-                <SignupCard audience={audience} />
-              </Suspense>
-            </div>
-          </div>
-        </section>
+      <Suspense fallback={<LandingMain audience={audience} opts={null} />}>
+        <LoadedLandingMain audience={audience} />
+      </Suspense>
+      <SiteFooterServer />
+    </div>
+  );
+}
+
+async function LoadedLandingMain({ audience }: { audience: Audience }) {
+  await connection();
+  const opts = await getJoinPageOptions(prisma, audience).catch(() => null);
+  return <LandingMain audience={audience} opts={opts} />;
+}
+
+/** The page body; `opts` are the CMS → Join pages overrides (null = built-in copy). */
+function LandingMain({ audience, opts }: { audience: Audience; opts: JoinPageOptions | null }) {
+  const c = COPY[audience];
+  const d = DEFAULTS[audience];
+  const tone = TONE;
+  const theme = opts?.theme ?? d.theme;
+  const signupFallback: ReactNode = <div className="db-shimmer h-72 rounded-2xl" aria-hidden />;
+  const hero: HeroContent = {
+    audience,
+    theme,
+    visual: opts?.visual ?? "preview",
+    eyebrow: opts?.eyebrow ?? c.eyebrow,
+    headline: splitJoinHeadline(opts?.headline ?? d.headline),
+    support: opts?.support ?? c.support,
+    chips: opts?.chips ?? c.chips,
+    stats: opts?.stats ?? d.stats,
+    cross: c.cross,
+    signupTitle: opts?.signupTitle ?? c.signupTitle,
+  };
+  return (
+      <main className="flex flex-1 flex-col" style={themeVars(theme)}>
+        <ProviderHero
+          c={hero}
+          signup={
+            <Suspense fallback={signupFallback}>
+              <SignupCard audience={audience} note={opts?.signupNote} />
+            </Suspense>
+          }
+        />
 
         {/* Benefits */}
         <section className="bg-white px-4 py-16 sm:px-6 sm:py-20">
@@ -364,7 +383,7 @@ export function ProviderLanding({ audience }: { audience: Audience }) {
         </section>
 
         {/* Product preview */}
-        <section className="px-4 py-16 sm:px-6 sm:py-20">
+        <section data-theme="docbook-teal" className="bg-[#f6f7f8] px-4 py-16 text-[#10302d] sm:px-6 sm:py-20">
           <div className="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2">
             <div className="flex flex-col gap-4">
               <SectionTitle title={c.previewTitle} className="mb-0" />
@@ -412,7 +431,7 @@ export function ProviderLanding({ audience }: { audience: Audience }) {
         </section>
 
         {/* FAQ */}
-        <section className="px-4 py-16 sm:px-6 sm:py-20">
+        <section data-theme="docbook-teal" className="bg-[#f6f7f8] px-4 py-16 text-[#10302d] sm:px-6 sm:py-20">
           <div className="mx-auto w-full max-w-3xl">
             <SectionTitle eyebrow="Questions" title="Good to know" />
             <div className="flex flex-col gap-3">
@@ -438,13 +457,11 @@ export function ProviderLanding({ audience }: { audience: Audience }) {
             </h2>
             <p className="max-w-lg text-white/75">Start on the free plan today. It takes a few minutes, and you can save as you go.</p>
             <Link href="#signup" className="db-press inline-flex h-12 items-center gap-2 rounded-full bg-[#9ee6d3] px-6 font-semibold text-[#0b2f2c] hover:brightness-105">
-              {c.signupTitle} <ArrowRight aria-hidden className="size-4" />
+              {hero.signupTitle} <ArrowRight aria-hidden className="size-4" />
             </Link>
           </div>
         </section>
       </main>
-      <SiteFooterServer />
-    </div>
   );
 }
 

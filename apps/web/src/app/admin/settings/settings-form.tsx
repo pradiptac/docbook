@@ -62,10 +62,13 @@ function SettingSelect({
 export function SettingsForm({
   category,
   initial,
+  saveLabel,
   showTest,
 }: {
   category: string;
   initial: SettingFieldView[];
+  /** Button text; defaults to "Save <category>". */
+  saveLabel?: string;
   showTest?: boolean;
 }) {
   const router = useRouter();
@@ -256,7 +259,7 @@ export function SettingsForm({
           disabled={pending}
           onClick={() => void save()}
         >
-          Save {category}
+          {saveLabel ?? `Save ${category}`}
         </button>
       </div>
 

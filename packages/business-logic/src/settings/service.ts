@@ -322,6 +322,39 @@ function validateApkUrl(v: string): string | null {
   return null;
 }
 
+/** For doctors / For clinics page hero (CMS → Join pages). */
+function validateJoinPageSetting(key: string, v: string): string | null {
+  const f = key.replace(/^join\.(doctor|clinic)_/, "");
+  const lines = v.split("\n").map((l) => l.trim()).filter(Boolean);
+  switch (f) {
+    case "theme":
+      return ["teal", "blue", "lavender", "peach"].includes(v) ? null : "Pick one of the colour themes.";
+    case "visual":
+      return ["preview", "art", "motion", "none"].includes(v) ? null : "Pick one of the picture options.";
+    case "eyebrow":
+      return v.length <= 40 ? null : "Keep it under 40 characters.";
+    case "headline":
+      if (v.length > 90) return "Keep the headline under 90 characters.";
+      return (v.match(/\*/g) ?? []).length % 2 === 0 ? null : "Use a pair of * around the coloured words, like *not your phone line*.";
+    case "support":
+      return v.length <= 280 ? null : "Keep it under 280 characters.";
+    case "chips":
+      if (lines.length > 5) return "Up to 5 chips, one per line.";
+      return lines.every((l) => l.length <= 28) ? null : "Keep each chip under 28 characters.";
+    case "stats":
+      if (lines.length > 3) return "Up to 3 figures, one per line.";
+      return lines.every((l) => /^[^|]{1,10}\|[^|]{1,32}$/.test(l))
+        ? null
+        : "Write each line as figure | label, like 10 min | to set up (figure up to 10 characters).";
+    case "signup_title":
+      return v.length <= 48 ? null : "Keep it under 48 characters.";
+    case "signup_note":
+      return v.length <= 140 ? null : "Keep it under 140 characters.";
+    default:
+      return null;
+  }
+}
+
 /**
  * Check a plain (non-secret) setting value before saving.
  * Returns a message for the admin, or null when the value is fine.
@@ -343,6 +376,7 @@ export function validateSettingValue(
     return ["0", "5", "12", "18"].includes(v) ? null : "Choose 0, 5, 12 or 18 percent.";
   }
   if (key === "payouts.schedule_note") return v.length <= 160 ? null : "Keep it under 160 characters.";
+  if (key.startsWith("join.")) return validateJoinPageSetting(key, v);
   if (key === "site.header_icons") return v === "true" || v === "false" ? null : "Pick on or off.";
   if (key === "analytics.first_party" || key === "analytics.respect_dnt") {
     return v === "true" || v === "false" ? null : "Pick on or off.";
@@ -499,6 +533,28 @@ export const SETTINGS_DEFS = {
   ],
   site: [
     { key: "site.header_icons" },
+  ],
+  join_doctor: [
+    { key: "join.doctor_theme" },
+    { key: "join.doctor_visual" },
+    { key: "join.doctor_eyebrow" },
+    { key: "join.doctor_headline" },
+    { key: "join.doctor_support" },
+    { key: "join.doctor_chips" },
+    { key: "join.doctor_stats" },
+    { key: "join.doctor_signup_title" },
+    { key: "join.doctor_signup_note" },
+  ],
+  join_clinic: [
+    { key: "join.clinic_theme" },
+    { key: "join.clinic_visual" },
+    { key: "join.clinic_eyebrow" },
+    { key: "join.clinic_headline" },
+    { key: "join.clinic_support" },
+    { key: "join.clinic_chips" },
+    { key: "join.clinic_stats" },
+    { key: "join.clinic_signup_title" },
+    { key: "join.clinic_signup_note" },
   ],
   analytics: [
     { key: "analytics.ga4_measurement_id" },
