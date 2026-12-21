@@ -30,6 +30,7 @@ import {
   getHomeShowcaseDoctors,
   getHomeStats,
   getTrustCounters,
+  listDirectoryCities,
   listSpecialities,
   visibleTrustCounters,
   type HomeStatKey,
@@ -394,7 +395,7 @@ async function SpecialityTiles({ s }: { s: Section }) {
         {tiles.map(({ id, name, slug, icon: Icon }, i) => (
           <li key={id} className="db-flash" style={{ ["--i" as string]: i }}>
             <Link
-              href={`/search?speciality=${encodeURIComponent(slug)}`}
+              href={`/specialities/${encodeURIComponent(slug)}`}
               className="db-press group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 cms-rounded bg-white p-4 text-[var(--cms-ink)] ring-1 ring-[var(--cms-accent)]/10 transition-colors hover:bg-[var(--cms-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
             >
               {SPOT_FOR_SPECIALITY[slug] ? (
@@ -591,17 +592,22 @@ function Doctors({ s, ctx }: { s: Section; ctx: RenderCtx }) {
 
 const DEFAULT_CITIES = ["Bengaluru", "Mumbai", "Delhi", "Chennai", "Hyderabad", "Kolkata", "Pune", "Ahmedabad"];
 
-function Cities({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+/** City name → its hub page (`/india/state/city`), or the search page when no hub exists yet. */
+async function cityLinks(): Promise<Map<string, string>> {
+  const hubs = await listDirectoryCities(prisma).catch(() => []);
+  return new Map(hubs.map((h) => [h.city.toLowerCase(), `/india/${h.state.slug}/${h.citySlug}`]));
+}
+
+async function CitiesList({ s }: { s: Section }) {
   const typed = items(s.props.items).map((i) => str(i.name).trim()).filter(Boolean);
   const cities = typed.length ? typed : DEFAULT_CITIES;
+  const hubs = await cityLinks();
   return (
-    <SectionShell section={s} ctx={ctx}>
-      <SectionHeading section={s} ctx={ctx} fallbackKey="home.topCities" />
       <ul className={cn("grid grid-cols-2 gap-3 text-left sm:grid-cols-4", s.design.animation === "stagger" && "db-stagger")}>
         {cities.map((city, i) => (
           <li key={city} style={{ ["--i" as string]: i }}>
             <Link
-              href={`/search?city=${encodeURIComponent(city)}`}
+              href={hubs.get(city.toLowerCase()) ?? `/search?city=${encodeURIComponent(city)}`}
               className="group flex min-h-14 items-center gap-3 cms-rounded border border-[var(--cms-accent)]/10 bg-white px-4 py-3 text-[15px] font-medium text-[var(--cms-ink)] transition-colors hover:border-[var(--cms-accent)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
             >
               <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">
@@ -612,6 +618,16 @@ function Cities({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           </li>
         ))}
       </ul>
+  );
+}
+
+function Cities({ s, ctx }: { s: Section; ctx: RenderCtx }) {
+  return (
+    <SectionShell section={s} ctx={ctx}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="home.topCities" />
+      <Suspense fallback={<div className="min-h-32" aria-hidden />}>
+        <CitiesList s={s} />
+      </Suspense>
     </SectionShell>
   );
 }

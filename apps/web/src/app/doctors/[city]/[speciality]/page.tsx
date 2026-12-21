@@ -34,9 +34,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { city, speciality } = await params;
   const path = `/doctors/${city}/${speciality}`;
   const branding = await loadPlatformBranding();
-  const seo = await getSeoPageByPath(prisma, path).catch(() => null);
-  const cityLabel = titleCase(city);
-  const specialityLabel = titleCase(speciality);
+  const [seo, catalogue, directory] = await Promise.all([
+    getSeoPageByPath(prisma, path).catch(() => null),
+    prisma.speciality.findUnique({ where: { slug: speciality }, select: { name: true } }).catch(() => null),
+    getDirectory(prisma).catch(() => null),
+  ]);
+  // Real names, not a title-cased slug: "ENT doctors in Bengaluru", not "Ent Doctors In Bengaluru".
+  const cityLabel = directory?.cities.find((c) => c.citySlug === city)?.city ?? titleCase(city);
+  const specialityLabel = catalogue?.name ?? titleCase(speciality);
   const title = seo?.title ?? `${specialityLabel} doctors in ${cityLabel}`;
   const description =
     seo?.description ??

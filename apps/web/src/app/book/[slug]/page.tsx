@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { followOldSlug } from "@/lib/slug-redirect";
 import { notFound } from "next/navigation";
@@ -10,6 +11,8 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
 import { BookClient, BookSkeleton } from "./book-client";
+
+export const metadata: Metadata = { title: "Book a visit", robots: { index: false, follow: true } };
 
 type Props = {
   params: Promise<{ slug: string }>;

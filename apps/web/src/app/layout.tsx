@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import { cookies } from "next/headers";
 import { Figtree, Noto_Sans } from "next/font/google";
+import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { JsMotion } from "@/components/motion/js-motion";
 import { RouteProgress } from "@/components/motion/route-progress";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
@@ -102,6 +103,7 @@ async function LocaleTree({ children }: { children: ReactNode }) {
     >
       <ThemeProvider initialTheme={theme}>
         <DocumentLang />
+        <ImpersonationBanner />
         <JsMotion />
         <Suspense fallback={null}>
           <RouteProgress />

@@ -85,6 +85,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ]);
 
+  // One page per speciality, linking on to its city pages.
+  const specialityEntries: MetadataRoute.Sitemap = directory.specialities.map((s) => ({
+    url: `${base}/specialities/${s.slug}`,
+    changeFrequency: "daily" as const,
+    priority: 0.7,
+  }));
+
   const cmsEntries: MetadataRoute.Sitemap = cmsPages
     .filter((p) => (p.publishedData as { builder?: { seo?: { noindex?: unknown } } } | null)?.builder?.seo?.noindex !== true)
     .map((p) => {
@@ -111,6 +118,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const entry of [
     ...staticEntries,
     ...directoryEntries,
+    ...specialityEntries,
     ...cmsEntries,
     ...seoExtra,
     ...doctors.map((d) => ({

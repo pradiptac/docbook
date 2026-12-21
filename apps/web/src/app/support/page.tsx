@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import { PageShell } from "@/components/layout/page-shell";
 import { MedicalArt } from "@/components/illustrations/medical-art";
 import { SupportForm } from "./support-form";
+
+export const metadata: Metadata = {
+  title: "Support",
+  description: "Get help with bookings, payments, video visits and your Docbook account.",
+  alternates: { canonical: "/support" },
+  openGraph: { title: "Support", url: "/support", type: "website" },
+};
 
 export default function SupportPage() {
   return (

@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const searchPath = (s: DirectorySpeciality) => `/search?speciality=${encodeURIComponent(s.slug)}`;
+const searchPath = (s: DirectorySpeciality) => `/specialities/${encodeURIComponent(s.slug)}`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
 
 async function Content() {

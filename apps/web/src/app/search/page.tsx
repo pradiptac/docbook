@@ -21,8 +21,11 @@ import {
 } from "./search-client";
 import { parseDoctorFilters } from "./doctor-filters";
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   await connection();
+  // Filtered result lists are thin, near-duplicate pages: keep them out of the
+  // index but let crawlers follow through to doctor and clinic pages.
+  const filtered = Object.values(await searchParams).some((v) => v != null && v !== "");
   const branding = await loadPlatformBranding();
   const seo = await getSeoPageByPath(prisma, "/search").catch(() => null);
   const title = seo?.title ?? "Find care";
@@ -33,7 +36,11 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: "/search" },
-    robots: seo?.noIndex ? { index: false, follow: false } : undefined,
+    robots: seo?.noIndex
+      ? { index: false, follow: false }
+      : filtered
+        ? { index: false, follow: true }
+        : undefined,
     openGraph: { title, description, type: "website", url: "/search" },
     twitter: { card: "summary_large_image", title, description },
   };

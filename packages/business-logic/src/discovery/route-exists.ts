@@ -22,6 +22,7 @@ export type PublicRoute =
   | { kind: "article"; slug: string }
   | { kind: "labTest"; slug: string }
   | { kind: "labsIndex" }
+  | { kind: "speciality"; slug: string }
   | { kind: "embedDoctor"; slug: string }
   | { kind: "embedClinic"; slug: string }
   | { kind: "cityHub"; state: string; city: string }
@@ -61,7 +62,7 @@ function decode(part: string): string | null {
   }
 }
 
-const ONE = /^\/(doctor|clinic|book|pages|questions|health|lab-tests)\/([^/]+)\/?$/;
+const ONE = /^\/(doctor|clinic|book|pages|questions|health|lab-tests|specialities)\/([^/]+)\/?$/;
 const TWO = /^\/(doctors|india|lobby)\/([^/]+)\/([^/]+)\/?$/;
 const EMBED = /^\/embed\/book\/([^/]+)\/?$/;
 
@@ -73,6 +74,7 @@ const ONE_KIND = {
   questions: "question",
   health: "article",
   "lab-tests": "labTest",
+  specialities: "speciality",
 } as const;
 
 /** The existence check a public path needs, or null when none applies. */
@@ -180,6 +182,8 @@ export async function publicRouteExists(db: PrismaClient, route: PublicRoute, no
           select: { id: true },
         }),
       );
+    case "speciality":
+      return found(await db.speciality.findFirst({ where: { slug: route.slug, isActive: true }, select: { id: true } }));
     case "article":
       return found(
         await db.healthArticle.findFirst({ where: { slug: route.slug, status: "PUBLISHED" }, select: { id: true } }),

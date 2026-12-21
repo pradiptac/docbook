@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
 import { MedicalArt } from "@/components/illustrations/medical-art";
 import { getCurrentUserContext } from "@/lib/session";
 import { homePathForRoles } from "@/lib/role-home";
+
+export const metadata: Metadata = { title: "Not allowed", robots: { index: false, follow: false } };
 
 export default function ForbiddenPage({
   searchParams,
