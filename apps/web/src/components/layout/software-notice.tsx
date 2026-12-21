@@ -9,9 +9,9 @@ import {
 
 const TONE = {
   marketing: {
-    copy: "text-xs leading-relaxed text-neutral-500",
-    link: "rounded-sm text-neutral-600 underline-offset-4 transition-colors hover:text-neutral-950 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950",
-    version: "text-neutral-400",
+    copy: "text-xs leading-relaxed text-muted-foreground",
+    link: "rounded-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950",
+    version: "text-muted-foreground",
   },
   app: {
     copy: "text-xs leading-relaxed text-muted-foreground",

@@ -96,7 +96,7 @@ async function Content({
     );
   } else if (category === "media") {
     body = (
-      <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+      <div className="rounded-2xl border border-border bg-card p-4">
         <MediaLibrary className="h-[min(720px,75vh)]" />
       </div>
     );
@@ -158,7 +158,7 @@ async function Content({
         {homeTab === "content" ? (
           <Link
             href="/cms-builder/frontpage"
-            className="flex items-center justify-between gap-3 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-950 ring-1 ring-teal-700/15 hover:bg-teal-100/70"
+            className="flex items-center justify-between gap-3 rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-ink ring-1 ring-brand/20 hover:bg-teal-100/70"
           >
             <span>
               <strong>New:</strong> design the home page visually with sections, live preview and scheduling.

@@ -91,7 +91,7 @@ export function PublicAddressCard({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-start gap-3">
-        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--db-accent-soft,#e6f4f1)] text-teal-700">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
           <AtSign className="size-5" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -102,7 +102,7 @@ export function PublicAddressCard({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-neutral-50 px-3 py-2 text-sm ring-1 ring-black/5">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm ring-1 ring-border">
         <span className="min-w-0 flex-1 truncate font-medium">{fullUrl.replace(/^https?:\/\//, "")}</span>
         <button
           type="button"
@@ -111,18 +111,18 @@ export function PublicAddressCard({
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1500);
           }}
-          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium hover:bg-white"
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium hover:bg-foreground/[.06]"
         >
           {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
           {copied ? "Copied" : "Copy"}
         </button>
-        <a href={`/${kind}/${currentSlug}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium hover:bg-white">
+        <a href={`/${kind}/${currentSlug}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium hover:bg-foreground/[.06]">
           <ExternalLink className="size-3.5" aria-hidden /> View
         </a>
       </div>
 
       {locked ? (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-foreground">
           You changed your address recently. You can change it again on{" "}
           <strong>{new Date(nextChangeAt!).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })}</strong>.
         </p>
@@ -139,11 +139,11 @@ export function PublicAddressCard({
           </label>
           <div
             className={cn(
-              "flex items-center overflow-hidden rounded-xl border bg-white transition focus-within:ring-4",
-              status === "bad" ? "border-destructive/40 focus-within:ring-destructive/15" : status === "ok" ? "border-success/50 focus-within:ring-success/15" : "border-black/10 focus-within:border-teal-600 focus-within:ring-teal-600/15",
+              "flex items-center overflow-hidden rounded-xl border bg-card transition focus-within:ring-4",
+              status === "bad" ? "border-destructive/40 focus-within:ring-destructive/15" : status === "ok" ? "border-success/50 focus-within:ring-success/15" : "border-border focus-within:border-brand focus-within:ring-brand/15",
             )}
           >
-            <span className="hidden shrink-0 select-none bg-neutral-50 px-3 py-2.5 text-sm text-neutral-500 sm:block">{prefix}</span>
+            <span className="hidden shrink-0 select-none bg-muted px-3 py-2.5 text-sm text-muted-foreground sm:block">{prefix}</span>
             <input
               id={`slug-${kind}`}
               value={value}
@@ -160,7 +160,7 @@ export function PublicAddressCard({
             />
             <span className="px-3" aria-hidden>
               {status === "checking" ? (
-                <Loader2 className="size-4 animate-spin text-neutral-400" />
+                <Loader2 className="size-4 animate-spin text-muted-foreground" />
               ) : status === "ok" ? (
                 <Check className="size-4 text-success" />
               ) : status === "bad" ? (
@@ -183,7 +183,7 @@ export function PublicAddressCard({
                   key={s}
                   type="button"
                   onClick={() => setValue(s)}
-                  className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900 ring-1 ring-teal-700/15 hover:bg-teal-100"
+                  className="rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand-ink ring-1 ring-brand/20 hover:bg-brand/20"
                 >
                   {s}
                 </button>
@@ -196,7 +196,7 @@ export function PublicAddressCard({
               Save address
             </button>
             {changed ? (
-              <button type="button" onClick={() => setValue(currentSlug)} className="h-10 rounded-lg px-3 text-sm hover:bg-neutral-100">
+              <button type="button" onClick={() => setValue(currentSlug)} className="h-10 rounded-lg px-3 text-sm hover:bg-foreground/[.06]">
                 Reset
               </button>
             ) : null}
@@ -206,14 +206,14 @@ export function PublicAddressCard({
 
       {confirming ? (
         <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Confirm new address" className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl">
             <h3 className="text-lg font-semibold">Change your address?</h3>
-            <p className="mt-2 text-sm text-neutral-700">
+            <p className="mt-2 text-sm text-muted-foreground">
               Your page moves to <strong className="break-all">{prefix}{value}</strong>. Links to the old address will redirect here.
               You can&apos;t change it again for 30 days.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirming(false)} className="h-10 rounded-lg px-4 text-sm hover:bg-neutral-100">
+              <button type="button" onClick={() => setConfirming(false)} className="h-10 rounded-lg px-4 text-sm hover:bg-foreground/[.06]">
                 Cancel
               </button>
               <button type="button" onClick={() => void save()} disabled={saving} className="uv-btn-primary h-10 gap-2">

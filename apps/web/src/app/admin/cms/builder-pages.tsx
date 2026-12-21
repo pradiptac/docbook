@@ -32,10 +32,10 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
   return (
     <div className="flex flex-col gap-4">
       {confirmDialog}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-teal-50 via-white to-sky-50 p-5 ring-1 ring-teal-700/10">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-teal-50 via-white to-sky-50 p-5 ring-1 ring-brand/20">
         <div>
           <h2 className="text-lg font-semibold">Visual page builder</h2>
-          <p className="max-w-xl text-sm text-neutral-600">
+          <p className="max-w-xl text-sm text-muted-foreground">
             Build the home page and landing pages from ready-made sections: live preview, drag to reorder, 10 languages, version history and scheduled publishing.
           </p>
         </div>
@@ -59,16 +59,16 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
                   : "/doctors/{city}/{speciality}"
               : `/pages/${p.slug}`;
           return (
-            <li key={p.slug} className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4">
+            <li key={p.slug} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
               <div className="flex items-start gap-3">
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{p.title}</p>
-                  <p className="truncate text-xs text-neutral-500">{path}</p>
+                  <p className="truncate text-xs text-muted-foreground">{path}</p>
                 </div>
-                <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", p.isPublished ? "bg-emerald-50 text-emerald-800" : "bg-neutral-100 text-neutral-600")}>
+                <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", p.isPublished ? "bg-emerald-50 text-emerald-800" : "bg-muted text-muted-foreground")}>
                   {p.isPublished ? "Live" : "Draft"}
                 </span>
               </div>
@@ -83,16 +83,16 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
                   )}
                 </p>
               ) : null}
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-muted-foreground">
                 {p.usesBuilder ? "Built with sections" : "Classic text page, opens as sections"} · edited {fmt(p.updatedAt)}
                 {p.scheduledAt ? <span className="text-info"> · scheduled {fmt(p.scheduledAt)}</span> : null}
               </p>
               <div className="mt-auto flex gap-2">
-                <Link href={`/cms-builder/${encodeURIComponent(p.slug)}`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 py-2 text-sm font-semibold text-white hover:bg-neutral-800">
+                <Link href={`/cms-builder/${encodeURIComponent(p.slug)}`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                   <PencilRuler className="size-4" aria-hidden /> Open builder
                 </Link>
                 {p.isPublished && !template ? (
-                  <a href={path} target="_blank" rel="noreferrer" aria-label={`View ${p.title}`} className="inline-flex items-center justify-center rounded-lg border border-neutral-200 px-3 hover:bg-neutral-50">
+                  <a href={path} target="_blank" rel="noreferrer" aria-label={`View ${p.title}`} className="inline-flex items-center justify-center rounded-lg border border-border px-3 hover:bg-foreground/[.04]">
                     <ExternalLink className="size-4" aria-hidden />
                   </a>
                 ) : null}
@@ -114,7 +114,7 @@ export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {
                       setBusy(null);
                       router.refresh();
                     }}
-                    className="inline-flex items-center justify-center rounded-lg border border-neutral-200 px-3 text-destructive hover:bg-destructive-soft"
+                    className="inline-flex items-center justify-center rounded-lg border border-border px-3 text-destructive hover:bg-destructive-soft"
                   >
                     {busy === p.slug ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
                   </button>
@@ -140,7 +140,7 @@ function NewPageDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const dialogRef = useDialogKeys<HTMLFormElement>(true, onClose);
   const autoSlug = (t: string) => t.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
-  const inputCls = "w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-3 focus:ring-teal-600/15";
+  const inputCls = "w-full rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-3 focus:ring-brand/15";
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4" onClick={onClose}>
       <form
@@ -148,7 +148,7 @@ function NewPageDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="New page"
-        className="max-h-[90dvh] w-full max-w-3xl overflow-auto rounded-2xl bg-white p-6 shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-3xl overflow-auto rounded-2xl bg-card p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onSubmit={async (e) => {
           e.preventDefault();
@@ -171,7 +171,7 @@ function NewPageDialog({ onClose }: { onClose: () => void }) {
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Start a new page</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1 hover:bg-neutral-100">
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1 hover:bg-foreground/[.06]">
             <X className="size-4" aria-hidden />
           </button>
         </div>
@@ -183,10 +183,10 @@ function NewPageDialog({ onClose }: { onClose: () => void }) {
                 type="button"
                 aria-pressed={templateId === t.id}
                 onClick={() => setTemplateId(t.id)}
-                className={cn("flex h-full w-full flex-col gap-1 rounded-xl border p-3 text-left transition", templateId === t.id ? "border-teal-600 bg-teal-50/60 ring-3 ring-teal-600/10" : "border-neutral-200 hover:border-neutral-300")}
+                className={cn("flex h-full w-full flex-col gap-1 rounded-xl border p-3 text-left transition", templateId === t.id ? "border-brand bg-teal-50/60 ring-3 ring-brand/20" : "border-border hover:border-foreground/25")}
               >
                 <span className="text-sm font-semibold">{t.name}</span>
-                <span className="text-xs leading-snug text-neutral-600">{t.description}</span>
+                <span className="text-xs leading-snug text-muted-foreground">{t.description}</span>
               </button>
             </li>
           ))}
@@ -208,8 +208,8 @@ function NewPageDialog({ onClose }: { onClose: () => void }) {
           </label>
           <label className="text-sm">
             <span className="mb-1 block font-medium">Address</span>
-            <div className="flex items-center rounded-lg border border-neutral-200 focus-within:border-teal-600">
-              <span className="pl-3 text-sm text-neutral-500">/pages/</span>
+            <div className="flex items-center rounded-lg border border-border focus-within:border-brand">
+              <span className="pl-3 text-sm text-muted-foreground">/pages/</span>
               <input
                 className="w-full rounded-lg px-1 py-2 text-sm outline-none"
                 required
@@ -232,7 +232,7 @@ function NewPageDialog({ onClose }: { onClose: () => void }) {
         </div>
         {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm hover:bg-neutral-100">
+          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm hover:bg-foreground/[.06]">
             Cancel
           </button>
           <button type="submit" disabled={busy} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50">
