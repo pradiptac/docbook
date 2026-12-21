@@ -46,7 +46,7 @@ describe("aiCrawlerRules", () => {
     expect(rules[1]).toEqual({ userAgent: [...AI_TRAINING_BOTS], disallow: ["/"] });
   });
   it("blocks all AI bots", () => {
-    expect(aiCrawlerRules("block", priv)[0].disallow).toEqual(["/"]);
+    expect(aiCrawlerRules("block", priv)[0]!.disallow).toEqual(["/"]);
   });
 });
 
