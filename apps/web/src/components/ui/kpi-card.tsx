@@ -31,23 +31,9 @@ function KpiCard({
   hint?: ReactNode
   icon?: ReactNode
 }) {
-  return (
-    <div
-      data-slot="kpi-card"
-      className={cn(
-        "db-fade-in flex flex-col gap-2 rounded-[10px] border border-border bg-card p-4",
-        className
-      )}
-      {...props}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
-        {icon ? (
-          <span className={cn("inline-flex size-8 items-center justify-center rounded-lg [&_svg:not([class*='size-'])]:size-4", HUE_TILE[tone])}>
-            {icon}
-          </span>
-        ) : null}
-      </div>
+  const body = (
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
       <p className="text-2xl leading-8 font-semibold tabular-nums text-foreground">
         {value}
       </p>
@@ -61,6 +47,23 @@ function KpiCard({
           {hint}
         </p>
       ) : null}
+    </div>
+  )
+  return (
+    <div
+      data-slot="kpi-card"
+      className={cn(
+        "db-fade-in flex items-center gap-3 rounded-[10px] border border-border bg-card p-4",
+        className
+      )}
+      {...props}
+    >
+      {icon ? (
+        <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-xl [&_svg:not([class*='size-'])]:size-5", HUE_TILE[tone])}>
+          {icon}
+        </span>
+      ) : null}
+      {body}
     </div>
   )
 }

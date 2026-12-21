@@ -41,15 +41,16 @@ function ConcernGrid({ list, hindi }: { list: PublicHealthConcern[]; hindi: bool
         <li key={c.id} style={{ ["--i" as string]: i }}>
           <Link
             href={concernHref(c)}
-            className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_14px_30px_-20px_rgb(15_42_40/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
+            className="group flex h-full gap-3 rounded-2xl border border-border bg-card p-4 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_14px_30px_-20px_rgb(15_42_40/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
           >
             {spotForConcern(c.name, c.icon) ? (
-              <MedicalSpot name={spotForConcern(c.name, c.icon)!} className="size-12" />
+              <MedicalSpot name={spotForConcern(c.name, c.icon)!} className="size-12 shrink-0 self-start" />
             ) : (
-              <span className={cn("inline-flex size-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:rotate-[-6deg]", HUE_TILE[hueFor(c.name)])}>
+              <span className={cn("inline-flex size-10 shrink-0 self-start items-center justify-center rounded-xl transition-transform duration-300 group-hover:rotate-[-6deg]", HUE_TILE[hueFor(c.name)])}>
                 <CmsIcon name={c.icon} className="size-5" />
               </span>
             )}
+            <span className="flex min-w-0 flex-1 flex-col gap-3">
             <span className="flex flex-col gap-0.5">
               <span className="text-[15px] font-semibold leading-snug text-foreground">
                 {hindi && c.hindiName ? c.hindiName : c.name}
@@ -63,6 +64,7 @@ function ConcernGrid({ list, hindi }: { list: PublicHealthConcern[]; hindi: bool
             <span className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-brand">
               {c.speciality.name}
               <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </span>
             </span>
           </Link>
         </li>

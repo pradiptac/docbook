@@ -81,16 +81,18 @@ async function NeedTiles({ s }: { s: Section }) {
 function VideoCard() {
   return (
     <div className="relative mt-4 flex flex-col items-start gap-5 overflow-hidden cms-rounded bg-white p-6 ring-1 ring-[var(--cms-ink)]/[.07] text-left sm:flex-row sm:items-center sm:p-7">
-      <span className="relative inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">
-        <Video aria-hidden className="size-6" />
-      </span>
-      <div className="flex flex-1 flex-col gap-1">
-        <p className="text-lg font-medium tracking-[-0.01em] text-[var(--cms-ink)]">
-          <Translated id="home.needsVideoTitle" />
-        </p>
-        <p className="text-[15px] text-[var(--cms-muted)]">
-          <Translated id="home.needsVideoBody" />
-        </p>
+      <div className="flex w-full min-w-0 flex-1 items-center gap-4">
+        <span className="relative inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">
+          <Video aria-hidden className="size-6" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-lg font-medium tracking-[-0.01em] text-[var(--cms-ink)]">
+            <Translated id="home.needsVideoTitle" />
+          </p>
+          <p className="text-[15px] text-[var(--cms-muted)]">
+            <Translated id="home.needsVideoBody" />
+          </p>
+        </div>
       </div>
       <Link href="/search?video=1" className="cms-btn cms-btn-primary w-full sm:w-auto">
         <Translated id="home.needsVideoCta" />

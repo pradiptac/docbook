@@ -103,17 +103,19 @@ export function LabOrderClient({ initial, reviewPackages = [] }: { initial: LabB
 
       {reviewPackages.length ? (
         <section className="flex flex-col gap-3 rounded-2xl bg-hue-mint-soft p-4 sm:flex-row sm:items-center" aria-labelledby="doctor-review">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-hue-mint">
-            <Stethoscope className="size-5" aria-hidden />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <h2 id="doctor-review" className="text-sm font-semibold text-foreground">
-              Your doctor review
-            </h2>
-            <p className="text-sm text-foreground/80">
-              Your package ({reviewPackages.join(", ")}) includes a review of your results by the lab&apos;s doctor. The lab contacts you to
-              arrange it. To talk to a doctor sooner, start an online consult (the usual consult fee applies).
-            </p>
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-hue-mint">
+              <Stethoscope className="size-5" aria-hidden />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <h2 id="doctor-review" className="text-sm font-semibold text-foreground">
+                Your doctor review
+              </h2>
+              <p className="text-sm text-foreground/80">
+                Your package ({reviewPackages.join(", ")}) includes a review of your results by the lab&apos;s doctor. The lab contacts you to
+                arrange it. To talk to a doctor sooner, start an online consult (the usual consult fee applies).
+              </p>
+            </div>
           </div>
           <Link href="/consult" className="uv-btn-primary h-10 shrink-0 px-4 text-sm">
             Consult online

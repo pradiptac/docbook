@@ -40,19 +40,21 @@ export function FollowUpCards({ initial }: { initial: FollowUpCard[] }) {
             key={f.id}
             className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-brand/25 bg-gradient-to-br from-brand-soft via-background to-brand-soft/40 p-4 sm:flex-row sm:items-center sm:p-5"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
-              <RotateCcw className="size-5" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">
-                {t("engage.followUpAround", { doctor: f.doctor.name, name: f.patientName, date: fmt(f.dueDate) })}
-              </p>
-              {f.note ? <p className="mt-0.5 text-sm text-muted-foreground">{f.note}</p> : null}
-              {f.overdue ? (
-                <span className="mt-1.5 inline-flex rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
-                  {t("engage.overdue")}
-                </span>
-              ) : null}
+            <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                <RotateCcw className="size-5" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">
+                  {t("engage.followUpAround", { doctor: f.doctor.name, name: f.patientName, date: fmt(f.dueDate) })}
+                </p>
+                {f.note ? <p className="mt-0.5 text-sm text-muted-foreground">{f.note}</p> : null}
+                {f.overdue ? (
+                  <span className="mt-1.5 inline-flex rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
+                    {t("engage.overdue")}
+                  </span>
+                ) : null}
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Link href={`/book/${f.doctor.slug}`} className="uv-btn-primary h-9 px-4 text-sm">

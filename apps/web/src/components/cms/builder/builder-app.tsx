@@ -1098,13 +1098,15 @@ function AddGallery({
                         type="button"
                         disabled={blocked}
                         onClick={() => onPick(d.type)}
-                        className="group flex h-full w-full flex-col gap-2 rounded-xl border border-neutral-200 p-3 text-left transition hover:-translate-y-0.5 hover:border-teal-500 hover:shadow-md disabled:pointer-events-none disabled:opacity-40"
+                        className="group flex h-full w-full items-start gap-3 rounded-xl border border-neutral-200 p-3 text-left transition hover:-translate-y-0.5 hover:border-teal-500 hover:shadow-md disabled:pointer-events-none disabled:opacity-40"
                       >
-                        <span className="flex h-16 items-center justify-center rounded-lg bg-gradient-to-br from-teal-50 to-sky-50 text-teal-700 transition group-hover:from-teal-100">
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-50 to-sky-50 text-teal-700 transition group-hover:from-teal-100">
                           <SectionGlyph def={d} className="size-6" />
                         </span>
-                        <span className="text-sm font-semibold">{d.name}</span>
-                        <span className="text-xs leading-snug text-neutral-500">{blocked ? "Already on this page (only one allowed)." : d.description}</span>
+                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="text-sm font-semibold">{d.name}</span>
+                          <span className="text-xs leading-snug text-neutral-500">{blocked ? "Already on this page (only one allowed)." : d.description}</span>
+                        </span>
                       </button>
                     </li>
                   );
@@ -1515,14 +1517,18 @@ function TestPanel({
   if (!exp) {
     return (
       <div className="flex flex-col gap-3 p-4">
-        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
-          <FlaskConical className="size-5" aria-hidden />
-        </span>
-        <p className="text-sm font-semibold">Test two versions of this page</p>
-        <p className="text-xs leading-relaxed text-neutral-600">
-          Make a copy of the page as version B, change what you want to test (a headline, a button, the order of sections),
-          and split visitors between both. Compare clicks and enquiries under Insights.
-        </p>
+        <div className="flex items-start gap-3">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+            <FlaskConical className="size-5" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="text-sm font-semibold">Test two versions of this page</p>
+            <p className="text-xs leading-relaxed text-neutral-600">
+              Make a copy of the page as version B, change what you want to test (a headline, a button, the order of sections),
+              and split visitors between both. Compare clicks and enquiries under Insights.
+            </p>
+          </div>
+        </div>
         <button type="button" onClick={onCreate} className="rounded-lg bg-violet-700 py-2 text-sm font-semibold text-white hover:bg-violet-800">
           Create version B
         </button>

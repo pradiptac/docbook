@@ -35,12 +35,16 @@ async function Content() {
       ))}
 
       {data.subjects.length === 0 ? (
-        <div className="uv-panel flex flex-col items-center gap-3 p-8 text-center">
-          <Syringe className="size-7 text-brand" aria-hidden />
-          <p className="text-sm text-muted-foreground">{t("engage.vxEmpty")}</p>
-          <Link href="/patient/family" className="uv-btn-primary h-10 px-4 text-sm">
-            {t("engage.vxAddChild")}
-          </Link>
+        <div className="uv-panel flex items-start gap-3 p-5">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-hue-mint-soft text-hue-mint">
+            <Syringe className="size-5" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground">{t("engage.vxEmpty")}</p>
+            <Link href="/patient/family" className="uv-btn-primary h-10 px-4 text-sm">
+              {t("engage.vxAddChild")}
+            </Link>
+          </div>
         </div>
       ) : (
         <VaccineTracker initial={data.subjects} />

@@ -42,15 +42,19 @@ export function FeedbackForm({
 
   if (done != null) {
     return (
-      <div className="uv-panel db-pop-in flex flex-col items-center gap-3 p-6 text-center">
-        <CheckCircle2 className="size-8 text-brand" aria-hidden />
-        <p className="font-medium">{t("engage.fbThanks")}</p>
-        {done <= 6 ? <p className="text-sm text-muted-foreground">{t("engage.fbLowNote")}</p> : null}
-        {done >= 9 ? (
-          <Link href="/patient/reviews" className="uv-btn-secondary h-9 px-4 text-sm">
-            {t("engage.fbReviewCta")}
-          </Link>
-        ) : null}
+      <div className="uv-panel db-pop-in flex items-start gap-3 p-5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+          <CheckCircle2 className="size-5" aria-hidden />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          <p className="font-medium">{t("engage.fbThanks")}</p>
+          {done <= 6 ? <p className="text-sm text-muted-foreground">{t("engage.fbLowNote")}</p> : null}
+          {done >= 9 ? (
+            <Link href="/patient/reviews" className="uv-btn-secondary h-9 px-4 text-sm">
+              {t("engage.fbReviewCta")}
+            </Link>
+          ) : null}
+        </div>
       </div>
     );
   }

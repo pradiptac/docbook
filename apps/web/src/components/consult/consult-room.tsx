@@ -340,19 +340,21 @@ function StateBanner({ room, busy, onCancel }: { room: Room; busy: string | null
   if (room.status === "QUEUED") {
     return (
       <div className="uv-panel flex flex-col gap-3 overflow-hidden p-5 sm:flex-row sm:items-center">
-        <span className="relative inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
-          <span className="absolute inset-0 animate-ping rounded-full bg-brand/20 motion-reduce:hidden" aria-hidden />
-          <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />
-        </span>
-        <div className="flex flex-1 flex-col gap-1">
-          <p className="font-semibold">{t("consult.waitingTitle")}</p>
-          <p className="text-sm text-muted-foreground">{t("consult.waitingBody", { speciality: room.speciality.name })}</p>
-          {room.expiresAt ? (
-            <p className="inline-flex items-center gap-1.5 text-xs text-brand">
-              <ShieldCheck className="size-3.5" aria-hidden />
-              {t("consult.refundBy", { time: istTime(room.expiresAt) })}
-            </p>
-          ) : null}
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="relative inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
+            <span className="absolute inset-0 animate-ping rounded-full bg-brand/20 motion-reduce:hidden" aria-hidden />
+            <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />
+          </span>
+          <div className="flex flex-1 flex-col gap-1">
+            <p className="font-semibold">{t("consult.waitingTitle")}</p>
+            <p className="text-sm text-muted-foreground">{t("consult.waitingBody", { speciality: room.speciality.name })}</p>
+            {room.expiresAt ? (
+              <p className="inline-flex items-center gap-1.5 text-xs text-brand">
+                <ShieldCheck className="size-3.5" aria-hidden />
+                {t("consult.refundBy", { time: istTime(room.expiresAt) })}
+              </p>
+            ) : null}
+          </div>
         </div>
         {room.canCancel ? (
           <button type="button" onClick={onCancel} disabled={busy !== null} className="uv-btn-secondary h-9 px-4 text-sm">

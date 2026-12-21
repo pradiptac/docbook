@@ -432,16 +432,16 @@ async function SpecialityTiles({ s }: { s: Section }) {
           <li key={id} className="db-flash" style={{ ["--i" as string]: i }}>
             <Link
               href={`/specialities/${encodeURIComponent(slug)}`}
-              className="db-press group flex h-full min-h-[6.5rem] flex-col justify-between gap-4 cms-rounded bg-white p-4 text-[var(--cms-ink)] ring-1 ring-[var(--cms-accent)]/10 transition-colors hover:bg-[var(--cms-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
+              className="db-press group flex h-full min-h-[5rem] items-center gap-3 cms-rounded bg-white p-4 text-[var(--cms-ink)] ring-1 ring-[var(--cms-accent)]/10 transition-colors hover:bg-[var(--cms-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
             >
               {SPOT_FOR_SPECIALITY[slug] ? (
-                <MedicalSpot name={SPOT_FOR_SPECIALITY[slug]!} className="size-12" />
+                <MedicalSpot name={SPOT_FOR_SPECIALITY[slug]!} className="size-12 shrink-0" />
               ) : (
-                <span className={cn("inline-flex size-10 items-center justify-center rounded-full", HUE_TILE[hueFor(slug)])}>
+                <span className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full", HUE_TILE[hueFor(slug)])}>
                   <Icon className="size-5" aria-hidden />
                 </span>
               )}
-              <span className="text-[15px] font-semibold leading-snug">{name}</span>
+              <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{name}</span>
             </Link>
           </li>
         ))}
@@ -907,17 +907,19 @@ function Features({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           <li
             key={str(it._id, String(i))}
             style={{ ["--i" as string]: i }}
-            className="group flex flex-col gap-3 cms-rounded bg-white p-6 ring-1 ring-[var(--cms-accent)]/10 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-20px_rgb(15_42_40/0.35)] motion-reduce:hover:translate-y-0"
+            className="group flex items-start gap-4 cms-rounded bg-white p-6 ring-1 ring-[var(--cms-accent)]/10 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-20px_rgb(15_42_40/0.35)] motion-reduce:hover:translate-y-0"
           >
-            <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform duration-300 group-hover:rotate-[-6deg]">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--cms-accent-soft)] text-[var(--cms-accent)] transition-transform duration-300 group-hover:rotate-[-6deg]">
               <CmsIcon name={it.icon} className="size-5" />
             </span>
-            <h3 className="text-lg font-semibold tracking-[-0.01em] text-[var(--cms-ink)]">
-              <CmsText value={it.title} />
-            </h3>
-            <p className="text-[15px] leading-relaxed text-[var(--cms-muted)]">
-              <CmsText value={it.body} />
-            </p>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <h3 className="text-lg font-semibold tracking-[-0.01em] text-[var(--cms-ink)]">
+                <CmsText value={it.title} />
+              </h3>
+              <p className="text-[15px] leading-relaxed text-[var(--cms-muted)]">
+                <CmsText value={it.body} />
+              </p>
+            </div>
           </li>
         ))}
       </ul>
@@ -955,16 +957,18 @@ function Bento({ s, ctx }: { s: Section; ctx: RenderCtx }) {
                 SIZE[str(it.size, "small")],
               )}
             >
-              <div className="flex flex-col gap-3">
-                <span className="inline-flex size-10 items-center justify-center rounded-full bg-white/80 text-[var(--cms-accent)]">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-white/80 text-[var(--cms-accent)]">
                   <CmsIcon name={it.icon} className="size-5" />
                 </span>
-                <h3 className="text-lg font-semibold tracking-[-0.01em] text-[var(--cms-ink)]">
-                  <CmsText value={it.title} />
-                </h3>
-                <p className="max-w-md text-[15px] leading-relaxed text-[var(--cms-muted)]">
-                  <CmsText value={it.body} />
-                </p>
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <h3 className="text-lg font-semibold tracking-[-0.01em] text-[var(--cms-ink)]">
+                    <CmsText value={it.title} />
+                  </h3>
+                  <p className="max-w-md text-[15px] leading-relaxed text-[var(--cms-muted)]">
+                    <CmsText value={it.body} />
+                  </p>
+                </div>
               </div>
               {img ? (
                 <CmsImg img={img} sizes="(min-width: 1024px) 400px, 100vw" className="mt-2 max-h-56 w-full rounded-xl object-cover" />

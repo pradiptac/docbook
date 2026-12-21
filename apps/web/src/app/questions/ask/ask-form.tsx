@@ -128,12 +128,14 @@ export function AskForm({
   if (done) {
     return (
       <div className="db-pop-in flex flex-col gap-4 rounded-3xl border border-brand/30 bg-card p-6 sm:p-8">
-        <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-success-soft text-success">
-          <CheckCircle2 className="size-6" aria-hidden />
-        </span>
-        <div>
-          <h2 className="text-xl font-semibold">{t("qa.sentTitle")}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t("qa.sentBody")}</p>
+        <div className="flex items-start gap-3">
+          <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-success-soft text-success">
+            <CheckCircle2 className="size-6" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-semibold">{t("qa.sentTitle")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("qa.sentBody")}</p>
+          </div>
         </div>
         {done.emergency ? <EmergencyBanner selfHarm={done.selfHarm} /> : null}
         <div className="flex flex-wrap gap-2">

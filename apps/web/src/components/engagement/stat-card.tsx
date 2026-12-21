@@ -1,5 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { HUE_TILE, hueFor, type Hue } from "@/lib/hues";
+import { cn } from "@/lib/utils";
 
 /** Compact KPI card with an optional change vs the previous period. */
 export function StatCard({
@@ -8,8 +10,11 @@ export function StatCard({
   hint,
   change,
   icon: Icon,
+  tone,
   invert = false,
 }: {
+  /** Colour of the icon tile. */
+  tone?: Hue;
   label: string;
   value: string | number;
   hint?: string;
@@ -20,26 +25,32 @@ export function StatCard({
 }) {
   const good = change == null ? null : invert ? change <= 0 : change >= 0;
   return (
-    <div className="uv-panel flex flex-col gap-1.5 p-4">
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        {Icon ? <Icon className="size-3.5 text-brand" aria-hidden /> : null}
-        {label}
-      </span>
-      <span className="text-2xl font-semibold tabular-nums tracking-tight">{value}</span>
-      <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-        {change != null ? (
-          <span
-            className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium ${
-              good ? "bg-brand-soft text-brand" : "bg-warning-soft text-warning"
-            }`}
-          >
-            {change >= 0 ? <TrendingUp className="size-3" aria-hidden /> : <TrendingDown className="size-3" aria-hidden />}
-            {change > 0 ? "+" : ""}
-            {change}%
+    <div className="uv-panel flex items-center gap-3 p-4">
+      {Icon ? (
+        <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-xl", HUE_TILE[tone ?? hueFor(label)])}>
+          <Icon className="size-5" aria-hidden />
+        </span>
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+        <span className="text-2xl font-semibold tabular-nums tracking-tight">{value}</span>
+        {change != null || hint ? (
+          <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            {change != null ? (
+              <span
+                className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium ${
+                  good ? "bg-brand-soft text-brand" : "bg-warning-soft text-warning"
+                }`}
+              >
+                {change >= 0 ? <TrendingUp className="size-3" aria-hidden /> : <TrendingDown className="size-3" aria-hidden />}
+                {change > 0 ? "+" : ""}
+                {change}%
+              </span>
+            ) : null}
+            {hint}
           </span>
         ) : null}
-        {hint}
-      </span>
+      </div>
     </div>
   );
 }

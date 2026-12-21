@@ -207,14 +207,16 @@ export function RefillInbox({ rows }: { rows: Row[] }) {
   const done = rows.filter((r) => r.status !== "REQUESTED");
   if (!rows.length) {
     return (
-      <div className="uv-panel flex flex-col items-center gap-2 p-8 text-center">
-        <span className={`grid size-10 place-items-center rounded-xl ${HUE_TILE.mint}`}>
+      <div className="uv-panel flex items-center gap-3 p-5">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${HUE_TILE.mint}`}>
           <Pill className="size-5" aria-hidden />
         </span>
-        <p className="font-medium">No refill requests yet</p>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          When a patient asks to continue a medicine you prescribed, it shows up here.
-        </p>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="font-medium">No refill requests yet</p>
+          <p className="text-sm text-muted-foreground">
+            When a patient asks to continue a medicine you prescribed, it shows up here.
+          </p>
+        </div>
       </div>
     );
   }

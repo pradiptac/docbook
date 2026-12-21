@@ -81,10 +81,14 @@ export function LeadsManager({ initial, filter }: { initial: LeadRow[]; filter: 
       </div>
       {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border bg-card p-12 text-center">
-          <Inbox className="size-8 text-muted-foreground" aria-hidden />
-          <p className="font-medium">No enquiries yet</p>
-          <p className="max-w-sm text-sm text-muted-foreground">Add a “Contact / lead form” section to a landing page. Call-back requests from visitors show up here.</p>
+        <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-5">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-hue-lavender-soft text-hue-lavender">
+            <Inbox className="size-5" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="font-medium">No enquiries yet</p>
+            <p className="text-sm text-muted-foreground">Add a “Contact / lead form” section to a landing page. Call-back requests from visitors show up here.</p>
+          </div>
         </div>
       ) : (
         <ul className="flex flex-col gap-3">

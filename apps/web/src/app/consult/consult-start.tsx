@@ -10,6 +10,7 @@ import { useT } from "@/components/i18n/locale-provider";
 import { inr } from "@/components/consult/format";
 import { OffersBox, type OfferChoice } from "@/components/offers/offers-box";
 import { rupees } from "@/components/offers/money";
+import { HUE_TILE, hueFor } from "@/lib/hues";
 
 type CarePlanInfo = {
   name: string;
@@ -156,22 +157,22 @@ export function ConsultStart({
                   type="button"
                   onClick={() => pick(o)}
                   aria-pressed={picked === keyOf(o)}
-                  className={`group flex h-full w-full flex-col gap-2.5 rounded-2xl border bg-card p-3.5 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_14px_30px_-20px_rgb(15_42_40/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0 ${
+                  className={`group flex h-full w-full gap-3 rounded-2xl border bg-card p-3.5 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-[0_14px_30px_-20px_rgb(15_42_40/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0 ${
                     picked === keyOf(o) ? "border-brand ring-2 ring-brand/20" : "border-border"
                   }`}
                 >
-                  <span className="flex items-center justify-between gap-2">
-                    {spotForConcern(o.name, o.icon) ? (
-                      <MedicalSpot name={spotForConcern(o.name, o.icon)!} className="size-10" />
-                    ) : (
-                      <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
-                        <CmsIcon name={o.icon} className="size-4.5" />
-                      </span>
-                    )}
+                  {spotForConcern(o.name, o.icon) ? (
+                    <MedicalSpot name={spotForConcern(o.name, o.icon)!} className="size-10 shrink-0 self-start" />
+                  ) : (
+                    <span className={`inline-flex size-10 shrink-0 self-start items-center justify-center rounded-xl ${HUE_TILE[hueFor(o.name)]}`}>
+                      <CmsIcon name={o.icon} className="size-4.5" />
+                    </span>
+                  )}
+                  <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                    <span className="text-[15px] font-semibold leading-snug">{label(o)}</span>
                     <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">{inr(o.feePaise)}</span>
+                    <span className="mt-auto text-xs text-muted-foreground">{o.speciality.name}</span>
                   </span>
-                  <span className="text-[15px] font-semibold leading-snug">{label(o)}</span>
-                  <span className="mt-auto text-xs text-muted-foreground">{o.speciality.name}</span>
                 </button>
               </li>
             ))}

@@ -31,6 +31,11 @@ import { loadPlatformBranding } from "@/lib/platform-branding";
 import { FollowUpCards } from "@/components/engagement/follow-up-cards";
 import { MyDoctorsStrip } from "@/components/engagement/my-doctors-strip";
 import { QueuePosition } from "@/components/engagement/queue-position";
+import { HUE_TILE, hueAt } from "@/lib/hues";
+
+/** Quick-link tile: icon tile beside the label and hint. */
+const TILE_ROW = "uv-tile flex-row items-center gap-3";
+const TILE_ICON = "inline-flex size-10 shrink-0 items-center justify-center rounded-xl";
 
 async function PatientHomeContent() {
   const { t } = await getTranslator();
@@ -187,28 +192,40 @@ async function PatientHomeContent() {
       />
 
       <section className="uv-fade-up-delay-2 grid grid-cols-2 gap-3">
-        {quick.map((item) => {
+        {quick.map((item, i) => {
           const Icon = item.icon;
           return (
-            <Link key={item.href} href={item.href} className="uv-tile">
-              <Icon className="mb-1 size-5 text-brand" aria-hidden />
-              <span className="text-base font-semibold">{item.label}</span>
-              <span className="text-xs text-muted-foreground">{item.hint}</span>
+            <Link key={item.href} href={item.href} className={TILE_ROW}>
+              <span className={`${TILE_ICON} ${HUE_TILE[hueAt(i)]}`}>
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-base font-semibold">{item.label}</span>
+                <span className="text-xs text-muted-foreground">{item.hint}</span>
+              </span>
             </Link>
           );
         })}
-        <Link href="/patient/appointments" className="uv-tile col-span-2 sm:col-span-1">
-          <CalendarDays className="mb-1 size-5 text-brand" aria-hidden />
-          <span className="text-base font-semibold">{t("patient.visits")}</span>
-          <span className="text-xs text-muted-foreground">
-            {t("patient.visitsHint")}
+        <Link href="/patient/appointments" className={`${TILE_ROW} col-span-2 sm:col-span-1`}>
+          <span className={`${TILE_ICON} ${HUE_TILE.teal}`}>
+            <CalendarDays className="size-5" aria-hidden />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-base font-semibold">{t("patient.visits")}</span>
+            <span className="text-xs text-muted-foreground">
+              {t("patient.visitsHint")}
+            </span>
           </span>
         </Link>
-        <Link href="/patient/waitlist" className="uv-tile col-span-2 sm:col-span-1">
-          <BellRing className="mb-1 size-5 text-brand" aria-hidden />
-          <span className="text-base font-semibold">Waitlist</span>
-          <span className="text-xs text-muted-foreground">
-            Alerts when a slot opens
+        <Link href="/patient/waitlist" className={`${TILE_ROW} col-span-2 sm:col-span-1`}>
+          <span className={`${TILE_ICON} ${HUE_TILE.amber}`}>
+            <BellRing className="size-5" aria-hidden />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-base font-semibold">Waitlist</span>
+            <span className="text-xs text-muted-foreground">
+              Alerts when a slot opens
+            </span>
           </span>
         </Link>
       </section>

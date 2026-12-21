@@ -870,42 +870,50 @@ export function BookClient({
             {loading ? (
               <SlotSkeleton label={probing ? "Finding the next open day…" : "Loading times…"} />
             ) : noneInWindow ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center">
-                <CalendarX className="size-6 text-muted-foreground" aria-hidden />
-                <p className="font-semibold text-foreground">No open slots in the next two weeks</p>
-                <p className="max-w-sm text-sm text-muted-foreground">
-                  {contextCount > 1
-                    ? "Try another location, or check back later."
-                    : "Check back later or explore other doctors."}
-                </p>
-                <WaitlistJoin
-                  slug={slug}
-                  days={days}
-                  initialDate={date || days[0]}
-                  practiceLocationId={selectedContext?.practiceLocationId ?? null}
-                  associationId={selectedContext?.associationId ?? null}
-                  isAuthed={isAuthed}
-                  loginNext={loginNext}
-                />
-                <Link href="/search" className="mt-2 text-sm font-semibold text-foreground underline underline-offset-4">
-                  Find another doctor
-                </Link>
+              <div className="flex items-start gap-3 rounded-xl border border-dashed border-border p-5">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-hue-amber-soft text-hue-amber">
+                  <CalendarX className="size-5" aria-hidden />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                  <p className="font-semibold text-foreground">No open slots in the next two weeks</p>
+                  <p className="text-sm text-muted-foreground">
+                    {contextCount > 1
+                      ? "Try another location, or check back later."
+                      : "Check back later or explore other doctors."}
+                  </p>
+                  <WaitlistJoin
+                    slug={slug}
+                    days={days}
+                    initialDate={date || days[0]}
+                    practiceLocationId={selectedContext?.practiceLocationId ?? null}
+                    associationId={selectedContext?.associationId ?? null}
+                    isAuthed={isAuthed}
+                    loginNext={loginNext}
+                  />
+                  <Link href="/search" className="mt-2 text-sm font-semibold text-foreground underline underline-offset-4">
+                    Find another doctor
+                  </Link>
+                </div>
               </div>
             ) : availability && slotCount === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-6 py-10 text-center">
-                <CalendarX className="size-6 text-muted-foreground" aria-hidden />
-                <p className="font-semibold text-foreground">No open times on {formatIstDay(dayAnchor(date))}</p>
-                <p className="text-sm text-muted-foreground">Pick another day above, or join the waitlist.</p>
-                <WaitlistJoin
-                  key={date}
-                  slug={slug}
-                  days={days}
-                  initialDate={date}
-                  practiceLocationId={selectedContext?.practiceLocationId ?? null}
-                  associationId={selectedContext?.associationId ?? null}
-                  isAuthed={isAuthed}
-                  loginNext={loginNext}
-                />
+              <div className="flex items-start gap-3 rounded-xl border border-dashed border-border p-5">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-hue-amber-soft text-hue-amber">
+                  <CalendarX className="size-5" aria-hidden />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                  <p className="font-semibold text-foreground">No open times on {formatIstDay(dayAnchor(date))}</p>
+                  <p className="text-sm text-muted-foreground">Pick another day above, or join the waitlist.</p>
+                  <WaitlistJoin
+                    key={date}
+                    slug={slug}
+                    days={days}
+                    initialDate={date}
+                    practiceLocationId={selectedContext?.practiceLocationId ?? null}
+                    associationId={selectedContext?.associationId ?? null}
+                    isAuthed={isAuthed}
+                    loginNext={loginNext}
+                  />
+                </div>
               </div>
             ) : availability ? (
               <>

@@ -77,12 +77,14 @@ export function InboxList({
         ) : null}
       </div>
       {items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-          <span className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand">
+        <div className="flex items-center gap-3 px-6 py-10">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
             <Bell className="size-6" aria-hidden />
           </span>
-          <p className="mt-1 font-medium">{t("engage.inboxEmpty")}</p>
-          <p className="max-w-xs text-sm text-muted-foreground">{t("engage.inboxEmptyHint")}</p>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="font-medium">{t("engage.inboxEmpty")}</p>
+            <p className="text-sm text-muted-foreground">{t("engage.inboxEmptyHint")}</p>
+          </div>
         </div>
       ) : (
         <ul>

@@ -73,12 +73,16 @@ export function NewsletterTokenAction({ kind, token, brand }: { kind: "confirm" 
 
   return (
     <div className="mx-auto w-full max-w-md py-10 sm:py-16">
-      <div className="db-pop-in flex flex-col items-center gap-4 rounded-3xl border border-border bg-card px-6 py-10 text-center shadow-[0_24px_60px_-40px_rgb(15_42_40/0.5)]">
-        <span className={`inline-flex size-14 items-center justify-center rounded-2xl ${tone}`}>
-          <Icon className="size-7" aria-hidden />
-        </span>
-        <h1 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-foreground">{title}</h1>
-        <p className="text-[15px] leading-relaxed text-muted-foreground">{body}</p>
+      <div className="db-pop-in flex flex-col gap-5 rounded-3xl border border-border bg-card p-6 shadow-[0_24px_60px_-40px_rgb(15_42_40/0.5)] sm:p-8">
+        <div className="flex items-start gap-4">
+          <span className={`inline-flex size-14 shrink-0 items-center justify-center rounded-2xl ${tone}`}>
+            <Icon className="size-7" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <h1 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-foreground">{title}</h1>
+            <p className="text-[15px] leading-relaxed text-muted-foreground">{body}</p>
+          </div>
+        </div>
         {state === "idle" || state === "busy" ? (
           already ? null : (
             <button type="button" onClick={act} disabled={state === "busy"} className="uv-btn-primary h-11 w-full gap-2 rounded-xl text-sm font-semibold">
@@ -87,7 +91,7 @@ export function NewsletterTokenAction({ kind, token, brand }: { kind: "confirm" 
             </button>
           )
         ) : null}
-        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <Link href="/health" className="font-medium text-brand hover:underline">
             {t("articles.navLabel")}
           </Link>
