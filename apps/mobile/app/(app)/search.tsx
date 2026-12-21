@@ -89,20 +89,20 @@ function Meta({ icon, hue, text }: { icon: IconName; hue: Hue; text: string }) {
 
 /** Find care: one search box, a city, and plain-language needs to start from. */
 export default function SearchScreen() {
-  const params = useLocalSearchParams<{ q?: string }>();
+  const params = useLocalSearchParams<{ q?: string; city?: string }>();
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState(typeof params.q === "string" ? params.q : "");
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState(typeof params.city === "string" ? params.city : "");
   const [results, setResults] = useState<DoctorSearchResult[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const search = useCallback(
-    async (term = q) => {
+    async (term = q, place = city) => {
       setBusy(true);
       setError(null);
       try {
-        const res = await api.searchDoctors({ q: term.trim() || undefined, city: city.trim() || undefined, limit: 20 });
+        const res = await api.searchDoctors({ q: term.trim() || undefined, city: place.trim() || undefined, limit: 20 });
         setResults(res.results);
       } catch (err) {
         setError(err instanceof ApiClientError ? err.message : "Search failed. Pull to try again.");
@@ -115,12 +115,15 @@ export default function SearchScreen() {
 
   // Opened from a home tile with a need already chosen.
   useEffect(() => {
-    if (typeof params.q === "string" && params.q) {
-      setQ(params.q);
-      void search(params.q);
+    const term = typeof params.q === "string" ? params.q : "";
+    const place = typeof params.city === "string" ? params.city : "";
+    if (term || place) {
+      setQ(term);
+      setCity(place);
+      void search(term, place);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.q]);
+  }, [params.q, params.city]);
 
   const pick = (need: (typeof NEEDS)[number]) => {
     setQ(need.q);

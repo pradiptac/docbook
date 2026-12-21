@@ -275,6 +275,13 @@ export default function LoginScreen() {
       >
         Create a free patient account
       </Link>
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/(app)"))}
+        accessibilityRole="link"
+        style={{ paddingVertical: 8 }}
+      >
+        <Text style={{ color: colors.muted, fontSize: 15 }}>Browse doctors without signing in</Text>
+      </Pressable>
     </ScrollScreen>
   );
 }

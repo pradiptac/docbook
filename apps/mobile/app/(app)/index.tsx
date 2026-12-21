@@ -10,6 +10,8 @@ import { isAwaitingPayment } from "@/lib/payments";
 import { colors, hues, radius, spacing, type, type Hue } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 import { useT } from "@/lib/i18n/locale";
+import { GuestHome } from "@/components/guest-home";
+import { useSession } from "@/lib/session";
 import { WORKSPACE_HOME, useWorkspace } from "@/lib/workspace";
 
 const UPCOMING = new Set(["HELD", "PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"]);
@@ -35,7 +37,8 @@ export default function HomeScreen() {
   const t = useT();
   const { workspace } = useWorkspace();
   const insets = useSafeAreaInsets();
-  const enabled = workspace === "patient";
+  const { me } = useSession();
+  const enabled = workspace === "patient" && !!me;
   const visits = useLoad(() => api.listMyAppointments(), [], {
     fallback: "Could not load your visits.",
     enabled,
@@ -45,6 +48,7 @@ export default function HomeScreen() {
     [],
     { enabled },
   );
+  if (!me) return <GuestHome />;
   if (workspace !== "patient") return <Redirect href={WORKSPACE_HOME[workspace]} />;
   const now = Date.now();
   const upcoming = (visits.data ?? [])

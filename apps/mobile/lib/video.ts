@@ -4,7 +4,7 @@ import { api } from "./api";
 import { docbookPath, webScreenHref } from "./web-session";
 
 /**
- * Joins a video visit. Docbook's own video page opens signed in inside the
+ * Joins a video visit. DoctorX's own video page opens signed in inside the
  * app (camera and microphone allowed there); other providers open outside.
  */
 export async function joinVideoVisit(appointmentId: string) {

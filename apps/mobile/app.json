@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Docbook",
+    "name": "DoctorX",
     "slug": "docbook",
     "scheme": "docbook",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -11,13 +11,13 @@
       "supportsTablet": true,
       "bundleIdentifier": "in.docbook.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "Docbook uses the camera for video visits with your doctor.",
-        "NSMicrophoneUsageDescription": "Docbook uses the microphone for video visits with your doctor."
+        "NSCameraUsageDescription": "DoctorX uses the camera for video visits with your doctor.",
+        "NSMicrophoneUsageDescription": "DoctorX uses the microphone for video visits with your doctor."
       }
     },
     "android": {
       "package": "in.docbook.app",
-      "versionCode": 12,
+      "versionCode": 13,
       "adaptiveIcon": {
         "backgroundColor": "#0f766e",
         "foregroundImage": "./assets/android-icon-foreground.png",

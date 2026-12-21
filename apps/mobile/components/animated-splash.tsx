@@ -16,7 +16,7 @@ type Props = {
 };
 
 /**
- * Branded Docbook launch animation: pulse rings → logo spring → wordmark → exit.
+ * Branded DoctorX launch animation: pulse rings → logo spring → wordmark → exit.
  */
 export function AnimatedSplash({ ready, onFinished }: Props) {
   const logoScale = useRef(new Animated.Value(0.72)).current;
@@ -153,7 +153,7 @@ export function AnimatedSplash({ ready, onFinished }: Props) {
             marginTop: 22,
           }}
         >
-          <Text style={styles.wordmark}>Docbook</Text>
+          <Text style={styles.wordmark}>DoctorX</Text>
           <Animated.Text style={[styles.tagline, { opacity: tagOpacity }]}>
             Care, booked.
           </Animated.Text>

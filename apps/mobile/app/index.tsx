@@ -14,6 +14,6 @@ export default function Index() {
 
   // Stored session but no network yet: keep it, don't bounce to sign-in.
   if (!me && offline) return <OfflineScreen />;
-  if (!me) return <Redirect href="/(auth)/login" />;
+  // Visitors start on the public home, like the website; sign-in comes when booking.
   return <Redirect href="/(app)" />;
 }

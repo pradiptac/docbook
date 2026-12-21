@@ -9,14 +9,14 @@ import { docbookPath, isAllowedPortalPath, signedInWebUrl } from "@/lib/web-sess
 type Phase = "loading" | "ready" | "signed_out" | "blocked" | "error";
 
 /**
- * Signed-in Docbook web page inside the app (settings, analytics and other
- * heavy pages). Only Docbook portal paths load here; other sites open in the
+ * Signed-in DoctorX web page inside the app (settings, analytics and other
+ * heavy pages). Only DoctorX portal paths load here; other sites open in the
  * system browser.
  */
 export default function WebScreen() {
   const params = useLocalSearchParams<{ path?: string; title?: string }>();
   const path = typeof params.path === "string" ? params.path : "";
-  const title = typeof params.title === "string" && params.title ? params.title : "Docbook";
+  const title = typeof params.title === "string" && params.title ? params.title : "DoctorX";
   const allowed = isAllowedPortalPath(path);
   const [uri, setUri] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -73,7 +73,7 @@ export default function WebScreen() {
 
   if (phase === "blocked" || phase === "signed_out" || phase === "error") {
     const copy = {
-      blocked: ["This page isn't available in the app", "Open it on the Docbook website instead."],
+      blocked: ["This page isn't available in the app", "Open it on the DoctorX website instead."],
       signed_out: ["Please sign in again", "Your session has ended. Sign in again to open this page."],
       error: ["Page didn't load", "Check your connection and try again."],
     }[phase];
