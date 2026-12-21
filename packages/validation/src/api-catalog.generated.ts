@@ -5207,6 +5207,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Delete my vital"
   },
   {
+    "method": "PUT",
+    "path": "/api/v1/me/weekly-hours",
+    "area": "Me (signed-in user)",
+    "access": "Session or API key/OAuth (DOCTOR)",
+    "kind": "bearer",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Replace the signed-in doctor's weekly hours at their own chamber."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/me/wellness",
     "area": "Me (signed-in user)",
