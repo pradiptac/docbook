@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { clearRegisterPrefill } from "@/lib/register-prefill";
 import { useRouter } from "next/navigation";
 import { CalendarCheck, Gift, UserPlus } from "lucide-react";
 import {
@@ -19,7 +20,10 @@ export function RegisterForm({
   referralCode = null,
   prefillEmail = "",
   fromLogin = false,
+  clearPrefill = false,
 }: {
+  /** The email came in the one-time register cookie; drop it once shown. */
+  clearPrefill?: boolean;
   nextPath?: string | null;
   /** Email typed on the sign-in page that has no account yet. */
   prefillEmail?: string;
@@ -32,6 +36,9 @@ export function RegisterForm({
 }) {
   const router = useRouter();
   const t = useT();
+  useEffect(() => {
+    if (clearPrefill) clearRegisterPrefill();
+  }, [clearPrefill]);
   const [step, setStep] = useState<Step>("name");
   const [name, setName] = useState("");
   const [email, setEmail] = useState(prefillEmail);
@@ -133,7 +140,7 @@ export function RegisterForm({
           <span className="min-w-0">
             <span className="block font-medium text-foreground">New here? Let&apos;s create your account</span>
             <span className="block text-muted-foreground">
-              There is no account for <span className="font-medium text-foreground">{prefillEmail}</span> yet.
+              There is no account for <span className="font-medium break-all text-foreground">{prefillEmail}</span> yet.
               {forBooking ? " Your selected slot is kept, and booking continues right after." : " It takes about a minute."}
             </span>
           </span>
