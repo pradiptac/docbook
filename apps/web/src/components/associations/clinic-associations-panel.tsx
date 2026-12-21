@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, startTransition } from "react";
+import Link from "next/link";
+import { CalendarClock } from "lucide-react";
 import type { DoctorCandidate } from "@docbook/business-logic";
 import { Badge } from "@/components/ui/badge";
 import { SearchPicker } from "./search-picker";
@@ -96,38 +98,6 @@ export function ClinicAssociationsPanel({
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function saveClinicSchedule(associationId: string) {
-    setPending(true);
-    setError(null);
-    try {
-      const weeklyAvailability = [1, 2, 3, 4, 5].map((day) => ({
-        day,
-        start: "09:00",
-        end: "17:00",
-      }));
-      const res = await fetch(
-        `/api/v1/clinics/me/associations/${encodeURIComponent(associationId)}/schedule`,
-        {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            weeklyAvailability,
-            slotDurationMin: 30,
-            timezone: "Asia/Kolkata",
-            isActive: true,
-          }),
-        },
-      );
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message ?? "Schedule save failed");
-      await refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Schedule save failed");
     } finally {
       setPending(false);
     }
@@ -276,14 +246,13 @@ export function ClinicAssociationsPanel({
                       >
                         End
                       </button>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        className="rounded-lg border border-border px-2 py-1"
-                        onClick={() => void saveClinicSchedule(row.id)}
+                      <Link
+                        href={`/clinic/associations/${encodeURIComponent(row.id)}/hours`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-hue-teal-soft px-2.5 py-1 font-medium text-hue-teal transition-colors hover:border-hue-teal/40"
                       >
-                        Set Mon–Fri 09:00–17:00 schedule
-                      </button>
+                        <CalendarClock className="size-4" aria-hidden />
+                        Hours
+                      </Link>
                     </>
                   ) : null}
                 </div>
