@@ -14,6 +14,8 @@ import { fmtDate } from "@/lib/status";
 import { formatFeePaise } from "@/lib/format-ist";
 import { DoctorProfileForm } from "./doctor-profile-form";
 import { DoctorSuspendButton } from "./doctor-actions";
+import { WeeklyScheduleView } from "@/components/schedule/weekly-schedule-view";
+import { cleanSlots } from "@/lib/schedule";
 import { ProfileDetailsEditor } from "@/components/doctor/profile-details-editor";
 
 const TABS = [
@@ -26,30 +28,9 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number];
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 function parseTab(raw: string | string[] | undefined): Tab {
   const v = typeof raw === "string" ? raw : undefined;
   return TABS.includes(v as Tab) ? (v as Tab) : "profile";
-}
-
-function summarizeWeekly(raw: unknown): string[] {
-  if (!Array.isArray(raw) || raw.length === 0) return [];
-  return raw
-    .map((slot) => {
-      if (!slot || typeof slot !== "object") return null;
-      const s = slot as { day?: number; start?: string; end?: string };
-      if (
-        typeof s.day !== "number" ||
-        typeof s.start !== "string" ||
-        typeof s.end !== "string"
-      ) {
-        return null;
-      }
-      const day = DAY_NAMES[s.day] ?? `Day ${s.day}`;
-      return `${day} ${s.start}–${s.end}`;
-    })
-    .filter((x): x is string => Boolean(x));
 }
 
 async function Content({
@@ -78,7 +59,6 @@ async function Content({
   const sp = await searchParams;
   const tab = parseTab(sp.tab);
   const name = doctor.displayName ?? doctor.user.name;
-  const weeklyLines = summarizeWeekly(doctor.weeklyAvailability);
 
   return (
     <>
@@ -285,29 +265,35 @@ async function Content({
             <h2 className="font-heading text-lg font-medium">
               Weekly availability
             </h2>
-            {weeklyLines.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No weekly hours on the doctor profile.
-              </p>
-            ) : (
-              <ul className="list-inside list-disc text-sm">
-                {weeklyLines.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            )}
+            <WeeklyScheduleView
+              series={[
+                {
+                  id: "own",
+                  label: "Own chamber",
+                  slots: cleanSlots(doctor.weeklyAvailability),
+                },
+                ...doctor.associations
+                  .filter((a) => a.status === "ACTIVE" || a.schedules.length > 0)
+                  .map((a) => ({
+                    id: a.id,
+                    label: `${a.clinic.name} · ${a.branch.name}`,
+                    slots: cleanSlots(a.schedules[0]?.weeklyAvailability),
+                  })),
+              ]}
+            />
             <p className="text-xs text-muted-foreground">
-              Clinic-branch schedules may override this. Association schedules
-              with active slots:{" "}
-              {
-                doctor.associations.filter((a) => a.schedules.length > 0)
-                  .length
-              }
-              .
+              Own chamber hours are set by the doctor in Settings → Schedule.
+              {doctor.associations.length
+                ? " Clinic hours are set by each clinic for this doctor and apply to bookings at that branch."
+                : " This doctor is not linked to any clinic."}{" "}
+              Leave and one-off changes are under schedule exceptions.
             </p>
-            <pre className="overflow-x-auto rounded-[8px] bg-foreground/[.04] p-3 text-xs">
-              {JSON.stringify(doctor.weeklyAvailability ?? [], null, 2)}
-            </pre>
+            <details className="text-xs">
+              <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Raw data</summary>
+              <pre className="mt-2 overflow-x-auto rounded-[8px] bg-foreground/[.04] p-3">
+                {JSON.stringify(doctor.weeklyAvailability ?? [], null, 2)}
+              </pre>
+            </details>
           </div>
         ) : null}
 

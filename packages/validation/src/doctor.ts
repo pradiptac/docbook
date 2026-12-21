@@ -63,6 +63,12 @@ export const doctorAvailabilitySchema = z.object({
   weeklyAvailability: z.array(weeklySlotSchema).min(1).max(40),
 });
 
+/** Doctor settings: weekly hours at their own chamber (any time after onboarding). */
+export const doctorWeeklyHoursSchema = z.object({
+  weeklyAvailability: z.array(weeklySlotSchema).min(1, "Open at least one day.").max(40),
+});
+export type DoctorWeeklyHoursInput = z.infer<typeof doctorWeeklyHoursSchema>;
+
 export type DoctorProfessionalInput = z.infer<typeof doctorProfessionalSchema>;
 export type DoctorPracticeInput = z.infer<typeof doctorPracticeSchema>;
 export type DoctorConsultationInput = z.infer<typeof doctorConsultationSchema>;

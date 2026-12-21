@@ -2,6 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
+import { WeeklyHoursEditor } from "@/components/schedule/weekly-hours-editor";
+import { cleanSlots } from "@/lib/schedule";
 import { getDoctorByUserId, getDoctorProfileExtras, getDoctorVisitPolicy, listInsuranceProviders, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
 import { AcceptedInsurersCard } from "@/components/settings/accepted-insurers-card";
 import { HomeVisitsCard } from "@/components/settings/home-visits-card";
@@ -156,17 +158,42 @@ async function Content({
       />
     );
   } else if (section === "schedule") {
+    const links = await prisma.clinicDoctorAssociation.findMany({
+      where: { doctorProfileId: doctor.id, status: "ACTIVE" },
+      select: {
+        id: true,
+        clinic: { select: { name: true } },
+        branch: { select: { name: true } },
+        schedules: { where: { isActive: true }, take: 1, select: { weeklyAvailability: true } },
+      },
+    });
+    const clinicSeries = links
+      .map((a) => ({ id: a.id, label: `${a.clinic.name} · ${a.branch.name}`, slots: cleanSlots(a.schedules[0]?.weeklyAvailability) }))
+      .filter((x) => x.slots.length > 0);
     body = (
-      <div className="uv-panel flex flex-col gap-3 p-5">
-        <p className="text-sm text-muted-foreground">
-          Block dates or adjust availability exceptions.
-        </p>
-        <Link
-          href="/doctor/schedule-exceptions"
-          className="uv-btn-primary h-10 w-fit"
-        >
-          Schedule exceptions
-        </Link>
+      <div className="flex flex-col gap-4">
+        <div className="uv-panel flex flex-col gap-4 p-5">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-heading text-lg font-medium">Weekly hours at your chamber</h2>
+            <p className="text-sm text-muted-foreground">
+              When patients can book you at your own chamber. Split a day into morning and evening with Add hours.
+              {clinicSeries.length
+                ? " Hours at clinics you are linked to are set by each clinic and shown in the preview for reference."
+                : null}
+            </p>
+          </div>
+          <WeeklyHoursEditor
+            endpoint="/api/v1/me/weekly-hours"
+            initial={cleanSlots(doctor.weeklyAvailability)}
+            clinicSeries={clinicSeries}
+          />
+        </div>
+        <div className="uv-panel flex flex-wrap items-center justify-between gap-3 p-5">
+          <p className="text-sm text-muted-foreground">Away on some dates, or different hours for one day? Add a schedule exception.</p>
+          <Link href="/doctor/schedule-exceptions" className="uv-btn-secondary h-10 w-fit px-4">
+            Schedule exceptions
+          </Link>
+        </div>
       </div>
     );
   } else if (section === "visits") {

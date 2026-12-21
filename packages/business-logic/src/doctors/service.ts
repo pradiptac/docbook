@@ -370,6 +370,48 @@ export async function saveConsultationConfig(
   });
 }
 
+/**
+ * Problems in a weekly hours list: bad times, end before start, or two
+ * ranges on the same day that overlap. Empty when the list is fine.
+ */
+export function weeklyHoursProblems(slots: Array<{ day: number; start: string; end: string }>): string[] {
+  const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const out: string[] = [];
+  const ok = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  for (const s of slots) {
+    if (!ok(s.start) || !ok(s.end)) out.push(`${DAY[s.day] ?? "A day"}: use times like 09:30.`);
+    else if (s.start >= s.end) out.push(`${DAY[s.day]}: ${s.start}–${s.end} must end after it starts.`);
+  }
+  for (let d = 0; d < 7; d++) {
+    const day = slots.filter((s) => s.day === d).sort((a, b) => a.start.localeCompare(b.start));
+    for (let i = 1; i < day.length; i++) {
+      if (day[i]!.start < day[i - 1]!.end) {
+        out.push(`${DAY[d]}: ${day[i - 1]!.start}–${day[i - 1]!.end} and ${day[i]!.start}–${day[i]!.end} overlap.`);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Doctor settings: replace the weekly hours at the doctor's own chamber.
+ * Unlike onboarding, this keeps the onboarding step and verification as they are.
+ */
+export async function saveWeeklyHours(
+  db: PrismaClient,
+  userId: string,
+  slots: Array<{ day: number; start: string; end: string }>,
+): Promise<Array<{ day: number; start: string; end: string }>> {
+  const doctor = await getDoctorByUserId(db, userId);
+  if (!doctor) throw new AuthorizationError("DOCTOR_NOT_FOUND", "Start doctor onboarding first.", 404);
+  assertEditable(doctor.verificationStatus);
+  const problems = weeklyHoursProblems(slots);
+  if (problems.length) throw new AuthorizationError("INVALID_AVAILABILITY", problems[0]!, 400);
+  const sorted = [...slots].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
+  await db.doctorProfile.update({ where: { id: doctor.id }, data: { weeklyAvailability: sorted } });
+  return sorted;
+}
+
 export async function saveAvailability(
   db: PrismaClient,
   userId: string,
