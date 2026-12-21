@@ -2162,6 +2162,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "POST",
+    "path": "/api/v1/appointments/book-for-patient",
+    "area": "Appointments & visits",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Book a visit on a patient's behalf: the doctor, the doctor's assistant (booking permission), or the owner or staff of the clinic it is at."
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/appointments/holds",
     "area": "Appointments & visits",
     "access": "Session or API key/OAuth",
@@ -2264,6 +2273,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Explicit assistant → hold (D-052). Requires authenticated patient."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/assistant-invitations/accept",
+    "area": "Assistant invitations",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The invited person, signed in with the invited email, accepts."
   },
   {
     "method": "POST",
@@ -3036,6 +3054,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/patients/{key}/vitals",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Blood pressure, pulse and weight readings for one patient, by sitting. For clinic owners and staff."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/patients/{key}/vitals",
+    "area": "Clinics",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Record a reading with its date and time. It goes on the patient's own record."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/payout-account",
     "area": "Clinics",
     "access": "Public",
@@ -3683,6 +3719,61 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/assistants",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "The doctor's assistants and the invitations still waiting."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/assistants",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Invite a PA or assistant by email. The link is also returned once, to share by hand."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/doctors/me/assistants/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Change what an assistant can do."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/assistants/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Remove an assistant. Their account stays; they lose access to this practice."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/assistants/invitations/{id}/revoke",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Cancel an assistant invitation that has not been accepted yet."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/associations",
     "area": "Doctors",
     "access": "Session or API key/OAuth",
@@ -3875,6 +3966,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/patients/{key}/vitals",
+    "area": "Doctors",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Blood pressure, pulse and weight readings for one patient, by sitting. For the doctor or their assistant (with the patients permission)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/patients/{key}/vitals",
+    "area": "Doctors",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Record a reading with its date and time. It goes on the patient's own record."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/photo",
     "area": "Doctors",
     "access": "Session or API key/OAuth",
@@ -3972,36 +4081,27 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "method": "GET",
     "path": "/api/v1/doctors/me/schedule-exceptions",
     "area": "Doctors",
-    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
-    "kind": "session",
-    "roles": [
-      "DOCTOR",
-      "SUPER_ADMIN"
-    ],
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
     "summary": "List or read my schedule exceptions"
   },
   {
     "method": "POST",
     "path": "/api/v1/doctors/me/schedule-exceptions",
     "area": "Doctors",
-    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
-    "kind": "session",
-    "roles": [
-      "DOCTOR",
-      "SUPER_ADMIN"
-    ],
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
     "summary": "Create my schedule exception"
   },
   {
     "method": "DELETE",
     "path": "/api/v1/doctors/me/schedule-exceptions/{id}",
     "area": "Doctors",
-    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
-    "kind": "session",
-    "roles": [
-      "DOCTOR",
-      "SUPER_ADMIN"
-    ],
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
     "summary": "Delete my schedule exception"
   },
   {

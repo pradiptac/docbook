@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { Check, ChevronDown, Undo2 } from "lucide-react";
 import type { MessageKey } from "@docbook/i18n";
 import { useT } from "@/components/i18n/locale-provider";
-import { istDateKey } from "@/lib/format-ist";
+import { istDateKey, formatDateKey } from "@/lib/format-ist";
+import { DateField } from "@/components/forms/date-field";
 
 type Item = {
   key: string;
@@ -23,8 +24,7 @@ type Subject = {
   counts: { given: number; overdue: number; due: number; upcoming: number };
 };
 
-const day = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const day = (iso: string) => formatDateKey(iso);
 
 const TONE: Record<Item["state"], string> = {
   given: "bg-brand-soft text-brand",
@@ -155,20 +155,19 @@ export function VaccineTracker({ initial }: { initial: Subject[] }) {
                     ) : i.state !== "upcoming" || showAll ? (
                       editing === i.key ? (
                         <span className="flex items-center gap-1.5">
-                          <input
-                            type="date"
+                          <DateField
                             max={today}
                             min={s.dob}
                             value={date}
-                            onChange={(e) => setDate(e.target.value)}
+                            onChange={setDate}
                             aria-label={t("engage.vxDate")}
-                            className="uv-input h-8 w-36 text-xs"
+                            className="w-40"
                           />
                           <button
                             type="button"
                             disabled={busy || !date}
                             onClick={() => void mark(i, date)}
-                            className="uv-btn-primary h-8 px-3 text-xs disabled:opacity-50"
+                            className="uv-btn-primary h-10 px-3 text-xs disabled:opacity-50"
                           >
                             {t("engage.vxSave")}
                           </button>

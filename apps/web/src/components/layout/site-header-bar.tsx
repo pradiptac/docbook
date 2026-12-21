@@ -56,6 +56,7 @@ export function SiteHeaderBar({
   variant = "marketing",
   area,
   clinicStaff = false,
+  assistant = false,
   navFeatures,
   branding,
 }: {
@@ -64,6 +65,7 @@ export function SiteHeaderBar({
   variant?: "marketing" | "app";
   area?: NavArea;
   clinicStaff?: boolean;
+  assistant?: boolean;
   navFeatures?: NavFeature[];
   branding?: HeaderBranding | null;
 }) {
@@ -152,6 +154,7 @@ export function SiteHeaderBar({
           homeHref={homeHref}
           area={area}
           clinicStaff={clinicStaff}
+          assistant={assistant}
           navFeatures={navFeatures}
           branding={branding}
         />
@@ -302,6 +305,7 @@ function MobileMenu({
   homeHref,
   area,
   clinicStaff,
+  assistant = false,
   navFeatures,
   branding,
 }: {
@@ -309,6 +313,7 @@ function MobileMenu({
   homeHref: string;
   area?: NavArea;
   clinicStaff: boolean;
+  assistant?: boolean;
   navFeatures?: NavFeature[];
   branding?: HeaderBranding | null;
 }) {
@@ -409,7 +414,7 @@ function MobileMenu({
           {area ? (
             <div className="flex flex-col gap-5 border-t border-border pt-4">
               <NavGroups
-                groups={navGroupsFor(area, { clinicStaff, features: navFeatures })}
+                groups={navGroupsFor(area, { clinicStaff, features: navFeatures, assistant })}
                 onNavigate={close}
               />
             </div>

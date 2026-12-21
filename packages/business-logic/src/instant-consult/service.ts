@@ -21,6 +21,7 @@ import {
   splitInstantFee,
   type ConsultRole,
 } from "./config";
+import { formatIstDate } from "../utils/date-format";
 
 const MIN_MS = 60_000;
 /** Length recorded on the visit for an instant consult (it never blocks the calendar). */
@@ -1239,7 +1240,7 @@ export async function endInstantConsult(
       consultId: c.id,
       kind: "system",
       body: followUpUntil
-        ? `Consult ended. Free follow-up messages are open until ${followUpUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}.`
+        ? `Consult ended. Free follow-up messages are open until ${formatIstDate(followUpUntil)}.`
         : "Consult ended.",
     },
   });

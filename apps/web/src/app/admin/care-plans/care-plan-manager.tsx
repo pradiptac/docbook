@@ -9,6 +9,7 @@ import { KpiCard } from "@/components/ui/kpi-card";
 import { RupeeInput, paiseToRupeesInput, rupeesInputToPaise } from "@/components/forms/rupee-input";
 import { MultiPick, type PickOption } from "@/components/offers/multi-pick";
 import { rupees } from "@/components/offers/money";
+import { formatDate } from "@/lib/format-ist";
 
 type Data = Awaited<ReturnType<typeof listCarePlansAdmin>>;
 type Plan = Data["plans"][number];
@@ -68,7 +69,7 @@ function draftOf(p: Plan | null, nextOrder: number): Draft {
 }
 
 function fmtDate(iso: string | null) {
-  return iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+  return iso ? formatDate(iso) : "—";
 }
 
 const PERIOD_SHORT: Record<string, string> = { MONTHLY: "/ month", QUARTERLY: "/ quarter", YEARLY: "/ year" };

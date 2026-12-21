@@ -1,5 +1,6 @@
 import { EmptyState } from "@/components/ui/empty-state";
 import { featureLabel } from "@/lib/feature-labels";
+import { formatDateKey } from "@/lib/format-ist";
 
 export function DayBars({
   days,
@@ -41,7 +42,7 @@ export function DayBars({
                       : `${Math.max(4, (d.count / max) * 100)}%`,
                   opacity: d.count === 0 ? 0.35 : 1,
                 }}
-                title={`${d.date}: ${d.count}`}
+                title={`${formatDateKey(d.date)}: ${d.count}`}
               />
             </div>
             <span

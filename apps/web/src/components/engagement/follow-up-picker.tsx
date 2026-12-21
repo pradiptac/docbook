@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CalendarPlus, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatDateKey } from "@/lib/format-ist";
 
 const PRESETS = [
   { days: 3, label: "3 days" },
@@ -14,9 +15,7 @@ const PRESETS = [
 ];
 
 function fmt(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(
-    new Date(`${iso}T00:00:00Z`),
-  );
+  return formatDateKey(iso);
 }
 
 /** Inline "come back in…" control for a queue row. */

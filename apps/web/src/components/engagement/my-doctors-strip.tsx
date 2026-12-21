@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Star } from "lucide-react";
 import type { SavedDoctorDto } from "@docbook/business-logic";
+import { formatDate } from "@/lib/format-ist";
 
 function initials(name: string) {
   return name
@@ -26,7 +27,6 @@ export function MyDoctorsStrip({
   lastVisitLabel: (date: string) => string;
 }) {
   if (doctors.length === 0) return null;
-  const fmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
   return (
     <section className="flex flex-col gap-3">
       <div>
@@ -56,7 +56,7 @@ export function MyDoctorsStrip({
               </span>
             </Link>
             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>{d.lastVisitAt ? lastVisitLabel(fmt.format(new Date(d.lastVisitAt))) : "\u00a0"}</span>
+              <span>{d.lastVisitAt ? lastVisitLabel(formatDate(d.lastVisitAt)) : "\u00a0"}</span>
               {d.averageRating ? (
                 <span className="inline-flex items-center gap-0.5">
                   <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden />

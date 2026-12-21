@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { Check, Copy, Gift, Loader2, Share2, Wallet } from "lucide-react";
 import type { MessageKey } from "@docbook/i18n";
 import type { ReferralSummary } from "@docbook/business-logic";
-import { useLocale, useT } from "@/components/i18n/locale-provider";
+import { useT } from "@/components/i18n/locale-provider";
 import { rupees } from "@/components/offers/money";
+import { formatDate } from "@/lib/format-ist";
 
 const KIND_KEY: Record<string, MessageKey> = {
   EARN: "offers.ledgerEarn",
@@ -30,18 +31,12 @@ const REFERRAL_ERROR_KEYS: Record<string, MessageKey> = {
   VALIDATION_ERROR: "offers.errReferralNotFound",
 };
 
-function fmtDate(iso: string, locale: string) {
-  return new Date(iso).toLocaleDateString(locale === "en" ? "en-IN" : `${locale}-IN`, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
+function fmtDate(iso: string) {
+  return formatDate(iso);
 }
 
 export function ReferClient({ data, origin }: { data: ReferralSummary; origin: string }) {
   const t = useT();
-  const { locale } = useLocale();
   const router = useRouter();
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const [claimCode, setClaimCode] = useState("");
@@ -212,7 +207,7 @@ export function ReferClient({ data, origin }: { data: ReferralSummary; origin: s
         </div>
         {data.wallet.nextExpiry ? (
           <p className="text-xs text-muted-foreground">
-            {t("offers.walletExpiry", { amount: rupees(data.wallet.nextExpiry.paise), date: fmtDate(data.wallet.nextExpiry.at, locale) })}
+            {t("offers.walletExpiry", { amount: rupees(data.wallet.nextExpiry.paise), date: fmtDate(data.wallet.nextExpiry.at) })}
           </p>
         ) : null}
         <p className="text-xs text-muted-foreground">{t("offers.walletHint")}</p>
@@ -223,7 +218,7 @@ export function ReferClient({ data, origin }: { data: ReferralSummary; origin: s
               <li key={e.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="flex flex-col">
                   <span>{t(KIND_KEY[e.kind] ?? "offers.ledgerEarn")}</span>
-                  <span className="text-xs text-muted-foreground">{fmtDate(e.createdAt, locale)}</span>
+                  <span className="text-xs text-muted-foreground">{fmtDate(e.createdAt)}</span>
                 </span>
                 <span className={`tabular-nums font-medium ${e.amountPaise >= 0 ? "text-brand" : "text-muted-foreground"}`}>
                   {e.amountPaise >= 0 ? "+" : "−"}

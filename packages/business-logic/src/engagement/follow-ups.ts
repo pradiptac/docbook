@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { dateOnly, istDateString } from "./dates";
+import { formatDateKey } from "../utils/date-format";
 import { notifyUser } from "./inbox";
 
 export type FollowUpDto = {
@@ -15,11 +16,7 @@ export type FollowUpDto = {
 };
 
 function fmtDay(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(dateOnly(iso));
+  return formatDateKey(dateOnly(iso).toISOString().slice(0, 10));
 }
 
 async function doctorForUser(db: PrismaClient, userId: string) {

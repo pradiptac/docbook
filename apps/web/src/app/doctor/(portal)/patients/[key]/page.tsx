@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   CalendarCheck,
@@ -19,25 +19,17 @@ import {
   Video,
 } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getMyPatient, requireRoles, type MyPatientDetail } from "@docbook/business-logic";
-import { getCurrentUserContext } from "@/lib/session";
+import { getMyPatient, listCareVitals, type MyPatientDetail } from "@docbook/business-logic";
+import { requireActingDoctorPage } from "@/lib/acting-doctor";
+import { formatDateKey, formatIstDateTime } from "@/lib/format-ist";
+import { CareVitalsPanel } from "@/components/clinical/care-vitals-panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EntityAvatar } from "@/components/admin/people-ui";
 
 type Visit = MyPatientDetail["past"][number];
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
-const dateOnly = (ymd: string) =>
-  new Date(`${ymd}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const when = (iso: string) => formatIstDateTime(iso);
+const dateOnly = (ymd: string) => formatDateKey(ymd);
 
 const MODALITY = {
   TELEMEDICINE: { label: "Video", icon: Video, tone: "bg-hue-sky-soft text-hue-sky" },
@@ -62,10 +54,10 @@ function Fact({ icon: Icon, tone, label, value }: { icon: typeof Phone; tone: st
   );
 }
 
-function VisitRow({ v, open }: { v: Visit; open: boolean }) {
+function VisitRow({ v, open, clinical }: { v: Visit; open: boolean; clinical: boolean }) {
   const look = modalityOf(v.modality);
   const Icon = look.icon;
-  const notes = [
+  const notes = !clinical ? [] : [
     v.chiefComplaint ? ["Complaint", v.chiefComplaint] : null,
     v.assessment ? ["Assessment", v.assessment] : null,
     v.plan ? ["Plan", v.plan] : null,
@@ -85,13 +77,13 @@ function VisitRow({ v, open }: { v: Visit; open: boolean }) {
           </p>
         </div>
         <StatusBadge status={v.status} />
-        {open ? (
+        {open && clinical ? (
           <Link href={`/doctor/consult/${v.id}`} className="uv-btn-secondary h-8 px-3 text-xs">
             Open visit
           </Link>
         ) : null}
       </div>
-      {v.symptoms ? (
+      {clinical && v.symptoms ? (
         <p className="ml-12 text-sm">
           <span className="text-muted-foreground">Reported: </span>
           {v.symptoms}
@@ -107,7 +99,7 @@ function VisitRow({ v, open }: { v: Visit; open: boolean }) {
           ))}
         </dl>
       ) : null}
-      {v.medicines.length ? (
+      {clinical && v.medicines.length ? (
         <p className="ml-12 flex flex-wrap items-center gap-1.5 text-xs">
           <Pill className="size-3.5 text-hue-rose" aria-hidden />
           {v.medicines.map((m, i) => (
@@ -124,15 +116,12 @@ function VisitRow({ v, open }: { v: Visit; open: boolean }) {
 async function Content({ params }: { params: Promise<{ key: string }> }) {
   const { key: raw } = await params;
   const key = decodeURIComponent(raw);
-  const ctx = await getCurrentUserContext();
-  if (!ctx) redirect(`/login?next=${encodeURIComponent(`/doctor/patients/${raw}`)}`);
-  try {
-    requireRoles(ctx.roles, ["DOCTOR", "SUPER_ADMIN"]);
-  } catch {
-    redirect("/register/doctor");
-  }
-  const p = await getMyPatient(prisma, ctx.me.user.id, key).catch(() => null);
+  const acting = await requireActingDoctorPage(`/doctor/patients/${raw}`, "patients");
+  // Assistants help with the desk work; clinical notes stay with the doctor.
+  const clinical = acting.as === "doctor";
+  const p = await getMyPatient(prisma, acting.doctorUserId, key).catch(() => null);
   if (!p) notFound();
+  const vitals = await listCareVitals(prisma, acting.actorUserId, "doctor", key).catch(() => []);
 
   const who = [
     p.relationship && p.relationship !== "SELF" ? RELATION[p.relationship] : null,
@@ -175,7 +164,7 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
             value={p.abhaLinked ? "Linked" : "Not linked"}
           />
         </div>
-        {p.allergies || p.currentMedicines ? (
+        {p.allergies || (clinical && p.currentMedicines) ? (
           <div className="grid gap-2 sm:grid-cols-2">
             {p.allergies ? (
               <div className="flex items-start gap-3 rounded-xl bg-hue-amber-soft p-3 text-sm">
@@ -186,7 +175,7 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
                 </p>
               </div>
             ) : null}
-            {p.currentMedicines ? (
+            {clinical && p.currentMedicines ? (
               <div className="flex items-start gap-3 rounded-xl bg-hue-rose-soft p-3 text-sm">
                 <Pill className="mt-0.5 size-4 shrink-0 text-hue-rose" aria-hidden />
                 <p>
@@ -198,6 +187,8 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
           </div>
         ) : null}
       </header>
+
+      <CareVitalsPanel endpoint={`/api/v1/doctors/me/patients/${encodeURIComponent(key)}/vitals`} initial={vitals} />
 
       <section className="uv-panel flex flex-col p-4 sm:p-5" aria-labelledby="upcoming-h">
         <div className="flex items-center gap-3">
@@ -211,7 +202,7 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
         {p.upcoming.length ? (
           <ul className="divide-y divide-border">
             {p.upcoming.map((v) => (
-              <VisitRow key={v.id} v={v} open />
+              <VisitRow key={v.id} v={v} open clinical={clinical} />
             ))}
           </ul>
         ) : (
@@ -250,7 +241,7 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
         {p.past.length ? (
           <ul className="divide-y divide-border">
             {p.past.map((v) => (
-              <VisitRow key={v.id} v={v} open={v.status === "COMPLETED"} />
+              <VisitRow key={v.id} v={v} open={v.status === "COMPLETED"} clinical={clinical} />
             ))}
           </ul>
         ) : (

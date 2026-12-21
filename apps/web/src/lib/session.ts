@@ -34,6 +34,11 @@ export const getCurrentUserContext = cache(
   },
 );
 
+/** A doctor's PA or assistant who is not a doctor themselves (limited doctor portal). */
+export function isDoctorAssistantOnly(roles: readonly UserRole[]): boolean {
+  return roles.includes("DOCTOR_ASSISTANT") && !roles.includes("DOCTOR") && !roles.includes("SUPER_ADMIN");
+}
+
 /** Clinic staff without owner/admin rights (owner-only nav and pages hidden). */
 export function isClinicStaffOnly(roles: readonly UserRole[]): boolean {
   return (

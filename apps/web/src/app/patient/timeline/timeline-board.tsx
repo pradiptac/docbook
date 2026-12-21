@@ -12,6 +12,7 @@ import {
   type TimelineEntry,
   type TimelineType,
 } from "@/components/timeline/timeline-list";
+import { formatDateTime } from "@/lib/format-ist";
 
 type Person = { key: string; name: string; relation: string };
 
@@ -43,13 +44,7 @@ const EXPIRY = [
 ];
 
 function when(iso: string) {
-  return new Date(iso).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+  return formatDateTime(iso);
 }
 
 async function errorOf(res: Response | null) {

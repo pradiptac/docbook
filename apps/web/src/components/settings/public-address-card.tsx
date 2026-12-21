@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AtSign, Check, Copy, ExternalLink, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
+import { formatDate } from "@/lib/format-ist";
 
 type Check = {
   slug: string;
@@ -124,7 +125,7 @@ export function PublicAddressCard({
       {locked ? (
         <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-foreground">
           You changed your address recently. You can change it again on{" "}
-          <strong>{new Date(nextChangeAt!).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })}</strong>.
+          <strong>{formatDate(nextChangeAt!)}</strong>.
         </p>
       ) : (
         <form

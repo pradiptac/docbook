@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2, Pencil, Plus } from "lucide-react";
 import type { listReachCampaignsAdmin, listReachPackagesAdmin } from "@docbook/business-logic";
 import { rupees } from "@/components/offers/money";
+import { formatDate } from "@/lib/format-ist";
 
 type Pkg = Awaited<ReturnType<typeof listReachPackagesAdmin>>[number];
 type Campaign = Awaited<ReturnType<typeof listReachCampaignsAdmin>>[number];
@@ -226,7 +227,7 @@ export function ReachAdminClient({
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{c.clicks}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{rupees(c.pricePaise)}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{c.endsAt ? c.endsAt.slice(0, 10) : "—"}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{c.endsAt ? formatDate(c.endsAt) : "—"}</td>
                 </tr>
               ))}
               {campaigns.length === 0 ? (

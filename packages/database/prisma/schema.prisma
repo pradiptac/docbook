@@ -38,6 +38,7 @@ model User {
   patientProfile          PatientProfile?
   doctorProfile           DoctorProfile?
   clinicMemberships       ClinicMembership[]
+  doctorAssistantships    DoctorAssistant[]
   associationsInvited     ClinicDoctorAssociation[] @relation("AssociationInviter")
   associationsRequested   ClinicDoctorAssociation[] @relation("AssociationRequester")
   appointments            Appointment[]
@@ -97,17 +98,17 @@ model UserDevice {
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
+  id             String   @id
+  expiresAt      DateTime
+  token          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
   /// Set when a platform admin signed in as this user ("Log in as").
   impersonatedBy String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([token])
   @@index([userId])
@@ -154,6 +155,8 @@ enum UserRoleName {
   CLINIC_OWNER
   CLINIC_STAFF
   SUPER_ADMIN
+  /// A doctor's PA or assistant, invited by the doctor (works for that doctor only).
+  DOCTOR_ASSISTANT
 }
 
 model UserRole {
@@ -350,41 +353,43 @@ model DoctorProfile {
   createdAt                DateTime             @default(now())
   updatedAt                DateTime             @updatedAt
 
-  user               User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  department         Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  landingTemplate    LandingTemplate?          @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
-  specialities       DoctorSpeciality[]
-  qualifications     DoctorQualification[]
-  locations          DoctorPracticeLocation[]
-  documents          DoctorDocument[]
-  associations       ClinicDoctorAssociation[]
-  subscriptions      Subscription[]
-  usageCounters      UsageCounter[]
-  usageEvents        UsageEvent[]
-  appointments       Appointment[]
-  prescriptions      Prescription[]
-  reviews            DoctorReview[]
-  waitlistEntries    AppointmentWaitlist[]
-  scheduleExceptions ScheduleException[]
-  abdmCareContexts   AbdmCareContext[]
-  apiKeys            ApiKey[]
-  oauthClients       OauthClient[]
-  savedBy            SavedDoctor[]
-  followUps          FollowUp[]
-  rxTemplates        RxTemplate[]
-  webhookEndpoints   WebhookEndpoint[]
-  educations         DoctorEducation[]
-  experiences        DoctorExperience[]
-  awards             DoctorAward[]
-  profileFaqs        DoctorProfileFaq[]
-  instantConsults    InstantConsult[]
-  carePlanPayouts    CarePlanPayout[]
-  healthAnswers      HealthAnswer[]
-  articlesAuthored   HealthArticle[]           @relation("ArticleAuthorDoctor")
-  articlesReviewed   HealthArticle[]           @relation("ArticleReviewerDoctor")
-  labSuggestions     LabSuggestion[]
-  reachCampaigns     ReachCampaign[]
-  listingStats       ListingStatDay[]
+  user                 User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department           Department?                 @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  landingTemplate      LandingTemplate?            @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
+  specialities         DoctorSpeciality[]
+  qualifications       DoctorQualification[]
+  locations            DoctorPracticeLocation[]
+  documents            DoctorDocument[]
+  associations         ClinicDoctorAssociation[]
+  subscriptions        Subscription[]
+  usageCounters        UsageCounter[]
+  usageEvents          UsageEvent[]
+  appointments         Appointment[]
+  prescriptions        Prescription[]
+  reviews              DoctorReview[]
+  waitlistEntries      AppointmentWaitlist[]
+  scheduleExceptions   ScheduleException[]
+  abdmCareContexts     AbdmCareContext[]
+  apiKeys              ApiKey[]
+  oauthClients         OauthClient[]
+  savedBy              SavedDoctor[]
+  followUps            FollowUp[]
+  rxTemplates          RxTemplate[]
+  webhookEndpoints     WebhookEndpoint[]
+  educations           DoctorEducation[]
+  experiences          DoctorExperience[]
+  awards               DoctorAward[]
+  profileFaqs          DoctorProfileFaq[]
+  instantConsults      InstantConsult[]
+  carePlanPayouts      CarePlanPayout[]
+  healthAnswers        HealthAnswer[]
+  articlesAuthored     HealthArticle[]             @relation("ArticleAuthorDoctor")
+  articlesReviewed     HealthArticle[]             @relation("ArticleReviewerDoctor")
+  labSuggestions       LabSuggestion[]
+  reachCampaigns       ReachCampaign[]
+  listingStats         ListingStatDay[]
+  assistants           DoctorAssistant[]
+  assistantInvitations DoctorAssistantInvitation[]
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
@@ -915,6 +920,47 @@ model ClinicInvitation {
   @@index([clinicId, status])
   @@index([email, status])
   @@map("clinic_invitation")
+}
+
+/// A doctor's PA or assistant (D-120). Works the doctor's day queue, bookings
+/// and schedule; never sees clinical notes unless granted.
+model DoctorAssistant {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  userId          String
+  /// queue, booking, schedule, patients
+  permissions     String[] @default([])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  doctor DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorProfileId, userId])
+  @@index([userId])
+  @@map("doctor_assistant")
+}
+
+model DoctorAssistantInvitation {
+  id              String                 @id @default(cuid())
+  doctorProfileId String
+  email           String
+  name            String?
+  permissions     String[]               @default([])
+  status          ClinicInvitationStatus @default(PENDING)
+  inviteTokenHash String                 @unique
+  invitedByUserId String
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  acceptedUserId  String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  doctor DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId, status])
+  @@index([email, status])
+  @@map("doctor_assistant_invitation")
 }
 
 /// Phone OTP challenges for login/register (D-052).
@@ -2390,23 +2436,34 @@ model HealthRecord {
 
 /// Self-logged vitals (BP, sugar, weight, pulse, temperature, SpO2).
 model VitalReading {
-  id             String   @id @default(cuid())
-  ownerUserId    String
-  familyMemberId String?
+  id               String   @id @default(cuid())
+  ownerUserId      String
+  familyMemberId   String?
   /// bp | sugar | weight | pulse | temp | spo2
-  type           String
-  value          Float
+  type             String
+  value            Float
   /// Diastolic for BP.
-  value2         Float?
+  value2           Float?
   /// For sugar: fasting | after_meal | random
-  context        String?
-  note           String?
-  takenAt        DateTime
-  createdAt      DateTime @default(now())
+  context          String?
+  note             String?
+  takenAt          DateTime
+  /// Set when the care team took the reading (doctor, assistant or clinic desk); null when the patient logged it.
+  recordedByUserId String?
+  /// doctor | assistant | clinic
+  recordedAs       String?
+  /// Name of the person who took it, kept as it was at the time.
+  recordedByName   String?
+  /// The practice the reading was taken for, so that doctor and clinic both see it.
+  doctorProfileId  String?
+  clinicId         String?
+  createdAt        DateTime @default(now())
 
   owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
 
   @@index([ownerUserId, type, takenAt])
+  @@index([doctorProfileId, ownerUserId, takenAt])
+  @@index([clinicId, ownerUserId, takenAt])
   @@map("vital_reading")
 }
 
@@ -3577,7 +3634,6 @@ model SiteEvent {
   @@index([day])
   @@map("site_event")
 }
-
 
 // ── Provider settlements (payouts) ─────────────────────────────────────────
 

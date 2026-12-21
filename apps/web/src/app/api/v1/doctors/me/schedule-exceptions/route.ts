@@ -5,15 +5,16 @@ import {
   upsertScheduleException,
 } from "@docbook/business-logic";
 import { upsertScheduleExceptionSchema } from "@docbook/validation";
-import { jsonError, requireSessionUser } from "@/lib/api-auth";
+import { jsonError } from "@/lib/api-auth";
+import { logAssistantAction, requireActingDoctorApi } from "@/lib/acting-doctor";
 
 export async function GET() {
   await connection();
-  const authz = await requireSessionUser(["DOCTOR", "SUPER_ADMIN"]);
+  const authz = await requireActingDoctorApi("schedule");
   if (authz instanceof Response) return authz;
 
   try {
-    const exceptions = await listScheduleExceptions(prisma, authz.userId);
+    const exceptions = await listScheduleExceptions(prisma, authz.acting.doctorUserId);
     return Response.json(
       { exceptions },
       { headers: { "cache-control": "private, no-store" } },
@@ -25,7 +26,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   await connection();
-  const authz = await requireSessionUser(["DOCTOR", "SUPER_ADMIN"]);
+  const authz = await requireActingDoctorApi("schedule");
   if (authz instanceof Response) return authz;
 
   const body = await request.json().catch(() => null);
@@ -44,9 +45,10 @@ export async function POST(request: Request) {
   try {
     const exception = await upsertScheduleException(
       prisma,
-      authz.userId,
+      authz.acting.doctorUserId,
       parsed.data,
     );
+    await logAssistantAction(authz.actorUserId, authz.acting, "schedule_exception_saved", { type: "schedule_exception", id: exception.id });
     return Response.json(exception, {
       status: parsed.data.id ? 200 : 201,
       headers: { "cache-control": "private, no-store" },

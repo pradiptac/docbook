@@ -53,6 +53,8 @@ async function Content() {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor");
 
+  // A PA or assistant works from the day queue.
+  if (!ctx.roles.includes("DOCTOR") && ctx.roles.includes("DOCTOR_ASSISTANT")) redirect("/doctor/appointments");
   try {
     requireRoles(ctx.roles, ["DOCTOR", "SUPER_ADMIN"]);
   } catch {

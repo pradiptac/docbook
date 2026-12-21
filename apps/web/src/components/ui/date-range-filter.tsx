@@ -5,9 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CalendarRange } from "lucide-react";
 import { RANGE_PRESETS, type RangePreset } from "@/lib/date-range";
 import { buttonVariants } from "@/components/ui/button";
+import { DateField } from "@/components/forms/date-field";
 
 const field =
-  "h-9 rounded-[10px] border border-border bg-card px-3 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
+  "h-10 rounded-[10px] border border-border bg-card px-3 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
 
 /**
  * Preset dropdown plus From/To dates. Writes `range`, `from` and `to` to the
@@ -74,28 +75,13 @@ export function DateRangeFilter({
         <>
           <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
             From
-            <input
-              type="date"
-              required
-              className={field}
-              value={from}
-              max={to || maxDay}
-              onChange={(e) => setFrom(e.target.value)}
-            />
+            <DateField required value={from} max={to || maxDay} onChange={setFrom} />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
             To
-            <input
-              type="date"
-              required
-              className={field}
-              value={to}
-              min={from}
-              max={maxDay}
-              onChange={(e) => setTo(e.target.value)}
-            />
+            <DateField required value={to} min={from} max={maxDay} onChange={setTo} />
           </label>
-          <button type="submit" className={buttonVariants({ variant: "brand", size: "sm", className: "h-9" })}>
+          <button type="submit" className={buttonVariants({ variant: "brand", size: "sm", className: "h-10" })}>
             Apply
           </button>
         </>

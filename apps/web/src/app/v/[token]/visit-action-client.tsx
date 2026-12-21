@@ -4,20 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { CalendarCheck, CalendarDays, CircleCheck, Home, MapPin, Stethoscope, Video } from "lucide-react";
 import type { visitActionInfo } from "@docbook/business-logic";
+import { formatIstDateTime } from "@/lib/format-ist";
 
 type Info = NonNullable<Awaited<ReturnType<typeof visitActionInfo>>>;
 
 const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
 
 function whenLabel(iso: string) {
-  return new Date(iso).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatIstDateTime(iso);
 }
 
 function refundLine(info: Info): string {

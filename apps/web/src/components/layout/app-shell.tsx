@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { getCurrentUserContext, isClinicStaffOnly, isDoctorAssistantOnly } from "@/lib/session";
 import { loadNavFeatures } from "@/lib/nav-features";
 import type { NavArea } from "./nav-config";
 import { MobileTabBar } from "./mobile-tab-bar";
@@ -76,7 +76,7 @@ export function AppShell({
       </div>
       {portalTabs ? (
         <Suspense fallback={null}>
-          <PortalTabBar area={area} />
+          <PortalTabBarForUser area={area} />
         </Suspense>
       ) : null}
       {patientTabs ? (
@@ -88,6 +88,11 @@ export function AppShell({
   );
 }
 
+async function PortalTabBarForUser({ area }: { area: "doctor" | "clinic" }) {
+  const ctx = await getCurrentUserContext();
+  return <PortalTabBar area={area} assistant={Boolean(ctx && area === "doctor" && isDoctorAssistantOnly(ctx.roles))} />;
+}
+
 async function SideNavForUser({ area }: { area: NavArea }) {
   const ctx = await getCurrentUserContext();
   const features = area === "admin" ? [] : await loadNavFeatures(area, ctx?.me.user.id ?? null);
@@ -95,6 +100,7 @@ async function SideNavForUser({ area }: { area: NavArea }) {
     <SideNav
       area={area}
       clinicStaff={ctx ? isClinicStaffOnly(ctx.roles) : area === "clinic"}
+      assistant={ctx ? isDoctorAssistantOnly(ctx.roles) : false}
       features={features}
     />
   );

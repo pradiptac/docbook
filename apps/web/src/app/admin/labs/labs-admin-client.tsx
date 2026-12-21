@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { listLabBookingsAdmin, listLabsAdmin } from "@docbook/business-logic";
 import { rupees } from "@/components/offers/money";
+import { formatDateTime } from "@/lib/format-ist";
 
 type Labs = Awaited<ReturnType<typeof listLabsAdmin>>;
 type Orders = Awaited<ReturnType<typeof listLabBookingsAdmin>>;
@@ -156,7 +157,7 @@ export function LabsAdminClient({ labs: initialLabs, orders: initialOrders }: { 
             <tbody>
               {orders.results.map((o) => (
                 <tr key={o.id} className="border-t border-border/70">
-                  <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{new Date(o.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</td>
+                  <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{formatDateTime(o.createdAt)}</td>
                   <td className="px-3 py-2">{o.lab}</td>
                   <td className="px-3 py-2">{o.patient}</td>
                   <td className="px-3 py-2 text-muted-foreground">{o.tests.join(", ")}</td>

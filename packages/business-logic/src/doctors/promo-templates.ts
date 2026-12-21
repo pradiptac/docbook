@@ -10,6 +10,7 @@ export const PROMO_TEMPLATE_IDS = [
   "t09",
   "t10",
 ] as const;
+import { formatIstWeekdayDateTime } from "../utils/date-format";
 
 export type PromoTemplateId = (typeof PROMO_TEMPLATE_IDS)[number];
 
@@ -161,14 +162,7 @@ export function buildDoctorPromoPayload(input: {
   const origin = input.appOrigin.replace(/\/$/, "");
   const primary = input.locations[0] ?? null;
   const nextLabel = input.nextAvailableAt
-    ? new Date(input.nextAvailableAt).toLocaleString("en-IN", {
-        timeZone: "Asia/Kolkata",
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+    ? formatIstWeekdayDateTime(input.nextAvailableAt)
     : null;
 
   return {

@@ -102,6 +102,7 @@ export async function loadUserKpis(
     const LABEL: Partial<Record<UserRoleName, [string, Hue]>> = {
       CLINIC_OWNER: ["Clinic owners", "lavender"],
       CLINIC_STAFF: ["Clinic staff", "mint"],
+      DOCTOR_ASSISTANT: ["Assistants", "sky"],
       SUPER_ADMIN: ["Super admins", "peach"],
     };
     const [label, tone] = LABEL[role] ?? ["Users", "teal"];

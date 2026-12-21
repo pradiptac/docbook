@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { HUE_BAR, HUE_TILE, hueAt, type Hue } from "@/lib/hues";
+import { formatDate } from "@/lib/format-ist";
 
 export type TimelineType = "visit" | "consult" | "prescription" | "record" | "lab" | "vital" | "vaccine";
 
@@ -50,7 +51,7 @@ function monthLabel(key: string) {
 }
 
 function dayLabel(iso: string) {
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: IST });
+  return formatDate(iso);
 }
 
 /** Latest reading per vital type as small colourful cards. */

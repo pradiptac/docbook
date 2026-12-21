@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { HUE_BAR, HUE_TILE, hueAt, type Hue } from "@/lib/hues";
+import { formatDateKey } from "@/lib/format-ist";
 
 const nf = new Intl.NumberFormat("en-IN");
-const fmtDay = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const fmtDay = (iso: string) => formatDateKey(iso);
 
 /**
  * Visitors (area), page views (line) and bookings (bars) per day, on one

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DateField } from "@/components/forms/date-field";
 
 export function WaitlistForm() {
   const router = useRouter();
@@ -65,14 +66,7 @@ export function WaitlistForm() {
         >
           Preferred date (IST)
         </label>
-        <input
-          id="waitlist-date"
-          className="uv-field"
-          type="date"
-          value={preferredDate}
-          onChange={(e) => setPreferredDate(e.target.value)}
-          required
-        />
+        <DateField id="waitlist-date" value={preferredDate} onChange={setPreferredDate} required />
       </div>
       {error ? (
         <p className="text-sm text-destructive" role="alert">

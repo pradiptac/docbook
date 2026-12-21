@@ -1,4 +1,5 @@
 import type { AppointmentStatus, Prisma, PrismaClient } from "@docbook/database";
+import { formatIstDay } from "@/lib/format-ist";
 
 /** Bookings that still lie ahead and are not cancelled. */
 export const UPCOMING_STATUSES: AppointmentStatus[] = ["PENDING_CONFIRMATION", "CONFIRMED"];
@@ -22,7 +23,6 @@ export type UpcomingBooking = Prisma.AppointmentGetPayload<{ select: typeof upco
 export type UpcomingDay = { key: string; label: string; rows: UpcomingBooking[] };
 
 const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
-const dayLabelFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
 
 /**
  * Bookings from tomorrow (IST) for the next `days` days, grouped by day.
@@ -50,7 +50,7 @@ export async function loadUpcomingBookings(
     const key = dayKeyFmt.format(r.startsAt);
     let day = grouped.find((d) => d.key === key);
     if (!day) {
-      day = { key, label: dayLabelFmt.format(r.startsAt), rows: [] };
+      day = { key, label: formatIstDay(r.startsAt), rows: [] };
       grouped.push(day);
     }
     day.rows.push(r);

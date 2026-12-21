@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { EyeOff, MessageSquareReply, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format-ist";
 
 export type ProviderReview = {
   id: string;
@@ -70,9 +71,7 @@ function ReviewCard({ review }: { review: ProviderReview }) {
           <div>
             <p className="text-sm font-semibold">{review.patientName}</p>
             <p className="text-xs text-muted-foreground">
-              {new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(
-                new Date(review.createdAt),
-              )}
+              {formatDate(review.createdAt)}
             </p>
           </div>
         </div>

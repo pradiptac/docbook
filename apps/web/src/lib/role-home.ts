@@ -7,6 +7,8 @@ export function homePathForRoles(
   if (set.has("SUPER_ADMIN")) return "/admin";
   if (set.has("DOCTOR")) return "/doctor";
   if (set.has("CLINIC_OWNER") || set.has("CLINIC_STAFF")) return "/clinic";
+  // A PA or assistant works in the doctor portal, starting at the day queue.
+  if (set.has("DOCTOR_ASSISTANT")) return "/doctor/appointments";
   return "/patient";
 }
 

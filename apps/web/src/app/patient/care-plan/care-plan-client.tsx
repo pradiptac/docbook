@@ -6,9 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarClock, Check, HeartHandshake, Loader2, ShieldCheck, Stethoscope, Users } from "lucide-react";
 import type { MessageKey } from "@docbook/i18n";
 import type { MyCarePlan } from "@docbook/business-logic";
-import { useLocale, useT } from "@/components/i18n/locale-provider";
+import { useT } from "@/components/i18n/locale-provider";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { rupees } from "@/components/offers/money";
+import { formatDate } from "@/lib/format-ist";
 
 type Plan = MyCarePlan["plans"][number];
 type Sub = NonNullable<MyCarePlan["subscription"]>;
@@ -19,14 +20,9 @@ const PERIOD_KEY: Record<string, MessageKey> = {
   YEARLY: "offers.perYear",
 };
 
-function fmtDate(iso: string | null, locale: string) {
+function fmtDate(iso: string | null) {
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString(locale === "en" ? "en-IN" : `${locale}-IN`, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
+  return formatDate(iso);
 }
 
 function Meter({ label, used, total }: { label: string; used: number; total: number }) {
@@ -91,7 +87,6 @@ function PlanCard({ plan, onBuy, busy, disabled }: { plan: Plan; onBuy: (code: s
 
 export function CarePlanClient({ initial }: { initial: MyCarePlan }) {
   const t = useT();
-  const { locale } = useLocale();
   const router = useRouter();
   const search = useSearchParams();
   const [data, setData] = useState(initial);
@@ -197,8 +192,8 @@ export function CarePlanClient({ initial }: { initial: MyCarePlan }) {
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <CalendarClock className="size-4 shrink-0" aria-hidden />
               {sub.renews
-                ? t("offers.planRenews", { date: fmtDate(sub.currentPeriodEnd, locale) })
-                : t("offers.planEnds", { date: fmtDate(sub.currentPeriodEnd, locale) })}
+                ? t("offers.planRenews", { date: fmtDate(sub.currentPeriodEnd) })
+                : t("offers.planEnds", { date: fmtDate(sub.currentPeriodEnd) })}
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Meter label={t("offers.planUsageMonth")} used={sub.usage.month} total={sub.plan.consultsPerMonth} />
@@ -282,7 +277,7 @@ export function CarePlanClient({ initial }: { initial: MyCarePlan }) {
                       <Link href={`/patient/consults/${u.consultId}`} className="truncate hover:underline">
                         {u.topic}
                       </Link>
-                      <span className="shrink-0 text-xs text-muted-foreground">{fmtDate(u.createdAt, locale)}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{fmtDate(u.createdAt)}</span>
                     </li>
                   ))}
                 </ul>
@@ -309,7 +304,7 @@ export function CarePlanClient({ initial }: { initial: MyCarePlan }) {
       <ConfirmDialog
         open={confirmCancel}
         title={t("offers.planCancel")}
-        description={t("offers.planCancelConfirm", { date: sub ? fmtDate(sub.currentPeriodEnd, locale) : "" })}
+        description={t("offers.planCancelConfirm", { date: sub ? fmtDate(sub.currentPeriodEnd) : "" })}
         confirmLabel={t("offers.planCancel")}
         cancelLabel={t("offers.planKeep")}
         destructive

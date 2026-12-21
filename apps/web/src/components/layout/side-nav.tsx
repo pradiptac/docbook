@@ -19,17 +19,19 @@ import {
 export function SideNav({
   area,
   clinicStaff = false,
+  assistant = false,
   features,
   onNavigate,
   className,
 }: {
   area: NavArea;
   clinicStaff?: boolean;
+  assistant?: boolean;
   features?: NavFeature[];
   onNavigate?: () => void;
   className?: string;
 }) {
-  const groups = navGroupsFor(area, { clinicStaff, features });
+  const groups = navGroupsFor(area, { clinicStaff, features, assistant });
   return (
     <nav
       aria-label={`${AREA_LABEL[area]} navigation`}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, Inbox, Loader2, Mail, MapPin, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format-ist";
 
 export type LeadRow = {
   id: string;
@@ -24,7 +25,7 @@ const STATUSES = [
 ] as const;
 
 function fmt(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+  return formatDateTime(iso);
 }
 
 /** Enquiries from page-builder lead forms: change status with a dropdown and save. */

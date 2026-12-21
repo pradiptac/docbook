@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Settings,
   Users,
+  CalendarX2,
 } from "lucide-react";
 import type { NavArea } from "./nav-config";
 
@@ -56,6 +57,14 @@ const DOCTOR_TABS: Tab[] = [
   },
 ];
 
+/** A doctor's assistant: queue, patients, schedule and their own account. */
+const ASSISTANT_TABS: Tab[] = [
+  { href: "/doctor/appointments", label: "Queue", icon: CalendarDays, match: (p) => p.startsWith("/doctor/appointments") },
+  { href: "/doctor/patients", label: "Patients", icon: Users, match: (p) => p.startsWith("/doctor/patients") },
+  { href: "/doctor/schedule-exceptions", label: "Schedule", icon: CalendarX2, match: (p) => p.startsWith("/doctor/schedule-exceptions") },
+  { href: "/doctor/account", label: "Account", icon: Settings, match: (p) => p.startsWith("/doctor/account") },
+];
+
 const CLINIC_TABS: Tab[] = [
   {
     href: "/clinic",
@@ -94,12 +103,18 @@ const CLINIC_TABS: Tab[] = [
 ];
 
 /** Mobile bottom tabs for doctor/clinic portals (max 5). Admin uses the drawer. */
-export function PortalTabBar({ area }: { area: Extract<NavArea, "doctor" | "clinic"> }) {
+export function PortalTabBar({
+  area,
+  assistant = false,
+}: {
+  area: Extract<NavArea, "doctor" | "clinic">;
+  assistant?: boolean;
+}) {
   const pathname = usePathname() ?? "/";
-  const tabs = area === "doctor" ? DOCTOR_TABS : CLINIC_TABS;
+  const tabs = area === "doctor" ? (assistant ? ASSISTANT_TABS : DOCTOR_TABS) : CLINIC_TABS;
 
   return (
-    <nav className="uv-tab-bar md:hidden" data-cols="5" aria-label="Portal">
+    <nav className="uv-tab-bar md:hidden" data-cols={tabs.length} aria-label="Portal">
       {tabs.map((tab) => {
         const active = tab.match(pathname);
         const Icon = tab.icon;

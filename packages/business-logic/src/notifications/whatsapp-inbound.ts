@@ -1,3 +1,4 @@
+import { formatIstWeekdayDateTime } from "../utils/date-format";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { PrismaClient } from "@docbook/database";
 import { createHold, confirmHold, expireStaleHolds } from "../appointments/service";
@@ -76,17 +77,8 @@ export function verifyTwilioWhatsAppSignature(opts: {
   }
 }
 
-const IST_FMT = new Intl.DateTimeFormat("en-IN", {
-  timeZone: "Asia/Kolkata",
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "numeric",
-  minute: "2-digit",
-});
-
 function istLabel(d: Date | string): string {
-  return IST_FMT.format(new Date(d));
+  return formatIstWeekdayDateTime(new Date(d));
 }
 
 function feeLabel(paise: number | null): string | null {

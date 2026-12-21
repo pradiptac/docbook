@@ -1,24 +1,7 @@
 /** All user-facing dates are shown in India time, whatever the device zone. */
 export const IST = "Asia/Kolkata";
 
-const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
-  timeZone: IST,
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-});
-
-const shortDateTimeFmt = new Intl.DateTimeFormat("en-IN", {
-  timeZone: IST,
-  day: "numeric",
-  month: "short",
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-});
+const weekdayFmt = new Intl.DateTimeFormat("en-IN", { timeZone: IST, weekday: "short" });
 
 const timeFmt = new Intl.DateTimeFormat("en-IN", {
   timeZone: IST,
@@ -34,14 +17,28 @@ const ymdFmt = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-/** "Mon, 21 Dec, 10:30 am" */
-export function formatIst(iso: string) {
-  return dateTimeFmt.format(new Date(iso));
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** India time has no daylight saving: a fixed +05:30 offset. */
+const IST_OFFSET_MS = 330 * 60_000;
+
+/** House date format "21/12/2026" (dd/mm/yyyy) for an instant, in IST. */
+export function formatIstDate(iso: string | Date) {
+  const d = new Date(new Date(iso).getTime() + IST_OFFSET_MS);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
 }
 
-/** "21 Dec, 10:30 am" */
+/** "Mon, 21/12/2026, 10:30 am" */
+export function formatIst(iso: string) {
+  const d = new Date(iso);
+  return `${weekdayFmt.format(d)}, ${formatIstDate(d)}, ${timeFmt.format(d)}`;
+}
+
+/** "21/12/2026, 10:30 am" */
 export function formatIstShort(iso: string) {
-  return shortDateTimeFmt.format(new Date(iso));
+  const d = new Date(iso);
+  return `${formatIstDate(d)}, ${timeFmt.format(d)}`;
 }
 
 /** "10:30 am" */
@@ -54,22 +51,22 @@ export function istIsoDate(offsetDays = 0, now = new Date()) {
   return ymdFmt.format(new Date(now.getTime() + offsetDays * 86_400_000));
 }
 
-/** "Mon, 21 Dec 2026" for a plain YYYY-MM-DD calendar date. */
+/**
+ * "Mon, 21/12/2026" for a plain YYYY-MM-DD calendar date. Dates always carry
+ * the year (dd/mm/yyyy); `year` is kept for older call sites.
+ */
 export function formatCalendarDate(
   ymd: string,
   opts: { weekday?: boolean; year?: boolean } = {},
 ) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd);
   if (!m) return ymd;
+  const date = `${m[3]}/${m[2]}/${m[1]}`;
+  if (opts.weekday === false) return date;
   // Noon UTC keeps the same calendar day in every zone.
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    ...(opts.weekday === false ? {} : { weekday: "short" }),
-    day: "numeric",
-    month: "short",
-    ...(opts.year ? { year: "numeric" } : {}),
-  }).format(d);
+  const weekday = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short" }).format(d);
+  return `${weekday}, ${date}`;
 }
 
 /** Valid real calendar date in YYYY-MM-DD form. */
@@ -104,7 +101,7 @@ export function istDays(count: number, from = 0) {
   return Array.from({ length: count }, (_, i) => istIsoDate(from + i));
 }
 
-/** "Today" / "Tomorrow" / "Mon, 21 Dec" for an IST calendar date. */
+/** "Today" / "Tomorrow" / "Mon, 21/12/2026" for an IST calendar date. */
 export function dayChipLabel(ymd: string) {
   if (ymd === istIsoDate(0)) return "Today";
   if (ymd === istIsoDate(1)) return "Tomorrow";

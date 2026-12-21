@@ -15,6 +15,7 @@ import {
 import { useT } from "@/components/i18n/locale-provider";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format-ist";
 
 export type InboxItem = {
   id: string;
@@ -57,7 +58,7 @@ export function timeAgo(iso: string, locale = "en-IN") {
   if (diff < 3600) return rtf.format(-Math.round(diff / 60), "minute");
   if (diff < 86400) return rtf.format(-Math.round(diff / 3600), "hour");
   if (diff < 86400 * 7) return rtf.format(-Math.round(diff / 86400), "day");
-  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+  return formatDate(iso);
 }
 
 /**
@@ -66,11 +67,7 @@ export function timeAgo(iso: string, locale = "en-IN") {
  */
 export function TimeAgo({ iso, locale = "en-IN" }: { iso: string; locale?: string }) {
   const mounted = useMounted();
-  const stable = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(iso));
+  const stable = formatDate(iso);
   return (
     <time dateTime={iso}>
       {mounted ? timeAgo(iso, locale) : stable}

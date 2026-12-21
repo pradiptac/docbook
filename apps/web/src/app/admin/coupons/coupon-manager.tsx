@@ -8,6 +8,7 @@ import { KpiCard } from "@/components/ui/kpi-card";
 import { RupeeInput, paiseToRupeesInput, rupeesInputToPaise } from "@/components/forms/rupee-input";
 import { MultiPick, type PickOption } from "@/components/offers/multi-pick";
 import { rupees } from "@/components/offers/money";
+import { formatDate } from "@/lib/format-ist";
 
 const SCOPES = [
   { value: "ALL", label: "Everything" },
@@ -83,7 +84,7 @@ function valueLabel(c: CouponDto) {
 }
 
 function windowLabel(c: CouponDto) {
-  const f = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const f = (iso: string) => formatDate(iso);
   if (c.startsAt && c.endsAt) return `${f(c.startsAt)} – ${f(c.endsAt)}`;
   if (c.endsAt) return `Until ${f(c.endsAt)}`;
   if (c.startsAt) return `From ${f(c.startsAt)}`;

@@ -1,5 +1,6 @@
 import type { MessageKey } from "@docbook/i18n";
 import { rupees } from "@/components/offers/money";
+import { formatDate } from "@/lib/format-ist";
 
 type T = (key: MessageKey, params?: Record<string, string | number>) => string;
 
@@ -53,6 +54,6 @@ export function slotLabel(iso: string, locale: string, withDate = true) {
   const loc = locale === "en" ? "en-IN" : `${locale}-IN`;
   const time = d.toLocaleTimeString(loc, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
   if (!withDate) return time;
-  const day = d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  const day = `${d.toLocaleDateString(loc, { weekday: "short", timeZone: "Asia/Kolkata" })}, ${formatDate(d)}`;
   return `${day}, ${time}`;
 }

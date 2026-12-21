@@ -1,3 +1,4 @@
+import { formatIstWeekdayDateTime } from "../utils/date-format";
 import type { PrismaClient } from "@docbook/database";
 import { enqueueEmailRetry } from "@docbook/queue";
 import {
@@ -22,18 +23,7 @@ import {
   appointmentConfirmedEmail,
 } from "./templates";
 
-function formatIst(d: Date) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(d);
-}
+const formatIst = formatIstWeekdayDateTime;
 
 /** Narrow appointment shape for email copy — avoids circular import with appointments/service. */
 export type NotifiableAppointment = {

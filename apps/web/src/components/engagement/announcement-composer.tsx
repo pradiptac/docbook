@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Megaphone, Send, Users } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { formatDate } from "@/lib/format-ist";
 
 type Overview = {
   from: string;
@@ -24,8 +25,7 @@ type Overview = {
   }[];
 };
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const when = (iso: string) => formatDate(iso);
 
 export function AnnouncementComposer({ scope, data }: { scope: "clinic" | "doctor"; data: Overview }) {
   const router = useRouter();

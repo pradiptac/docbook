@@ -4,16 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CalendarX2, Check, Info } from "lucide-react";
 import type { AffectedVisit } from "@docbook/business-logic";
+import { formatIstDateTime } from "@/lib/format-ist";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+const when = (iso: string) => formatIstDateTime(iso);
 
 type Result = { id: string; ok: boolean; startsAt?: string; message?: string };
 

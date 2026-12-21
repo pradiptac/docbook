@@ -1,3 +1,4 @@
+import { formatIstWeekdayDateTime } from "../utils/date-format";
 import type { PrismaClient } from "@docbook/database";
 import { listUserDeviceTokens as listAllDeviceTokens } from "../devices/service";
 import { channelEnabled } from "../engagement/inbox";
@@ -10,17 +11,7 @@ async function listUserDeviceTokens(db: PrismaClient, userId: string) {
 import type { NotifiableAppointment } from "./service";
 import { getPushProvider, type PushProvider } from "./push-provider";
 
-function formatIst(d: Date) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(d);
-}
+const formatIst = formatIstWeekdayDateTime;
 
 export async function pushAppointmentConfirmed(
   db: PrismaClient,

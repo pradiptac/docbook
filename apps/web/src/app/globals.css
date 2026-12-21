@@ -728,6 +728,9 @@
   .uv-tab-bar[data-cols="5"] {
     grid-template-columns: repeat(5, 1fr);
   }
+  .uv-tab-bar[data-cols="4"] {
+    grid-template-columns: repeat(4, 1fr);
+  }
 
   .uv-tab-item {
     @apply flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs font-medium text-muted-foreground;

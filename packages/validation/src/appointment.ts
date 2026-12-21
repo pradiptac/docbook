@@ -146,4 +146,31 @@ export type RescheduleAppointmentInput = z.infer<
 >;
 export type DayQueueQuery = z.infer<typeof dayQueueQuerySchema>;
 export type CreateWalkInInput = z.infer<typeof createWalkInSchema>;
+
+/** Front desk, PA or doctor books a future visit on a patient's behalf. */
+export const bookForPatientSchema = z
+  .object({
+    doctorProfileId: z.string().min(1),
+    associationId: z.string().min(1).optional(),
+    practiceLocationId: z.string().min(1).optional(),
+    startsAt: z.string().datetime({ offset: true }),
+    patientUserId: z.string().min(1).optional(),
+    patientName: z.string().trim().min(1).max(120).optional(),
+    patientEmail: z.string().trim().email().optional(),
+    patientPhone: optionalPhoneSchema,
+    note: z.string().trim().max(300).optional(),
+    idempotencyKey: z.string().trim().min(8).max(120),
+  })
+  .superRefine((v, ctx) => {
+    if (Boolean(v.associationId) === Boolean(v.practiceLocationId)) {
+      ctx.addIssue({ code: "custom", message: "Choose one place: a clinic or the doctor's own chamber.", path: ["associationId"] });
+    }
+    if (!v.patientUserId && !v.patientName) {
+      ctx.addIssue({ code: "custom", message: "Enter the patient's name.", path: ["patientName"] });
+    }
+    if (!v.patientUserId && !v.patientPhone && !v.patientEmail) {
+      ctx.addIssue({ code: "custom", message: "Add a phone number or email so the patient gets the booking.", path: ["patientPhone"] });
+    }
+  });
+export type BookForPatientInput = z.infer<typeof bookForPatientSchema>;
 export type QueueTransitionInput = z.infer<typeof queueTransitionSchema>;

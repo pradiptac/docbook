@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { HUE_TILE, hueFor, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
+import { formatDateKey } from "@/lib/format-ist";
 
 /** Compact KPI card with an optional change vs the previous period. */
 export function StatCard({
@@ -76,7 +77,7 @@ export function MiniBars({
               style={{ height: `${Math.max(d.value ? 6 : 2, (d.value / max) * 100)}%`, opacity: d.value ? 1 : 0.25 }}
             />
             <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[10px] text-background group-hover:block">
-              {d.date.slice(5)} · {format(d.value)}
+              {formatDateKey(d.date)} · {format(d.value)}
             </span>
           </div>
         ))}

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatDateKey } from "@/lib/format-ist";
+import { DateField } from "@/components/forms/date-field";
 
 type Exception = {
   id: string;
@@ -71,13 +73,7 @@ export function ExceptionsClient({
         <h2 className="font-heading text-lg font-medium">Block a day</h2>
         <label className="flex flex-col gap-1 text-sm">
           Date
-          <input
-            required
-            type="date"
-            className="uv-field"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          <DateField required value={date} onChange={setDate} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           Reason (optional)
@@ -111,7 +107,7 @@ export function ExceptionsClient({
               className="uv-panel flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
             >
               <div>
-                <p className="font-medium">{ex.date}</p>
+                <p className="font-medium">{formatDateKey(ex.date)}</p>
                 <p className="text-muted-foreground">
                   {ex.isClosed ? "Closed" : "Partial"}
                   {ex.reason ? ` · ${ex.reason}` : ""}

@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { fmtDate, fmtDateTime, fmtTime, getStatusMeta } from "@/lib/status";
 
-/** 11:00 UTC = 16:30 IST on 18 Dec 2026. */
+/** 11:00 UTC = 16:30 IST on 18/12/2026. */
 const AT = "2026-12-18T11:00:00.000Z";
 
 describe("IST date formatters", () => {
   it("formats a datetime in Asia/Kolkata", () => {
-    expect(fmtDateTime(AT)).toBe("18 Dec 2026, 4:30 pm");
-    expect(fmtDateTime(new Date(AT))).toBe("18 Dec 2026, 4:30 pm");
-    expect(fmtDateTime(Date.parse(AT))).toBe("18 Dec 2026, 4:30 pm");
+    expect(fmtDateTime(AT)).toBe("18/12/2026, 4:30 pm");
+    expect(fmtDateTime(new Date(AT))).toBe("18/12/2026, 4:30 pm");
+    expect(fmtDateTime(Date.parse(AT))).toBe("18/12/2026, 4:30 pm");
   });
 
   it("formats a calendar date and a clock time in Asia/Kolkata", () => {
-    expect(fmtDate(AT)).toBe("18 Dec 2026");
+    expect(fmtDate(AT)).toBe("18/12/2026");
     expect(fmtTime(AT)).toBe("4:30 pm");
   });
 

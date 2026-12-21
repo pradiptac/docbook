@@ -1,6 +1,7 @@
 import { CalendarClock, Download } from "lucide-react";
 import type { SettlementView } from "@docbook/business-logic";
 import { SettlementStatusBadge, paiseToInr, periodLabel } from "./settlement-status";
+import { formatDate } from "@/lib/format-ist";
 
 /** A doctor's or clinic's own payouts. */
 export function ProviderPayouts({
@@ -71,7 +72,7 @@ export function ProviderPayouts({
                     {r.reference ?? "—"}
                     {r.paidAt ? (
                       <span className="block">
-                        {new Date(r.paidAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}
+                        {formatDate(r.paidAt)}
                       </span>
                     ) : null}
                   </td>

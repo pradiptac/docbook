@@ -9,6 +9,7 @@ import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
 import { PageHeader } from "@/components/ui/page-header";
 import { MiniBars, StatCard, inr } from "@/components/engagement/stat-card";
 import { DigestToggle } from "@/components/engagement/digest-toggle";
+import { formatDateKey } from "@/lib/format-ist";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -33,7 +34,7 @@ async function Content() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          Today, {new Date(`${data.todayDate}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}
+          Today, {new Date(`${data.todayDate}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" })}, {formatDateKey(data.todayDate)}
         </p>
         <DigestToggle initial={data.digestEmail} label="Closing-time summary email" />
       </div>

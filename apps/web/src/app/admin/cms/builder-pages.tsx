@@ -8,6 +8,7 @@ import { STARTER_TEMPLATES } from "@docbook/business-logic/page-builder";
 import { cn } from "@/lib/utils";
 import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { formatDateTime } from "@/lib/format-ist";
 
 export type BuilderPageRow = {
   slug: string;
@@ -21,7 +22,7 @@ export type BuilderPageRow = {
   scheduledAt: string | null;
 };
 
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const fmt = (iso: string) => formatDateTime(iso);
 
 /** Admin → CMS → Page builder: every page, with a gallery to start new ones. */
 export function BuilderPages({ pages }: { pages: BuilderPageRow[] }) {

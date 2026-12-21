@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Search } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listMyPatients } from "@docbook/business-logic";
-import { getCurrentUserContext } from "@/lib/session";
+import { requireActingDoctorPage } from "@/lib/acting-doctor";
 import { PageHeader } from "@/components/ui/page-header";
 import { PatientList } from "./patient-list";
 
@@ -19,11 +19,10 @@ type FilterKey = (typeof FILTERS)[number]["key"];
 
 async function Content({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string }> }) {
   const sp = await searchParams;
-  const ctx = await getCurrentUserContext();
-  if (!ctx) redirect("/login?next=/doctor/patients");
+  const acting = await requireActingDoctorPage("/doctor/patients", "patients");
   const filter: FilterKey = FILTERS.some((f) => f.key === sp.filter) ? (sp.filter as FilterKey) : "all";
   const q = (sp.q ?? "").slice(0, 80);
-  const data = await listMyPatients(prisma, ctx.me.user.id, { q, filter }).catch(() => null);
+  const data = await listMyPatients(prisma, acting.doctorUserId, { q, filter }).catch(() => null);
   if (!data) redirect("/register/doctor");
 
   const href = (f: FilterKey) => {
@@ -64,7 +63,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ q?: string; f
           ))}
         </nav>
       </div>
-      <PatientList patients={data.patients} />
+      <PatientList patients={data.patients} canRemind={acting.as === "doctor"} />
     </div>
   );
 }

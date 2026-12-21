@@ -16,8 +16,9 @@ import {
 } from "lucide-react";
 import type { MessageKey } from "@docbook/i18n";
 import { useT } from "@/components/i18n/locale-provider";
-import { istDateKey } from "@/lib/format-ist";
+import { istDateKey, formatDate, formatDateKey } from "@/lib/format-ist";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { DateField } from "@/components/forms/date-field";
 
 type RecordRow = {
   id: string;
@@ -40,6 +41,8 @@ type Vital = {
   note: string | null;
   takenAt: string;
   familyMemberId: string | null;
+  /** Set when the doctor, assistant or clinic desk took it. */
+  recordedBy?: string | null;
 };
 type TimelineItem = {
   id: string;
@@ -65,10 +68,7 @@ const VITALS: { type: VitalType; unit: string }[] = [
 ];
 
 const mb = (n: number) => `${(n / (1024 * 1024)).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)} MB`;
-const day = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(
-    new Date(iso.length === 10 ? `${iso}T06:00:00Z` : iso),
-  );
+const day = (iso: string) => (iso.length === 10 ? formatDateKey(iso) : formatDate(iso));
 
 /** Tiny trend line for one vital. */
 function Sparkline({ points }: { points: number[] }) {
@@ -361,7 +361,7 @@ function Files({
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">{t("engage.hDate")}</span>
-            <input name="recordDate" type="date" max={today} defaultValue={today} className="uv-input h-10" />
+            <DateField name="recordDate" max={today} defaultValue={today} />
           </label>
           {family.length > 1 ? (
             <label className="flex flex-col gap-1 text-sm">
@@ -605,14 +605,20 @@ function Vitals({
                         </span>
                         <span className="flex items-center gap-1 text-muted-foreground">
                           {day(r.takenAt)}
-                          <button
-                            type="button"
-                            onClick={() => void remove(r.id)}
-                            className="rounded p-0.5 hover:text-destructive"
-                            aria-label={t("engage.delete")}
-                          >
-                            <Trash2 className="size-3" aria-hidden />
-                          </button>
+                          {r.recordedBy ? (
+                            <span className="rounded-full bg-hue-sky-soft px-1.5 text-[11px] text-hue-sky" title={r.recordedBy}>
+                              {r.recordedBy}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => void remove(r.id)}
+                              className="rounded p-0.5 hover:text-destructive"
+                              aria-label={t("engage.delete")}
+                            >
+                              <Trash2 className="size-3" aria-hidden />
+                            </button>
+                          )}
                         </span>
                       </li>
                     ))}

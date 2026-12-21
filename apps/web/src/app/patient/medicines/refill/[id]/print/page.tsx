@@ -6,6 +6,7 @@ import { refillSlip } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { PrintButton } from "@/components/print/print-button";
+import { formatDate } from "@/lib/format-ist";
 
 /** On paper only the slip prints, black on white. */
 const PRINT_CSS = `@media print {
@@ -16,7 +17,7 @@ const PRINT_CSS = `@media print {
 
 function fmt(iso: string | null) {
   if (!iso) return "Not recorded";
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  return formatDate(iso);
 }
 
 function Row({ label, value }: { label: string; value: string | null }) {
