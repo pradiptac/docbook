@@ -20,7 +20,7 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Words that are never available: routes, brand and confusing names. */
 const GLOBAL_RESERVED = new Set([
-  "admin", "administrator", "api", "app", "auth", "book", "booking", "bookings", "cms", "dashboard", "doctor",
+  "account", "admin", "administrator", "api", "app", "auth", "book", "booking", "bookings", "cms", "dashboard", "doctor",
   "doctors", "clinic", "clinics", "docbook", "edit", "help", "home", "login", "logout", "me", "new", "null",
   "official", "pages", "patient", "patients", "privacy", "root", "search", "signin", "signup", "staff", "support",
   "system", "telemedicine", "terms", "undefined", "verify", "www",

@@ -56,6 +56,7 @@ import {
   Code2,
   Landmark,
   History,
+  CircleUserRound,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
@@ -149,6 +150,7 @@ const DOCTOR_NAV: NavGroup[] = [
   {
     label: "Account",
     items: [
+      { href: "/doctor/account", label: "My account", icon: CircleUserRound },
       {
         href: "/doctor/settings",
         label: "Settings",
@@ -252,17 +254,19 @@ const CLINIC_NAV: NavGroup[] = [
   },
   {
     label: "Account",
-    ownerOnly: true,
     items: [
+      { href: "/clinic/account", label: "My account", icon: CircleUserRound },
       {
         href: "/clinic/settings",
         label: "Settings",
         icon: Settings,
+        ownerOnly: true,
       },
       {
         href: "/clinic/payouts",
         label: "Payouts",
         icon: Landmark,
+        ownerOnly: true,
       },
     ],
   },
@@ -497,6 +501,7 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/cms", label: "CMS Pages", icon: FileText },
       { href: "/admin/demo-data", label: "Demo data", icon: FlaskConical },
       { href: "/admin/settings", label: "Settings", icon: Settings },
+      { href: "/admin/account", label: "My account", icon: CircleUserRound },
     ],
   },
 ];
