@@ -52,8 +52,8 @@ export function WeeklyScheduleView({ series, defaultView = "calendar" }: { serie
   if (withSlots.length === 0) {
     return <p className="text-sm text-muted-foreground">No weekly hours set yet.</p>;
   }
-  const total = withSlots.reduce((n, s) => n + s.slots.reduce((m, x) => m + toMin(x.end) - toMin(x.start), 0), 0);
-  const openDays = new Set(withSlots.flatMap((s) => s.slots.map((x) => x.day))).size;
+  const weekMin = (s: ScheduleSeries) => s.slots.reduce((m, x) => m + toMin(x.end) - toMin(x.start), 0);
+  const daysOf = (s: ScheduleSeries) => new Set(s.slots.map((x) => x.day)).size;
 
   return (
     <div className="flex flex-col gap-4">
@@ -63,11 +63,11 @@ export function WeeklyScheduleView({ series, defaultView = "calendar" }: { serie
             <span key={s.id} className="inline-flex items-center gap-2 text-muted-foreground">
               <span className={cn("size-2.5 rounded-full", HUES[i % HUES.length]!.dot)} aria-hidden />
               <span className="text-foreground">{s.label}</span>
+              <span className="tabular-nums">
+                · {daysOf(s)} {daysOf(s) === 1 ? "day" : "days"} · {hours(weekMin(s))} a week
+              </span>
             </span>
           ))}
-          <span className="text-muted-foreground tabular-nums">
-            · {openDays} {openDays === 1 ? "day" : "days"} · {hours(total)} a week
-          </span>
         </div>
         <div role="tablist" aria-label="Schedule view" className="inline-flex rounded-[10px] bg-foreground/6 p-0.5">
           {(

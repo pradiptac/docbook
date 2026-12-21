@@ -26,6 +26,8 @@ const TIMES = Array.from({ length: 96 }, (_, i) => {
   return { value, label };
 });
 
+const SLOT_LENGTHS = [10, 15, 20, 30, 45, 60, 90];
+
 type Range = { start: string; end: string };
 type Draft = Record<number, Range[]>;
 
@@ -57,10 +59,18 @@ export function WeeklyHoursEditor({
   endpoint,
   initial,
   clinicSeries = [],
+  seriesLabel = "Own chamber",
+  previewTitle = "Your week",
+  slotMinutes,
 }: {
   endpoint: string;
   initial: ScheduleSlot[];
+  /** Other schedules shown read-only in the preview. */
   clinicSeries?: ScheduleSeries[];
+  seriesLabel?: string;
+  previewTitle?: string;
+  /** When set, a slot length picker is shown and saved as slotDurationMin. */
+  slotMinutes?: number;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
@@ -68,10 +78,17 @@ export function WeeklyHoursEditor({
   const [pending, setPending] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const [slotLen, setSlotLen] = useState(slotMinutes ?? 0);
+  const [savedLen, setSavedLen] = useState(slotMinutes ?? 0);
   const slots = useMemo(() => toSlots(draft), [draft]);
-  const dirty = JSON.stringify(slots) !== saved;
+  const dirty = JSON.stringify(slots) !== saved || slotLen !== savedLen;
   const problems = DAYS.map((d) => dayProblem(draft[d.day] ?? []));
   const invalid = problems.some(Boolean) || slots.length === 0;
+  const clashes = DAYS.filter((d) =>
+    (draft[d.day] ?? []).some((r) =>
+      clinicSeries.some((cs) => cs.slots.some((o) => o.day === d.day && r.start < o.end && o.start < r.end)),
+    ),
+  ).map((d) => d.label.slice(0, 3));
 
   const setDay = (day: number, ranges: Range[]) => {
     setMsg(null);
@@ -85,7 +102,11 @@ export function WeeklyHoursEditor({
       const res = await fetch(endpoint, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ weeklyAvailability: slots }),
+        body: JSON.stringify(
+          slotMinutes === undefined
+            ? { weeklyAvailability: slots }
+            : { weeklyAvailability: slots, slotDurationMin: slotLen, isActive: true },
+        ),
       });
       const body = (await res.json().catch(() => null)) as { message?: string; weeklyAvailability?: ScheduleSlot[] } | null;
       if (!res.ok) {
@@ -95,6 +116,7 @@ export function WeeklyHoursEditor({
       const next = toDraft(body?.weeklyAvailability ?? slots);
       setDraft(next);
       setSaved(JSON.stringify(toSlots(next)));
+      setSavedLen(slotLen);
       setMsg({ ok: true, text: "Hours saved. Patients see the new slots right away." });
       router.refresh();
     } finally {
@@ -104,6 +126,26 @@ export function WeeklyHoursEditor({
 
   return (
     <div className="flex flex-col gap-5">
+      {slotMinutes !== undefined ? (
+        <label className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="font-medium text-foreground">Appointment length</span>
+          <select
+            className={field}
+            value={slotLen}
+            onChange={(e) => {
+              setMsg(null);
+              setSlotLen(Number(e.target.value));
+            }}
+          >
+            {[...new Set([...SLOT_LENGTHS, savedLen])].filter(Boolean).sort((a, b) => a - b).map((m) => (
+              <option key={m} value={m}>
+                {m} min
+              </option>
+            ))}
+          </select>
+          <span className="text-muted-foreground">Patients book in slots of this length.</span>
+        </label>
+      ) : null}
       <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card">
         {DAYS.map((d, i) => {
           const ranges = draft[d.day] ?? [];
@@ -206,6 +248,11 @@ export function WeeklyHoursEditor({
         })}
       </ul>
 
+      {clashes.length ? (
+        <p role="note" className="rounded-xl bg-hue-amber-soft px-3 py-2 text-sm text-hue-amber">
+          Overlaps with {clinicSeries.map((c) => c.label).join(", ")} on {clashes.join(", ")}. Saving is still allowed.
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -226,8 +273,8 @@ export function WeeklyHoursEditor({
       </div>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold text-foreground">Your week</h3>
-        <WeeklyScheduleView series={[{ id: "own", label: "Own chamber", slots }, ...clinicSeries]} />
+        <h3 className="text-sm font-semibold text-foreground">{previewTitle}</h3>
+        <WeeklyScheduleView series={[{ id: "own", label: seriesLabel, slots }, ...clinicSeries]} />
       </section>
     </div>
   );

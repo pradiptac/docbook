@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getOwnedClinic, requireOwnedClinic } from "../clinics/service";
-import { getDoctorByUserId } from "../doctors/service";
+import { getDoctorByUserId, weeklyHoursProblems } from "../doctors/service";
 
 type WeeklySlot = { day: number; start: string; end: string };
 
@@ -324,14 +324,9 @@ export async function upsertClinicDoctorSchedule(
 ) {
   await assertCanManageAssociationSchedule(db, actorUserId, associationId);
 
-  for (const slot of input.weeklyAvailability) {
-    if (slot.start >= slot.end) {
-      throw new AuthorizationError(
-        "INVALID_AVAILABILITY",
-        "Each availability slot must end after it starts.",
-        400,
-      );
-    }
+  const problems = weeklyHoursProblems(input.weeklyAvailability);
+  if (problems.length) {
+    throw new AuthorizationError("INVALID_AVAILABILITY", problems[0]!, 400);
   }
 
   const data = {
