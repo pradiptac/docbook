@@ -5,7 +5,8 @@ export type UserRole =
   | "DOCTOR"
   | "CLINIC_OWNER"
   | "CLINIC_STAFF"
-  | "SUPER_ADMIN";
+  | "SUPER_ADMIN"
+  | "DOCTOR_ASSISTANT";
 
 export const USER_ROLES = [
   "PATIENT",
@@ -13,6 +14,7 @@ export const USER_ROLES = [
   "CLINIC_OWNER",
   "CLINIC_STAFF",
   "SUPER_ADMIN",
+  "DOCTOR_ASSISTANT",
 ] as const satisfies readonly UserRole[];
 
 export type VerificationStatus =

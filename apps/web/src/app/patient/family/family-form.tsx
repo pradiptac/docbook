@@ -2,11 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { DateField } from "@/components/forms/date-field";
 
 export function FamilyForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // formEl.reset() does not clear DateField's own state, so remount it.
+  const [resetKey, setResetKey] = useState(0);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,6 +35,7 @@ export function FamilyForm() {
         return;
       }
       formEl.reset();
+      setResetKey((k) => k + 1);
       router.refresh();
     } catch {
       setError("Could not reach the server. Please try again.");
@@ -61,7 +65,7 @@ export function FamilyForm() {
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Date of birth (optional)
-        <input name="dateOfBirth" type="date" className="uv-field" />
+        <DateField key={resetKey} name="dateOfBirth" />
       </label>
       {error ? (
         <p className="text-sm text-destructive" role="alert">

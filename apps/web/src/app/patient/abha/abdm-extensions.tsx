@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDateTime } from "@/lib/format-ist";
 
 type Linkable = {
   id: string;
@@ -191,9 +192,7 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
                 <span>
                   {a.doctor.displayName ?? a.doctor.slug}
                   {a.clinic ? `, ${a.clinic.name}` : ""} ·{" "}
-                  {new Date(a.startsAt).toLocaleString("en-IN", {
-                    timeZone: "Asia/Kolkata",
-                  })}
+                  {formatDateTime(a.startsAt)}
                 </span>
                 <button
                   type="button"

@@ -21,6 +21,7 @@ import {
 import { FollowUpPicker } from "@/components/engagement/follow-up-picker";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { formatDate, formatDateKey } from "@/lib/format-ist";
 
 type RxLine = { medicineName: string; dosage: string; frequency: string; duration: string; instructions?: string | null };
 type Template = { id: string; name: string; notes: string | null; items: RxLine[] };
@@ -66,10 +67,7 @@ const FREQ = ["1-0-1", "1-0-0", "0-0-1", "1-1-1", "OD", "BD", "TDS", "SOS", "HS"
 const DUR = ["3 days", "5 days", "7 days", "10 days", "14 days", "1 month"];
 const EMPTY: RxLine = { medicineName: "", dosage: "", frequency: "1-0-1", duration: "5 days", instructions: "" };
 
-const fmtDate = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(
-    new Date(iso.length === 10 ? `${iso}T06:00:00Z` : iso),
-  );
+const fmtDate = (iso: string) => (iso.length === 10 ? formatDateKey(iso) : formatDate(iso));
 const fmtTime = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(
     new Date(iso),

@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { formatDateTime } from "@/lib/format-ist";
 
 /** Mint "Patient confirmed" tag: the patient tapped "I'll be there" on the reminder. */
 export function PatientConfirmedBadge({
@@ -16,7 +17,7 @@ export function PatientConfirmedBadge({
   const at = new Date(confirmedAt);
   const title = Number.isNaN(at.getTime())
     ? "Confirmed by the patient"
-    : `Confirmed by the patient on ${at.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`;
+    : `Confirmed by the patient on ${formatDateTime(at)}`;
   return (
     <Badge tone="mint" dot className={className} title={title}>
       Patient confirmed

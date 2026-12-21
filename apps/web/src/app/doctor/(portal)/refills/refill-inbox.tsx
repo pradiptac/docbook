@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarCheck, Check, ChevronDown, FileText, Pill, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { HUE_TILE, hueFor } from "@/lib/hues";
+import { formatDate } from "@/lib/format-ist";
 
 type Row = {
   id: string;
@@ -36,7 +37,7 @@ const DECLINE_NOTES = [
 
 function fmt(iso: string | null) {
   if (!iso) return "No visit yet";
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+  return formatDate(iso);
 }
 
 function RefillCard({ r }: { r: Row }) {

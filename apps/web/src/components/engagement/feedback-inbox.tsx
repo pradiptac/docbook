@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, MessageSquareQuote, Phone } from "lucide-react";
+import { formatDate } from "@/lib/format-ist";
 
 export type FeedbackItem = {
   id: string;
@@ -28,8 +29,7 @@ type Props = {
   showDoctor?: boolean;
 };
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+const day = (iso: string) => formatDate(iso);
 
 function scoreTone(s: number) {
   if (s >= 9) return "bg-brand-soft text-brand";

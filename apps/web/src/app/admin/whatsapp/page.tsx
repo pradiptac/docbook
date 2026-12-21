@@ -5,9 +5,9 @@ import { prisma } from "@docbook/database";
 import { listOutboundMessages, requireRoles, whatsAppStatus } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
+import { formatDateTime } from "@/lib/format-ist";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const when = (iso: string) => formatDateTime(iso);
 
 async function Content() {
   const ctx = await getCurrentUserContext();

@@ -11,7 +11,8 @@ import { PatientConfirmedBadge } from "@/components/appointments/patient-confirm
 import { QueueTable } from "./queue-table";
 import { FollowUpPicker } from "@/components/engagement/follow-up-picker";
 import Link from "next/link";
-import { CheckCircle2, Stethoscope } from "lucide-react";
+import { CheckCircle2, HeartPulse, Stethoscope } from "lucide-react";
+import { formatDateKey } from "@/lib/format-ist";
 import { ProviderVisitActions } from "@/components/visits/provider-visit-actions";
 
 export type QueueRow = {
@@ -236,6 +237,15 @@ export function QueueBoard({
               >
                 {row.patient.name}
               </Link>
+              {["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"].includes(row.status) ? (
+                <Link
+                  href={`/${mode}/patients/${encodeURIComponent(`${row.patient.id}:${row.familyMemberId ?? ""}`)}#vitals`}
+                  className="ml-2 inline-flex h-7 items-center gap-1 rounded-full bg-hue-rose-soft px-2.5 align-middle font-sans text-xs font-medium text-hue-rose hover:opacity-90"
+                  title="Record blood pressure, pulse and weight"
+                >
+                  <HeartPulse className="size-3.5" aria-hidden /> Vitals
+                </Link>
+              ) : null}
             </p>
             <p className="text-muted-foreground">
               {formatIst(row.startsAt)}
@@ -332,7 +342,7 @@ export function QueueBoard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-muted-foreground">
-            Day queue, {date} (IST)
+            Day queue, {formatDateKey(date)} (IST)
           </p>
           <div className="flex rounded-md border border-border p-0.5 text-xs">
             <button

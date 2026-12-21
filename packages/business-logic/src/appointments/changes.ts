@@ -11,6 +11,8 @@ import {
   listAvailableSlots,
   type AppointmentWithRelations,
 } from "./service";
+import { formatIstWeekdayDateTime } from "../utils/date-format";
+import { canActForDoctor } from "../doctors/assistants";
 
 /* ---------------- Policy ---------------- */
 
@@ -273,6 +275,8 @@ async function actorRole(
   if (a.patientUserId === userId) return "patient";
   const doctor = await db.doctorProfile.findUnique({ where: { id: a.doctorProfileId }, select: { userId: true } });
   if (doctor?.userId === userId) return "doctor";
+  // The doctor's PA or assistant with booking rights changes visits for the doctor.
+  if ((await canActForDoctor(db, userId, a.doctorProfileId, "booking")) === "assistant") return "doctor";
   const clinicId = await clinicIdOf(db, a);
   if (clinicId) {
     const m = await db.clinicMembership.findFirst({ where: { userId, clinicId }, select: { id: true } });
@@ -467,14 +471,7 @@ function doctorName(a: { doctor: { displayName: string | null; slug: string; use
 }
 
 function whenIst(d: Date): string {
-  return d.toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatIstWeekdayDateTime(d);
 }
 
 /**

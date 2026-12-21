@@ -5,6 +5,7 @@ import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import { createPortal } from "react-dom";
 import { CalendarClock, X, XCircle } from "lucide-react";
 import { SlotPicker } from "./slot-picker";
+import { formatIstDateTime } from "@/lib/format-ist";
 
 const REASONS = [
   { value: "doctor_unavailable", label: "Doctor unavailable" },
@@ -24,14 +25,7 @@ const SLOT_LABELS = {
 };
 
 function when(iso: string) {
-  return new Date(iso).toLocaleString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+  return formatIstDateTime(iso);
 }
 
 /**

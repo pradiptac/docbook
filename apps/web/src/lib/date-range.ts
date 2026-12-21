@@ -1,3 +1,4 @@
+import { formatDateKey } from "@/lib/format-ist";
 /**
  * Date ranges picked on report pages (earnings, payouts). Days are IST
  * calendar days written YYYY-MM-DD; `to` is the last day included.
@@ -63,8 +64,7 @@ function presetDays(preset: RangePreset, today: string): [string, string] {
   }
 }
 
-const fmt = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const fmt = (day: string) => formatDateKey(day);
 
 /** Read `range`, `from` and `to` from the query; falls back to `fallback`. */
 export function parseDateRange(

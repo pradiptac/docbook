@@ -5,6 +5,7 @@ import { channelEnabled, notifyUser } from "./inbox";
 import { istDateString, istMinuteOfDay } from "./dates";
 import { clinicDaySummary, inventoryAlerts } from "./clinic-ops";
 import { doctorInsights } from "./insights";
+import { formatDateKey } from "../utils/date-format";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -87,7 +88,7 @@ export async function sendInventoryAlerts(db: PrismaClient, now = new Date()) {
 
 function summaryText(s: Awaited<ReturnType<typeof clinicDaySummary>>) {
   const lines = [
-    `${s.clinic.name}: today at a glance (${s.date})`,
+    `${s.clinic.name}: today at a glance (${formatDateKey(s.date)})`,
     "",
     `Visits completed: ${s.visits} (walk-ins ${s.walkIns})`,
     `No-shows: ${s.noShows} · Cancelled: ${s.cancelled}`,

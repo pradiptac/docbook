@@ -9,6 +9,7 @@ import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { OffersBox, type OfferChoice } from "@/components/offers/offers-box";
 import { labCart, useLabCart } from "@/components/labs/lab-cart";
 import { rupees, slotLabel, turnaround } from "@/components/labs/lab-ui";
+import { formatDateKey } from "@/lib/format-ist";
 
 type Slot = { windowId: string; start: string; end: string; left: number };
 type Suggestion = {
@@ -23,7 +24,7 @@ type Suggestion = {
 
 function dayLabel(date: string, locale: string) {
   const d = new Date(`${date}T12:00:00+05:30`);
-  return d.toLocaleDateString(locale === "en" ? "en-IN" : `${locale}-IN`, { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  return `${d.toLocaleDateString(locale === "en" ? "en-IN" : `${locale}-IN`, { weekday: "short", timeZone: "Asia/Kolkata" })}, ${formatDateKey(date)}`;
 }
 
 export function LabCartClient() {

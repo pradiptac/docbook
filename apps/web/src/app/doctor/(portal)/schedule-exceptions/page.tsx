@@ -1,25 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import {
-  listScheduleExceptions,
-  requireRoles,
-} from "@docbook/business-logic";
-import { getCurrentUserContext } from "@/lib/session";
+import { listScheduleExceptions } from "@docbook/business-logic";
+import { requireActingDoctorPage } from "@/lib/acting-doctor";
 import { ExceptionsClient } from "./exceptions-client";
 
 async function Content() {
-  const ctx = await getCurrentUserContext();
-  if (!ctx) redirect("/login?next=/doctor/schedule-exceptions");
-
-  try {
-    requireRoles(ctx.roles, ["DOCTOR", "SUPER_ADMIN"]);
-  } catch {
-    redirect("/register/doctor");
-  }
-
-  const exceptions = await listScheduleExceptions(prisma, ctx.me.user.id);
+  const acting = await requireActingDoctorPage("/doctor/schedule-exceptions", "schedule");
+  const exceptions = await listScheduleExceptions(prisma, acting.doctorUserId);
 
   return (
     <>

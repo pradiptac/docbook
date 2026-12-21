@@ -14,6 +14,7 @@ import { LabSuggestForm } from "./lab-suggest-form";
 import { Pill } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getStatusMeta } from "@/lib/status";
+import { formatDateTime } from "@/lib/format-ist";
 
 async function Content() {
   const { t } = await getTranslator();
@@ -73,9 +74,7 @@ async function Content() {
         <RxForm
           completedAppointments={eligible.map((a) => ({
             id: a.id,
-            label: `${a.patient.name}, ${a.startsAt.toLocaleString("en-IN", {
-              timeZone: "Asia/Kolkata",
-            })}, ${getStatusMeta(a.status).label}`,
+            label: `${a.patient.name}, ${formatDateTime(a.startsAt)}, ${getStatusMeta(a.status).label}`,
           }))}
         />
       </section>
@@ -88,7 +87,7 @@ async function Content() {
         <LabSuggestForm
           visits={suggestVisits.map((a) => ({
             id: a.id,
-            label: `${a.patient.name}, ${a.startsAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}`,
+            label: `${a.patient.name}, ${formatDateTime(a.startsAt)}`,
           }))}
         />
       </section>
@@ -106,7 +105,7 @@ async function Content() {
             {prescriptions.map((p) => (
               <li key={p.id} className="uv-panel p-4 text-sm">
                 <p className="font-medium">
-                  {new Date(p.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+                  {formatDateTime(p.createdAt)}
                 </p>
                 <ul className="mt-2 text-muted-foreground">
                   {p.items.map((i) => (

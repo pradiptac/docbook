@@ -15,19 +15,12 @@ import { PageShell } from "@/components/layout/page-shell";
 import { MedicalMotion } from "@/components/illustrations/medical-motion";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { CalendarCheck, Clock3 } from "lucide-react";
+import { formatIstDateTime } from "@/lib/format-ist";
 
 export const metadata: Metadata = { title: "Booking confirmed", robots: { index: false, follow: false } };
 
 function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
+  return formatIstDateTime(iso);
 }
 
 async function Content({
@@ -53,18 +46,10 @@ async function Content({
   const { id } = await searchParams;
   if (!id) redirect("/patient/appointments");
 
-  const { t, locale: uiLocale } = await getTranslator();
-  const locale = uiLocale === "en" ? "en-IN" : uiLocale;
+  const { t } = await getTranslator();
   const change = await visitChangeInfo(prisma, ctx.me.user.id, id).catch(() => null);
   const fullUntil = change?.options.fullRefundUntil
-    ? new Date(change.options.fullRefundUntil).toLocaleString(locale, {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone: "Asia/Kolkata",
-      })
+    ? formatIstDateTime(change.options.fullRefundUntil)
     : null;
   const row = await getAppointmentForPatient(prisma, ctx.me.user.id, id).catch(
     () => null,

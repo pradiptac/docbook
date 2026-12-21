@@ -19,6 +19,7 @@ import {
   type LabStatus,
 } from "./config";
 import { LIVE_TEST_WHERE, parseOrFail, requireLabStaff } from "./catalogue";
+import { formatIstWeekdayDateTime } from "../utils/date-format";
 
 function fail(code: string, message: string, status = 400): never {
   throw new AuthorizationError(code, message, status);
@@ -33,7 +34,7 @@ function istDate(d: Date): string {
 }
 
 function whenIst(d: Date): string {
-  return d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return formatIstWeekdayDateTime(d);
 }
 
 /* ---------------- Cart ---------------- */

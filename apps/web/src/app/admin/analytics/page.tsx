@@ -21,6 +21,7 @@ import { BarList, Funnel, ShareBar, TrendChart } from "@/components/analytics/re
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
 import { WeeklyDigestPanel } from "./weekly-digest-panel";
+import { formatDateKey } from "@/lib/format-ist";
 
 const RANGES = [7, 30, 90, 365] as const;
 const TABS = [
@@ -81,7 +82,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
             <p className="uv-label">Super Admin</p>
             <h1 className="font-heading text-4xl font-semibold tracking-tight">Analytics</h1>
             <p className="text-muted-foreground">
-              Visitors, searches, the booking funnel and revenue · {r.range.from} to {r.range.to}
+              Visitors, searches, the booking funnel and revenue · {formatDateKey(r.range.from)} to {formatDateKey(r.range.to)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { formatDateTime } from "@/lib/format-ist";
 
 const SummernoteEditor = dynamic(
   () =>
@@ -165,7 +166,7 @@ export function FrontpageCmsEditor({
         </span>
         <span>Version {version}</span>
         {publishedAt ? (
-          <span>Published {new Date(publishedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span>
+          <span>Published {formatDateTime(publishedAt)}</span>
         ) : (
           <span>Not published yet — live site keeps the built-in homepage.</span>
         )}

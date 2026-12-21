@@ -30,6 +30,7 @@ const ROLE_LABEL: Record<string, string> = {
   DOCTOR: "Doctor",
   CLINIC_OWNER: "Clinic owner",
   CLINIC_STAFF: "Clinic staff",
+  DOCTOR_ASSISTANT: "Doctor's assistant",
   SUPER_ADMIN: "Super admin",
 };
 
@@ -38,6 +39,7 @@ const ROLE_TONE: Record<string, string> = {
   DOCTOR: "bg-hue-teal-soft text-hue-teal",
   CLINIC_OWNER: "bg-hue-lavender-soft text-hue-lavender",
   CLINIC_STAFF: "bg-hue-mint-soft text-hue-mint",
+  DOCTOR_ASSISTANT: "bg-hue-sky-soft text-hue-sky",
   SUPER_ADMIN: "bg-hue-peach-soft text-hue-peach",
 };
 

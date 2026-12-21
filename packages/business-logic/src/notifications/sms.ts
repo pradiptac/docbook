@@ -1,18 +1,10 @@
+import { formatIstDateTime } from "../utils/date-format";
 import type { PrismaClient } from "@docbook/database";
 import type { NotifiableAppointment } from "./service";
 import { getSmsProvider, type SmsProvider } from "./sms-provider";
 import { channelEnabled } from "../engagement/inbox";
 
-function formatIst(d: Date) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(d);
-}
+const formatIst = formatIstDateTime;
 
 function preferWhatsApp() {
   return process.env.SMS_CHANNEL?.trim().toLowerCase() === "whatsapp";

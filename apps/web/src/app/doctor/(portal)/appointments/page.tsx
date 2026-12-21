@@ -7,11 +7,12 @@ import {
   listDoctorDayQueue,
   listAffectedVisits,
   listDoctorFollowUps,
-  requireRoles,
   todayIstDateString,
   toQueueAppointmentDto,
 } from "@docbook/business-logic";
-import { getCurrentUserContext } from "@/lib/session";
+import { requireActingDoctorPage } from "@/lib/acting-doctor";
+import { DateField } from "@/components/forms/date-field";
+import { BookForPatient, type BookingPlace } from "@/components/appointments/book-for-patient";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { DoctorDayBar } from "@/components/engagement/doctor-day-bar";
 import { AffectedVisitsPanel } from "@/components/visits/affected-visits-panel";
@@ -26,28 +27,27 @@ async function Content({
   searchParams: Promise<{ date?: string }>;
 }) {
   const { t } = await getTranslator();
-  const ctx = await getCurrentUserContext();
-  if (!ctx) redirect("/login?next=/doctor/appointments");
-
-  try {
-    requireRoles(ctx.roles, ["DOCTOR", "SUPER_ADMIN"]);
-  } catch {
-    redirect("/register/doctor");
-  }
+  const acting = await requireActingDoctorPage("/doctor/appointments", "queue");
+  const assistant = acting.as === "assistant";
+  const canBook = !assistant || acting.permissions.includes("booking");
 
   const doctor = await prisma.doctorProfile.findUnique({
-    where: { userId: ctx.me.user.id },
+    where: { id: acting.doctorProfileId },
     include: {
       locations: { orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }] },
+      associations: {
+        where: { status: "ACTIVE" },
+        select: { id: true, clinic: { select: { name: true } }, branch: { select: { name: true } } },
+      },
     },
   });
   if (!doctor) redirect("/register/doctor");
 
   const sp = await searchParams;
   const date = sp.date ?? todayIstDateString();
-  const rows = await listDoctorDayQueue(prisma, ctx.me.user.id, { date });
+  const rows = await listDoctorDayQueue(prisma, acting.doctorUserId, { date });
   const initial = rows.map(toQueueAppointmentDto);
-  const followUpRows = await listDoctorFollowUps(prisma, ctx.me.user.id, {
+  const followUpRows = await listDoctorFollowUps(prisma, acting.doctorUserId, {
     appointmentIds: initial.map((r) => r.id),
   });
   const followUps = Object.fromEntries(
@@ -65,6 +65,25 @@ async function Content({
 
   const affected = await listAffectedVisits(prisma, doctor.userId);
 
+  const bookingPlaces: BookingPlace[] = [
+    ...doctor.locations.map((loc) => ({
+      key: `loc:${loc.id}`,
+      label: loc.name,
+      doctorProfileId: doctor.id,
+      doctorSlug: doctor.slug,
+      doctorName: doctor.displayName ?? acting.doctorName,
+      practiceLocationId: loc.id,
+    })),
+    ...doctor.associations.map((a) => ({
+      key: `assoc:${a.id}`,
+      label: `${a.clinic.name} · ${a.branch.name}`,
+      doctorProfileId: doctor.id,
+      doctorSlug: doctor.slug,
+      doctorName: doctor.displayName ?? acting.doctorName,
+      associationId: a.id,
+    })),
+  ];
+
   return (
     <div className="flex flex-col gap-8">
       <div className="uv-fade-up flex flex-col gap-2">
@@ -79,22 +98,26 @@ async function Content({
         </p>
       </div>
 
+      {assistant ? (
+        <p className="rounded-xl bg-hue-sky-soft px-4 py-3 text-sm text-hue-sky">
+          You are working as {acting.doctorName}&apos;s assistant.
+        </p>
+      ) : null}
+
       <form className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
           {t("portal.dateIst")}
-          <input
-            className="uv-input h-10"
-            type="date"
-            name="date"
-            defaultValue={date}
-          />
+          <DateField name="date" defaultValue={date} aria-label="Date" className="w-44" />
         </label>
         <button type="submit" className="uv-btn-secondary h-10">
           {t("portal.apply")}
         </button>
+        {canBook && bookingPlaces.length > 0 ? (
+          <BookForPatient places={bookingPlaces} defaultDate={date} />
+        ) : null}
       </form>
 
-      <DoctorDayBar runningLate={activeRunningLate(doctor)} />
+      {assistant ? null : <DoctorDayBar runningLate={activeRunningLate(doctor)} />}
 
       <AffectedVisitsPanel visits={affected} />
 
@@ -103,13 +126,15 @@ async function Content({
         date={date}
         walkInTargets={walkInTargets}
         mode="doctor"
-        today={todayIstDateString()}
-        followUps={followUps}
+        today={canBook ? todayIstDateString() : undefined}
+        followUps={assistant ? undefined : followUps}
       />
 
-      <Link href="/doctor" className="uv-btn-ghost h-10 w-fit">
-        {t("portal.backToDoctorDashboard")}
-      </Link>
+      {assistant ? null : (
+        <Link href="/doctor" className="uv-btn-ghost h-10 w-fit">
+          {t("portal.backToDoctorDashboard")}
+        </Link>
+      )}
     </div>
   );
 }

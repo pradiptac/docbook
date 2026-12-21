@@ -6,6 +6,7 @@ import type {
 } from "@docbook/database";
 import type { CreateWalkInInput } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
+import { canActForDoctor } from "../doctors/assistants";
 import { provisionNewUser } from "../users/provision";
 import {
   ACTIVE_QUEUE_STATUSES,
@@ -88,10 +89,13 @@ async function assertDoctorActor(
     where: { id: doctorProfileId },
     select: { id: true, userId: true },
   });
-  if (!doctor || doctor.userId !== actorUserId) {
+  if (!doctor) {
+    throw new AuthorizationError("FORBIDDEN", "Only the doctor can manage this practice queue.", 403);
+  }
+  if (doctor.userId !== actorUserId && !(await canActForDoctor(db, actorUserId, doctor.id, "queue"))) {
     throw new AuthorizationError(
       "FORBIDDEN",
-      "Only the doctor can manage this practice queue.",
+      "Only the doctor or their assistant can manage this practice queue.",
       403,
     );
   }
@@ -143,6 +147,9 @@ async function assertCanManageAppointment(
     select: { userId: true },
   });
   if (doctor?.userId === actorUserId) return { as: "doctor" as const };
+  if (await canActForDoctor(db, actorUserId, appointment.doctorProfileId, "queue")) {
+    return { as: "assistant" as const };
+  }
 
   if (appointment.clinicBranchId) {
     await assertClinicBranchActor(db, actorUserId, appointment.clinicBranchId);
@@ -174,7 +181,7 @@ async function patientKnowsDoctor(
  * patient has booked this doctor before. Otherwise a fresh desk record is
  * made, so typing someone's email or phone never opens their health file.
  */
-async function resolveOrCreatePatient(
+export async function resolveOrCreatePatient(
   db: PrismaClient,
   input: CreateWalkInInput,
   actorUserId: string,

@@ -6,6 +6,7 @@ import { Check, Eye, Loader2, Megaphone, MousePointerClick } from "lucide-react"
 import type { MessageKey } from "@docbook/i18n";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { rupees } from "@/components/offers/money";
+import { formatDate, formatDateKey } from "@/lib/format-ist";
 
 type Pkg = { id: string; name: string; views: number; pricePaise: number; city: string | null; speciality: string | null; validityDays: number };
 type Campaign = {
@@ -116,7 +117,7 @@ export function ReachClient({ initial }: { initial: Data }) {
         </div>
         <div className="flex h-32 items-end gap-[3px]" role="img" aria-label={t("labs.reachChartAlt", { views: fmt(sp.impressions + d.last30.totals.featured.impressions) })}>
           {d.last30.days.map((x) => (
-            <div key={x.date} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${x.date}: ${x.impressions} / ${x.clicks}`}>
+            <div key={x.date} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${formatDateKey(x.date)}: ${x.impressions} / ${x.clicks}`}>
               <div className="rounded-t-[3px] bg-brand/80" style={{ height: `${Math.max(x.impressions ? 4 : 1, (x.impressions / max) * 100)}%`, opacity: x.impressions ? 1 : 0.25 }} />
             </div>
           ))}
@@ -143,7 +144,7 @@ export function ReachClient({ initial }: { initial: Data }) {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {[c.speciality, c.city].filter(Boolean).join(" · ") || t("labs.reachEverywhere")}
-                    {c.endsAt ? ` · ${t("labs.reachUntil", { date: c.endsAt.slice(0, 10) })}` : ""}
+                    {c.endsAt ? ` · ${t("labs.reachUntil", { date: formatDate(c.endsAt) })}` : ""}
                   </p>
                   <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={c.viewsDelivered} aria-valuemin={0} aria-valuemax={c.viewsPurchased} aria-label={c.package}>
                     <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />

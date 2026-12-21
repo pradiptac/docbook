@@ -15,7 +15,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getMemberClinic, registryPatient, requireRoles } from "@docbook/business-logic";
+import { getMemberClinic, listCareVitals, registryPatient, requireRoles } from "@docbook/business-logic";
+import { formatIstDateTime } from "@/lib/format-ist";
+import { CareVitalsPanel } from "@/components/clinical/care-vitals-panel";
 import { getCurrentUserContext } from "@/lib/session";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { EntityAvatar } from "@/components/admin/people-ui";
@@ -24,16 +26,7 @@ import { UnlinkButton } from "./unlink";
 type Detail = Awaited<ReturnType<typeof registryPatient>>;
 type Visit = Detail["visits"][number];
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+const when = (iso: string) => formatIstDateTime(iso);
 
 const MODALITY: Record<string, { label: string; icon: LucideIcon; tone: string }> = {
   TELEMEDICINE: { label: "Video", icon: Video, tone: "bg-hue-sky-soft text-hue-sky" },
@@ -98,6 +91,7 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
   const p = await registryPatient(prisma, ctx.me.user.id, key).catch(() => null);
   if (!p) notFound();
   const isOwner = ctx.roles.includes("CLINIC_OWNER") || ctx.roles.includes("SUPER_ADMIN");
+  const vitals = await listCareVitals(prisma, ctx.me.user.id, "clinic", p.key).catch(() => []);
   const seen = p.visits.filter((v) => v.status === "COMPLETED").length;
   const missed = p.visits.filter((v) => v.status === "NO_SHOW").length;
   const upcoming = p.visits.filter((v) => v.upcoming).reverse();
@@ -157,6 +151,8 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
           ))}
         </section>
       ) : null}
+
+      <CareVitalsPanel endpoint={`/api/v1/clinics/me/patients/${encodeURIComponent(p.key)}/vitals`} initial={vitals} />
 
       <section className="uv-panel flex flex-col p-4 sm:p-5" aria-labelledby="upcoming-h">
         <div className="flex items-center gap-3">

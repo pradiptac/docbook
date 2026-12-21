@@ -15,20 +15,13 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { AppointmentActions } from "./appointment-actions";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { QueuePosition } from "@/components/engagement/queue-position";
+import { formatIstDateTime } from "@/lib/format-ist";
 
 const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 const istDay = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
 function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
+  return formatIstDateTime(iso);
 }
 
 async function Content() {

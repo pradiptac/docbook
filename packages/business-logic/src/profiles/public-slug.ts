@@ -2,6 +2,7 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { RESERVED_CLINIC_SLUGS } from "../clinics/slug";
 import { RESERVED_DOCTOR_SLUGS } from "../doctors/slug";
+import { formatIstDate } from "../utils/date-format";
 
 /**
  * Public profile addresses (/doctor/<slug>, /clinic/<slug>) that doctors
@@ -20,7 +21,7 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Words that are never available: routes, brand and confusing names. */
 const GLOBAL_RESERVED = new Set([
-  "account", "admin", "administrator", "api", "app", "auth", "book", "booking", "bookings", "cms", "dashboard", "doctor",
+  "account", "admin", "assistant", "assistants", "invite", "administrator", "api", "app", "auth", "book", "booking", "bookings", "cms", "dashboard", "doctor",
   "doctors", "clinic", "clinics", "docbook", "edit", "help", "home", "login", "logout", "me", "new", "null",
   "official", "pages", "patient", "patients", "privacy", "root", "search", "signin", "signup", "staff", "support",
   "system", "telemedicine", "terms", "undefined", "verify", "www",
@@ -162,7 +163,7 @@ export async function changePublicSlug(
   if (next && !input.ignoreCooldown) {
     throw new AuthorizationError(
       "SLUG_COOLDOWN",
-      `You can change your address again on ${next.toISOString().slice(0, 10)}.`,
+      `You can change your address again on ${formatIstDate(next)}.`,
       429,
     );
   }

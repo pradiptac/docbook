@@ -47,3 +47,4 @@ export const healthQuerySchema = z.object({
 
 export type HealthQuery = z.infer<typeof healthQuerySchema>;
 export * from "./symptom-check";
+export * from "./doctor-assistant";

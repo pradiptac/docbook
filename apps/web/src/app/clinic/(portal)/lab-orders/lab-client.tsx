@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, FileCheck2, FlaskConical, Plus, Search, TestTube2, Upload, X } from "lucide-react";
+import { formatDate, formatDateTime } from "@/lib/format-ist";
 
 export type LabBoardOrder = {
   id: string;
@@ -44,10 +45,7 @@ const STEPS = [
 const stepIndex = (s: string) =>
   s === "COMPLETED" ? 2 : s === "IN_PROGRESS" ? 1 : Math.max(0, STEPS.findIndex((x) => x.status === s));
 
-const fmt = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(
-    new Date(iso),
-  );
+const fmt = (iso: string) => formatDateTime(iso);
 
 async function msg(res: Response | null, fallback: string) {
   const j = (await res?.json().catch(() => null)) as { message?: string } | null;
@@ -200,7 +198,7 @@ export function LabClient({ orders, patients }: { orders: LabBoardOrder[]; patie
                 {matches.map((p) => (
                   <option key={`${p.userId}:${p.appointmentId}`} value={`${p.userId}:${p.appointmentId}`}>
                     {p.name}
-                    {p.phone ? ` · ${p.phone}` : ""} · {new Date(p.lastVisit).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}
+                    {p.phone ? ` · ${p.phone}` : ""} · {formatDate(p.lastVisit)}
                   </option>
                 ))}
               </select>

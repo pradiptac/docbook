@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Check, Droplets, Footprints, Loader2, MoonStar, Stethoscope } from "lucide-react";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
+import { formatDateKey } from "@/lib/format-ist";
 
 type Settings = {
   waterOn: boolean;
@@ -23,9 +24,9 @@ const EVERY = [30, 45, 60, 90, 120, 180, 240];
 const MONTHS = [3, 6, 12, 24];
 const TIMES = Array.from({ length: 48 }, (_, i) => i * 30);
 
-/** "20 Jun 2027" for a YYYY-MM-DD date. */
-function dateLabel(ymd: string, locale: string) {
-  return new Date(`${ymd}T12:00:00+05:30`).toLocaleDateString(locale === "en" ? "en-IN" : `${locale}-IN`, { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+/** "20/06/2027" for a YYYY-MM-DD date. */
+function dateLabel(ymd: string) {
+  return formatDateKey(ymd);
 }
 
 function timeLabel(min: number, locale: string) {
@@ -125,7 +126,7 @@ export function WellnessClient({ initial }: { initial: Data }) {
         id="checkup"
         icon={<Stethoscope className="size-5" aria-hidden />}
         title={t("labs.wellCheckup")}
-        hint={data.checkupDue ? t("labs.wellCheckupDue", { date: dateLabel(data.checkupDue, locale) }) : t("labs.wellCheckupNoVisit")}
+        hint={data.checkupDue ? t("labs.wellCheckupDue", { date: dateLabel(data.checkupDue) }) : t("labs.wellCheckupNoVisit")}
         on={s.checkupOn}
         onToggle={(v) => set("checkupOn", v)}
       >

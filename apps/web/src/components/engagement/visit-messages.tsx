@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MessagesSquare, Send } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
+import { formatDate, formatDateTime } from "@/lib/format-ist";
 
 type Thread = {
   role: "patient" | "doctor";
@@ -17,8 +18,7 @@ type Thread = {
   messages: { id: string; fromDoctor: boolean; body: string; at: string }[];
 };
 
-const stamp = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const stamp = (iso: string) => formatDateTime(iso);
 
 /**
  * After-visit questions. Patients see it only when the doctor has turned
@@ -138,7 +138,7 @@ export function VisitMessages({ appointmentId, labels = "patient" }: { appointme
           {!isDoctor ? (
             <span className="text-[11px] text-muted-foreground">
               {t("engage.msgOpenUntil", {
-                date: new Date(thread.windowEndsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }),
+                date: formatDate(thread.windowEndsAt),
                 n: thread.remaining,
               })}
             </span>

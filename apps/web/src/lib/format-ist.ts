@@ -1,14 +1,13 @@
 const IST = "Asia/Kolkata";
 
-const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
+const ddmmyyyyFmt = new Intl.DateTimeFormat("en-GB", {
   timeZone: IST,
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
 });
+
+const weekdayFmt = new Intl.DateTimeFormat("en-IN", { timeZone: IST, weekday: "short" });
 
 const timeFmt = new Intl.DateTimeFormat("en-IN", {
   timeZone: IST,
@@ -17,12 +16,6 @@ const timeFmt = new Intl.DateTimeFormat("en-IN", {
   hour12: true,
 });
 
-const dayFmt = new Intl.DateTimeFormat("en-IN", {
-  timeZone: IST,
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
 
 const hourFmt = new Intl.DateTimeFormat("en-GB", {
   timeZone: IST,
@@ -37,9 +30,31 @@ const dateKeyFmt = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-/** "Tue, 18 Dec, 10:30 am" in IST. */
+/** The house date format, dd/mm/yyyy, in IST: "18/12/2026". */
+export function formatDate(iso: string | Date | null | undefined): string {
+  if (iso == null) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : ddmmyyyyFmt.format(d);
+}
+
+/** dd/mm/yyyy for a calendar date key ("2026-12-18") without time-zone shifts. */
+export function formatDateKey(key: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(key);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : key;
+}
+
+/** "18/12/2026, 10:30 am" in IST. */
+export function formatDateTime(iso: string | Date | null | undefined): string {
+  if (iso == null) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${ddmmyyyyFmt.format(d)}, ${timeFmt.format(d)}`;
+}
+
+/** "Tue, 18/12/2026, 10:30 am" in IST. */
 export function formatIstDateTime(iso: string | Date): string {
-  return dateTimeFmt.format(new Date(iso));
+  const d = new Date(iso);
+  return `${weekdayFmt.format(d)}, ${ddmmyyyyFmt.format(d)}, ${timeFmt.format(d)}`;
 }
 
 /** "10:30 am" in IST. */
@@ -47,9 +62,10 @@ export function formatIstTime(iso: string | Date): string {
   return timeFmt.format(new Date(iso));
 }
 
-/** "Tue, 18 Dec" in IST. */
+/** "Tue, 18/12/2026" in IST. */
 export function formatIstDay(iso: string | Date): string {
-  return dayFmt.format(new Date(iso));
+  const d = new Date(iso);
+  return `${weekdayFmt.format(d)}, ${ddmmyyyyFmt.format(d)}`;
 }
 
 /** Hour of day 0–23 in IST. */

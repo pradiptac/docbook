@@ -9,6 +9,7 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { ReviewForm } from "./review-form";
+import { formatDateTime } from "@/lib/format-ist";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -29,7 +30,7 @@ async function Content() {
         id: a.id,
         label: `${a.doctor.displayName ?? a.doctor.slug}${
           a.clinicBranch?.clinic.name ? ` @ ${a.clinicBranch.clinic.name}` : ""
-        }, ${a.startsAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`,
+        }, ${formatDateTime(a.startsAt)}`,
         canReviewDoctor,
         canReviewClinic,
         clinicName: a.clinicBranch?.clinic.name ?? null,

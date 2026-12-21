@@ -1,3 +1,4 @@
+import { formatIstDate } from "../utils/date-format";
 function escapePdfText(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
@@ -58,7 +59,7 @@ export function renderInvoicePdf(input: InvoicePdfInput): Buffer {
     y -= 6;
   }
   write(`Invoice: ${input.invoiceNumber}`, 12);
-  write(`Issued: ${input.issuedAt.toISOString().slice(0, 10)}`);
+  write(`Issued: ${formatIstDate(input.issuedAt)}`);
   write(`Bill to: ${input.billingName?.trim() || "Customer"}`);
   write(`Purpose: ${input.purpose}`);
   y -= 8;

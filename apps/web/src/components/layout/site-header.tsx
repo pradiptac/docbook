@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
+import { getCurrentUserContext, isClinicStaffOnly, isDoctorAssistantOnly } from "@/lib/session";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { prisma } from "@docbook/database";
 import { getSiteOptions } from "@docbook/business-logic";
@@ -82,6 +82,7 @@ async function SiteHeaderWithSession({
       variant={variant}
       area={area}
       clinicStaff={isClinicStaffOnly(ctx.roles)}
+      assistant={isDoctorAssistantOnly(ctx.roles)}
       navFeatures={features}
       branding={headerBranding}
     />

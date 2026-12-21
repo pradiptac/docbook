@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format-ist";
 /** Time-of-day greeting in Asia/Kolkata. */
 export function dayGreeting(now = new Date()): string {
   const hour = Number(
@@ -16,12 +17,8 @@ export function dayGreeting(now = new Date()): string {
 }
 
 export function todayLongLabel(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(now);
+  const weekday = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long" }).format(now);
+  return `${weekday}, ${formatDate(now)}`;
 }
 
 /** Words that mark a placeholder account name ("Docbook Admin", "Test User"). */

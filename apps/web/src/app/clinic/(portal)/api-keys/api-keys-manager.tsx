@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { formatDateTime } from "@/lib/format-ist";
 
 type ApiKeyRow = {
   id: string;
@@ -147,7 +148,7 @@ export function ApiKeysManager({ listPath }: { listPath: string }) {
                     scopes: {k.scopes.join(", ")}
                     {k.revokedAt ? ", revoked" : ""}
                     {k.lastUsedAt
-                      ? `, last used ${new Date(k.lastUsedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
+                      ? `, last used ${formatDateTime(k.lastUsedAt)}`
                       : ", never used"}
                   </p>
                 </div>

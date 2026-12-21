@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@docbook/database";
 import type { CreateConsentInput, LinkCareContextInput } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
 import { getAbdmProvider } from "./provider";
+import { formatIstDate } from "../utils/date-format";
 
 async function requireVerifiedAbha(db: PrismaClient, userId: string) {
   const profile = await db.patientProfile.findUnique({ where: { userId } });
@@ -103,7 +104,7 @@ export async function linkCareContext(
     null;
   const doctorName =
     appointment.doctor.displayName ?? appointment.doctor.slug;
-  const display = `Visit with ${doctorName} · ${appointment.startsAt.toISOString().slice(0, 10)}`;
+  const display = `Visit with ${doctorName} · ${formatIstDate(appointment.startsAt)}`;
   const hiTypes = appointment.prescription
     ? ["Prescription", "OPConsultation"]
     : ["OPConsultation"];

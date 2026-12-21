@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { HUE_INK, HUE_TILE, hueFor, type Hue } from "@/lib/hues";
 import { humanizeEnum } from "@/lib/status";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format-ist";
 
 /**
  * Shared colour language for the admin people pages (patients, doctors,
@@ -36,6 +37,7 @@ export const ROLE_KIND: Record<string, EntityKind> = {
   DOCTOR: "doctor",
   CLINIC_OWNER: "clinic",
   CLINIC_STAFF: "staff",
+  DOCTOR_ASSISTANT: "staff",
   SUPER_ADMIN: "admin",
 };
 
@@ -44,6 +46,7 @@ const ROLE_LABEL: Record<string, string> = {
   DOCTOR: "Doctor",
   CLINIC_OWNER: "Clinic owner",
   CLINIC_STAFF: "Clinic staff",
+  DOCTOR_ASSISTANT: "Doctor's assistant",
   SUPER_ADMIN: "Super admin",
 };
 
@@ -194,7 +197,6 @@ export function MiniStat({
 }
 
 const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-const fullFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
 
 /** "3 days ago", with the full date on hover. `now` comes from the caller to keep renders pure. */
 export function RelativeDate({ date, now }: { date: string | Date; now: number }) {
@@ -208,7 +210,7 @@ export function RelativeDate({ date, now }: { date: string | Date; now: number }
     : abs < 86400 * 365 ? [Math.round(diff / (86400 * 30)), "month"]
     : [Math.round(diff / (86400 * 365)), "year"];
   return (
-    <time dateTime={d.toISOString()} title={fullFmt.format(d)} className="whitespace-nowrap text-muted-foreground">
+    <time dateTime={d.toISOString()} title={formatDate(d)} className="whitespace-nowrap text-muted-foreground">
       {rtf.format(n, unit)}
     </time>
   );

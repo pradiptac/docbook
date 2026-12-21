@@ -1,16 +1,5 @@
-function formatIst(isoOrDate: string | Date) {
-  const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(d);
-}
+import { formatIstWeekdayDateTime } from "../utils/date-format";
+const formatIst = formatIstWeekdayDateTime;
 
 export type AppointmentEmailContext = {
   patientName: string;

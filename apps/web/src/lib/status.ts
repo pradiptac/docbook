@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from "@/lib/format-ist";
 /** Subset of Badge tones; kept here so lib code doesn't import components. */
 export type StatusTone =
   | "neutral"
@@ -76,6 +77,7 @@ export const STATUS = {
   DOCTOR: { label: "Doctor", tone: "brand" },
   CLINIC_OWNER: { label: "Clinic owner", tone: "info" },
   CLINIC_STAFF: { label: "Clinic staff", tone: "info" },
+  DOCTOR_ASSISTANT: { label: "Doctor's assistant", tone: "info" },
   SUPER_ADMIN: { label: "Super admin", tone: "danger" },
   OWNER: { label: "Owner", tone: "info" },
   STAFF: { label: "Staff", tone: "muted" },
@@ -117,21 +119,11 @@ export function getStatusMeta(value: string): StatusMeta {
 
 const IST = "Asia/Kolkata";
 
-const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
-  timeZone: IST,
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
+type Formatter = { format(d: Date): string };
 
-const dateFmt = new Intl.DateTimeFormat("en-IN", {
-  timeZone: IST,
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+const dateTimeFmt: Formatter = { format: (d) => formatDateTime(d) };
+
+const dateFmt: Formatter = { format: (d) => formatDate(d) };
 
 const timeFmt = new Intl.DateTimeFormat("en-IN", {
   timeZone: IST,
@@ -141,18 +133,18 @@ const timeFmt = new Intl.DateTimeFormat("en-IN", {
 
 type DateInput = Date | string | number | null | undefined;
 
-function format(fmt: Intl.DateTimeFormat, value: DateInput): string {
+function format(fmt: Formatter, value: DateInput): string {
   if (value == null) return "—";
   const d = value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? "—" : fmt.format(d);
 }
 
-/** e.g. "18 Dec 2026, 4:30 pm" (IST). */
+/** e.g. "18/12/2026, 4:30 pm" (IST). */
 export function fmtDateTime(value: DateInput): string {
   return format(dateTimeFmt, value);
 }
 
-/** e.g. "18 Dec 2026" (IST). */
+/** e.g. "18/12/2026" (IST). */
 export function fmtDate(value: DateInput): string {
   return format(dateFmt, value);
 }

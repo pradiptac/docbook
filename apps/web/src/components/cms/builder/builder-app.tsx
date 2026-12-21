@@ -82,6 +82,7 @@ import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import { RENDERABLE_TYPES } from "../renderable";
 import { FieldEditor, FieldLabel, Segmented, Toggle, inputCls } from "./field-editors";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { formatDateTime, formatDateKey } from "@/lib/format-ist";
 
 // ── types ───────────────────────────────────────────────────────────────
 
@@ -206,7 +207,7 @@ function summary(s: Section, locale: Locale): string {
 
 function fmtTime(iso: string | Date | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  return formatDateTime(iso);
 }
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -1665,7 +1666,7 @@ function InsightsPanel({ base, doc, editingB }: { base: string; doc: PageDoc; ed
               {data.daily.map((d) => (
                 <span
                   key={d.day}
-                  title={`${d.day}: ${d.a + d.b} visits`}
+                  title={`${formatDateKey(d.day)}: ${d.a + d.b} visits`}
                   className="min-h-px flex-1 rounded-t-[2px] bg-teal-600/80 hover:bg-teal-800"
                   style={{ height: `${((d.a + d.b) / maxDaily) * 100}%` }}
                 />

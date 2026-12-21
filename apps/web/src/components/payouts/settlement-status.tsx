@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { formatDate } from "@/lib/format-ist";
 
 const META: Record<string, { label: string; tone: "sky" | "lavender" | "mint" | "amber" }> = {
   DRAFT: { label: "Draft", tone: "sky" },
@@ -20,7 +21,7 @@ export const paiseToInr = (paise: number) =>
   `${paise < 0 ? "−" : ""}₹${(Math.abs(paise) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export const periodLabel = (startIso: string, endIso: string) => {
-  const f = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  const f = (d: Date) => formatDate(d);
   // periodEnd is exclusive: show the last day included.
   const last = new Date(new Date(endIso).getTime() - 1);
   return `${f(new Date(startIso))} – ${f(last)}`;

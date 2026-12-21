@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BellRing, CalendarClock, Check, ChevronRight, History, Phone } from "lucide-react";
 import type { MyPatient } from "@docbook/business-logic";
 import { EntityAvatar } from "@/components/admin/people-ui";
+import { formatDate, formatIstDateTime } from "@/lib/format-ist";
 
 const STATE: Record<MyPatient["state"], { label: string; cls: string }> = {
   upcoming: { label: "Upcoming visit", cls: "bg-hue-lavender-soft text-hue-lavender" },
@@ -14,21 +15,12 @@ const STATE: Record<MyPatient["state"], { label: string; cls: string }> = {
   active: { label: "Recent", cls: "bg-hue-mint-soft text-hue-mint" },
 };
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
-const dayTime = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+const day = (iso: string) => formatDate(iso);
+const dayTime = (iso: string) => formatIstDateTime(iso);
 
 export const patientHref = (key: string) => `/doctor/patients/${encodeURIComponent(key)}`;
 
-export function PatientList({ patients }: { patients: MyPatient[] }) {
+export function PatientList({ patients, canRemind = true }: { patients: MyPatient[]; canRemind?: boolean }) {
   const [sent, setSent] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -88,7 +80,7 @@ export function PatientList({ patients }: { patients: MyPatient[] }) {
                 <Phone className="size-3.5" aria-hidden />
               </a>
             ) : null}
-            {p.visits === 0 ? null : note ? (
+            {p.visits === 0 || !canRemind ? null : note ? (
               <span className="inline-flex items-center gap-1 text-xs text-brand">
                 <Check className="size-3.5" aria-hidden /> {note}
               </span>

@@ -7,6 +7,7 @@ import { openShareLink } from "@docbook/business-logic";
 import { HUE_TILE, hueAt } from "@/lib/hues";
 import { PrintButton } from "@/components/print/print-button";
 import { TimelineMonths, VitalCards } from "@/components/timeline/timeline-list";
+import { formatDate } from "@/lib/format-ist";
 
 export const metadata: Metadata = {
   title: "Shared health summary",
@@ -21,7 +22,7 @@ const PRINT_CSS = `@media print {
 }`;
 
 function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  return formatDate(iso);
 }
 
 function Unavailable() {

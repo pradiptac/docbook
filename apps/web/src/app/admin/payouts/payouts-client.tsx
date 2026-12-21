@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, BadgeCheck, Building2, Download, FilePlus2, Loader2, Stethoscope } from "lucide-react";
 import type { SettlementPreviewRow, SettlementView } from "@docbook/business-logic";
 import { Badge } from "@/components/ui/badge";
+import { DateField } from "@/components/forms/date-field";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { SettlementStatusBadge, paiseToInr, periodLabel } from "@/components/payouts/settlement-status";
 
@@ -220,7 +221,7 @@ export function PayoutsClient({
           <label className="flex flex-col gap-1 text-xs font-medium">
             Period
             <select
-              className="uv-input h-9"
+              className="uv-input h-10"
               value={preset}
               onChange={(e) => {
                 const id = e.target.value as PresetId;
@@ -237,33 +238,29 @@ export function PayoutsClient({
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium">
             From
-            <input
-              type="date"
-              className="uv-input h-9"
+            <DateField
               value={range.from}
               max={range.to}
-              onChange={(e) => {
+              onChange={(key) => {
                 setPreset("custom");
-                setRange((r) => ({ ...r, from: e.target.value }));
+                setRange((r) => ({ ...r, from: key }));
               }}
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium">
             To
-            <input
-              type="date"
-              className="uv-input h-9"
+            <DateField
               value={range.to}
               min={range.from}
-              onChange={(e) => {
+              onChange={(key) => {
                 setPreset("custom");
-                setRange((r) => ({ ...r, to: e.target.value }));
+                setRange((r) => ({ ...r, to: key }));
               }}
             />
           </label>
           <button
             type="button"
-            className="uv-btn-primary h-9 gap-1.5 px-4 text-sm"
+            className="uv-btn-primary h-10 gap-1.5 px-4 text-sm"
             onClick={createDrafts}
             disabled={creating || !preview?.length}
           >

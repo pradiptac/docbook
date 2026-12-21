@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { RotateCcw, X } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
+import { formatDateKey } from "@/lib/format-ist";
 
 export type FollowUpCard = {
   id: string;
@@ -15,9 +16,7 @@ export type FollowUpCard = {
 };
 
 function fmt(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(
-    new Date(`${iso}T00:00:00Z`),
-  );
+  return formatDateKey(iso);
 }
 
 /** Doctor-advised revisits with a book button. */

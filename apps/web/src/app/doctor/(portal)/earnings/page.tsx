@@ -16,13 +16,13 @@ import { ProviderPayouts } from "@/components/payouts/provider-payouts";
 import { PayoutAccountForm } from "@/components/payouts/payout-account-form";
 import { DateRangeFilter } from "@/components/ui/date-range-filter";
 import { parseDateRange, rangeQuery } from "@/lib/date-range";
+import { formatDate } from "@/lib/format-ist";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 const monthName = (m: string) =>
   new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" });
-const when = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+const when = (iso: string) => formatDate(iso);
 
 const STATUS: Record<string, string> = {
   PAID: "Paid",

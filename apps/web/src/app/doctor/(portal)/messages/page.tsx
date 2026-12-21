@@ -8,9 +8,9 @@ import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisitMessages } from "@/components/engagement/visit-messages";
 import { MessageSettingsForm } from "./message-settings";
+import { formatDateTime } from "@/lib/format-ist";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const when = (iso: string) => formatDateTime(iso);
 
 async function Content({ searchParams }: { searchParams: Promise<{ visit?: string }> }) {
   const sp = await searchParams;

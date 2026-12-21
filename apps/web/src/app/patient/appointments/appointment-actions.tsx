@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { CalendarClock, CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { SlotPicker } from "@/components/visits/slot-picker";
+import { formatIstDateTime } from "@/lib/format-ist";
 
 /** Mirrors `PatientChangeOptions` from the business layer (serialised). */
 export type ChangeOptions = {
@@ -53,15 +54,7 @@ export function AppointmentActions({
   const [reason, setReason] = useState("");
   const dialogRef = useDialogKeys(open !== null, close);
 
-  const when = (iso: string) =>
-    new Date(iso).toLocaleString(locale, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "Asia/Kolkata",
-    });
+  const when = (iso: string) => formatIstDateTime(iso);
 
   function close() {
     setOpen(null);

@@ -5,6 +5,7 @@ import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Copy, Plus, Trash2, X } from "lucide-react";
+import { formatDateKey } from "@/lib/format-ist";
 
 type Data = {
   canEdit: boolean;
@@ -43,7 +44,7 @@ const dayHead = (d: string) => {
   const x = new Date(`${d}T00:00:00Z`);
   return {
     dow: x.toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }),
-    date: x.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }),
+    date: formatDateKey(d),
   };
 };
 

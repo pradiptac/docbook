@@ -8,9 +8,10 @@ import { getCurrentUserContext } from "@/lib/session";
 import { clinicPortalGate } from "@/lib/clinic-portal";
 import { PageHeader } from "@/components/ui/page-header";
 import { DuplicateSuggestions } from "./duplicates";
+import { formatDate } from "@/lib/format-ist";
 
 const day = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "—";
+  iso ? formatDate(iso) : "—";
 
 async function Content({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
   const sp = await searchParams;

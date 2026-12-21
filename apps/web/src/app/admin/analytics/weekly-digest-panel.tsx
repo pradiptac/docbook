@@ -5,6 +5,7 @@ import { buildAdminDigest, getSystemSetting, type DigestAlertKey } from "@docboo
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
 import { SendDigestButton } from "./send-digest-button";
+import { formatDateKey } from "@/lib/format-ist";
 
 const ALERT_HUE: Record<DigestAlertKey, Hue> = {
   zero_searches: "amber",
@@ -30,7 +31,7 @@ export async function WeeklyDigestPanel() {
         <SendDigestButton />
       </div>
       <p className="text-sm text-muted-foreground">
-        {on ? "Goes to every Super Admin on Monday mornings" : "Monday email is off"} · {d.range.from} to {d.range.to} ·{" "}
+        {on ? "Goes to every Super Admin on Monday mornings" : "Monday email is off"} · {formatDateKey(d.range.from)} to {formatDateKey(d.range.to)} ·{" "}
         <Link href="/admin/settings?section=analytics" className="underline-offset-4 hover:underline">
           Settings
         </Link>

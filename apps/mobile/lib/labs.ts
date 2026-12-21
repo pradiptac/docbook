@@ -1,5 +1,6 @@
 import type { MessageKey } from "@docbook/i18n";
 import type { PillTone } from "@/components/ui";
+import { formatCalendarDate, formatIstDate } from "./format";
 
 export const SAMPLE_KEYS: Record<string, MessageKey> = {
   blood: "labs.sampleBlood",
@@ -48,12 +49,16 @@ export function slotRange(startIso: string, endIso: string, locale: string) {
   return `${f(startIso)} – ${f(endIso)}`;
 }
 
-/** "Mon, 21 Dec, 9:00 am" in IST. */
+/** "Mon, 21/12/2026, 9:00 am" in IST. */
 export function slotWhen(iso: string, locale: string) {
-  return new Date(iso).toLocaleString(intlLocale(locale), { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  const d = new Date(iso);
+  const weekday = d.toLocaleDateString(intlLocale(locale), { weekday: "short", timeZone: "Asia/Kolkata" });
+  const time = d.toLocaleTimeString(intlLocale(locale), { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  return `${weekday}, ${formatIstDate(d)}, ${time}`;
 }
 
-/** "Mon 21" day chip for an IST date. */
+/** "Mon, 21/12/2026" day chip for an IST date. */
 export function dayLabel(ymd: string, locale: string) {
-  return new Date(`${ymd}T12:00:00+05:30`).toLocaleDateString(intlLocale(locale), { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  const weekday = new Date(`${ymd}T12:00:00+05:30`).toLocaleDateString(intlLocale(locale), { weekday: "short", timeZone: "Asia/Kolkata" });
+  return `${weekday}, ${formatCalendarDate(ymd, { weekday: false })}`;
 }

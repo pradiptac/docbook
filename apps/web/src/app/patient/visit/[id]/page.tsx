@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { RemindMeButton } from "@/components/engagement/remind-me-button";
 import { FeelingCheck } from "@/components/engagement/feeling-check";
 import { VisitMessages } from "@/components/engagement/visit-messages";
+import { formatDateKey } from "@/lib/format-ist";
 
 const VITAL_LABELS: Record<string, string> = {
   bp: "BP",
@@ -23,9 +24,8 @@ const VITAL_LABELS: Record<string, string> = {
 };
 
 function fmtDay(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
-    new Date(`${iso}T00:00:00Z`),
-  );
+  const weekday = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+  return `${weekday}, ${formatDateKey(iso)}`;
 }
 
 async function Content({ params }: { params: Promise<{ id: string }> }) {

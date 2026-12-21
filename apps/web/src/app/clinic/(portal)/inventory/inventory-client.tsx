@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, Minus, PackagePlus, Plus } from "lucide-react";
+import { formatDateKey } from "@/lib/format-ist";
+import { DateField } from "@/components/forms/date-field";
 
 type Item = {
   id: string;
@@ -18,7 +20,7 @@ type Item = {
 };
 
 const ymd = (d: string | Date | null | undefined) => (d ? new Date(d).toISOString().slice(0, 10) : "");
-const pretty = (d: string | Date) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const pretty = (d: string | Date) => formatDateKey(new Date(d).toISOString().slice(0, 10));
 
 export function InventoryClient({ initialItems }: { initialItems: Item[] }) {
   const router = useRouter();
@@ -113,7 +115,7 @@ export function InventoryClient({ initialItems }: { initialItems: Item[] }) {
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground sm:col-span-2">
           Expiry date (optional)
-          <input type="date" className="uv-input h-9" value={form.expiry} onChange={set("expiry")} />
+          <DateField value={form.expiry} onChange={(key) => setForm((f) => ({ ...f, expiry: key }))} />
         </label>
         <div className="flex items-end sm:col-span-4">
           <button type="submit" className="uv-btn-primary h-9 gap-1.5 px-4 text-sm disabled:opacity-50" disabled={pending}>

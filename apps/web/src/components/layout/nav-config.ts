@@ -1,6 +1,7 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
   Bell,
+  UsersRound,
   BarChart3,
   Fingerprint,
   Heart,
@@ -151,6 +152,7 @@ const DOCTOR_NAV: NavGroup[] = [
     label: "Account",
     items: [
       { href: "/doctor/account", label: "My account", icon: CircleUserRound },
+      { href: "/doctor/assistants", label: "Assistants", icon: UsersRound },
       {
         href: "/doctor/settings",
         label: "Settings",
@@ -506,6 +508,22 @@ const ADMIN_NAV: NavGroup[] = [
   },
 ];
 
+/** What a doctor's PA or assistant sees in the doctor portal. */
+const ASSISTANT_NAV: NavGroup[] = [
+  {
+    label: "Practice",
+    items: [
+      { href: "/doctor/appointments", label: "Day queue", labelKey: "portal.dayQueue", icon: CalendarDays },
+      { href: "/doctor/patients", label: "Patients", icon: Contact },
+      { href: "/doctor/schedule-exceptions", label: "Schedule exceptions", icon: CalendarX2 },
+    ],
+  },
+  {
+    label: "Account",
+    items: [{ href: "/doctor/account", label: "My account", icon: CircleUserRound }],
+  },
+];
+
 export const AREA_LABEL: Record<NavArea, string> = {
   doctor: "Doctor",
   clinic: "Clinic",
@@ -519,11 +537,17 @@ export const AREA_LABEL: Record<NavArea, string> = {
  */
 export function navGroupsFor(
   area: NavArea,
-  { clinicStaff = false, features = [] }: { clinicStaff?: boolean; features?: NavFeature[] } = {},
+  {
+    clinicStaff = false,
+    features = [],
+    assistant = false,
+  }: { clinicStaff?: boolean; features?: NavFeature[]; assistant?: boolean } = {},
 ): NavGroup[] {
   const all =
     area === "doctor"
-      ? DOCTOR_NAV
+      ? assistant
+        ? ASSISTANT_NAV
+        : DOCTOR_NAV
       : area === "clinic"
         ? CLINIC_NAV
         : area === "patient"

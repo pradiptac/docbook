@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { formatIstDateTime } from "@/lib/format-ist";
 
 type Suggestion = {
   id: string;
@@ -24,15 +25,7 @@ type Turn = {
 
 function formatWhen(iso: string | null) {
   if (!iso) return "Availability TBD";
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
+  return formatIstDateTime(iso);
 }
 
 export function AssistantChat() {

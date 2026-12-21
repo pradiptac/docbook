@@ -15,6 +15,8 @@ import {
 } from "@/lib/clinic-portal";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { QueueBoard } from "./queue-board";
+import { DateField } from "@/components/forms/date-field";
+import { BookForPatient, type BookingPlace } from "@/components/appointments/book-for-patient";
 
 async function Content({
   searchParams,
@@ -125,11 +127,22 @@ async function Content({
       ...(branchId ? { clinicBranchId: branchId } : {}),
     },
     include: {
-      doctor: { select: { id: true, displayName: true, slug: true } },
+      doctor: { select: { id: true, displayName: true, slug: true, verificationStatus: true } },
       branch: { select: { id: true, name: true } },
     },
     orderBy: { createdAt: "asc" },
   });
+
+  const bookingPlaces: BookingPlace[] = associations
+    .filter((a) => a.doctor.verificationStatus === "APPROVED")
+    .map((a) => ({
+      key: a.id,
+      label: a.branch.name,
+      doctorProfileId: a.doctorProfileId,
+      doctorSlug: a.doctor.slug,
+      doctorName: a.doctor.displayName ?? a.doctor.slug,
+      associationId: a.id,
+    }));
 
   const walkInTargets = associations.map((a) => ({
     kind: "association" as const,
@@ -155,12 +168,7 @@ async function Content({
       <form className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
           {t("portal.dateIst")}
-          <input
-            className="uv-input h-10"
-            type="date"
-            name="date"
-            defaultValue={date}
-          />
+          <DateField name="date" defaultValue={date} aria-label="Date" className="w-44" />
         </label>
         <label className="flex flex-col gap-1">
           {t("portal.branch")}
@@ -180,6 +188,7 @@ async function Content({
         <button type="submit" className="uv-btn-secondary h-10">
           {t("portal.apply")}
         </button>
+        <BookForPatient places={bookingPlaces} defaultDate={date} showDoctor />
       </form>
 
       <QueueBoard

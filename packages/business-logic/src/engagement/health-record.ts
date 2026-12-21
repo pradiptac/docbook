@@ -228,6 +228,8 @@ export type VitalDto = {
   note: string | null;
   takenAt: string;
   familyMemberId: string | null;
+  /** Who took it when the care team did ("Dr Rao", "City Clinic desk"); null when the patient logged it. */
+  recordedBy: string | null;
 };
 
 export async function addVital(
@@ -282,6 +284,8 @@ function toVital(r: {
   note: string | null;
   takenAt: Date;
   familyMemberId: string | null;
+  recordedByName?: string | null;
+  recordedByUserId?: string | null;
 }): VitalDto {
   return {
     id: r.id,
@@ -292,6 +296,7 @@ function toVital(r: {
     note: r.note,
     takenAt: r.takenAt.toISOString(),
     familyMemberId: r.familyMemberId,
+    recordedBy: r.recordedByUserId ? (r.recordedByName ?? "Care team") : null,
   };
 }
 
@@ -320,7 +325,8 @@ export async function listVitals(
 }
 
 export async function deleteVital(db: PrismaClient, userId: string, id: string) {
-  const res = await db.vitalReading.deleteMany({ where: { id, ownerUserId: userId } });
+  // Readings the care team took stay on the record; patients delete only their own.
+  const res = await db.vitalReading.deleteMany({ where: { id, ownerUserId: userId, recordedByUserId: null } });
   if (!res.count) throw new AuthorizationError("NOT_FOUND", "Reading not found.", 404);
   return { ok: true as const };
 }

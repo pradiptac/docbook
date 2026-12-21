@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, ClipboardCopy, MessageSquareText, Package, Printer, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { HUE_BAR } from "@/lib/hues";
+import { formatDate } from "@/lib/format-ist";
 
 export const REFILL_AT_OPTIONS = [3, 5, 7, 10] as const;
 
@@ -43,7 +44,7 @@ async function call(url: string, init: RequestInit): Promise<string | null> {
 }
 
 function shortDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  return formatDate(iso);
 }
 
 /** Stock bar (mint → amber → rose as it runs low) plus "About N days left". */

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { getStatusMeta } from "@/lib/status";
+import { formatDateKey } from "@/lib/format-ist";
 
 export type LobbyPayload = {
   clinic: { name: string; slug: string };
@@ -117,7 +118,7 @@ export function LobbyBoard({
           {data.branch.name}
         </h1>
         <p className="text-muted-foreground">
-          {data.branch.city}, {data.branch.state}, {data.date} IST
+          {data.branch.city}, {data.branch.state}, {formatDateKey(data.date)} IST
         </p>
       </header>
 

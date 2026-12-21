@@ -4,6 +4,7 @@ import { getSystemSetting } from "../settings/service";
 import { notifyUser } from "../engagement/inbox";
 import { istMinuteOfDay } from "../engagement/dates";
 import { change, getAnalyticsReport, rangeFor } from "./traffic";
+import { formatDateKey } from "../utils/date-format";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -117,7 +118,7 @@ export function adminDigestText(
 ): string {
   const base = appUrl.replace(/\/$/, "");
   const lines = [
-    `Docbook week ${d.range.from} to ${d.range.to}`,
+    `Docbook week ${formatDateKey(d.range.from)} to ${formatDateKey(d.range.to)}`,
     "",
     "The week in numbers (change vs the week before):",
     `- Visitors: ${d.totals.visitors.toLocaleString("en-IN")} (${fmtChange(d.change.visitors)})`,

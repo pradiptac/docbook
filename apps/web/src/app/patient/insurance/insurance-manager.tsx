@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { CalendarClock, Pencil, Plus, ShieldCheck, Trash2, User } from "lucide-react";
 import { HUE_TILE, hueFor } from "@/lib/hues";
 import { cn } from "@/lib/utils";
+import { formatDateKey } from "@/lib/format-ist";
+import { DateField } from "@/components/forms/date-field";
 
 type Kind = "insurer" | "tpa" | "government";
 type Policy = {
@@ -39,12 +41,7 @@ function emptyDraft(selfName: string): Draft {
 }
 
 function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDateKey(iso);
 }
 
 function isExpired(iso: string | null): boolean {
@@ -270,12 +267,7 @@ export function InsuranceManager({
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium">
               Valid until <span className="font-normal text-muted-foreground">(optional)</span>
-              <input
-                type="date"
-                className="uv-input h-10"
-                value={draft.validUntil}
-                onChange={(e) => setDraft({ ...draft, validUntil: e.target.value })}
-              />
+              <DateField value={draft.validUntil} onChange={(key) => setDraft({ ...draft, validUntil: key })} />
             </label>
           </div>
           <div className="flex flex-wrap gap-2">

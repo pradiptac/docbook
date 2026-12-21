@@ -11,23 +11,33 @@ export function formatInr(paise: number, locale: Locale): string {
   }).format(rupees);
 }
 
-export function formatDateTime(iso: string | Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(LOCALE_LABELS[locale].bcp47, {
-    timeZone: IST,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(typeof iso === "string" ? new Date(iso) : iso);
+/** House date format: dd/mm/yyyy in IST, whatever the UI language. */
+const ddmmyyyy = new Intl.DateTimeFormat("en-GB", {
+  timeZone: IST,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+function toDate(iso: string | Date): Date {
+  return typeof iso === "string" ? new Date(iso) : iso;
 }
 
-export function formatDate(iso: string | Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(LOCALE_LABELS[locale].bcp47, {
+/** "Tue, 18/12/2026, 10:30 am": weekday and time in the UI language. */
+export function formatDateTime(iso: string | Date, locale: Locale): string {
+  const d = toDate(iso);
+  const bcp47 = LOCALE_LABELS[locale].bcp47;
+  const weekday = new Intl.DateTimeFormat(bcp47, { timeZone: IST, weekday: "short" }).format(d);
+  const time = new Intl.DateTimeFormat(bcp47, {
     timeZone: IST,
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(typeof iso === "string" ? new Date(iso) : iso);
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(d);
+  return `${weekday}, ${ddmmyyyy.format(d)}, ${time}`;
+}
+
+/** "18/12/2026" in IST. The locale is kept for call-site compatibility. */
+export function formatDate(iso: string | Date, _locale?: Locale): string {
+  return ddmmyyyy.format(toDate(iso));
 }

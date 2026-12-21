@@ -9,6 +9,7 @@ import { getTranslator } from "@/lib/i18n/server-t";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { rupees } from "@/components/offers/money";
 import { EmbedResize } from "./embed-resize";
+import { formatDateKey } from "@/lib/format-ist";
 
 export const metadata: Metadata = { title: "Book an appointment", robots: { index: false, follow: false } };
 
@@ -17,7 +18,8 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<s
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 
 function dayLabel(date: string, locale: string) {
-  return new Date(`${date}T12:00:00+05:30`).toLocaleDateString(locale === "en" ? "en-IN" : `${locale}-IN`, { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  const weekday = new Date(`${date}T12:00:00+05:30`).toLocaleDateString(locale === "en" ? "en-IN" : `${locale}-IN`, { weekday: "short", timeZone: "Asia/Kolkata" });
+  return `${weekday}, ${formatDateKey(date)}`;
 }
 function timeLabel(iso: string, locale: string) {
   return new Date(iso).toLocaleTimeString(locale === "en" ? "en-IN" : `${locale}-IN`, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
