@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MapPin, Search, Stethoscope } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 
@@ -10,7 +11,11 @@ type Speciality = { id: string; name: string; slug: string };
  * Single hero search. Submits a plain GET to /search so it works before
  * hydration; the search page resolves speciality names and PIN codes.
  */
-export function HomeSearchBar({ specialities }: { specialities: Speciality[] }) {
+export function HomeSearchBar({
+  specialities,
+}: {
+  specialities: Speciality[];
+}) {
   const t = useT();
   return (
     <form
@@ -32,7 +37,10 @@ export function HomeSearchBar({ specialities }: { specialities: Speciality[] }) 
           />
         </span>
       </label>
-      <span aria-hidden className="mx-1 hidden h-10 w-px bg-black/10 sm:block" />
+      <span
+        aria-hidden
+        className="mx-1 hidden h-10 w-px bg-black/10 sm:block"
+      />
       <span aria-hidden className="mx-3 h-px bg-black/10 sm:hidden" />
       <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 focus-within:bg-neutral-50 sm:max-w-[15rem] sm:py-1.5">
         <MapPin className="size-5 shrink-0 text-neutral-500" aria-hidden />
@@ -45,7 +53,7 @@ export function HomeSearchBar({ specialities }: { specialities: Speciality[] }) 
             autoComplete="address-level2"
             enterKeyHint="search"
             placeholder={t("home.searchWherePlaceholder")}
-            className="w-full bg-transparent text-[15px] text-neutral-950 placeholder:text-neutral-400 focus:outline-none"
+            className="w-full bg-transparent text-[15px] text-[#11181c] placeholder:text-neutral-400 focus:outline-none"
           />
         </span>
       </label>
@@ -61,6 +69,7 @@ export function HomeSearchBar({ specialities }: { specialities: Speciality[] }) 
 }
 
 const MAX_SUGGESTIONS = 8;
+const MIN_QUERY = 3;
 
 /** Rank: name starts with the text, then a word starts with it, then contains. */
 function suggest(specialities: Speciality[], text: string): Speciality[] {
@@ -88,7 +97,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, i)}
-      <mark className="bg-transparent font-semibold text-neutral-950">
+      <mark className="bg-transparent font-semibold text-[#11181c]">
         {text.slice(i, i + q.length)}
       </mark>
       {text.slice(i + q.length)}
@@ -133,7 +142,10 @@ function useTypewriterPlaceholder(
         setText(tryLabel(word.slice(0, chars)));
         if (chars >= word.length) phase = "hold";
         // Slightly uneven rhythm reads as typing rather than a ticker.
-        timer = setTimeout(tick, phase === "hold" ? 1700 : 55 + Math.random() * 60);
+        timer = setTimeout(
+          tick,
+          phase === "hold" ? 1700 : 55 + Math.random() * 60,
+        );
       } else if (phase === "hold") {
         phase = "erase";
         timer = setTimeout(tick, 30);
@@ -154,7 +166,7 @@ function useTypewriterPlaceholder(
       clearTimeout(timer);
       setText(null);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- tryLabel derives from tryTemplate
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tryLabel derives from tryTemplate
   }, [active, terms, base, tryTemplate]);
 
   return active ? (text ?? base) : base;
@@ -174,8 +186,41 @@ function SpecialityInput({
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const options = useMemo(() => suggest(specialities, value), [specialities, value]);
-  const showList = open && options.length > 0;
+  const options = useMemo(
+    () => suggest(specialities, value),
+    [specialities, value],
+  );
+  // Suggestions start after 3 letters, so the box stays calm while typing begins.
+  const showList =
+    open && value.trim().length >= MIN_QUERY && options.length > 0;
+  // The hero clips its content, so the list is drawn in a layer on top of the page.
+  const [box, setBox] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!showList) return;
+    const anchor = (() => {
+      let el = inputRef.current?.parentElement ?? null;
+      while (el && getComputedStyle(el).position === "static")
+        el = el.parentElement;
+      return el ?? inputRef.current;
+    })();
+    if (!anchor) return;
+    const place = () => {
+      const r = anchor.getBoundingClientRect();
+      setBox({ top: r.bottom + 8, left: r.left, width: r.width });
+    };
+    const frame = requestAnimationFrame(place);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [showList]);
   const terms = useMemo(
     () => specialities.slice(0, 8).map((s) => s.name),
     [specialities],
@@ -237,45 +282,49 @@ function SpecialityInput({
             setActive(-1);
           }
         }}
-        className="w-full bg-transparent text-[15px] text-neutral-950 placeholder:text-neutral-400 focus:outline-none"
+        className="w-full bg-transparent text-[15px] text-[#11181c] placeholder:text-neutral-400 focus:outline-none"
       />
-      {showList ? (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label={value.trim() ? "Matching specialities" : "Popular specialities"}
-          className="absolute top-full right-0 left-0 z-30 mt-2 overflow-hidden rounded-2xl border border-black/10 bg-white p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.25)]"
-        >
-          {!value.trim() ? (
-            <li
-              role="presentation"
-              className="px-3 pt-1.5 pb-1 text-xs font-medium text-neutral-500"
+      {showList && box && typeof document !== "undefined"
+        ? createPortal(
+            <ul
+              id={listId}
+              role="listbox"
+              aria-label="Matching specialities"
+              style={{
+                position: "fixed",
+                top: box.top,
+                left: box.left,
+                width: box.width,
+              }}
+              className="z-[85] max-h-[min(22rem,60dvh)] overflow-y-auto rounded-2xl border border-black/10 bg-white p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.25)]"
             >
-              Popular specialities
-            </li>
-          ) : null}
-          {options.map((s, i) => (
-            <li
-              key={s.id}
-              id={`${listId}-${i}`}
-              role="option"
-              aria-selected={i === active}
-              // Keep focus in the input so blur doesn't close before click.
-              onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => choose(s)}
-              className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] text-neutral-700 ${
-                i === active ? "bg-neutral-100" : ""
-              }`}
-            >
-              <Stethoscope aria-hidden className="size-4 shrink-0 text-neutral-400" />
-              <span className="truncate">
-                <Highlight text={s.name} query={value} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+              {options.map((s, i) => (
+                <li
+                  key={s.id}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  // Keep focus in the input so blur doesn't close before click.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => choose(s)}
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] text-neutral-700 ${
+                    i === active ? "bg-neutral-100" : ""
+                  }`}
+                >
+                  <Stethoscope
+                    aria-hidden
+                    className="size-4 shrink-0 text-neutral-400"
+                  />
+                  <span className="truncate">
+                    <Highlight text={s.name} query={value} />
+                  </span>
+                </li>
+              ))}
+            </ul>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

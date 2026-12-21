@@ -7,28 +7,40 @@ import { safeCallbackPath } from "@/lib/role-home";
 import { AuthShell } from "../auth-shell";
 import { AuthSwitchLink } from "../switch-link";
 import { RegisterForm } from "./register-form";
+import { cookies } from "next/headers";
+import { prisma } from "@docbook/database";
+import { previewDoctorAssistantInvitation } from "@docbook/business-logic";
+import { parseRegisterPrefill, REGISTER_PREFILL_COOKIE } from "@/lib/register-prefill";
 
 export const metadata: Metadata = { title: "Create an account", robots: { index: false, follow: true } };
 
 async function RegisterFormWithNext({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[]; ref?: string | string[]; email?: string | string[]; from?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; ref?: string | string[] }>;
 }) {
   const sp = await searchParams;
   const raw = Array.isArray(sp.next) ? sp.next[0] : sp.next;
   const refRaw = (Array.isArray(sp.ref) ? sp.ref[0] : sp.ref)?.trim().toUpperCase() ?? "";
   // Invite links carry ?ref=CODE; anything odd is ignored.
   const referralCode = /^[A-Z0-9]{4,16}$/.test(refRaw) ? refRaw : null;
-  const emailRaw = (Array.isArray(sp.email) ? sp.email[0] : sp.email)?.trim() ?? "";
-  const prefillEmail = /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(emailRaw) ? emailRaw : "";
-  const fromLogin = (Array.isArray(sp.from) ? sp.from[0] : sp.from) === "login";
+  const nextPath = safeCallbackPath(raw, "") || null;
+  // The email comes from the sign-in form (short-lived cookie) or from an
+  // assistant invite being accepted; it is never read from the address bar.
+  const prefill = parseRegisterPrefill((await cookies()).get(REGISTER_PREFILL_COOKIE)?.value);
+  let prefillEmail = prefill?.email ?? "";
+  const invite = /^\/invite\/assistant\/([a-f0-9]{48})$/.exec(nextPath ?? "");
+  if (!prefillEmail && invite) {
+    const preview = await previewDoctorAssistantInvitation(prisma, invite[1]!).catch(() => null);
+    if (preview?.status === "PENDING") prefillEmail = preview.email;
+  }
   return (
     <RegisterForm
-      nextPath={safeCallbackPath(raw, "") || null}
+      nextPath={nextPath}
       referralCode={referralCode}
       prefillEmail={prefillEmail}
-      fromLogin={fromLogin && Boolean(prefillEmail)}
+      fromLogin={prefill?.from === "login"}
+      clearPrefill={Boolean(prefill)}
     />
   );
 }
@@ -36,7 +48,7 @@ async function RegisterFormWithNext({
 export default function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[]; ref?: string | string[]; email?: string | string[]; from?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; ref?: string | string[] }>;
 }) {
   return (
     <AuthShell

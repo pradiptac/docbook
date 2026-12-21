@@ -82,7 +82,7 @@ async function Content({ params }: { params: Promise<{ token: string }> }) {
       ) : (
         <div className="flex flex-col gap-2">
           <Link
-            href={`/register?email=${encodeURIComponent(invite.email)}&next=${encodeURIComponent(here)}`}
+            href={`/register?next=${encodeURIComponent(here)}`}
             className="uv-btn-primary h-11"
           >
             Create my account
