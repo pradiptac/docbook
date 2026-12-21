@@ -1505,6 +1505,30 @@
 .cms-bob { animation: cms-bob 6s ease-in-out infinite alternate; }
 .cms-bob-slow { animation: cms-bob 8s ease-in-out -3s infinite alternate; }
 
+/* Medical hero backdrop: soft wash, a slow ECG trace and drifting line icons */
+.cms-med-backdrop {
+  color: var(--cms-accent);
+  background:
+    radial-gradient(60% 70% at 85% 30%, color-mix(in oklab, var(--cms-accent-soft) 70%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 5% 90%, color-mix(in oklab, var(--cms-accent-soft) 45%, transparent), transparent 70%);
+}
+.cms-med-drift { opacity: 0.16; }
+.cms-med-ecg { opacity: 0.22; }
+.cms-med-ecg path { stroke-dasharray: 0.22 0.78; animation: cms-ecg 7s linear infinite; }
+@keyframes cms-ecg { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+[data-theme="docbook-dark"] .cms-med-drift { opacity: 0.22; }
+[data-theme="docbook-dark"] .cms-med-ecg { opacity: 0.32; }
+/* A gentle two-beat pulse for heart icons */
+.cms-med-beat { transform-origin: center; animation: cms-beat 1.6s ease-in-out infinite; }
+@keyframes cms-beat { 0%, 40%, 100% { transform: scale(1); } 12% { transform: scale(1.08); } 24% { transform: scale(1.03); } }
+/* Location prompt: a soft ring that invites the tap */
+.cms-loc-ping { box-shadow: 0 0 0 0 color-mix(in oklab, var(--cms-accent) 40%, transparent); animation: cms-loc-ping 2.4s ease-out infinite; }
+@keyframes cms-loc-ping { to { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .cms-med-ecg path { animation: none; stroke-dasharray: none; }
+  .cms-med-beat, .cms-loc-ping { animation: none !important; }
+}
+
 /* Parallax: background art drifts slower than the page while in view. */
 @supports (animation-timeline: view()) {
   .cms-parallax-art {

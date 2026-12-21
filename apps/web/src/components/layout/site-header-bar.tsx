@@ -5,8 +5,10 @@ import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
 import {
+  BookHeart,
   ChevronDown,
   Hospital,
+  MessageCircleHeart,
   LayoutDashboard,
   Stethoscope,
   LogOut,
@@ -39,6 +41,8 @@ export type HeaderBranding = {
   playStoreUrl?: string | null;
   appStoreUrl?: string | null;
   androidApkUrl?: string | null;
+  /** Medical icons beside the menu links (CMS → General → Site options). */
+  menuIcons?: boolean;
 };
 
 /**
@@ -65,6 +69,8 @@ export function SiteHeaderBar({
   const t = useT();
   const brandHref = user && variant === "app" ? homeHref : "/";
   const brandName = branding?.platformName?.trim() || t("common.brand");
+  const icons = branding?.menuIcons ?? true;
+  const navIcon = "size-4 shrink-0 text-brand";
 
   return (
     <header className="uv-chrome-in sticky top-0 z-40 h-[var(--header-h,3rem)] border-b border-border bg-background/85 backdrop-blur-md transition-[background-color,border-color,backdrop-filter] duration-[175ms] ease-[var(--ease-standard)]">
@@ -84,22 +90,25 @@ export function SiteHeaderBar({
         >
           <Link
             href="/search"
-            className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground"
           >
+            {icons ? <Stethoscope className={navIcon} aria-hidden /> : null}
             {t("nav.findCare")}
           </Link>
           {variant === "marketing" && !area ? (
             <>
               <Link
                 href="/questions"
-                className="hidden h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground lg:inline-flex"
+                className="hidden h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground lg:inline-flex"
               >
+                {icons ? <MessageCircleHeart className={navIcon} aria-hidden /> : null}
                 {t("qa.navLabel")}
               </Link>
               <Link
                 href="/health"
-                className="hidden h-8 items-center rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground lg:inline-flex"
+                className="hidden h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground lg:inline-flex"
               >
+                {icons ? <BookHeart className={navIcon} aria-hidden /> : null}
                 {t("articles.navLabel")}
               </Link>
             </>
@@ -306,6 +315,8 @@ function MobileMenu({
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const close = () => setOpen(false);
+  const icons = branding?.menuIcons ?? true;
+  const sheetIcon = "size-4 shrink-0 text-brand";
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -342,14 +353,17 @@ function MobileMenu({
 
           <nav aria-label="Menu" className="flex flex-col gap-0.5">
             <Link href="/search" onClick={close} className={sheetLinkClass}>
+              {icons ? <Stethoscope className={sheetIcon} aria-hidden /> : null}
               {t("nav.findCare")}
             </Link>
             {area ? null : (
               <>
                 <Link href="/questions" onClick={close} className={sheetLinkClass}>
+                  {icons ? <MessageCircleHeart className={sheetIcon} aria-hidden /> : null}
                   {t("qa.navLabel")}
                 </Link>
                 <Link href="/health" onClick={close} className={sheetLinkClass}>
+                  {icons ? <BookHeart className={sheetIcon} aria-hidden /> : null}
                   {t("articles.navLabel")}
                 </Link>
               </>

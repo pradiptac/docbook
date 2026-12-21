@@ -5088,6 +5088,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/public/nearest-city",
+    "area": "Public",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "GET /api/v1/public/nearest-city?lat=12.97&lng=77.59 → { city } or { city: null }. Turns the visitor's browser location into a city for the home search. Coordinates are rounded to ~1 km and never stored or logged."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/qualifications",
     "area": "Qualifications",
     "access": "Public",

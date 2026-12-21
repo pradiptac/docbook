@@ -337,6 +337,13 @@ export function validateSettingValue(
   if (key.startsWith("community.")) return validateCommunitySetting(key, v);
   if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.")) return validateOffersSetting(key, v);
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
+  if (key === "site.header_icons") return v === "true" || v === "false" ? null : "Pick on or off.";
+  if (key === "analytics.ga4_measurement_id") {
+    return /^G-[A-Z0-9]{4,16}$/.test(v) ? null : "Enter the GA4 measurement ID, like G-AB12CD34EF.";
+  }
+  if (key === "analytics.meta_pixel_id") {
+    return /^\d{10,20}$/.test(v) ? null : "Enter the numeric Meta Pixel ID (10 to 20 digits).";
+  }
   if (key === "sms.app_link_template_id") return /^\d{6,30}$/.test(v) ? null : "Enter the numeric DLT template id.";
   const hosts = STORE_URL_HOSTS[key];
   if (hosts) {
@@ -467,6 +474,13 @@ export const SETTINGS_DEFS = {
     { key: "community.questions_daily_limit" },
     { key: "community.digest_enabled" },
     { key: "community.digest_day" },
+  ],
+  site: [
+    { key: "site.header_icons" },
+  ],
+  analytics: [
+    { key: "analytics.ga4_measurement_id" },
+    { key: "analytics.meta_pixel_id" },
   ],
   ai: [
     {
