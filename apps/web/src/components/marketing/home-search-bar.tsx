@@ -2,7 +2,15 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MapPin, Search, Stethoscope } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  Building2,
+  HeartPulse,
+  MapPin,
+  Search,
+  Stethoscope,
+  UserRound,
+} from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 
 type Speciality = { id: string; name: string; slug: string };
@@ -69,6 +77,54 @@ export function HomeSearchBar({
 }
 
 const MAX_SUGGESTIONS = 8;
+
+type Suggestion =
+  | { kind: "speciality"; id: string; label: string; slug: string }
+  | {
+      kind: "concern";
+      id: string;
+      label: string;
+      slug: string;
+      speciality: string;
+    }
+  | {
+      kind: "doctor";
+      id: string;
+      label: string;
+      slug: string;
+      detail: string | null;
+    }
+  | {
+      kind: "clinic";
+      id: string;
+      label: string;
+      slug: string;
+      detail: string | null;
+    };
+
+const KIND_LABEL: Record<Suggestion["kind"], string> = {
+  speciality: "Speciality",
+  concern: "Health concern",
+  doctor: "Doctor",
+  clinic: "Clinic",
+};
+
+function SuggestionIcon({ kind }: { kind: Suggestion["kind"] }) {
+  const look = {
+    speciality: { Icon: Stethoscope, cls: "bg-[#e6f4f1] text-[#0f766e]" },
+    concern: { Icon: HeartPulse, cls: "bg-[#fdecef] text-[#be3455]" },
+    doctor: { Icon: UserRound, cls: "bg-[#e8f1fb] text-[#1d5fa8]" },
+    clinic: { Icon: Building2, cls: "bg-[#f1ecfb] text-[#6d4bb3]" },
+  }[kind];
+  return (
+    <span
+      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg ${look.cls}`}
+      aria-hidden
+    >
+      <look.Icon className="size-3.5" />
+    </span>
+  );
+}
 const MIN_QUERY = 3;
 
 /** Rank: name starts with the text, then a word starts with it, then contains. */
@@ -182,14 +238,43 @@ function SpecialityInput({
   tryTemplate: string;
 }) {
   const listId = useId();
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const options = useMemo(
-    () => suggest(specialities, value),
-    [specialities, value],
-  );
+  // Live matches from the server (specialities, concerns, doctors, clinics),
+  // with the local speciality list as an instant fallback while they load.
+  const query = value.trim();
+  const [remote, setRemote] = useState<{
+    q: string;
+    items: Suggestion[];
+  } | null>(null);
+  useEffect(() => {
+    if (query.length < MIN_QUERY) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      fetch(`/api/v1/search/suggest?q=${encodeURIComponent(query)}`)
+        .then((r) => (r.ok ? r.json() : { items: [] }))
+        .then((body: { items?: Suggestion[] }) => {
+          if (live) setRemote({ q: query, items: body.items ?? [] });
+        })
+        .catch(() => undefined);
+    }, 180);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+  const options = useMemo<Suggestion[]>(() => {
+    if (remote && remote.q === query) return remote.items;
+    return suggest(specialities, value).map((sp) => ({
+      kind: "speciality" as const,
+      id: sp.id,
+      label: sp.name,
+      slug: sp.slug ?? "",
+    }));
+  }, [remote, query, specialities, value]);
   // Suggestions start after 3 letters, so the box stays calm while typing begins.
   const showList =
     open && value.trim().length >= MIN_QUERY && options.length > 0;
@@ -232,10 +317,15 @@ function SpecialityInput({
     !open && value === "",
   );
 
-  function choose(s: Speciality) {
-    setValue(s.name);
+  function choose(s: Suggestion) {
     setOpen(false);
     setActive(-1);
+    // A doctor or clinic opens their page; a speciality or concern fills the box.
+    if (s.kind === "doctor")
+      return router.push(`/doctor/${encodeURIComponent(s.slug)}`);
+    if (s.kind === "clinic")
+      return router.push(`/clinic/${encodeURIComponent(s.slug)}`);
+    setValue(s.label);
     inputRef.current?.focus();
   }
 
@@ -312,12 +402,14 @@ function SpecialityInput({
                     i === active ? "bg-neutral-100" : ""
                   }`}
                 >
-                  <Stethoscope
-                    aria-hidden
-                    className="size-4 shrink-0 text-neutral-400"
-                  />
-                  <span className="truncate">
-                    <Highlight text={s.name} query={value} />
+                  <SuggestionIcon kind={s.kind} />
+                  <span className="min-w-0 flex-1 truncate">
+                    <Highlight text={s.label} query={value} />
+                  </span>
+                  <span className="shrink-0 text-xs text-neutral-500">
+                    {KIND_LABEL[s.kind]}
+                    {"detail" in s && s.detail ? ` · ${s.detail}` : ""}
+                    {s.kind === "concern" ? ` · ${s.speciality}` : ""}
                   </span>
                 </li>
               ))}
