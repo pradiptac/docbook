@@ -127,6 +127,7 @@ export * from "./settings/service";
 export * from "./settings/branding";
 export * from "./settings/analytics";
 export * from "./settings/site-options";
+export * from "./settings/join-pages";
 export * from "./settings/openai";
 export * from "./media/profile-images";
 export * from "./cms/images";

@@ -26,6 +26,7 @@ const CATEGORIES = [
   { id: "builder", label: "Page builder" },
   { id: "landing", label: "Landing" },
   { id: "home", label: "Home" },
+  { id: "join", label: "Join pages" },
   { id: "general", label: "General" },
   { id: "media", label: "Media" },
   { id: "leads", label: "Leads" },
@@ -140,6 +141,34 @@ async function Content({
             targetType: t.targetType,
             usageCount: usageCount(t.targetType, t._count),
           }))}
+        />
+      </div>
+    );
+  } else if (category === "join") {
+    const joinTab = tab === "clinic" ? "clinic" : "doctor";
+    const cat = joinTab === "clinic" ? "join_clinic" : "join_doctor";
+    body = (
+      <div className="flex flex-col gap-4">
+        <CmsSubTabs
+          category="join"
+          current={joinTab}
+          tabs={[
+            { id: "doctor", label: "For doctors page" },
+            { id: "clinic", label: "For clinics page" },
+          ]}
+        />
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          The top of{" "}
+          <a href={joinTab === "clinic" ? "/for-clinics" : "/for-doctors"} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-4">
+            {joinTab === "clinic" ? "/for-clinics" : "/for-doctors"}
+          </a>
+          . Leave a field empty to keep the built-in text shown in grey.
+        </p>
+        <SettingsForm
+          key={cat}
+          category={cat}
+          saveLabel={joinTab === "clinic" ? "Save clinic page" : "Save doctor page"}
+          initial={await listSettingsByCategory(prisma, cat, [...SETTINGS_DEFS[cat]])}
         />
       </div>
     );
