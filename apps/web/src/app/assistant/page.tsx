@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { AssistantChat } from "./assistant-chat";
+
+export const metadata: Metadata = { title: "Care assistant", robots: { index: false, follow: true } };
 
 async function Content() {
   const branding = await loadPlatformBranding();

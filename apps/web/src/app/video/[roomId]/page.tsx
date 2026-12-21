@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageShell } from "@/components/layout/page-shell";
 import { VideoRoom } from "./video-room";
+
+export const metadata: Metadata = { title: "Video visit", robots: { index: false, follow: false } };
 
 async function Content({
   params,

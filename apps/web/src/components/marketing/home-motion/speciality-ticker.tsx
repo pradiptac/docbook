@@ -61,7 +61,7 @@ export function SpecialityTicker({ items }: { items: Item[] }) {
           {items.map((s) => (
             <li key={s.id}>
               <Link
-                href={`/search?speciality=${encodeURIComponent(s.slug)}`}
+                href={`/specialities/${encodeURIComponent(s.slug)}`}
                 className={chip}
               >
                 {s.name}
@@ -97,7 +97,7 @@ export function SpecialityTicker({ items }: { items: Item[] }) {
             items.map((s) => (
               <li key={`${copy}-${s.id}`} aria-hidden={copy === 1 || undefined}>
                 <Link
-                  href={`/search?speciality=${encodeURIComponent(s.slug)}`}
+                  href={`/specialities/${encodeURIComponent(s.slug)}`}
                   className={chip}
                   tabIndex={copy === 1 ? -1 : undefined}
                 >

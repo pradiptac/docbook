@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslator } from "@/lib/i18n/server-t";
@@ -14,6 +15,8 @@ import { PageShell } from "@/components/layout/page-shell";
 import { MedicalMotion } from "@/components/illustrations/medical-motion";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { CalendarCheck, Clock3 } from "lucide-react";
+
+export const metadata: Metadata = { title: "Booking confirmed", robots: { index: false, follow: false } };
 
 function formatIst(iso: string) {
   return new Intl.DateTimeFormat("en-IN", {

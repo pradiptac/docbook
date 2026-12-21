@@ -1,6 +1,6 @@
 {
   "name": "@docbook/web",
-  "version": "0.13.6",
+  "version": "0.13.7",
   "private": true,
   "scripts": {
     "dev": "next dev --port 3000",
@@ -40,7 +40,8 @@
     "summernote": "^0.9.1",
     "tailwind-merge": "^3.3.1",
     "tw-animate-css": "^1.5.0",
-    "twilio-video": "2.29.0"
+    "twilio-video": "2.29.0",
+    "zod": "^4.1.5"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",

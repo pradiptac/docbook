@@ -5,6 +5,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { resolveTrustedOrigins } from "@/lib/cors";
+import { impersonation } from "@/lib/auth-impersonation";
 
 /**
  * Better Auth server instance (Phase 2 + Expo Phase 11).
@@ -66,7 +67,7 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: resolveTrustedOrigins(),
-  plugins: [expo(), nextCookies()],
+  plugins: [expo(), impersonation(), nextCookies()],
 });
 
 export type Session = typeof auth.$Infer.Session;

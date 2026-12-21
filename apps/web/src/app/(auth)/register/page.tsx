@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Translated } from "@/components/i18n/translated";
@@ -5,6 +6,8 @@ import { BrandedTranslated } from "@/components/i18n/branded-translated";
 import { safeCallbackPath } from "@/lib/role-home";
 import { AuthShell } from "../auth-shell";
 import { RegisterForm } from "./register-form";
+
+export const metadata: Metadata = { title: "Create an account", robots: { index: false, follow: true } };
 
 async function RegisterFormWithNext({
   searchParams,

@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageShell } from "@/components/layout/page-shell";
 import { DoctorOnboardingWizard } from "@/components/doctor/onboarding-wizard";
+
+export const metadata: Metadata = { title: "Register as a doctor", robots: { index: false, follow: true } };
 
 async function Content() {
   const ctx = await getCurrentUserContext();

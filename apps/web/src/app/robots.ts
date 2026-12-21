@@ -19,7 +19,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/search", "/doctor/", "/clinic/", "/book/"],
+        allow: ["/", "/search", "/doctor/", "/clinic/"],
         disallow: [
           "/admin",
           "/admin/",
@@ -29,6 +29,16 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           "/login",
           "/register",
           "/register/",
+          "/book/",
+          "/pay/",
+          "/video/",
+          "/lobby/",
+          "/embed/",
+          "/cms-builder/",
+          "/cms-preview/",
+          "/notifications",
+          "/lab-tests/cart",
+          "/forbidden",
         ],
       },
     ],

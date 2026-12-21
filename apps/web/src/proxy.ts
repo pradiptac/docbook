@@ -35,6 +35,19 @@ async function profileRedirect(request: NextRequest): Promise<NextResponse | nul
   return NextResponse.redirect(url, 308);
 }
 
+/**
+ * Public addresses are lowercase. `/doctor/Dr-Sharma` or `/india/West-Bengal/Kolkata`
+ * answer with a 308 to the lowercase form, so one page never has two URLs.
+ */
+function lowercaseRedirect(request: NextRequest): NextResponse | null {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const { pathname } = request.nextUrl;
+  if (!/[A-Z]/.test(pathname) || pathname.startsWith("/embed/") || pathname.startsWith("/lobby/")) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = pathname.toLowerCase();
+  return NextResponse.redirect(url, 308);
+}
+
 /** Path with no route: Next answers it with the not-found page and a real 404. */
 const NOT_FOUND_PATH = "/_docbook/not-found";
 
@@ -172,7 +185,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!pathname.startsWith("/api/")) {
-    return (await profileRedirect(request)) ?? (await missingPublicRoute(request)) ?? NextResponse.next();
+    return lowercaseRedirect(request) ?? (await profileRedirect(request)) ?? (await missingPublicRoute(request)) ?? NextResponse.next();
   }
 
   if (request.method === "OPTIONS") {
@@ -264,9 +277,12 @@ export const config = {
     "/health/:slug",
     "/lab-tests",
     "/lab-tests/:slug",
+    "/specialities/:slug",
     "/doctors/:city/:speciality",
     "/india/:state/:city",
     "/lobby/:clinic/:branch",
     "/embed/:path*",
+    // Any page path with a capital letter, for the lowercase 308 (not assets or the API).
+    "/((?!_next/|api/)[^.]*[A-Z][^.]*)",
   ],
 };

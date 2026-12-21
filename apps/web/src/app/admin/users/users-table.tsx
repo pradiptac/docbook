@@ -36,6 +36,32 @@ export function AdminUsersTable({
 }) {
   const router = useRouter();
   const [manageId, setManageId] = useState<string | null>(null);
+  const [loginAs, setLoginAs] = useState<AdminUserRow | null>(null);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  async function startLoginAs(user: AdminUserRow) {
+    setLoginBusy(true);
+    setLoginError(null);
+    try {
+      const res = await fetch("/api/auth/docbook/impersonate", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: user.id }),
+      });
+      const data = (await res.json().catch(() => null)) as { home?: string; message?: string } | null;
+      if (!res.ok) {
+        setLoginError(data?.message ?? "Could not log in as this user.");
+        setLoginBusy(false);
+        return;
+      }
+      window.location.assign(data?.home ?? "/");
+    } catch {
+      setLoginError("Could not log in as this user.");
+      setLoginBusy(false);
+    }
+  }
   const managing = users.find((u) => u.id === manageId) ?? null;
 
   const columns: DataTableColumn<AdminUserRow>[] = [
@@ -124,6 +150,17 @@ export function AdminUsersTable({
                   >
                     Manage roles
                   </Menu.Item>
+                  {!r.roles.includes("SUPER_ADMIN") ? (
+                    <Menu.Item
+                      className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
+                      onClick={() => {
+                        setLoginError(null);
+                        setLoginAs(r);
+                      }}
+                    >
+                      Log in as {r.name.split(" ")[0] || "user"}
+                    </Menu.Item>
+                  ) : null}
                   {r.doctorProfileId ? (
                     <Menu.Item
                       className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
@@ -168,6 +205,52 @@ export function AdminUsersTable({
                   </Dialog.Close>
                 </div>
                 <UserRoleControls userId={managing.id} roles={managing.roles} />
+              </Dialog.Popup>
+            </Dialog.Viewport>
+          </Dialog.Portal>
+        </Dialog.Root>
+      ) : null}
+
+      {loginAs ? (
+        <Dialog.Root
+          open
+          onOpenChange={(open) => {
+            if (!open && !loginBusy) setLoginAs(null);
+          }}
+        >
+          <Dialog.Portal>
+            <Dialog.Backdrop className="db-modal-backdrop fixed inset-0 z-50 bg-black/30" />
+            <Dialog.Viewport className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+              <Dialog.Popup className="db-modal-panel pointer-events-auto w-full max-w-md rounded-[16px] border border-border bg-background p-5 shadow-high outline-none">
+                <Dialog.Title className="font-heading text-lg font-semibold">
+                  Log in as {loginAs.name}?
+                </Dialog.Title>
+                <Dialog.Description className="mt-1 text-sm text-muted-foreground">
+                  You&rsquo;ll see Docbook as {loginAs.email} sees it and can edit their data on their behalf. A
+                  bar at the top shows who you are logged in as, with a button to return to admin. The session
+                  ends after one hour and is recorded in the audit log.
+                </Dialog.Description>
+                {loginError ? (
+                  <p role="alert" className="mt-3 text-sm text-destructive">
+                    {loginError}
+                  </p>
+                ) : null}
+                <div className="mt-5 flex justify-end gap-2">
+                  <Dialog.Close
+                    disabled={loginBusy}
+                    className="db-press inline-flex h-9 items-center rounded-[8px] border border-border px-3 text-sm hover:bg-foreground/[.04]"
+                  >
+                    Cancel
+                  </Dialog.Close>
+                  <button
+                    type="button"
+                    disabled={loginBusy}
+                    onClick={() => startLoginAs(loginAs)}
+                    className="db-press inline-flex h-9 items-center rounded-[8px] bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
+                  >
+                    {loginBusy ? "Logging in…" : "Log in as user"}
+                  </button>
+                </div>
               </Dialog.Popup>
             </Dialog.Viewport>
           </Dialog.Portal>

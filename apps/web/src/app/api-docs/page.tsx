@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { PageShell } from "@/components/layout/page-shell";
 import { ScalarReference } from "./scalar-reference";
+
+export const metadata: Metadata = {
+  title: "API docs",
+  description: "Docbook REST API reference for partner apps: doctors, clinics, slots and bookings.",
+  alternates: { canonical: "/api-docs" },
+  openGraph: { title: "API docs", url: "/api-docs", type: "website" },
+};
 
 export default function ApiDocsPage() {
   return (

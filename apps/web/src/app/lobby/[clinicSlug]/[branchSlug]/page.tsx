@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getPublicBranchLobby } from "@docbook/business-logic";
 import { LobbyBoard } from "./lobby-board";
+
+export const metadata: Metadata = { title: "Waiting room", robots: { index: false, follow: false } };
 
 export default function LobbyPage({
   params,

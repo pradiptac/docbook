@@ -41,7 +41,7 @@ async function NeedTiles({ s }: { s: Section }) {
     <ul className={cn("grid grid-cols-2 gap-3 text-left sm:gap-4 lg:grid-cols-4", animate && "db-stagger")}>
       {list.map((it, i) => {
         const slug = str(it.speciality);
-        const href = slug ? `/search?speciality=${encodeURIComponent(slug)}` : "/search";
+        const href = slug ? `/specialities/${encodeURIComponent(slug)}` : "/search";
         const name = slug ? names.get(slug) : null;
         return (
           <li key={str(it._id, String(i))} style={{ ["--i" as string]: i }}>
