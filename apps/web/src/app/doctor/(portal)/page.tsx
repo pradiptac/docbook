@@ -17,6 +17,8 @@ import { getTranslator } from "@/lib/i18n/server-t";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
+import { UpcomingBookingsPanel } from "@/components/appointments/upcoming-bookings-panel";
+import { loadUpcomingBookings } from "@/lib/upcoming-bookings";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   OnboardingChecklist,
@@ -62,7 +64,7 @@ async function Content() {
 
   const date = todayIstDateString();
   const now = new Date();
-  const [queueRaw, associationInbox, strength, confirmedAhead] = await Promise.all([
+  const [queueRaw, associationInbox, strength, confirmedAhead, upcoming] = await Promise.all([
     listDoctorDayQueue(prisma, ctx.me.user.id, { date }),
     listDoctorAssociationInbox(prisma, ctx.me.user.id).catch(() => []),
     doctorStrength(prisma, doctor.id).catch(() => null),
@@ -77,6 +79,7 @@ async function Content() {
         },
       })
       .catch(() => 0),
+    loadUpcomingBookings(prisma, { doctorProfileId: doctor.id }, { todayIst: date }).catch(() => ({ days: [], total: 0, shown: 0 })),
   ]);
   const queue = queueRaw.map(toQueueAppointmentDto);
   const kpi = summarizeQueue(queue);
@@ -176,6 +179,8 @@ async function Content() {
           />
         </div>
       ) : null}
+
+      <UpcomingBookingsPanel data={upcoming} href="/doctor/appointments" className="uv-fade-up-delay-2" />
 
       <div className="uv-fade-up-delay-2 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="uv-panel flex flex-col gap-3 p-4 sm:p-5">

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MoreHorizontal } from "lucide-react";
+import { MapPin, MoreHorizontal, Stethoscope, Users } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { DemoBadge, useDemoFlag } from "@/components/admin/demo-flag";
 import {
@@ -14,8 +14,15 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/ui/data-table/DataTable";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { fmtDate, humanizeEnum } from "@/lib/status";
+import {
+  ChipList,
+  EntityAvatar,
+  MiniStat,
+  PeopleStatus,
+  RelativeDate,
+} from "@/components/admin/people-ui";
+import { humanizeEnum } from "@/lib/status";
+import { FacilityChip } from "./clinic-ui";
 
 export type AdminClinicRow = {
   id: string;
@@ -36,11 +43,14 @@ export type AdminClinicRow = {
 };
 
 export function AdminClinicsTable({
+  now,
   clinics,
   total,
   page,
   pageSize,
 }: {
+  /** Server time, for "3 days ago" dates. */
+  now: number;
   clinics: AdminClinicRow[];
   total: number;
   page: number;
@@ -57,33 +67,48 @@ export function AdminClinicsTable({
       primary: true,
       sortValue: (r) => r.name,
       cell: (r) => (
-        <div className="min-w-0">
-          <Link
-            href={`/admin/clinics/${r.id}`}
-            className="truncate font-medium hover:underline"
-          >
-            {r.name}
-          </Link>
-          {r.isDemo ? <DemoBadge /> : null}
-          <p className="truncate text-xs text-muted-foreground">
-            {r.legalName ?? `/${r.slug}`}
-          </p>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <EntityAvatar name={r.name} kind="clinic" />
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Link
+                href={`/admin/clinics/${r.id}`}
+                className="truncate font-medium hover:underline"
+              >
+                {r.name}
+              </Link>
+              {r.isDemo ? <DemoBadge /> : null}
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+              {r.legalName ?? `/${r.slug}`}
+            </p>
+          </div>
         </div>
       ),
     },
     {
       id: "type",
       header: "Type",
-      sortValue: (r) => r.facilityType,
-      cell: (r) => humanizeEnum(r.facilityType),
+      sortValue: (r) => humanizeEnum(r.facilityType),
+      cell: (r) => <FacilityChip type={r.facilityType} />,
     },
     {
       id: "location",
       header: "City / State",
-      cell: (r) =>
+      sortValue: (r) =>
         r.primaryBranch
           ? `${r.primaryBranch.city}, ${r.primaryBranch.state}`
-          : "—",
+          : null,
+      cell: (r) =>
+        r.primaryBranch ? (
+          <ChipList
+            items={[r.primaryBranch.city, r.primaryBranch.state].filter(
+              (v, i, a) => v && a.indexOf(v) === i,
+            )}
+          />
+        ) : (
+          "—"
+        ),
     },
     {
       id: "doctors",
@@ -92,9 +117,15 @@ export function AdminClinicsTable({
       cell: (r) => (
         <Link
           href={`/admin/clinics/${r.id}?tab=doctors`}
-          className="rounded-full bg-[var(--db-brand-soft,#E7F1F0)] px-2 py-0.5 text-xs font-medium text-[var(--db-brand-ink,#0A4F4C)] hover:underline"
+          className="rounded-md hover:underline"
+          aria-label={`${r.registeredDoctors} registered doctors at ${r.name}`}
         >
-          {r.registeredDoctors}
+          <MiniStat
+            icon={Stethoscope}
+            value={r.registeredDoctors}
+            label="Registered doctors"
+            hue="teal"
+          />
         </Link>
       ),
     },
@@ -102,35 +133,53 @@ export function AdminClinicsTable({
       id: "branches",
       header: "Branches",
       sortValue: (r) => r.branchCount,
-      cell: (r) => r.branchCount,
+      cell: (r) => (
+        <MiniStat
+          icon={MapPin}
+          value={r.branchCount}
+          label="Branches"
+          hue="peach"
+        />
+      ),
     },
     {
       id: "staff",
       header: "Staff",
       sortValue: (r) => r.staffCount,
-      cell: (r) => r.staffCount,
+      cell: (r) => (
+        <MiniStat icon={Users} value={r.staffCount} label="Staff" hue="mint" />
+      ),
     },
     {
       id: "status",
       header: "Verification",
       sortValue: (r) => r.verificationStatus,
-      cell: (r) => <StatusBadge status={r.verificationStatus} />,
+      cell: (r) => <PeopleStatus status={r.verificationStatus} />,
     },
     {
       id: "owner",
       header: "Owner",
+      sortValue: (r) => r.owner?.name ?? null,
       cell: (r) =>
         r.owner ? (
-          <span className="text-sm">{r.owner.name}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <EntityAvatar name={r.owner.name} size="sm" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm">{r.owner.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {r.owner.email}
+              </span>
+            </span>
+          </span>
         ) : (
-          <span className="text-muted-foreground">Invite pending</span>
+          <PeopleStatus status="INVITED" label="Invite pending" />
         ),
     },
     {
       id: "created",
       header: "Created",
       sortValue: (r) => new Date(r.createdAt).getTime(),
-      cell: (r) => fmtDate(r.createdAt),
+      cell: (r) => <RelativeDate date={r.createdAt} now={now} />,
     },
   ];
 

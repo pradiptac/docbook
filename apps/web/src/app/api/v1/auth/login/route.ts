@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { takeRateLimitAsync } from "@docbook/business-logic";
 import { loginBodySchema } from "@docbook/validation";
 import { APIError } from "better-auth/api";
+import { prisma } from "@docbook/database";
 import { auth } from "@/lib/auth";
 import { clientIpFromHeaders } from "@/lib/client-ip";
 
@@ -74,6 +75,21 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     if (error instanceof APIError) {
+      // No account with this email at all: say so, so the sign-in page can
+      // move the person straight to "create account" (keeping their booking).
+      // The 20-a-minute limit above keeps this from being used to scan emails.
+      const known = await prisma.user
+        .findFirst({ where: { email: { equals: parsed.data.email.trim(), mode: "insensitive" } }, select: { id: true } })
+        .catch(() => ({ id: "unknown" }));
+      if (!known) {
+        return Response.json(
+          {
+            code: "ACCOUNT_NOT_FOUND",
+            message: "There is no account with this email yet.",
+          },
+          { status: 404, headers: { "cache-control": "no-store" } },
+        );
+      }
       return Response.json(
         {
           code: "INVALID_CREDENTIALS",

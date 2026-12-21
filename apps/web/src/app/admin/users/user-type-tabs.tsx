@@ -5,18 +5,23 @@ import { useSearchParams } from "next/navigation";
 import type { UserRoleName } from "@docbook/database";
 import { useT } from "@/components/i18n/locale-provider";
 import type { MessageKey } from "@docbook/i18n";
+import { HUE_BAR, HUE_TILE, type Hue } from "@/lib/hues";
+import { cn } from "@/lib/utils";
 
+/** Hues follow the people-pages colour language (patients sky, doctors teal …). */
 const TABS: {
   role: UserRoleName | null;
   labelKey: MessageKey;
+  hue: Hue;
 }[] = [
-  { role: null, labelKey: "admin.users.tabAll" },
-  { role: "PATIENT", labelKey: "admin.users.tabPatients" },
-  { role: "DOCTOR", labelKey: "admin.users.tabDoctors" },
-  { role: "CLINIC_OWNER", labelKey: "admin.users.tabClinicOwners" },
-  { role: "CLINIC_STAFF", labelKey: "admin.users.tabClinicStaff" },
-  { role: "SUPER_ADMIN", labelKey: "admin.users.tabSuperAdmins" },
+  { role: null, labelKey: "admin.users.tabAll", hue: "amber" },
+  { role: "PATIENT", labelKey: "admin.users.tabPatients", hue: "sky" },
+  { role: "DOCTOR", labelKey: "admin.users.tabDoctors", hue: "teal" },
+  { role: "CLINIC_OWNER", labelKey: "admin.users.tabClinicOwners", hue: "lavender" },
+  { role: "CLINIC_STAFF", labelKey: "admin.users.tabClinicStaff", hue: "mint" },
+  { role: "SUPER_ADMIN", labelKey: "admin.users.tabSuperAdmins", hue: "peach" },
 ];
+
 
 export type UserRoleCounts = {
   all: number;
@@ -43,7 +48,7 @@ export function UserTypeTabs({ counts }: { counts: UserRoleCounts }) {
       role="tablist"
       aria-label={t("admin.users.typeTabs")}
       title={t("admin.users.multiRoleHint")}
-      className="mb-4 flex gap-1 overflow-x-auto border-b border-border"
+      className="mb-4 flex gap-1.5 overflow-x-auto pb-1"
     >
       {TABS.map((tab) => {
         const selected =
@@ -55,21 +60,23 @@ export function UserTypeTabs({ counts }: { counts: UserRoleCounts }) {
             key={tab.role ?? "all"}
             role="tab"
             aria-selected={selected}
+            aria-controls="admin-users-panel"
             title={t("admin.users.multiRoleHint")}
             href={hrefFor(tab.role)}
-            className={`shrink-0 border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors ${
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors",
               selected
-                ? "border-[var(--db-brand)] font-medium text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
+                ? cn("border-transparent", HUE_TILE[tab.hue])
+                : "border-border bg-card text-muted-foreground hover:text-foreground",
+            )}
           >
+            <span aria-hidden className={cn("size-2 rounded-full", HUE_BAR[tab.hue])} />
             {t(tab.labelKey)}
             <span
-              className={`ml-2 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
-                selected
-                  ? "bg-[var(--db-brand-soft)] text-[var(--db-brand-ink)]"
-                  : "bg-foreground/[.06] text-muted-foreground"
-              }`}
+              className={cn(
+                "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs tabular-nums",
+                selected ? "bg-background/60" : "bg-muted",
+              )}
             >
               {count}
             </span>

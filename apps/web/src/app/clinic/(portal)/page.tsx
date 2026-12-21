@@ -1,3 +1,4 @@
+import { CalendarDays, CircleCheck, Hourglass, UserX } from "lucide-react";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -20,6 +21,8 @@ import { getTranslator } from "@/lib/i18n/server-t";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { KpiCard } from "@/components/ui/kpi-card";
+import { UpcomingBookingsPanel } from "@/components/appointments/upcoming-bookings-panel";
+import { loadUpcomingBookings } from "@/lib/upcoming-bookings";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PendingAssociationInbox } from "@/components/associations/pending-association-inbox";
 import { ProfileStrengthCard } from "@/components/profile/profile-strength-card";
@@ -132,6 +135,11 @@ async function Content() {
     );
   }
   const kpi = summarizeQueue(queue);
+  const upcoming = await loadUpcomingBookings(
+    prisma,
+    { OR: [{ clinicBranch: { clinicId: clinic.id } }, { association: { clinicId: clinic.id } }] },
+    { todayIst: date },
+  ).catch(() => ({ days: [], total: 0, shown: 0 }));
   // Owners see how complete the clinic profile is (hidden at 100%).
   const strength = isOwner ? await clinicStrength(prisma, clinic.id).catch(() => null) : null;
   const nextUp = queue.find(
@@ -196,10 +204,10 @@ async function Content() {
       ) : null}
 
       <section className="uv-fade-up-delay grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <KpiCard label="Today's appointments" value={kpi.total} />
-        <KpiCard label="Waiting / in consult" value={kpi.waiting} />
-        <KpiCard label="Completed" value={kpi.completed} />
-        <KpiCard label="No-shows" value={kpi.noShow} />
+        <KpiCard label="Today's appointments" value={kpi.total} tone="teal" icon={<CalendarDays aria-hidden />} />
+        <KpiCard label="Waiting / in consult" value={kpi.waiting} tone="amber" icon={<Hourglass aria-hidden />} />
+        <KpiCard label="Completed" value={kpi.completed} tone="mint" icon={<CircleCheck aria-hidden />} />
+        <KpiCard label="No-shows" value={kpi.noShow} tone="rose" icon={<UserX aria-hidden />} />
       </section>
 
       {associationInbox.length > 0 ? (
@@ -214,6 +222,8 @@ async function Content() {
           />
         </div>
       ) : null}
+
+      <UpcomingBookingsPanel data={upcoming} href="/clinic/appointments" showDoctor className="uv-fade-up-delay-2" />
 
       <div className="uv-fade-up-delay-2 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="uv-panel flex flex-col gap-3 p-4 sm:p-5">

@@ -219,13 +219,16 @@ export function BookClient({
   const requestId = useRef(0);
   const userChangedContext = useRef(false);
 
+  // Where to come back to after signing in or creating an account: the
+  // choices made on this page (place, day, slot, visit type), not just the
+  // link the page was opened with, so the booking carries on where it was.
   const loginNext = useMemo(() => {
     const params = new URLSearchParams();
-    if (initialAssociationId) params.set("associationId", initialAssociationId);
-    if (initialLocationId) params.set("locationId", initialLocationId);
-    if (initialDate) params.set("date", initialDate);
-    if (initialStartsAt) params.set("startsAt", initialStartsAt);
-    if (initialModality === "TELEMEDICINE" || initialModality === "HOME_VISIT") params.set("modality", initialModality);
+    if (contextKey.startsWith("assoc:")) params.set("associationId", contextKey.slice(6));
+    else if (contextKey.startsWith("loc:")) params.set("locationId", contextKey.slice(4));
+    if (date) params.set("date", date);
+    if (selected) params.set("startsAt", selected);
+    if (modality === "TELEMEDICINE" || modality === "HOME_VISIT") params.set("modality", modality);
     if (fromWaitlist) params.set("from", "waitlist");
     if (waitlistId) params.set("waitlistId", waitlistId);
     if (channel) {
@@ -234,17 +237,7 @@ export function BookClient({
     }
     const q = params.toString();
     return `/book/${encodeURIComponent(slug)}${q ? `?${q}` : ""}`;
-  }, [
-    slug,
-    initialAssociationId,
-    initialLocationId,
-    initialDate,
-    initialStartsAt,
-    initialModality,
-    fromWaitlist,
-    waitlistId,
-    channel,
-  ]);
+  }, [slug, contextKey, date, selected, modality, fromWaitlist, waitlistId, channel]);
 
   const selectedContext = useMemo(() => {
     if (contextKey.startsWith("loc:")) {
