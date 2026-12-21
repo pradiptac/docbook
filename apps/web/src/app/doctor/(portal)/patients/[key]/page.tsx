@@ -1,0 +1,273 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import {
+  ArrowLeft,
+  CalendarCheck,
+  CalendarClock,
+  ClipboardList,
+  History,
+  House,
+  Mail,
+  Phone,
+  Pill,
+  ShieldCheck,
+  Stethoscope,
+  TriangleAlert,
+  UserX,
+  Users,
+  Video,
+} from "lucide-react";
+import { prisma } from "@docbook/database";
+import { getMyPatient, requireRoles, type MyPatientDetail } from "@docbook/business-logic";
+import { getCurrentUserContext } from "@/lib/session";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { EntityAvatar } from "@/components/admin/people-ui";
+
+type Visit = MyPatientDetail["past"][number];
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  });
+const dateOnly = (ymd: string) =>
+  new Date(`${ymd}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+const MODALITY = {
+  TELEMEDICINE: { label: "Video", icon: Video, tone: "bg-hue-sky-soft text-hue-sky" },
+  HOME_VISIT: { label: "Home visit", icon: House, tone: "bg-hue-peach-soft text-hue-peach" },
+  IN_PERSON: { label: "In clinic", icon: Stethoscope, tone: "bg-hue-teal-soft text-hue-teal" },
+} as const;
+const modalityOf = (m: string) => MODALITY[m as keyof typeof MODALITY] ?? MODALITY.IN_PERSON;
+
+const RELATION: Record<string, string> = { SELF: "Self", PARENT: "Parent", SPOUSE: "Spouse", CHILD: "Child", OTHER: "Family" };
+
+function Fact({ icon: Icon, tone, label, value }: { icon: typeof Phone; tone: string; label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3">
+      <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg ${tone}`}>
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="truncate text-sm font-semibold">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function VisitRow({ v, open }: { v: Visit; open: boolean }) {
+  const look = modalityOf(v.modality);
+  const Icon = look.icon;
+  const notes = [
+    v.chiefComplaint ? ["Complaint", v.chiefComplaint] : null,
+    v.assessment ? ["Assessment", v.assessment] : null,
+    v.plan ? ["Plan", v.plan] : null,
+  ].filter(Boolean) as [string, string][];
+  return (
+    <li className="flex flex-col gap-2 py-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg ${look.tone}`} title={look.label}>
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1 basis-52">
+          <p className="text-sm font-medium tabular-nums">{when(v.at)}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {look.label}
+            {v.place ? ` · ${v.place}` : ""}
+            {v.token != null ? ` · Token ${v.token}` : ""}
+          </p>
+        </div>
+        <StatusBadge status={v.status} />
+        {open ? (
+          <Link href={`/doctor/consult/${v.id}`} className="uv-btn-secondary h-8 px-3 text-xs">
+            Open visit
+          </Link>
+        ) : null}
+      </div>
+      {v.symptoms ? (
+        <p className="ml-12 text-sm">
+          <span className="text-muted-foreground">Reported: </span>
+          {v.symptoms}
+        </p>
+      ) : null}
+      {notes.length ? (
+        <dl className="ml-12 grid gap-1 text-sm sm:grid-cols-[7rem_1fr]">
+          {notes.map(([k, val]) => (
+            <div key={k} className="contents">
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="whitespace-pre-line">{val}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {v.medicines.length ? (
+        <p className="ml-12 flex flex-wrap items-center gap-1.5 text-xs">
+          <Pill className="size-3.5 text-hue-rose" aria-hidden />
+          {v.medicines.map((m, i) => (
+            <span key={`${m}-${i}`} className="rounded-full bg-hue-rose-soft px-2 py-0.5 text-hue-rose">
+              {m}
+            </span>
+          ))}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+async function Content({ params }: { params: Promise<{ key: string }> }) {
+  const { key: raw } = await params;
+  const key = decodeURIComponent(raw);
+  const ctx = await getCurrentUserContext();
+  if (!ctx) redirect(`/login?next=${encodeURIComponent(`/doctor/patients/${raw}`)}`);
+  try {
+    requireRoles(ctx.roles, ["DOCTOR", "SUPER_ADMIN"]);
+  } catch {
+    redirect("/register/doctor");
+  }
+  const p = await getMyPatient(prisma, ctx.me.user.id, key).catch(() => null);
+  if (!p) notFound();
+
+  const who = [
+    p.relationship && p.relationship !== "SELF" ? RELATION[p.relationship] : null,
+    p.age != null ? `${p.age} yrs` : null,
+    p.bookedBy ? `booked by ${p.bookedBy}` : null,
+  ].filter(Boolean);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Link href="/doctor/patients" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden /> My patients
+      </Link>
+
+      <header className="uv-panel flex flex-col gap-4 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <EntityAvatar name={p.name} kind="patient" size="lg" />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-heading text-2xl font-semibold tracking-tight">{p.name}</h1>
+            <p className="text-sm text-muted-foreground">{who.length ? who.join(" · ") : "Patient"}</p>
+          </div>
+          {p.phone ? (
+            <a href={`tel:${p.phone}`} className="uv-btn-secondary h-9 gap-1.5 px-3 text-sm">
+              <Phone className="size-4" aria-hidden /> Call
+            </a>
+          ) : null}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Fact icon={Phone} tone="bg-hue-teal-soft text-hue-teal" label="Phone" value={p.phone ?? "Not shared"} />
+          <Fact icon={Mail} tone="bg-hue-sky-soft text-hue-sky" label="Email" value={p.email} />
+          <Fact
+            icon={History}
+            tone="bg-hue-mint-soft text-hue-mint"
+            label="Visits with you"
+            value={`${p.completed} completed${p.noShows ? ` · ${p.noShows} missed` : ""}`}
+          />
+          <Fact
+            icon={ShieldCheck}
+            tone="bg-hue-lavender-soft text-hue-lavender"
+            label="ABHA"
+            value={p.abhaLinked ? "Linked" : "Not linked"}
+          />
+        </div>
+        {p.allergies || p.currentMedicines ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {p.allergies ? (
+              <div className="flex items-start gap-3 rounded-xl bg-hue-amber-soft p-3 text-sm">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-hue-amber" aria-hidden />
+                <p>
+                  <span className="font-semibold">Allergies: </span>
+                  {p.allergies}
+                </p>
+              </div>
+            ) : null}
+            {p.currentMedicines ? (
+              <div className="flex items-start gap-3 rounded-xl bg-hue-rose-soft p-3 text-sm">
+                <Pill className="mt-0.5 size-4 shrink-0 text-hue-rose" aria-hidden />
+                <p>
+                  <span className="font-semibold">Current medicines: </span>
+                  {p.currentMedicines}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </header>
+
+      <section className="uv-panel flex flex-col p-4 sm:p-5" aria-labelledby="upcoming-h">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-hue-lavender-soft text-hue-lavender">
+            <CalendarClock className="size-4" aria-hidden />
+          </span>
+          <h2 id="upcoming-h" className="font-semibold">
+            Upcoming visits <span className="font-normal text-muted-foreground">({p.upcoming.length})</span>
+          </h2>
+        </div>
+        {p.upcoming.length ? (
+          <ul className="divide-y divide-border">
+            {p.upcoming.map((v) => (
+              <VisitRow key={v.id} v={v} open />
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">Nothing booked right now.</p>
+        )}
+      </section>
+
+      {p.followUps.length ? (
+        <section className="uv-panel flex flex-col gap-2 p-4 sm:p-5" aria-labelledby="fu-h">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-hue-amber-soft text-hue-amber">
+              <CalendarCheck className="size-4" aria-hidden />
+            </span>
+            <h2 id="fu-h" className="font-semibold">Follow-ups</h2>
+          </div>
+          <ul className="flex flex-col gap-1 text-sm">
+            {p.followUps.map((f) => (
+              <li key={f.dueDate + (f.note ?? "")}>
+                Due {dateOnly(f.dueDate)}
+                {f.note ? <span className="text-muted-foreground"> · {f.note}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section className="uv-panel flex flex-col p-4 sm:p-5" aria-labelledby="past-h">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-hue-teal-soft text-hue-teal">
+            <ClipboardList className="size-4" aria-hidden />
+          </span>
+          <h2 id="past-h" className="font-semibold">
+            Visit history <span className="font-normal text-muted-foreground">({p.past.length})</span>
+          </h2>
+        </div>
+        {p.past.length ? (
+          <ul className="divide-y divide-border">
+            {p.past.map((v) => (
+              <VisitRow key={v.id} v={v} open={v.status === "COMPLETED"} />
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+            {p.upcoming.length ? <Users className="size-4" aria-hidden /> : <UserX className="size-4" aria-hidden />}
+            {p.upcoming.length ? "First visit with you is coming up." : "No past visits yet."}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default function DoctorPatientPage({ params }: { params: Promise<{ key: string }> }) {
+  return (
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-muted" />}>
+      <Content params={params} />
+    </Suspense>
+  );
+}

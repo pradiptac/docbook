@@ -8,6 +8,8 @@ const upcomingSelect = {
   startsAt: true,
   status: true,
   modality: true,
+  patientUserId: true,
+  familyMemberId: true,
   patient: { select: { name: true } },
   familyMember: { select: { fullName: true } },
   doctor: { select: { displayName: true, slug: true } },

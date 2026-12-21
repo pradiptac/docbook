@@ -15,6 +15,7 @@ export function UpcomingBookingsPanel({
   data,
   href,
   showDoctor = false,
+  patientBase,
   className = "",
 }: {
   data: { days: UpcomingDay[]; total: number; shown: number };
@@ -22,6 +23,8 @@ export function UpcomingBookingsPanel({
   href: string;
   /** Clinic view: name the doctor on each booking. */
   showDoctor?: boolean;
+  /** Patient file route, e.g. "/doctor/patients": each row links to the patient. */
+  patientBase?: string;
   className?: string;
 }) {
   return (
@@ -72,7 +75,17 @@ export function UpcomingBookingsPanel({
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="flex min-w-0 gap-1 text-sm font-medium">
-                          <span className="shrink-0 tabular-nums">{fmtTime(a.startsAt.toISOString())} ·</span> <span className="truncate">{who}</span>
+                          <span className="shrink-0 tabular-nums">{fmtTime(a.startsAt.toISOString())} ·</span>{" "}
+                          {patientBase ? (
+                            <Link
+                              href={`${patientBase}/${encodeURIComponent(`${a.patientUserId}:${a.familyMemberId ?? ""}`)}`}
+                              className="truncate underline-offset-2 hover:text-brand hover:underline"
+                            >
+                              {who}
+                            </Link>
+                          ) : (
+                            <span className="truncate">{who}</span>
+                          )}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {showDoctor ? `${doctor} · ${look.label}` : place}

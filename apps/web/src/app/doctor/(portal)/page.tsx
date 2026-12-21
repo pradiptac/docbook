@@ -180,7 +180,7 @@ async function Content() {
         </div>
       ) : null}
 
-      <UpcomingBookingsPanel data={upcoming} href="/doctor/appointments" className="uv-fade-up-delay-2" />
+      <UpcomingBookingsPanel data={upcoming} href="/doctor/appointments" patientBase="/doctor/patients" className="uv-fade-up-delay-2" />
 
       <div className="uv-fade-up-delay-2 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="uv-panel flex flex-col gap-3 p-4 sm:p-5">

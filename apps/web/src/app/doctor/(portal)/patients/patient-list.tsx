@@ -1,17 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing, Check, Phone } from "lucide-react";
+import Link from "next/link";
+import { BellRing, CalendarClock, Check, ChevronRight, History, Phone } from "lucide-react";
 import type { MyPatient } from "@docbook/business-logic";
+import { EntityAvatar } from "@/components/admin/people-ui";
 
 const STATE: Record<MyPatient["state"], { label: string; cls: string }> = {
-  overdue: { label: "Follow-up overdue", cls: "bg-warning-soft text-warning" },
-  due: { label: "Follow-up due", cls: "bg-brand-soft text-brand" },
+  upcoming: { label: "Upcoming visit", cls: "bg-hue-lavender-soft text-hue-lavender" },
+  overdue: { label: "Follow-up overdue", cls: "bg-hue-amber-soft text-hue-amber" },
+  due: { label: "Follow-up due", cls: "bg-hue-teal-soft text-hue-teal" },
   lapsed: { label: "Not seen lately", cls: "bg-muted text-muted-foreground" },
-  active: { label: "Recent", cls: "bg-muted text-muted-foreground" },
+  active: { label: "Recent", cls: "bg-hue-mint-soft text-hue-mint" },
 };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const dayTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  });
+
+export const patientHref = (key: string) => `/doctor/patients/${encodeURIComponent(key)}`;
 
 export function PatientList({ patients }: { patients: MyPatient[] }) {
   const [sent, setSent] = useState<Record<string, string>>({});
@@ -32,7 +47,7 @@ export function PatientList({ patients }: { patients: MyPatient[] }) {
   if (!patients.length) {
     return (
       <div className="uv-panel p-8 text-center text-sm text-muted-foreground">
-        No patients here yet. Completed visits show up in this list.
+        No patients here yet. Anyone who books with you shows up in this list.
       </div>
     );
   }
@@ -41,30 +56,45 @@ export function PatientList({ patients }: { patients: MyPatient[] }) {
     <ul className="uv-panel divide-y divide-border">
       {patients.map((p) => {
         const s = STATE[p.state];
-        const recent = !p.canRecall && p.lastRecallAt;
+        const recent = p.visits > 0 && !p.canRecall && p.lastRecallAt;
         const note = sent[p.key];
         return (
           <li key={p.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-medium">{p.name}</span>
-              <span className="text-xs text-muted-foreground">
-                {p.visits} {p.visits === 1 ? "visit" : "visits"} · last {day(p.lastVisit)}
-                {p.followUpDue ? ` · follow-up ${day(p.followUpDue)}` : ""}
+            <Link
+              href={patientHref(p.key)}
+              className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <EntityAvatar name={p.name} kind="patient" />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-medium group-hover:text-brand">{p.name}</span>
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                  {p.nextVisit ? (
+                    <span className="inline-flex items-center gap-1 text-hue-lavender">
+                      <CalendarClock className="size-3.5" aria-hidden />
+                      Next {dayTime(p.nextVisit)}
+                    </span>
+                  ) : null}
+                  <span className="inline-flex items-center gap-1">
+                    <History className="size-3.5" aria-hidden />
+                    {p.visits ? `${p.visits} ${p.visits === 1 ? "visit" : "visits"} · last ${day(p.lastVisit!)}` : "First visit"}
+                  </span>
+                  {p.followUpDue ? <span>Follow-up {day(p.followUpDue)}</span> : null}
+                </span>
               </span>
-            </div>
+            </Link>
             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}>{s.label}</span>
             {p.phone ? (
               <a href={`tel:${p.phone}`} className="uv-btn-ghost h-8 px-2 text-xs" aria-label={`Call ${p.name}`}>
                 <Phone className="size-3.5" aria-hidden />
               </a>
             ) : null}
-            {note ? (
+            {p.visits === 0 ? null : note ? (
               <span className="inline-flex items-center gap-1 text-xs text-brand">
                 <Check className="size-3.5" aria-hidden /> {note}
               </span>
             ) : recent ? (
               <span className="text-xs text-muted-foreground">Reminded {day(p.lastRecallAt!)}</span>
-            ) : (
+            ) : p.state !== "upcoming" ? (
               <button
                 type="button"
                 disabled={busy === p.key}
@@ -74,7 +104,10 @@ export function PatientList({ patients }: { patients: MyPatient[] }) {
                 <BellRing className="size-3.5" aria-hidden />
                 Send reminder
               </button>
-            )}
+            ) : null}
+            <Link href={patientHref(p.key)} className="uv-btn-ghost h-8 px-2 max-sm:hidden" aria-label={`Open ${p.name}`}>
+              <ChevronRight className="size-4" aria-hidden />
+            </Link>
           </li>
         );
       })}
