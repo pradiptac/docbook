@@ -10,6 +10,14 @@ export function homePathForRoles(
   return "/patient";
 }
 
+/** The account page inside the portal a home path belongs to. */
+export function accountPathForHome(homeHref: string): string {
+  if (homeHref.startsWith("/admin")) return "/admin/account";
+  if (homeHref.startsWith("/doctor")) return "/doctor/account";
+  if (homeHref.startsWith("/clinic")) return "/clinic/account";
+  return "/patient/account";
+}
+
 /** Same-origin relative path only (open-redirect safe). */
 export function safeCallbackPath(
   raw: string | null | undefined,

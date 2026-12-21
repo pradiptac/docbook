@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { accountPathForHome } from "@/lib/role-home";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
@@ -272,7 +273,7 @@ function AccountMenu({
             <Menu.LinkItem
               closeOnClick
               className={menuItemClass}
-              render={<Link href="/patient/account" />}
+              render={<Link href={accountPathForHome(homeHref)} />}
             >
               <UserRound aria-hidden className="size-4" strokeWidth={1.75} />
               {t("nav.account")}
@@ -380,7 +381,7 @@ function MobileMenu({
                   </Link>
                 )}
                 <Link
-                  href="/patient/account"
+                  href={accountPathForHome(homeHref)}
                   onClick={close}
                   className={sheetLinkClass}
                 >

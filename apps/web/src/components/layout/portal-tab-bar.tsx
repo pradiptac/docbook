@@ -45,10 +45,11 @@ const DOCTOR_TABS: Tab[] = [
     match: (p) => p.startsWith("/doctor/analytics"),
   },
   {
-    href: "/doctor/subscription",
+    href: "/doctor/account",
     label: "Account",
     icon: Settings,
     match: (p) =>
+      p.startsWith("/doctor/account") ||
       p.startsWith("/doctor/subscription") ||
       p.startsWith("/doctor/api-keys") ||
       p.startsWith("/doctor/webhooks"),
@@ -81,10 +82,11 @@ const CLINIC_TABS: Tab[] = [
     match: (p) => p.startsWith("/clinic/analytics"),
   },
   {
-    href: "/clinic/subscription",
+    href: "/clinic/account",
     label: "Account",
     icon: Settings,
     match: (p) =>
+      p.startsWith("/clinic/account") ||
       p.startsWith("/clinic/subscription") ||
       p.startsWith("/clinic/staff") ||
       p.startsWith("/clinic/api-keys"),
