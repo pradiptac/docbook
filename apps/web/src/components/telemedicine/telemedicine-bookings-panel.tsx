@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Clock, Video } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 
 export type TelemedicineBookingRow = {
   id: string;
@@ -20,19 +22,6 @@ export type TelemedicineBookingRow = {
   practiceLocation: { name: string; city: string } | null;
   clinicBranch: { name: string; city: string } | null;
 };
-
-function formatIst(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(new Date(iso));
-}
 
 function canJoin(status: string) {
   return (
@@ -56,6 +45,8 @@ export function TelemedicineBookingsPanel({
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Read the clock once per mount to split upcoming from past.
+  const [now] = useState(() => Date.now());
 
   async function joinVideo(appointmentId: string) {
     setPendingId(appointmentId);
@@ -85,120 +76,131 @@ export function TelemedicineBookingsPanel({
 
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-dashed border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
         No video consult bookings yet.
       </p>
     );
   }
 
+  const upcoming = rows
+    .filter((r) => new Date(r.endsAt).getTime() >= now && !DONE.has(r.status))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const past = rows.filter((r) => !upcoming.includes(r));
+
+  const renderRow = (row: TelemedicineBookingRow) => {
+    const counterpart =
+      perspective === "patient"
+        ? (row.doctor.displayName ?? row.doctor.slug)
+        : (row.patient?.name ?? "Patient");
+    const place = row.clinicBranch
+      ? `${row.clinicBranch.name}, ${row.clinicBranch.city}`
+      : row.practiceLocation
+        ? `${row.practiceLocation.name}, ${row.practiceLocation.city}`
+        : null;
+    const when = parts(row.startsAt);
+    const meta = [
+      perspective === "clinic" ? `Dr ${row.doctor.displayName ?? row.doctor.slug}` : null,
+      row.familyMember?.fullName ? `For ${row.familyMember.fullName}` : null,
+      place,
+      row.feePaise != null
+        ? `₹${(row.feePaise / 100).toFixed(0)}${row.paymentStatus ? ` · ${paymentLabel(row.paymentStatus)}` : ""}`
+        : null,
+      row.videoStartedAt ? `Video started ${parts(row.videoStartedAt).time}` : null,
+    ].filter(Boolean) as string[];
+
+    return (
+      <li
+        key={row.id}
+        className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 transition-colors duration-150 hover:border-foreground/15 sm:flex-row sm:items-center sm:p-5"
+      >
+        <div className="flex min-w-0 flex-1 items-start gap-4">
+          <div className="flex w-14 shrink-0 flex-col items-center rounded-xl bg-hue-sky-soft py-2 text-hue-sky">
+            <span className="text-[11px] font-medium uppercase leading-4">{when.month}</span>
+            <span className="font-heading text-xl font-semibold leading-6 tabular-nums">{when.day}</span>
+            <span className="text-[11px] leading-4">{when.weekday}</span>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate font-heading text-base font-semibold text-foreground sm:text-lg">
+                {counterpart}
+              </p>
+              <StatusBadge status={row.status} />
+            </div>
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Clock className="size-4 text-hue-teal" aria-hidden />
+              <span className="tabular-nums">{when.time}</span>
+              <span aria-hidden>·</span>
+              <Video className="size-4 text-hue-lavender" aria-hidden />
+              Video consult
+            </p>
+            {meta.length ? (
+              <p className="text-[13px] leading-5 text-muted-foreground">{meta.join(" · ")}</p>
+            ) : null}
+            {perspective !== "patient" ? (
+              <p className="font-mono text-[11px] leading-4 text-muted-foreground/80 break-all">
+                {row.videoRoomId ? `Room ${row.videoProvider ?? ""} ${row.videoRoomId} · ` : ""}ID {row.id}
+              </p>
+            ) : null}
+          </div>
+        </div>
+        {canJoin(row.status) ? (
+          <button
+            type="button"
+            className={buttonVariants({ variant: "brand", className: "w-full sm:w-auto" })}
+            disabled={pendingId === row.id}
+            onClick={() => void joinVideo(row.id)}
+          >
+            <Video aria-hidden />
+            {pendingId === row.id ? "Opening…" : "Join video"}
+          </button>
+        ) : null}
+      </li>
+    );
+  };
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="rounded-xl bg-destructive-soft px-3 py-2 text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : null}
-      <ul className="flex flex-col gap-4">
-        {rows.map((row) => {
-          const counterpart =
-            perspective === "patient"
-              ? (row.doctor.displayName ?? row.doctor.slug)
-              : (row.patient?.name ?? "Patient");
-          const place =
-            row.clinicBranch
-              ? `${row.clinicBranch.name}, ${row.clinicBranch.city}`
-              : row.practiceLocation
-                ? `${row.practiceLocation.name}, ${row.practiceLocation.city}`
-                : null;
-          const forWhom = row.familyMember?.fullName;
-
-          return (
-            <li key={row.id} className="uv-panel flex flex-col gap-3 p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-heading text-lg font-semibold tracking-tight">
-                    {counterpart}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {formatIst(row.startsAt)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={row.status} />
-                  <span className="rounded-full bg-[var(--db-brand-soft,#E7F1F0)] px-2 py-0.5 text-xs font-medium text-[var(--db-brand-ink,#0A4F4C)]">
-                    Video consult
-                  </span>
-                </div>
-              </div>
-
-              <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                {perspective === "clinic" ? (
-                  <div>
-                    <dt className="text-muted-foreground">Doctor</dt>
-                    <dd className="font-medium">
-                      {row.doctor.displayName ?? row.doctor.slug}
-                    </dd>
-                  </div>
-                ) : null}
-                {forWhom ? (
-                  <div>
-                    <dt className="text-muted-foreground">For</dt>
-                    <dd className="font-medium">{forWhom}</dd>
-                  </div>
-                ) : null}
-                {place ? (
-                  <div>
-                    <dt className="text-muted-foreground">Billing location</dt>
-                    <dd className="font-medium">{place}</dd>
-                  </div>
-                ) : null}
-                {row.feePaise != null ? (
-                  <div>
-                    <dt className="text-muted-foreground">Fee</dt>
-                    <dd className="font-medium">
-                      ₹{(row.feePaise / 100).toFixed(0)}
-                      {row.paymentStatus ? ` · ${row.paymentStatus}` : ""}
-                    </dd>
-                  </div>
-                ) : null}
-                <div>
-                  <dt className="text-muted-foreground">Video room</dt>
-                  <dd className="font-mono text-xs">
-                    {row.videoRoomId
-                      ? `${row.videoProvider ?? "room"} · ${row.videoRoomId}`
-                      : "Not started"}
-                  </dd>
-                </div>
-                {row.videoStartedAt ? (
-                  <div>
-                    <dt className="text-muted-foreground">Video started</dt>
-                    <dd className="font-medium">
-                      {formatIst(row.videoStartedAt)}
-                    </dd>
-                  </div>
-                ) : null}
-                <div>
-                  <dt className="text-muted-foreground">Appointment ID</dt>
-                  <dd className="font-mono text-xs break-all">{row.id}</dd>
-                </div>
-              </dl>
-
-              {canJoin(row.status) ? (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <button
-                    type="button"
-                    className="uv-btn-primary h-10 px-4"
-                    disabled={pendingId === row.id}
-                    onClick={() => void joinVideo(row.id)}
-                  >
-                    {pendingId === row.id ? "Opening…" : "Join video"}
-                  </button>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+      {upcoming.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-sm font-semibold text-foreground">
+            Upcoming <span className="font-normal text-muted-foreground tabular-nums">{upcoming.length}</span>
+          </h2>
+          <ul className="flex flex-col gap-3">{upcoming.map(renderRow)}</ul>
+        </section>
+      ) : null}
+      {past.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-sm font-semibold text-foreground">
+            Past <span className="font-normal text-muted-foreground tabular-nums">{past.length}</span>
+          </h2>
+          <ul className="flex flex-col gap-3">{past.map(renderRow)}</ul>
+        </section>
+      ) : null}
     </div>
   );
+}
+
+const DONE = new Set(["COMPLETED", "CANCELLED", "NO_SHOW", "EXPIRED"]);
+
+function parts(iso: string) {
+  const d = new Date(iso);
+  const f = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...o }).format(d);
+  return {
+    month: f({ month: "short" }),
+    day: f({ day: "numeric" }),
+    weekday: f({ weekday: "short" }),
+    time: f({ hour: "numeric", minute: "2-digit", hour12: true }),
+  };
+}
+
+function paymentLabel(status: string) {
+  if (status === "NOT_REQUIRED") return "Pay the doctor directly";
+  const s = status.toLowerCase().replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }

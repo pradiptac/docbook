@@ -606,7 +606,7 @@ Every HTTP endpoint the web app serves: **559 operations** on **414 paths**.
 | `PUT` | `/api/v1/me/digest` | Signed-in session | Turn the weekly / daily summary email on or off: `{ on: boolean }`. |
 | `GET` | `/api/v1/me/doctor-day` | Signed-in session (DOCTOR, SUPER_ADMIN) | Doctor's current "running late" notice: `{ runningLate: { minutes, until } }`. |
 | `POST` | `/api/v1/me/doctor-day` | Signed-in session (DOCTOR, SUPER_ADMIN) | Doctor's day controls. `{ action: "late", minutes: 30 \| null }` or `{ action: "block", preset, reason }`. |
-| `GET` | `/api/v1/me/earnings/export` | Signed-in session (DOCTOR, SUPER_ADMIN) | Payments as CSV for the doctor's accountant. |
+| `GET` | `/api/v1/me/earnings/export` | Signed-in session (DOCTOR, SUPER_ADMIN) | Payments in the chosen period (`range`, or `from`/`to`) as CSV for the doctor's accountant. |
 | `GET` | `/api/v1/me/embed` | Signed-in session | Booking widget: the embed snippet and the sites allowed to show it (`kind=doctor\|clinic`). |
 | `PUT` | `/api/v1/me/embed` | Signed-in session | Set the sites allowed to show the booking widget `{ domains }`. |
 | `PATCH` | `/api/v1/me/feedback-inbox/{id}` | Signed-in session (DOCTOR, CLINIC_OWNER, SUPER_ADMIN) | Owner or doctor marks low feedback as handled: `{ scope: "clinic" \| "doctor", note? }`. |

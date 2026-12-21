@@ -4443,7 +4443,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR",
       "SUPER_ADMIN"
     ],
-    "summary": "Payments as CSV for the doctor's accountant."
+    "summary": "Payments in the chosen period (`range`, or `from`/`to`) as CSV for the doctor's accountant."
   },
   {
     "method": "GET",
