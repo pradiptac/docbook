@@ -18,17 +18,19 @@ type Props = { params: Promise<{ token: string }> };
 
 function InvalidLink() {
   return (
-    <div className="uv-panel flex flex-col items-start gap-3 p-6">
-      <span className="grid size-10 place-items-center rounded-xl bg-hue-sky-soft text-hue-sky">
+    <div className="uv-panel flex items-start gap-3 p-6">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-hue-sky-soft text-hue-sky">
         <CalendarClock className="size-5" aria-hidden />
       </span>
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">This link has expired</h1>
-      <p className="text-sm text-muted-foreground">
-        Visit links work until the visit ends. You can still see and change your visits after signing in.
-      </p>
-      <Link href="/patient/appointments" className="uv-btn-primary h-10">
-        My visits
-      </Link>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">This link has expired</h1>
+        <p className="text-sm text-muted-foreground">
+          Visit links work until the visit ends. You can still see and change your visits after signing in.
+        </p>
+        <Link href="/patient/appointments" className="uv-btn-primary h-10">
+          My visits
+        </Link>
+      </div>
     </div>
   );
 }

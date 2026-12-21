@@ -144,10 +144,14 @@ async function Content({ searchParams }: { searchParams: SP }) {
             ))}
           </ul>
         ) : (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center">
-            <BookOpenText className="size-8 text-brand" aria-hidden />
-            <p className="font-semibold">{t("articles.empty")}</p>
-            <p className="max-w-sm text-sm text-muted-foreground">{t("articles.emptyHint")}</p>
+          <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-5">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-hue-teal-soft text-hue-teal">
+              <BookOpenText className="size-5" aria-hidden />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p className="font-semibold">{t("articles.empty")}</p>
+              <p className="text-sm text-muted-foreground">{t("articles.emptyHint")}</p>
+            </div>
           </div>
         )}
         <Pager

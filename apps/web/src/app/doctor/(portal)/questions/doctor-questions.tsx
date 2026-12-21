@@ -81,9 +81,11 @@ export function DoctorQuestions({ initial }: { initial: DoctorQuestionsData }) {
       ) : null}
 
       {items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
-          <Inbox className="size-8 text-brand" aria-hidden />
-          <p className="max-w-sm text-sm text-muted-foreground">{initial.tab === "open" ? t("qa.dEmpty") : t("qa.dNoneAnswered")}</p>
+        <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-5">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-hue-sky-soft text-hue-sky">
+            <Inbox className="size-5" aria-hidden />
+          </span>
+          <p className="min-w-0 flex-1 text-sm text-muted-foreground">{initial.tab === "open" ? t("qa.dEmpty") : t("qa.dNoneAnswered")}</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-3">

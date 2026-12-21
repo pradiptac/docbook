@@ -369,13 +369,15 @@ function LandingMain({ audience, opts }: { audience: Audience; opts: JoinPageOpt
                 <li
                   key={title}
                   style={{ ["--i" as string]: i }}
-                  className="group flex flex-col gap-3 rounded-2xl bg-[#F8FAF9] p-6 ring-1 ring-black/[.04] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_18px_40px_-22px_rgb(15_42_40/0.35)] motion-reduce:hover:translate-y-0"
+                  className="group flex items-start gap-4 rounded-2xl bg-[#F8FAF9] p-6 ring-1 ring-black/[.04] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_18px_40px_-22px_rgb(15_42_40/0.35)] motion-reduce:hover:translate-y-0"
                 >
-                  <span className={cn("inline-flex size-11 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:-rotate-6", tone.soft, tone.ink)}>
+                  <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:-rotate-6", tone.soft, tone.ink)}>
                     <Icon aria-hidden className="size-5" />
                   </span>
-                  <h3 className="text-lg font-semibold tracking-[-0.01em] text-[#10302d]">{title}</h3>
-                  <p className="text-[15px] leading-relaxed text-slate-600">{body}</p>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <h3 className="text-lg font-semibold tracking-[-0.01em] text-[#10302d]">{title}</h3>
+                    <p className="text-[15px] leading-relaxed text-slate-600">{body}</p>
+                  </div>
                 </li>
               ))}
             </ul>

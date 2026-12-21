@@ -207,9 +207,15 @@ async function Content({ params }: { params: Params }) {
             </section>
           ) : null}
           <div className="rounded-3xl border border-brand/25 bg-brand-soft/70 p-5">
-            <MessageCircleQuestion className="size-7 text-brand" aria-hidden />
-            <p className="mt-2 font-semibold text-foreground">{t("qa.haveQuestion")}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t("qa.haveQuestionHint")}</p>
+            <div className="flex items-start gap-3">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-brand">
+                <MessageCircleQuestion className="size-5" aria-hidden />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <p className="font-semibold text-foreground">{t("qa.haveQuestion")}</p>
+                <p className="text-sm text-muted-foreground">{t("qa.haveQuestionHint")}</p>
+              </div>
+            </div>
             <Link href="/questions/ask" className="uv-btn-primary mt-3 h-10 w-full rounded-xl text-sm font-semibold">
               {t("qa.askCta")}
             </Link>

@@ -80,14 +80,18 @@ async function Content() {
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
-          <NotebookPen className="size-8 text-brand" aria-hidden />
-          <p className="font-semibold">{t("articles.dEmpty")}</p>
-          <p className="max-w-md text-sm text-muted-foreground">{t("articles.dEmptyHint")}</p>
-          <Link href="/doctor/articles/new" className="uv-btn-primary mt-2 h-10 gap-2 rounded-xl px-4 text-sm font-semibold">
-            <FilePlus2 className="size-4" aria-hidden />
-            {t("articles.dNew")}
-          </Link>
+        <div className="flex items-start gap-3 rounded-2xl border border-dashed border-border bg-card p-5 sm:p-6">
+          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-hue-teal-soft text-hue-teal">
+            <NotebookPen className="size-5" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+            <p className="font-semibold">{t("articles.dEmpty")}</p>
+            <p className="max-w-md text-sm text-muted-foreground">{t("articles.dEmptyHint")}</p>
+            <Link href="/doctor/articles/new" className="uv-btn-primary mt-2 h-10 gap-2 rounded-xl px-4 text-sm font-semibold">
+              <FilePlus2 className="size-4" aria-hidden />
+              {t("articles.dNew")}
+            </Link>
+          </div>
         </div>
       )}
     </div>
