@@ -49,6 +49,11 @@ export function settingOptions(key: string): SettingOption[] | null {
       }));
     case "general.default_theme":
       return DOCBOOK_THEMES.map((t) => ({ value: t.id, label: t.label }));
+    case "site.header_icons":
+      return [
+        { value: "true", label: "On: medical icons next to menu links (default)" },
+        { value: "false", label: "Off: text-only menu" },
+      ];
     case "general.maintenance_mode":
       return [
         { value: "false", label: "Off — site is live" },
@@ -208,6 +213,11 @@ export const SETTINGS_SECTIONS = [
     description: "Public questions, the daily ask limit and the monthly patient digest.",
   },
   {
+    id: "analytics",
+    label: "Analytics and tracking",
+    description: "Google Analytics 4 and Meta Pixel on public pages. Leave a field empty to turn that tracker off.",
+  },
+  {
     id: "ai",
     label: "AI Assistant",
     description:
@@ -319,6 +329,9 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "community.questions_daily_limit": "Questions a patient can ask per day",
   "community.digest_enabled": "Monthly patient digest",
   "community.digest_day": "Send the digest on (IST, from 9 am)",
+  "site.header_icons": "Icons in the top menu",
+  "analytics.ga4_measurement_id": "Google Analytics 4 measurement ID",
+  "analytics.meta_pixel_id": "Meta Pixel ID",
   "security.api_rate_limit": "API rate limit",
   "security.api_rate_window_ms": "API rate window (ms)",
   "security.oauth_access_token_ttl_sec": "OAuth access token TTL (sec)",
@@ -338,6 +351,8 @@ export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
     "https://play.google.com/store/apps/details?id=…",
   "general.app_store_url": "https://apps.apple.com/in/app/…/id…",
   "general.android_apk_url": "https://downloads.example.com/docbook-0.3.1.apk",
+  "analytics.ga4_measurement_id": "G-AB12CD34EF",
+  "analytics.meta_pixel_id": "123456789012345",
   "ai.openai_base_url": "https://api.openai.com/v1",
   "ai.openai_model": "gpt-4o-mini",
   "storage.s3_bucket": "docbook-health-records",
@@ -357,6 +372,7 @@ export const FORM_SECTIONS = new Set([
   "offers",
   "labs",
   "community",
+  "analytics",
   "ai",
   "storage",
   "security",

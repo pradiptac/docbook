@@ -1,6 +1,9 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
 import { loadPlatformBranding } from "@/lib/platform-branding";
+import { prisma } from "@docbook/database";
+import { getSiteOptions } from "@docbook/business-logic";
 import { homePathForRoles } from "@/lib/role-home";
 import { loadNavFeatures } from "@/lib/nav-features";
 import type { NavArea } from "./nav-config";
@@ -49,9 +52,14 @@ async function SiteHeaderWithSession({
   variant,
   area,
 }: Omit<SiteHeaderProps, "compact">) {
-  const [ctx, branding] = await Promise.all([getCurrentUserContext(), loadPlatformBranding()]);
+  await connection();
+  const [ctx, branding, site] = await Promise.all([
+    getCurrentUserContext(),
+    loadPlatformBranding(),
+    getSiteOptions(prisma).catch(() => ({ headerIcons: true })),
+  ]);
   const features = area && area !== "admin" ? await loadNavFeatures(area, ctx?.me.user.id ?? null) : [];
-  const headerBranding = toHeaderBranding(branding);
+  const headerBranding = { ...toHeaderBranding(branding), menuIcons: site.headerIcons };
   if (!ctx) {
     return (
       <SiteHeaderBar

@@ -1,5 +1,5 @@
 import { Suspense, cache, type ComponentType, type ReactNode } from "react";
-import { MedicalSpot, SPOT_FOR_SPECIALITY } from "@/components/illustrations/medical-spots";
+import { SPOT_FOR_SPECIALITY } from "@/components/illustrations/medical-spots";
 import { connection } from "next/server";
 import Link from "next/link";
 import {
@@ -62,6 +62,9 @@ import { CmsSlider } from "./cms-slider";
 import { MedicalMotion } from "@/components/illustrations/medical-motion";
 import { MOTION_NAMES, type MotionName } from "@/components/illustrations/medical-motion-names";
 import { MedicalBand } from "./medical-band";
+import { HeroFloatingIcons, HeroMedicalBackdrop } from "./hero-medical";
+import { LocationPrompt } from "@/components/marketing/location-prompt";
+import { MedicalSpot, type MedicalSpotName } from "@/components/illustrations/medical-spots";
 import { SectionHeading, SectionShell, hasText, type RenderCtx } from "./section-shell";
 import { LeadFormSection, LogoWall, Pricing, Testimonials } from "./sections-extra";
 import { CareNeeds, ProviderBand } from "./sections-care";
@@ -250,12 +253,13 @@ function HeroCopy({ s, ctx, center, dark }: { s: Section; ctx: RenderCtx; center
         <CmsText value={p.subheadline} fallbackKey="home.support" brand={ctx.brand} />
       </p>
       {showSearch ? (
-        <div className="db-hero-in-d2 mt-1 w-full max-w-3xl">
+        <div data-hero-search className="db-hero-in-d2 mt-1 w-full max-w-3xl">
           <Suspense fallback={<HomeSearchBar specialities={[]} />}>
             <HeroSearch />
           </Suspense>
         </div>
       ) : null}
+      {showSearch && bool(p.askLocation, true) ? <LocationPrompt dark={dark} /> : null}
       {!showSearch || link(p.secondaryCta) ? (
         <div className={cn("db-hero-in-d2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row", center && "justify-center")}>
           {!showSearch ? <CmsButton value={p.primaryCta} fallbackKey="home.ctaFindDoctor" fallbackHref="/search" variant="primary" ctx={ctx} /> : null}
@@ -269,6 +273,34 @@ function HeroCopy({ s, ctx, center, dark }: { s: Section; ctx: RenderCtx; center
       ) : null}
     </div>
   );
+}
+
+function HeroBackdrop({ s }: { s: Section }) {
+  const backdrop = str(s.props.backdrop, "medical");
+  if (backdrop === "plain") return null;
+  if (backdrop === "plus") return <div aria-hidden className="cms-care-pattern pointer-events-none absolute inset-0 -z-10" />;
+  return <HeroMedicalBackdrop />;
+}
+
+/** The right-hand side of the care hero: booking preview, a care animation or a picture. */
+function HeroVisual({ s }: { s: Section }) {
+  const visual = str(s.props.visual, "booking");
+  if (visual === "motion") {
+    const name = str(s.props.motion, "heartbeat") as MotionName;
+    return (
+      <div className="cms-rounded bg-[var(--cms-accent-soft)]/70 p-6 ring-1 ring-[var(--cms-accent)]/10">
+        <MedicalMotion name={(MOTION_NAMES as readonly string[]).includes(name) ? name : "heartbeat"} className="mx-auto aspect-square w-full max-w-[22rem]" />
+      </div>
+    );
+  }
+  if (visual === "art") {
+    return (
+      <div className="cms-rounded bg-[var(--cms-accent-soft)]/70 p-6 ring-1 ring-[var(--cms-accent)]/10">
+        <MedicalArt name={str(s.props.art, "doctor") as MedicalArtName} className="mx-auto aspect-square w-full max-w-[22rem]" />
+      </div>
+    );
+  }
+  return <HeroBookingPreview />;
 }
 
 function Hero({ s, ctx }: { s: Section; ctx: RenderCtx }) {
@@ -303,7 +335,7 @@ function Hero({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   if (variant === "gradient") {
     return (
       <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden" bleed>
-        <div aria-hidden className="cms-care-pattern pointer-events-none absolute inset-0 -z-10" />
+        <HeroBackdrop s={s} />
         <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
           <HeroCopy s={s} ctx={ctx} center />
         </div>
@@ -315,14 +347,15 @@ function Hero({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   const img = variant === "split" ? image(s.props.image) : null;
   return (
     <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden" bleed>
-      <div aria-hidden className="cms-care-pattern pointer-events-none absolute inset-0 -z-10" />
+      <HeroBackdrop s={s} />
       <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,26rem)] lg:gap-16">
         <HeroCopy s={s} ctx={ctx} center={false} />
-        <div className={cn("db-hero-in-d2", parallax && "cms-parallax-art")}>
+        <div className={cn("db-hero-in-d2 relative", parallax && "cms-parallax-art")}>
+          {bool(s.props.floatingIcons, true) ? <HeroFloatingIcons /> : null}
           {img ? (
             <CmsImg img={img} priority sizes="(min-width: 1024px) 416px, 100vw" className="aspect-[4/5] w-full cms-rounded object-cover shadow-[0_24px_48px_-24px_rgb(15_42_40/0.28)]" />
           ) : (
-            <HeroBookingPreview />
+            <HeroVisual s={s} />
           )}
         </div>
       </div>
@@ -482,11 +515,11 @@ function Stats({ s, ctx }: { s: Section; ctx: RenderCtx }) {
 
 // ── Trust counters ──────────────────────────────────────────────────────
 
-const TRUST_META: Record<TrustCounterKey, { label: MessageKey; icon: IconType }> = {
-  verifiedDoctors: { label: "discover.trustDoctors", icon: BadgeCheck },
-  completedVisits: { label: "discover.trustVisits", icon: CalendarCheck },
-  cities: { label: "discover.trustCities", icon: MapPin },
-  averageRating: { label: "discover.trustRating", icon: Star },
+const TRUST_META: Record<TrustCounterKey, { label: MessageKey; icon: IconType; spot: MedicalSpotName }> = {
+  verifiedDoctors: { label: "discover.trustDoctors", icon: BadgeCheck, spot: "stethoscope" },
+  completedVisits: { label: "discover.trustVisits", icon: CalendarCheck, spot: "ecgMonitor" },
+  cities: { label: "discover.trustCities", icon: MapPin, spot: "firstAid" },
+  averageRating: { label: "discover.trustRating", icon: Star, spot: "heart" },
 };
 
 /** Rounds down to a tidy figure ("1,200+") so a counter never overstates. */
@@ -506,6 +539,7 @@ async function TrustCountersInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
     averageRating: num(s.props.minReviews, 25),
   });
   if (!shown.length) return null;
+  const medicalIcons = str(s.props.iconStyle, "medical") === "medical";
   return (
     <SectionShell section={s} ctx={ctx}>
       <SectionHeading section={s} ctx={ctx} fallbackKey="discover.trustTitle" subtitleFallbackKey="discover.trustSubtitle" />
@@ -525,9 +559,13 @@ async function TrustCountersInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
               style={{ ["--i" as string]: i }}
               className="flex items-center gap-3 cms-rounded bg-[var(--cms-accent-soft)]/60 px-4 py-3.5 ring-1 ring-[var(--cms-accent)]/10"
             >
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">
-                <Icon className="size-5" aria-hidden />
-              </span>
+              {medicalIcons ? (
+                <MedicalSpot name={meta.spot} className={cn("size-12 shrink-0", c.key === "averageRating" && "cms-med-beat")} />
+              ) : (
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--cms-accent-soft)] text-[var(--cms-accent)]">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+              )}
               <div className="flex min-w-0 flex-col-reverse">
                 <dt className="truncate text-[13px] text-[var(--cms-muted)]">
                   <Translated id={meta.label} />

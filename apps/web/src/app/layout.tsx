@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { cookies } from "next/headers";
 import { Figtree, Noto_Sans } from "next/font/google";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
+import { AnalyticsLoader } from "@/components/analytics/analytics-loader";
 import { JsMotion } from "@/components/motion/js-motion";
 import { RouteProgress } from "@/components/motion/route-progress";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
@@ -107,6 +108,9 @@ async function LocaleTree({ children }: { children: ReactNode }) {
         <JsMotion />
         <Suspense fallback={null}>
           <RouteProgress />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AnalyticsLoader />
         </Suspense>
         {children}
       </ThemeProvider>

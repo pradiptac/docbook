@@ -76,6 +76,14 @@ export type MessageTree = {
     bandSupport: string;
     motionTitle: string;
     motionSupport: string;
+    locTitle: string;
+    locBody: string;
+    locUse: string;
+    locNotNow: string;
+    locFinding: string;
+    locFound: string;
+    locDenied: string;
+    locChange: string;
     playTicker: string;
     statsTitle: string;
     statDoctors: string;
@@ -1525,6 +1533,14 @@ export const en: MessageTree = {
     bandSupport: "Stethoscopes, lab tests, scans and the doctors who read them, for every part of you.",
     motionTitle: "Care that keeps moving with you",
     motionSupport: "From booking to reports, here is what happens behind each step.",
+    locTitle: "Find doctors near you",
+    locBody: "Share your location and we'll fill in your city.",
+    locUse: "Use my location",
+    locNotNow: "Not now",
+    locFinding: "Finding your city…",
+    locFound: "Showing care near {city}",
+    locDenied: "Location is off. Type your city in the search instead.",
+    locChange: "Change",
     playTicker: "Play scrolling",
     statsTitle: "{brand} in numbers",
     statDoctors: "Verified doctors",

@@ -8,8 +8,11 @@ import {
   listCmsLeads,
   listCmsPages,
   listLandingTemplates,
+  listSettingsByCategory,
   requireRoles,
+  SETTINGS_DEFS,
 } from "@docbook/business-logic";
+import { SettingsForm } from "../settings/settings-form";
 import { getCurrentUserContext } from "@/lib/session";
 import { CmsSubTabs, CmsTabs } from "./cms-tabs";
 import { FrontpageCmsEditor } from "./frontpage-cms-editor";
@@ -206,7 +209,7 @@ async function Content({
       </div>
     );
   } else {
-    const generalTab = tab === "templates" ? "templates" : "pages";
+    const generalTab = tab === "templates" ? "templates" : tab === "site" ? "site" : "pages";
     const templates = await listLandingTemplates(prisma, "GENERAL");
     const pages =
       generalTab === "pages" ? await listCmsPages(prisma, "general") : [];
@@ -218,8 +221,16 @@ async function Content({
           tabs={[
             { id: "pages", label: "Pages" },
             { id: "templates", label: "General templates" },
+            { id: "site", label: "Site options" },
           ]}
         />
+        {generalTab === "site" ? (
+          <SettingsForm
+            key="site"
+            category="site"
+            initial={await listSettingsByCategory(prisma, "site", [...SETTINGS_DEFS.site])}
+          />
+        ) : null}
         {generalTab === "pages" ? (
           <GeneralPagesManager
             pages={pages.map((p) => ({
@@ -246,7 +257,7 @@ async function Content({
                 isDefault: t.isDefault,
               }))}
           />
-        ) : (
+        ) : generalTab === "templates" ? (
           <LandingTemplatesManager
             targetType="GENERAL"
             templates={templates.map((t) => ({
@@ -261,7 +272,7 @@ async function Content({
               usageCount: usageCount(t.targetType, t._count),
             }))}
           />
-        )}
+        ) : null}
       </div>
     );
   }
