@@ -108,6 +108,8 @@ export const SITE_EVENTS = [
   "location_shared",
   "question_asked",
   "app_link",
+  "check_start",
+  "check_result",
 ] as const;
 export type SiteEventName = (typeof SITE_EVENTS)[number];
 

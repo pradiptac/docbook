@@ -2,10 +2,18 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Download, FileText, IndianRupee, Receipt, RotateCcw, Wallet } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { doctorEarnings } from "@docbook/business-logic";
+import {
+  doctorEarnings,
+  doctorPayee,
+  getPayoutAccount,
+  payoutScheduleNote,
+  providerSettlements,
+} from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard, inr } from "@/components/engagement/stat-card";
+import { ProviderPayouts } from "@/components/payouts/provider-payouts";
+import { PayoutAccountForm } from "@/components/payouts/payout-account-form";
 
 const monthName = (m: string) =>
   new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" });
@@ -26,6 +34,12 @@ async function Content() {
   if (!ctx) redirect("/login?next=/doctor/earnings");
   const data = await doctorEarnings(prisma, ctx.me.user.id, 6).catch(() => null);
   if (!data) redirect("/register/doctor");
+  const payee = await doctorPayee(prisma, ctx.me.user.id);
+  const [settlements, account, scheduleNote] = await Promise.all([
+    providerSettlements(prisma, payee),
+    getPayoutAccount(prisma, payee),
+    payoutScheduleNote(prisma),
+  ]);
   const max = Math.max(1, ...data.months.map((m) => m.grossPaise));
   const t = data.totals;
 
@@ -101,6 +115,14 @@ async function Content() {
           </div>
         )}
       </section>
+
+      <ProviderPayouts
+        rows={settlements}
+        statementHref="/api/v1/me/payouts/statement"
+        scheduleNote={scheduleNote}
+        footnote="Visits booked through a clinic are paid out to the clinic. Net = collected − platform fee − GST on the fee − refunds."
+      />
+      <PayoutAccountForm endpoint="/api/v1/me/payout-account" initial={account} />
     </div>
   );
 }
@@ -108,7 +130,7 @@ async function Content() {
 export default function DoctorEarningsPage() {
   return (
     <>
-      <PageHeader title="Earnings" description="What patients paid, fees and refunds, month by month." />
+      <PageHeader title="Earnings" description="What patients paid, fees and refunds, month by month, and your payouts." />
       <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-muted" />}>
         <Content />
       </Suspense>

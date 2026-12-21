@@ -636,7 +636,7 @@ async function markAppointmentPaidOrRefund(
   await issueInvoice(db, payment.id, {
     amountPaise: payment.amountPaise,
     currency: "INR",
-    lineDescription: offerLineDescription("Consultation fee", payment),
+    lineDescription: offerLineDescription(appointment.modality === "HOME_VISIT" ? "Home visit fee" : "Consultation fee", payment),
   });
 
   if (appointment.status === "HELD") {

@@ -72,7 +72,7 @@ export function QueueCard({
           <Text style={{ color: colors.muted, fontSize: 13 }} numberOfLines={1}>
             {[
               formatIstTime(row.startsAt),
-              row.modality === "TELEMEDICINE" ? "Video" : null,
+              row.modality === "TELEMEDICINE" ? "Video" : row.modality === "HOME_VISIT" ? "Home visit" : null,
               row.source === "WALK_IN" ? "Walk-in" : null,
               showDoctor ? row.doctor?.displayName : null,
               row.clinicBranch?.name ?? row.practiceLocation?.name,

@@ -1163,6 +1163,7 @@ export type MessageTree = {
   };
   labs: {
     title: string;
+    healthCheckups: string;
     eyebrow: string;
     subtitle: string;
     searchLabel: string;
@@ -2640,6 +2641,7 @@ export const en: MessageTree = {
   },
   labs: {
     title: "Lab tests",
+    healthCheckups: "Health checkups",
     eyebrow: "Tests from partner labs",
     subtitle: "Book blood tests and health packages. Give the sample at home or at the lab, and get the report in your health record.",
     searchLabel: "Search lab tests",

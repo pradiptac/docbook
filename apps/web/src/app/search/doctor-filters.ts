@@ -10,6 +10,10 @@ export type DoctorFilters = {
   gender: "" | "FEMALE" | "MALE";
   language: string;
   video: boolean;
+  /** Only doctors who make home visits. */
+  homeVisit: boolean;
+  /** InsuranceProvider id. */
+  insurer: string;
 };
 
 export const EMPTY_DOCTOR_FILTERS: DoctorFilters = {
@@ -19,6 +23,8 @@ export const EMPTY_DOCTOR_FILTERS: DoctorFilters = {
   gender: "",
   language: "",
   video: false,
+  homeVisit: false,
+  insurer: "",
 };
 
 /** Read doctor filters from URL search params (server or client). */
@@ -38,5 +44,7 @@ export function parseDoctorFilters(
       params.gender === "FEMALE" || params.gender === "MALE" ? params.gender : "",
     language: (params.language ?? "").trim().slice(0, 40),
     video: params.video === "1" || params.video === "true",
+    homeVisit: params.homeVisit === "1" || params.homeVisit === "true",
+    insurer: /^[a-z0-9]{8,40}$/i.test(params.insurer ?? "") ? (params.insurer as string) : "",
   };
 }

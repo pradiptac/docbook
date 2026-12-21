@@ -689,7 +689,8 @@ export async function transitionQueueAppointment(
     check_in: { from: ["CONFIRMED"], to: "CHECKED_IN" },
     start_consult: {
       from:
-        appointment.modality === "TELEMEDICINE"
+        // Video and home visits have no front-desk check-in.
+        appointment.modality !== "IN_PERSON"
           ? ["CONFIRMED", "CHECKED_IN"]
           : ["CHECKED_IN"],
       to: "IN_CONSULTATION",

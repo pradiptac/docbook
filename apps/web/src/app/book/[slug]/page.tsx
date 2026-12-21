@@ -5,7 +5,9 @@ import { followOldSlug } from "@/lib/slug-redirect";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
+import { ShieldCheck } from "lucide-react";
 import {
+  findPolicyAcceptedByDoctor,
   getPublicDoctorBySlug,
   listDoctorBookingContexts,
 } from "@docbook/business-logic";
@@ -57,11 +59,25 @@ async function Content({ params, searchParams }: Props) {
     getPublicDoctorBySlug(prisma, slug).catch(() => null),
   ]);
   const modality =
-    query.modality === "TELEMEDICINE" ? "TELEMEDICINE" : "IN_PERSON";
+    query.modality === "TELEMEDICINE"
+      ? "TELEMEDICINE"
+      : query.modality === "HOME_VISIT"
+        ? "HOME_VISIT"
+        : "IN_PERSON";
+  const acceptedPolicy =
+    ctx && profile
+      ? await findPolicyAcceptedByDoctor(prisma, ctx.me.user.id, profile.id).catch(() => null)
+      : null;
 
   return (
     <>
     <TrackOnMount name="book_start" props={{ slug: contexts.doctor.slug }} />
+    {acceptedPolicy ? (
+      <p className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-hue-mint-soft px-3 py-1 text-sm font-medium text-hue-mint">
+        <ShieldCheck className="size-4" aria-hidden />
+        Accepts your {acceptedPolicy.insurerName} policy
+      </p>
+    ) : null}
     <BookClient
       slug={contexts.doctor.slug}
       doctorName={contexts.doctor.displayName ?? contexts.doctor.slug}
@@ -77,6 +93,11 @@ async function Content({ params, searchParams }: Props) {
         reviewCount: profile?.reviewCount ?? 0,
       }}
       offersTelemedicine={contexts.doctor.offersTelemedicine}
+      homeVisit={
+        contexts.doctor.offersHomeVisits
+          ? { feePaise: contexts.doctor.homeVisitFeePaise, pincodes: contexts.doctor.homeVisitPincodes }
+          : null
+      }
       contexts={{
         locations: contexts.locations,
         associations: contexts.associations,

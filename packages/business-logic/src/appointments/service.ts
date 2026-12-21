@@ -11,6 +11,7 @@ import {
   notifyAppointmentConfirmed,
 } from "../notifications/service";
 import { assertFamilyMemberOwned } from "../patients/family";
+import { checkHomeVisit } from "./home-visit";
 import { hasFeature, recordUsage } from "../subscriptions/service";
 import {
   type WeeklySlot,
@@ -487,6 +488,11 @@ export async function createHold(
       );
     }
   }
+  // Home visit: the doctor must offer them and serve the patient's PIN code.
+  const homeVisit =
+    modality === "HOME_VISIT"
+      ? checkHomeVisit(doctor, { visitAddress: input.visitAddress, visitPincode: input.visitPincode })
+      : null;
 
   const schedule = await resolveSchedule(db, doctor, {
     locationId: input.practiceLocationId,
@@ -529,8 +535,10 @@ export async function createHold(
   // Free follow-up: a visit inside the doctor's window after a completed
   // visit or instant consult with the same patient costs nothing.
   const { freeFollowUpUntil } = await import("../instant-consult/service");
+  const baseFeePaise = homeVisit ? homeVisit.feePaise : schedule.feePaise;
+  // Follow-ups are free at the clinic or on video, not for a home visit.
   const freeUntil =
-    (schedule.feePaise ?? 0) > 0
+    (baseFeePaise ?? 0) > 0 && !homeVisit
       ? await freeFollowUpUntil(db, {
           doctorProfileId: doctor.id,
           patientUserId,
@@ -538,7 +546,7 @@ export async function createHold(
           followUpFreeDays: doctor.followUpFreeDays,
         })
       : null;
-  const feePaise = freeUntil && startsAt.getTime() <= freeUntil.getTime() ? 0 : schedule.feePaise;
+  const feePaise = freeUntil && startsAt.getTime() <= freeUntil.getTime() ? 0 : baseFeePaise;
 
   const depositPaise = doctor.noShowDepositPaise ?? 0;
   // Payment mode (doctor's, or the clinic's when it sets one): online fees
@@ -576,6 +584,8 @@ export async function createHold(
           paymentStatus,
           feePaise,
           depositPaise,
+          visitAddress: homeVisit?.visitAddress ?? null,
+          visitPincode: homeVisit?.visitPincode ?? null,
           expiresAt: new Date(Date.now() + HOLD_TTL_MS),
           idempotencyKey: input.idempotencyKey,
           bookingChannel: input.channel ?? null,
@@ -1036,6 +1046,8 @@ export function toAppointmentDto(row: AppointmentWithRelations) {
     feePaise: row.feePaise,
     expiresAt: row.expiresAt?.toISOString() ?? null,
     confirmedAt: row.confirmedAt?.toISOString() ?? null,
+    /** Patient tapped "I'll be there" on the day-before reminder. */
+    patientConfirmedAt: row.patientConfirmedAt?.toISOString() ?? null,
     cancelledAt: row.cancelledAt?.toISOString() ?? null,
     cancellationReason: row.cancellationReason,
     idempotencyKey: row.idempotencyKey,
@@ -1049,6 +1061,8 @@ export function toAppointmentDto(row: AppointmentWithRelations) {
     videoJoinUrl: row.videoJoinUrl,
     videoProvider: row.videoProvider,
     videoStartedAt: row.videoStartedAt?.toISOString() ?? null,
+    visitAddress: row.visitAddress,
+    visitPincode: row.visitPincode,
     doctor: row.doctor,
     patient: row.patient,
     familyMember: row.familyMember,

@@ -192,6 +192,10 @@ export async function searchDoctors(
     where.consultationFeePaise = { lte: query.maxFeePaise };
   }
   if (query.video) where.offersTelemedicine = true;
+  if (query.homeVisit) {
+    where.offersHomeVisits = true;
+    where.homeVisitPincodes = { isEmpty: false };
+  }
   if (query.gender) where.gender = query.gender;
   if (query.language) {
     const lang = query.language.trim();
@@ -200,6 +204,23 @@ export async function searchDoctors(
   }
   if (query.minRating != null) {
     where.averageRating = { gte: query.minRating };
+  }
+  if (query.insurer) {
+    where.AND = [
+      {
+        OR: [
+          { acceptedInsurerIds: { has: query.insurer } },
+          {
+            associations: {
+              some: {
+                status: "ACTIVE",
+                clinic: { acceptedInsurerIds: { has: query.insurer } },
+              },
+            },
+          },
+        ],
+      },
+    ];
   }
 
   const orderBy: Prisma.DoctorProfileOrderByWithRelationInput[] = [

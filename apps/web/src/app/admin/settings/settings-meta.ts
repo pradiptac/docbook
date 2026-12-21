@@ -51,9 +51,17 @@ export function settingOptions(key: string): SettingOption[] | null {
       return DOCBOOK_THEMES.map((t) => ({ value: t.id, label: t.label }));
     case "analytics.first_party":
     case "analytics.respect_dnt":
+    case "analytics.weekly_digest":
       return [
         { value: "true", label: "On (default)" },
         { value: "false", label: "Off" },
+      ];
+    case "payouts.gst_on_fee_percent":
+      return [
+        { value: "18", label: "18% (default)" },
+        { value: "12", label: "12%" },
+        { value: "5", label: "5%" },
+        { value: "0", label: "0% (no GST on the fee)" },
       ];
     case "seo.noindex_site":
       return [
@@ -324,6 +332,8 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "payments.platform_fee_bps": "Platform fee (basis points)",
   "payments.invoice_seller_name": "Invoice seller name",
   "payments.invoice_seller_gstin": "Invoice seller GSTIN",
+  "payouts.gst_on_fee_percent": "GST on the platform fee (taken from payouts)",
+  "payouts.schedule_note": "Payout schedule shown to doctors and clinics",
   "ai.openai_api_key": "OpenAI API key",
   "ai.openai_base_url": "OpenAI base URL",
   "ai.openai_model": "OpenAI model",
@@ -363,6 +373,8 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "analytics.first_party": "Count visitors for Admin → Analytics (no cookies, nothing sent to others)",
   "analytics.respect_dnt": "Skip visitors whose browser asks not to be tracked",
   "analytics.retention_days": "Keep visit records for (days)",
+  "analytics.weekly_digest": "Weekly email to Super Admins (Monday morning)",
+  "analytics.digest_recipients": "Also send the weekly email to",
   "seo.title_template": "Page title pattern",
   "seo.default_description": "Default description",
   "seo.keywords": "Keywords",
@@ -407,6 +419,8 @@ export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
   "analytics.ga4_measurement_id": "G-AB12CD34EF",
   "analytics.meta_pixel_id": "123456789012345",
   "analytics.retention_days": "395",
+  "analytics.digest_recipients": "ops@example.com, founders@example.com",
+  "payouts.schedule_note": "Paid every Monday for the week before",
   "seo.title_template": "%s · {site}",
   "seo.default_description": "Find verified doctors and clinics near you, see fees and real availability, and book in-clinic or video visits.",
   "seo.keywords": "doctor appointment, book doctor online, clinics near me, video consultation",
@@ -447,6 +461,9 @@ export const SETTINGS_MULTILINE_KEYS = new Set([
 
 /** A line of help under a field. */
 export const SETTINGS_FIELD_HINTS: Record<string, string> = {
+  "analytics.weekly_digest": "Visitors, bookings, revenue and sign-ups for the week, plus alerts such as searches with no results and doctors who cannot be booked.",
+  "analytics.digest_recipients": "Comma separated email addresses, in addition to every Super Admin.",
+  "payouts.schedule_note": "Shown on the doctor earnings and clinic payouts pages. Plain words, one line.",
   "seo.title_template": "%s is the page title and {site} the site name. Leave empty for \"Page — Site\".",
   "seo.default_description": "50 to 170 characters. Used where a page has no description of its own.",
   "seo.keywords": "Comma separated. Search engines barely use them; they help some AI tools and site search.",

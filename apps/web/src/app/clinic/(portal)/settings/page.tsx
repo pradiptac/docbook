@@ -2,7 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getClinicVisitPolicy, getOwnedClinic, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { getClinicVisitPolicy, getOwnedClinic, listInsuranceProviders, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { AcceptedInsurersCard } from "@/components/settings/accepted-insurers-card";
 import { VisitPolicyCard } from "@/components/visits/visit-policy-card";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
 import { clinicPortalGate } from "@/lib/clinic-portal";
@@ -31,6 +32,11 @@ const SECTIONS = [
     id: "staff",
     label: "Staff & roles",
     description: "Invite clinic staff and manage access.",
+  },
+  {
+    id: "insurance",
+    label: "Insurance accepted",
+    description: "Insurers, TPAs and government schemes the clinic accepts.",
   },
   {
     id: "visits",
@@ -152,6 +158,16 @@ async function Content({
           </Link>
         </div>
       </div>
+    );
+  } else if (section === "insurance") {
+    const insurers = await listInsuranceProviders(prisma, { activeOnly: true, seed: true });
+    body = (
+      <AcceptedInsurersCard
+        endpoint="/api/v1/clinics/me/accepted-insurers"
+        insurers={insurers.map((i) => ({ id: i.id, name: i.name, kind: i.kind }))}
+        initialIds={clinic.acceptedInsurerIds ?? []}
+        who="clinic"
+      />
     );
   } else if (section === "visits") {
     body = (

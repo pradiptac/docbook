@@ -7,6 +7,7 @@ import {
   type DataTableColumn,
 } from "@/components/ui/data-table/DataTable";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { PatientConfirmedBadge } from "@/components/appointments/patient-confirmed-badge";
 import type { QueueRow } from "./queue-board";
 import { ProviderVisitActions } from "@/components/visits/provider-visit-actions";
 
@@ -93,6 +94,7 @@ export function QueueTable({
             {formatIst(r.startsAt)}
             {r.source === "WALK_IN" ? " · Walk-in" : ""}
             {r.modality === "TELEMEDICINE" ? " · Video" : ""}
+            {r.modality === "HOME_VISIT" ? " · Home visit" : ""}
           </p>
         </div>
       ),
@@ -116,7 +118,12 @@ export function QueueTable({
       id: "status",
       header: "Status",
       sortValue: (r) => r.status,
-      cell: (r) => <StatusBadge status={r.status} />,
+      cell: (r) => (
+        <span className="inline-flex flex-wrap gap-1.5">
+          <StatusBadge status={r.status} />
+          <PatientConfirmedBadge confirmedAt={r.patientConfirmedAt} status={r.status} />
+        </span>
+      ),
     },
   ];
 

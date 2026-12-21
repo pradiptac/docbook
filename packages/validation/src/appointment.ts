@@ -31,7 +31,10 @@ export const createHoldSchema = z
     practiceLocationId: z.string().min(1).optional(),
     associationId: z.string().min(1).optional(),
     familyMemberId: z.string().min(1).optional(),
-    modality: z.enum(["IN_PERSON", "TELEMEDICINE"]).optional(),
+    modality: z.enum(["IN_PERSON", "TELEMEDICINE", "HOME_VISIT"]).optional(),
+    /** HOME_VISIT only: where the doctor should come, and its 6-digit PIN code. */
+    visitAddress: z.string().trim().max(300).optional(),
+    visitPincode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a 6-digit PIN code.").optional(),
     /** Patient's choice when the doctor/clinic allows online or in-hand. */
     payMode: z.enum(["online", "in_hand"]).optional(),
     /** Booking widget attribution: "embed" plus the host the widget sat on. */
@@ -52,6 +55,14 @@ export const createHoldSchema = z
         code: "custom",
         message: "Provide exactly one of practiceLocationId or associationId.",
       });
+    }
+    if (v.modality === "HOME_VISIT") {
+      if (!v.visitAddress || v.visitAddress.length < 10) {
+        ctx.addIssue({ code: "custom", path: ["visitAddress"], message: "Enter the full address for the home visit." });
+      }
+      if (!v.visitPincode) {
+        ctx.addIssue({ code: "custom", path: ["visitPincode"], message: "Enter the PIN code for the home visit." });
+      }
     }
   });
 

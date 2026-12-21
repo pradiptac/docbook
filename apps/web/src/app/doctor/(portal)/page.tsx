@@ -1,9 +1,10 @@
-import { CalendarDays, CircleCheck, Hourglass, UserX } from "lucide-react";
+import { CalendarCheck, CalendarDays, CircleCheck, Hourglass, UserX } from "lucide-react";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
+  doctorStrength,
   getDoctorByUserId,
   listDoctorAssociationInbox,
   listDoctorDayQueue,
@@ -22,6 +23,8 @@ import {
   needsOnboardingChecklist,
 } from "@/components/doctor/onboarding-checklist";
 import { PendingAssociationInbox } from "@/components/associations/pending-association-inbox";
+import { ProfileStrengthCard } from "@/components/profile/profile-strength-card";
+import { PatientConfirmedBadge } from "@/components/appointments/patient-confirmed-badge";
 import { humanizeEnum, fmtTime } from "@/lib/status";
 import { dayGreeting, todayLongLabel } from "@/lib/greeting";
 
@@ -58,9 +61,22 @@ async function Content() {
   if (!doctor) redirect("/register/doctor");
 
   const date = todayIstDateString();
-  const [queueRaw, associationInbox] = await Promise.all([
+  const now = new Date();
+  const [queueRaw, associationInbox, strength, confirmedAhead] = await Promise.all([
     listDoctorDayQueue(prisma, ctx.me.user.id, { date }),
     listDoctorAssociationInbox(prisma, ctx.me.user.id).catch(() => []),
+    doctorStrength(prisma, doctor.id).catch(() => null),
+    // Upcoming visits in the next 36 hours the patient has confirmed from the reminder.
+    prisma.appointment
+      .count({
+        where: {
+          doctorProfileId: doctor.id,
+          status: "CONFIRMED",
+          patientConfirmedAt: { not: null },
+          startsAt: { gte: now, lt: new Date(now.getTime() + 36 * 3_600_000) },
+        },
+      })
+      .catch(() => 0),
   ]);
   const queue = queueRaw.map(toQueueAppointmentDto);
   const kpi = summarizeQueue(queue);
@@ -130,11 +146,22 @@ async function Content() {
         </div>
       ) : null}
 
-      <section className="uv-fade-up-delay grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      {strength && !needsOnboardingChecklist(doctor) ? (
+        <div className="uv-fade-up-delay">
+          <ProfileStrengthCard
+            score={strength.score}
+            items={strength.items}
+            reason="Profiles with a photo and bio get more bookings"
+          />
+        </div>
+      ) : null}
+
+      <section className="uv-fade-up-delay grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
         <KpiCard label="Today's appointments" value={kpi.total} tone="teal" icon={<CalendarDays aria-hidden />} />
         <KpiCard label="Waiting / in consult" value={kpi.waiting} tone="amber" icon={<Hourglass aria-hidden />} />
         <KpiCard label="Completed" value={kpi.completed} tone="mint" icon={<CircleCheck aria-hidden />} />
         <KpiCard label="No-shows" value={kpi.noShow} tone="rose" icon={<UserX aria-hidden />} />
+        <KpiCard label="Confirmed by patient" value={confirmedAhead} hint="Next 36 hours" tone="mint" icon={<CalendarCheck aria-hidden />} />
       </section>
 
       {associationInbox.length > 0 ? (
@@ -186,6 +213,7 @@ async function Content() {
                       </p>
                     ) : null}
                   </div>
+                  <PatientConfirmedBadge confirmedAt={a.patientConfirmedAt} status={a.status} className="max-sm:hidden" />
                   <StatusBadge status={a.status} />
                 </li>
               ))}

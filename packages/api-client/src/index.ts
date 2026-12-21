@@ -511,7 +511,10 @@ export function createApiClient(options: ApiClientOptions) {
       practiceLocationId?: string;
       associationId?: string;
       familyMemberId?: string;
-      modality?: "IN_PERSON" | "TELEMEDICINE";
+      modality?: "IN_PERSON" | "TELEMEDICINE" | "HOME_VISIT";
+      /** HOME_VISIT only. */
+      visitAddress?: string;
+      visitPincode?: string;
       /** Patient's choice when the doctor takes the fee online or in hand. */
       payMode?: "online" | "in_hand";
       idempotencyKey: string;

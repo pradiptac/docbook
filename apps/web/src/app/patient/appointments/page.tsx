@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { House } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
@@ -92,10 +93,21 @@ async function Content() {
                   <span>{formatIst(a.startsAt)}</span>
                   <StatusBadge status={a.status} />
                   {a.modality === "TELEMEDICINE" ? <span>Video</span> : null}
+                  {a.modality === "HOME_VISIT" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-hue-peach-soft px-2 py-0.5 text-xs font-medium text-hue-peach">
+                      <House className="size-3" aria-hidden /> Home visit
+                    </span>
+                  ) : null}
                   {a.feePaise != null ? (
                     <span>₹{(a.feePaise / 100).toFixed(0)}</span>
                   ) : null}
                 </p>
+                {a.modality === "HOME_VISIT" && a.visitAddress ? (
+                  <p className="text-sm text-muted-foreground">
+                    At {a.visitAddress}
+                    {a.visitPincode ? `, ${a.visitPincode}` : ""}
+                  </p>
+                ) : null}
                 {a.familyMember ? (
                   <p className="text-sm text-muted-foreground">
                     For {a.familyMember.fullName}

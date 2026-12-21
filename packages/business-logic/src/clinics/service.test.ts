@@ -54,6 +54,7 @@ describe("canSubmitClinic", () => {
       customDomainVerifiedAt: null,
       additionalGstins: null,
       currency: "INR",
+      acceptedInsurerIds: [],
       facilityType: "CLINIC",
       averageRating: null,
       reviewCount: 0,

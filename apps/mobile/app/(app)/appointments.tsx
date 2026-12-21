@@ -136,7 +136,7 @@ export default function AppointmentsScreen() {
                 </View>
                 <Text style={{ color: colors.ink }}>
                   {formatIst(row.startsAt)}
-                  {row.modality === "TELEMEDICINE" ? " · Video" : ""}
+                  {row.modality === "TELEMEDICINE" ? " · Video" : row.modality === "HOME_VISIT" ? " · Home visit" : ""}
                 </Text>
                 <Text style={{ color: colors.muted, fontSize: 13 }}>
                   {[

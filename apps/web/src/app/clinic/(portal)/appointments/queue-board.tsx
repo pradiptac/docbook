@@ -7,6 +7,7 @@ import {
   phoneFieldError,
 } from "@/components/forms/phone-field";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { PatientConfirmedBadge } from "@/components/appointments/patient-confirmed-badge";
 import { QueueTable } from "./queue-table";
 import { FollowUpPicker } from "@/components/engagement/follow-up-picker";
 import Link from "next/link";
@@ -18,8 +19,11 @@ export type QueueRow = {
   status: string;
   source: string;
   modality?: string;
+  visitPincode?: string | null;
   tokenNumber: number | null;
   startsAt: string;
+  /** Patient tapped "I'll be there" on the day-before reminder. */
+  patientConfirmedAt?: string | null;
   feePaise: number | null;
   patient: { id: string; name: string; email: string; phone: string | null };
   doctor: { id: string; displayName: string | null; slug: string };
@@ -238,9 +242,11 @@ export function QueueBoard({
                   : ""}
               {row.source === "WALK_IN" ? ", Walk-in" : ""}
               {row.modality === "TELEMEDICINE" ? ", Video" : ""}
+              {row.modality === "HOME_VISIT" ? `, Home visit${row.visitPincode ? ` (PIN ${row.visitPincode})` : ""}` : ""}
             </p>
           </div>
-          <span className={flashed ? "db-status-pulse inline-flex" : "inline-flex"}>
+          <span className={flashed ? "db-status-pulse inline-flex flex-wrap justify-end gap-1.5" : "inline-flex flex-wrap justify-end gap-1.5"}>
+            <PatientConfirmedBadge confirmedAt={row.patientConfirmedAt} status={row.status} />
             <StatusBadge status={row.status} />
           </span>
         </div>

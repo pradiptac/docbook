@@ -245,6 +245,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
               `${fmtDate(ws.startsAt)}, ${fmtTime(ws.startsAt)}`,
               ws.place,
               ws.modality === "TELEMEDICINE" ? "Video" : null,
+              ws.modality === "HOME_VISIT" ? "Home visit" : null,
             ]
               .filter(Boolean)
               .join(" · ")}

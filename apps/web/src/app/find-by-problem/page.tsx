@@ -5,7 +5,7 @@ import { MedicalSpot, spotForConcern } from "@/components/illustrations/medical-
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, ListChecks, Search } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listActiveHealthConcerns, type PublicHealthConcern } from "@docbook/business-logic";
 import { CmsIcon } from "@/components/cms/cms-icons";
@@ -113,6 +113,14 @@ async function Content() {
           </button>
         </form>
         <p className="mt-2 text-[13px] text-muted-foreground">{t("discover.findTypeHint")}</p>
+        <Link
+          href="/check"
+          className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-hue-teal-soft px-3.5 py-1.5 text-sm font-medium text-hue-teal transition-opacity hover:opacity-90"
+        >
+          <ListChecks className="size-4" aria-hidden />
+          Not sure? Answer 3 short questions
+          <ArrowRight className="size-3.5" aria-hidden />
+        </Link>
       </DiscoveryHero>
 
       {problems.length ? (
@@ -136,6 +144,10 @@ async function Content() {
       <p className="text-sm text-muted-foreground">
         <Link href="/specialities" className="font-medium text-brand underline-offset-4 hover:underline">
           Browse all specialities
+        </Link>
+        {" · "}
+        <Link href="/check" className="font-medium text-brand underline-offset-4 hover:underline">
+          Check what you need
         </Link>
         {" · "}
         <Link href="/cities" className="font-medium text-brand underline-offset-4 hover:underline">

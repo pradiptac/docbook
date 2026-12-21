@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Building2, Check, FileText, Home, Phone } from "lucide-react";
+import { ArrowLeft, Building2, Check, FileText, Home, Phone, Stethoscope } from "lucide-react";
 import type { LabBookingDto } from "@docbook/business-logic";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -11,7 +11,7 @@ import { LabStatusPill, LAB_STATUS_KEYS, rupees, slotLabel } from "@/components/
 
 const STEPS = ["BOOKED", "SAMPLE_COLLECTED", "PROCESSING", "REPORT_READY", "COMPLETED"] as const;
 
-export function LabOrderClient({ initial }: { initial: LabBookingDto }) {
+export function LabOrderClient({ initial, reviewPackages = [] }: { initial: LabBookingDto; reviewPackages?: string[] }) {
   const t = useT();
   const { locale } = useLocale();
   const params = useSearchParams();
@@ -99,6 +99,26 @@ export function LabOrderClient({ initial }: { initial: LabBookingDto }) {
             <span className="text-xs text-muted-foreground">{t("labs.reportSaved")}</span>
           </span>
         </a>
+      ) : null}
+
+      {reviewPackages.length ? (
+        <section className="flex flex-col gap-3 rounded-2xl bg-hue-mint-soft p-4 sm:flex-row sm:items-center" aria-labelledby="doctor-review">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-hue-mint">
+            <Stethoscope className="size-5" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h2 id="doctor-review" className="text-sm font-semibold text-foreground">
+              Your doctor review
+            </h2>
+            <p className="text-sm text-foreground/80">
+              Your package ({reviewPackages.join(", ")}) includes a review of your results by the lab&apos;s doctor. The lab contacts you to
+              arrange it. To talk to a doctor sooner, start an online consult (the usual consult fee applies).
+            </p>
+          </div>
+          <Link href="/consult" className="uv-btn-primary h-10 shrink-0 px-4 text-sm">
+            Consult online
+          </Link>
+        </section>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">

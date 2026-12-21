@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { Building2, ClipboardList, FlaskConical, Home, Timer, Utensils } from "lucide-react";
+import { Building2, ClipboardList, FlaskConical, Home, Stethoscope, Timer, Utensils } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { AuthorizationError, getLabTestPage } from "@docbook/business-logic";
 import { Breadcrumbs } from "@/components/discovery/breadcrumbs";
@@ -12,6 +12,8 @@ import { PublicPage } from "@/components/discovery/public-page";
 import { AddToCart, CartBar } from "@/components/labs/add-to-cart";
 import { SAMPLE_KEYS, rupees, turnaround } from "@/components/labs/lab-ui";
 import { getTranslator } from "@/lib/i18n/server-t";
+import { checkupAudience } from "@/lib/checkup-audiences";
+import { HUE_TILE } from "@/lib/hues";
 
 type Params = Promise<{ slug: string }>;
 
@@ -40,6 +42,7 @@ async function Content({ params }: { params: Params }) {
   const [{ t }, data] = await Promise.all([getTranslator(), load(slug)]);
   if (!data) notFound();
   const { test, lab, concerns, more } = data;
+  const audience = test.kind === "PACKAGE" ? checkupAudience(test.audience) : null;
   const facts = [
     { icon: FlaskConical, label: t("labs.sample"), value: t(SAMPLE_KEYS[test.sampleType] ?? "labs.sampleOther") },
     { icon: Timer, label: t("labs.turnaround"), value: turnaround(t, test.turnaroundHours) },
@@ -67,7 +70,18 @@ async function Content({ params }: { params: Params }) {
         <article className="flex flex-col gap-5">
           <header className="uv-fade-up flex flex-col gap-2">
             {test.kind === "PACKAGE" ? (
-              <span className="w-fit rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">{t("labs.package")}</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="w-fit rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">{t("labs.package")}</span>
+                {audience ? (
+                  <Link
+                    href={`/health-checkups?for=${audience.id}`}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold hover:opacity-90 ${HUE_TILE[audience.hue]}`}
+                  >
+                    <audience.icon className="size-3.5" aria-hidden />
+                    For {audience.label.toLowerCase()}
+                  </Link>
+                ) : null}
+              </div>
             ) : null}
             <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{test.name}</h1>
             <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -91,6 +105,16 @@ async function Content({ params }: { params: Params }) {
               </div>
             ))}
           </dl>
+
+          {test.reviewIncluded ? (
+            <p className="flex items-start gap-3 rounded-2xl bg-hue-mint-soft p-3.5 text-sm text-foreground">
+              <Stethoscope className="mt-0.5 size-5 shrink-0 text-hue-mint" aria-hidden />
+              <span>
+                <span className="font-semibold">Doctor review included.</span> When your report is ready, the lab&apos;s doctor goes
+                through the results with you. The lab contacts you to arrange it.
+              </span>
+            </p>
+          ) : null}
 
           <section className="uv-panel flex flex-col gap-2 p-4" aria-labelledby="prep">
             <h2 id="prep" className="flex items-center gap-2 text-base font-semibold">

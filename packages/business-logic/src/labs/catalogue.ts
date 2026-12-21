@@ -81,6 +81,10 @@ export type LabTestCard = {
   homeCollection: boolean;
   preparation: string | null;
   includes: string[];
+  /** Packages: who it is for (null = not set). */
+  audience: string | null;
+  /** Packages: a doctor's review of the results is included. */
+  reviewIncluded: boolean;
   lab: { slug: string; name: string; city: string | null };
 };
 
@@ -97,6 +101,8 @@ const cardSelect = {
   preparation: true,
   includes: true,
   concernIds: true,
+  audience: true,
+  reviewIncluded: true,
   clinic: {
     select: {
       slug: true,
@@ -121,6 +127,8 @@ function toCard(r: CardRow): LabTestCard {
     homeCollection: r.homeCollection,
     preparation: r.preparation,
     includes: r.includes,
+    audience: r.kind === "PACKAGE" ? r.audience : null,
+    reviewIncluded: r.kind === "PACKAGE" && r.reviewIncluded,
     lab: { slug: r.clinic.slug, name: r.clinic.name, city: r.clinic.branches[0]?.city ?? null },
   };
 }
@@ -292,6 +300,8 @@ export async function getLabPortal(db: PrismaClient, userId: string) {
       sampleType: t.sampleType,
       homeCollection: t.homeCollection,
       concernIds: t.concernIds,
+      audience: t.audience,
+      reviewIncluded: t.reviewIncluded,
       isActive: t.isActive,
       sortOrder: t.sortOrder,
     })),
@@ -328,6 +338,8 @@ export async function saveLabTest(db: PrismaClient, userId: string, id: string |
     sampleType: input.sampleType,
     homeCollection: input.homeCollection,
     concernIds: input.concernIds,
+    audience: input.kind === "PACKAGE" ? (input.audience ?? null) : null,
+    reviewIncluded: input.kind === "PACKAGE" ? input.reviewIncluded : false,
     isActive: input.isActive,
     sortOrder: input.sortOrder,
   };
@@ -433,4 +445,46 @@ export async function setClinicLab(db: PrismaClient, adminId: string, clinicId: 
   await db.clinic.update({ where: { id: clinicId }, data: { isLab } });
   await db.auditLog.create({ data: { actorId: adminId, action: isLab ? "lab.enabled" : "lab.disabled", entityType: "clinic", entityId: clinicId } });
   return { id: clinicId, isLab };
+}
+
+/* ---------------- Health checkups ---------------- */
+
+/** Display order for checkup audiences. */
+export const CHECKUP_AUDIENCE_ORDER = ["everyone", "women", "men", "seniors", "children", "diabetes", "heart"] as const;
+
+/** Group packages by audience in display order; packages with none count as "everyone". */
+export function groupByAudience<T extends { audience: string | null }>(items: T[]): Array<{ audience: string; items: T[] }> {
+  const map = new Map<string, T[]>();
+  for (const it of items) {
+    const key = it.audience && (CHECKUP_AUDIENCE_ORDER as readonly string[]).includes(it.audience) ? it.audience : "everyone";
+    map.set(key, [...(map.get(key) ?? []), it]);
+  }
+  return CHECKUP_AUDIENCE_ORDER.filter((a) => map.has(a)).map((a) => ({ audience: a, items: map.get(a)! }));
+}
+
+/** Public /health-checkups: live packages, grouped by who they are for. */
+export async function listHealthCheckups(db: PrismaClient, opts: { audience?: string | null } = {}) {
+  const config = await getLabsConfig(db);
+  if (!config.labsEnabled) return { enabled: false, groups: [] as Array<{ audience: string; items: LabTestCard[] }>, counts: {} as Record<string, number>, total: 0 };
+  const rows = await db.labTest.findMany({
+    where: { ...LIVE_TEST_WHERE, kind: "PACKAGE" },
+    select: cardSelect,
+    orderBy: [{ sortOrder: "asc" }, { pricePaise: "asc" }, { name: "asc" }],
+    take: 300,
+  });
+  const all = groupByAudience(rows.map(toCard));
+  const counts = Object.fromEntries(all.map((g) => [g.audience, g.items.length]));
+  const groups = opts.audience ? all.filter((g) => g.audience === opts.audience) : all;
+  return { enabled: true, groups, counts, total: rows.length };
+}
+
+/** Names of booked packages that include a doctor's review of the results. */
+export async function packagesWithDoctorReview(db: PrismaClient, labTestIds: Array<string | null>): Promise<string[]> {
+  const ids = [...new Set(labTestIds.filter((x): x is string => Boolean(x)))];
+  if (!ids.length) return [];
+  const rows = await db.labTest.findMany({
+    where: { id: { in: ids }, kind: "PACKAGE", reviewIncluded: true },
+    select: { name: true },
+  });
+  return rows.map((r) => r.name);
 }

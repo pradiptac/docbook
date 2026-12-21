@@ -14,8 +14,10 @@ import {
   getPublicClinicBySlug,
   listClinicBookableDoctors,
   listClinicReviews,
+  listClinicAcceptedInsurers,
   toClinicReviewDto,
 } from "@docbook/business-logic";
+import { InsuranceChips } from "@/components/discovery/insurance-chips";
 import { getCurrentUserContext } from "@/lib/session";
 import { initialsOf } from "@/lib/format-ist";
 import { loadPlatformBranding } from "@/lib/platform-branding";
@@ -85,6 +87,7 @@ async function Content({ params }: Props) {
 
   const bookable = await listClinicBookableDoctors(prisma, slug);
   const reviews = await listClinicReviews(prisma, slug);
+  const acceptedInsurers = await listClinicAcceptedInsurers(prisma, clinic.id).catch(() => []);
   const ctx = await getCurrentUserContext();
   const isOwner = Boolean(
     ctx?.me.user.id &&
@@ -263,6 +266,12 @@ async function Content({ params }: Props) {
                   </a>
                 ) : null}
               </div>
+            </ProfileSection>
+          ) : null}
+
+          {acceptedInsurers.length > 0 ? (
+            <ProfileSection title="Insurance accepted">
+              <InsuranceChips insurers={acceptedInsurers} />
             </ProfileSection>
           ) : null}
 

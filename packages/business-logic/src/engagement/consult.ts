@@ -64,7 +64,10 @@ export async function loadConsultWorkspace(db: PrismaClient, doctorUserId: strin
     modality: appt.modality,
     startsAt: appt.startsAt.toISOString(),
     tokenNumber: appt.tokenNumber,
-    place: appt.clinicBranch?.name ?? appt.practiceLocation?.name ?? null,
+    place:
+      appt.modality === "HOME_VISIT" && appt.visitAddress
+        ? `${appt.visitAddress}${appt.visitPincode ? ` ${appt.visitPincode}` : ""}`
+        : (appt.clinicBranch?.name ?? appt.practiceLocation?.name ?? null),
     patient: {
       name: appt.familyMember?.fullName ?? appt.patient.name,
       bookedBy: appt.familyMember ? appt.patient.name : null,

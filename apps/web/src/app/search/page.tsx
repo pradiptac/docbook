@@ -5,6 +5,8 @@ import { prisma } from "@docbook/database";
 import {
   getSeoPageByPath,
   listActiveHealthConcerns,
+  listInsuranceProviders,
+  listMyInsurers,
   listSpecialities,
   listSpokenLanguages,
   matchHealthConcern,
@@ -13,6 +15,7 @@ import {
 } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
 import { loadPlatformBranding } from "@/lib/platform-branding";
+import { getCurrentUserContext } from "@/lib/session";
 import { cityFromPin, matchSpeciality } from "@/lib/search-query";
 import {
   SearchClient,
@@ -57,17 +60,25 @@ type SearchParams = Promise<{
   gender?: string;
   language?: string;
   video?: string;
+  homeVisit?: string;
   concern?: string;
+  insurer?: string;
 }>;
 
 async function Content({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const params = await searchParams;
-  const [rows, languageRows, concerns] = await Promise.all([
+  const [rows, languageRows, concerns, insurerRows, ctx] = await Promise.all([
     listSpecialities(prisma),
     listSpokenLanguages(prisma).catch(() => []),
     listActiveHealthConcerns(prisma).catch(() => [] as PublicHealthConcern[]),
+    listInsuranceProviders(prisma, { activeOnly: true }).catch(() => []),
+    getCurrentUserContext().catch(() => null),
   ]);
+  const insurers = insurerRows.map((i) => ({ id: i.id, name: i.name }));
+  const myInsurers = ctx
+    ? await listMyInsurers(prisma, ctx.session.user.id).catch(() => [])
+    : [];
   const languages = languageRows.map((l) => l.name);
   const specialities = rows.map((s) => ({ id: s.id, name: s.name, slug: s.slug }));
   const tab = params.tab === "clinics" ? "clinics" : "doctors";
@@ -124,6 +135,8 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       languages={languages}
       initialDoctorFilters={parseDoctorFilters(params)}
       initialConcern={initialConcern}
+      insurers={insurers}
+      myInsurers={myInsurers}
     />
   );
 }

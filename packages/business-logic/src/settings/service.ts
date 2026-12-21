@@ -339,9 +339,20 @@ export function validateSettingValue(
   if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.")) return validateOffersSetting(key, v);
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
   if (key.startsWith("seo.")) return validateSeoSetting(key, v);
+  if (key === "payouts.gst_on_fee_percent") {
+    return ["0", "5", "12", "18"].includes(v) ? null : "Choose 0, 5, 12 or 18 percent.";
+  }
+  if (key === "payouts.schedule_note") return v.length <= 160 ? null : "Keep it under 160 characters.";
   if (key === "site.header_icons") return v === "true" || v === "false" ? null : "Pick on or off.";
   if (key === "analytics.first_party" || key === "analytics.respect_dnt") {
     return v === "true" || v === "false" ? null : "Pick on or off.";
+  }
+  if (key === "analytics.weekly_digest") return v === "true" || v === "false" ? null : "Pick on or off.";
+  if (key === "analytics.digest_recipients") {
+    const list = v.split(",").map((x) => x.trim()).filter(Boolean);
+    if (list.length > 20) return "Add up to 20 email addresses.";
+    const bad = list.find((x) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(x));
+    return bad ? `"${bad}" is not an email address.` : null;
   }
   if (key === "analytics.retention_days") {
     const n = Number(v);
@@ -436,6 +447,8 @@ export const SETTINGS_DEFS = {
       key: "payments.invoice_seller_gstin",
       envFallback: "INVOICE_SELLER_GSTIN",
     },
+    { key: "payouts.gst_on_fee_percent" },
+    { key: "payouts.schedule_note" },
   ],
   security: [
     { key: "security.api_rate_limit", envFallback: "API_RATE_LIMIT" },
@@ -493,6 +506,8 @@ export const SETTINGS_DEFS = {
     { key: "analytics.first_party" },
     { key: "analytics.respect_dnt" },
     { key: "analytics.retention_days" },
+    { key: "analytics.weekly_digest" },
+    { key: "analytics.digest_recipients" },
   ],
   seo: [
     { key: "seo.title_template" },

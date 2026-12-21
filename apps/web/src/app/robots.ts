@@ -36,6 +36,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           "/video/",
           "/lobby/",
           "/embed/",
+          "/share/",
           "/cms-builder/",
           "/cms-preview/",
           "/notifications",

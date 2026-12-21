@@ -55,6 +55,9 @@ model User {
   auditLogs               AuditLog[]                @relation("AuditActor")
   systemSettingsUpdated   SystemSetting[]           @relation("SystemSettingUpdater")
   inAppNotifications      InAppNotification[]
+  insurancePolicies       PatientInsurance[]
+  healthShareLinks        HealthShareLink[]
+  refillRequests          RefillRequest[]
   notificationPreference  NotificationPreference?
   savedDoctors            SavedDoctor[]
   followUps               FollowUp[]
@@ -333,6 +336,12 @@ model DoctorProfile {
   /// Public landing page template (falls back to default when null/disabled).
   landingTemplateId        String?
   landingTemplateOverrides Json?
+  /// Home visits: on/off, fee and the PIN codes served.
+  offersHomeVisits         Boolean              @default(false)
+  homeVisitFeePaise        Int?
+  homeVisitPincodes        String[]             @default([])
+  /// Insurers and TPAs this doctor accepts (InsuranceProvider ids).
+  acceptedInsurerIds       String[]             @default([])
   onboardingStep           DoctorOnboardingStep @default(PROFESSIONAL)
   verificationStatus       VerificationStatus   @default(DRAFT)
   rejectionReason          String?
@@ -727,6 +736,8 @@ model Clinic {
   /// Extra GSTINs for multi-entity clinics (JSON string array).
   additionalGstins         Json?
   /// Invoice/settlement currency (default INR).
+  /// Insurers and TPAs this clinic accepts (InsuranceProvider ids).
+  acceptedInsurerIds       String[]             @default([])
   currency                 String               @default("INR")
   /// Cached average of non-hidden patient reviews (1–5). Null when reviewCount is 0.
   averageRating            Float?
@@ -1129,6 +1140,7 @@ enum AppointmentSource {
 enum AppointmentModality {
   IN_PERSON
   TELEMEDICINE
+  HOME_VISIT
 }
 
 /// ONLINE: pay when booking. ONLINE_OR_IN_HAND: patient chooses. IN_HAND: pay at the visit.
@@ -1211,6 +1223,11 @@ model Appointment {
   bookingChannel       String?
   /// Host of the site the widget sat on (no path or query).
   bookingChannelRef    String?
+  /// Patient tapped "I'll be there" on the day-before reminder.
+  patientConfirmedAt   DateTime?
+  /// HOME_VISIT only: where the doctor goes.
+  visitAddress         String?
+  visitPincode         String?
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
 
@@ -1695,6 +1712,8 @@ model Payment {
   couponCode             String?
   metadata               Json?
   paidAt                 DateTime?
+  /// Provider settlement this payment was paid out in.
+  settlementId           String?
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
 
@@ -1711,6 +1730,7 @@ model Payment {
   couponRedemption     CouponRedemption?
 
   @@index([payerUserId, createdAt])
+  @@index([settlementId])
   @@index([instantConsultId])
   @@index([carePlanSubscriptionId])
   @@index([labBookingId])
@@ -2287,6 +2307,10 @@ model NotificationPreference {
   announcements      Boolean   @default(true)
   lastDoctorDigestAt DateTime?
   lastClinicDigestAt DateTime?
+  /// Last "finish your profile" nudge (doctors and clinic owners).
+  lastProfileNudgeAt DateTime?
+  /// Last weekly platform digest (Super Admins).
+  lastAdminDigestAt  DateTime?
   updatedAt          DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -2403,6 +2427,11 @@ model MedicineReminder {
   /// Last slot a push went out for, e.g. "2026-12-19T09:00".
   lastNotifiedSlot   String?
   refillNudgedAt     DateTime?
+  /// Tablets or doses left; each dose marked taken counts it down.
+  pillsLeft          Int?
+  /// Nudge to reorder when this many are left.
+  refillAtPills      Int       @default(5)
+  lowStockNudgedAt   DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
@@ -3226,6 +3255,10 @@ model LabTest {
   homeCollection  Boolean     @default(true)
   /// Health concerns this test helps with (browse by concern).
   concernIds      String[]    @default([])
+  /// Health checkups: who the package is for (everyone, women, men, seniors, children, diabetes, heart).
+  audience        String?
+  /// A doctor's review of the results is included in the price.
+  reviewIncluded  Boolean     @default(false)
   isActive        Boolean     @default(true)
   sortOrder       Int         @default(0)
   createdAt       DateTime    @default(now())
@@ -3543,4 +3576,153 @@ model SiteEvent {
   @@index([name, day])
   @@index([day])
   @@map("site_event")
+}
+
+
+// ── Provider settlements (payouts) ─────────────────────────────────────────
+
+enum SettlementStatus {
+  DRAFT
+  APPROVED
+  PAID
+  ON_HOLD
+}
+
+/// Where a doctor's or clinic's payouts go. The account number is encrypted.
+model PayoutAccount {
+  id               String    @id @default(cuid())
+  /// DOCTOR or CLINIC
+  payeeKind        String
+  doctorProfileId  String?   @unique
+  clinicId         String?   @unique
+  accountName      String
+  accountNumberEnc String?
+  accountLast4     String?
+  ifsc             String?
+  upiId            String?
+  verifiedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@map("payout_account")
+}
+
+/// One payout to one doctor or clinic for a period: online-paid visits less
+/// the platform fee, GST on that fee and refunds.
+model ProviderSettlement {
+  id               String           @id @default(cuid())
+  payeeKind        String
+  doctorProfileId  String?
+  clinicId         String?
+  periodStart      DateTime
+  periodEnd        DateTime
+  paymentCount     Int
+  grossPaise       Int
+  platformFeePaise Int
+  gstOnFeePaise    Int
+  refundsPaise     Int
+  netPaise         Int
+  status           SettlementStatus @default(DRAFT)
+  reference        String?
+  note             String?
+  paidAt           DateTime?
+  createdById      String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([doctorProfileId, periodStart])
+  @@index([clinicId, periodStart])
+  @@index([status, createdAt])
+  @@map("provider_settlement")
+}
+
+// ── Insurance ──────────────────────────────────────────────────────────────
+
+/// Insurers, TPAs and government schemes (Admin → Master data).
+model InsuranceProvider {
+  id        String             @id @default(cuid())
+  name      String             @unique
+  slug      String             @unique
+  /// insurer | tpa | government
+  kind      String             @default("insurer")
+  isActive  Boolean            @default(true)
+  sortOrder Int                @default(0)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  policies  PatientInsurance[]
+
+  @@index([isActive, sortOrder])
+  @@map("insurance_provider")
+}
+
+/// A patient's (or family member's) health policy. Only the last 4 digits of
+/// the policy number are shown; the full number is encrypted.
+model PatientInsurance {
+  id              String    @id @default(cuid())
+  userId          String
+  familyMemberId  String?
+  providerId      String
+  policyNumberEnc String?
+  policyLast4     String?
+  holderName      String?
+  validUntil      DateTime? @db.Date
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider InsuranceProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("patient_insurance")
+}
+
+// ── Medicine refills ───────────────────────────────────────────────────────
+
+enum RefillStatus {
+  REQUESTED
+  APPROVED
+  DECLINED
+}
+
+/// A patient asks the prescribing doctor to renew a medicine.
+model RefillRequest {
+  id              String       @id @default(cuid())
+  reminderId      String
+  userId          String
+  doctorProfileId String?
+  medicineName    String
+  note            String?
+  status          RefillStatus @default(REQUESTED)
+  doctorNote      String?
+  respondedAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId, status, createdAt])
+  @@index([userId, createdAt])
+  @@map("refill_request")
+}
+
+// ── Family health timeline sharing ─────────────────────────────────────────
+
+/// Read-only link to one person's health timeline, for a new doctor. Only the
+/// token's hash is stored; links expire and can be revoked.
+model HealthShareLink {
+  id             String    @id @default(cuid())
+  userId         String
+  familyMemberId String?
+  tokenHash      String    @unique
+  label          String?
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  viewCount      Int       @default(0)
+  lastViewedAt   DateTime?
+  createdAt      DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("health_share_link")
 }

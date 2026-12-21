@@ -30,6 +30,7 @@ export * from "./waitlist";
 export * from "./api-key";
 export * from "./oauth";
 export * from "./webhook";
+export * from "./insurance";
 export * from "./openapi";
 
 /** Shared Zod schemas. */
@@ -45,3 +46,4 @@ export const healthQuerySchema = z.object({
 });
 
 export type HealthQuery = z.infer<typeof healthQuerySchema>;
+export * from "./symptom-check";

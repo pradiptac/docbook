@@ -34,6 +34,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/analytics/digest",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "This week's admin digest (numbers, alerts and the email text) for preview."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/analytics/digest",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "\"Send now to me\": emails the current digest to the signed-in Super Admin only."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/analytics/report",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -1079,6 +1101,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/insurers",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Admin list of insurers, TPAs and government schemes (seeds defaults once)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/insurers",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Create insurer"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/insurers/{id}",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Update insurer"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/insurers/{id}",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Delete insurer"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/jobs",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -1351,6 +1417,83 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "List or read payments"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/payouts",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Provider payouts, newest first (?status=DRAFT|APPROVED|PAID|ON_HOLD)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/payouts",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Create draft payouts for every payee with unsettled payments in the period."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/payouts/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Approve, mark paid (with reference), hold (with note) or move back to draft."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/payouts/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Remove a draft or held payout; its payments go back into the next run."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/payouts/accounts/verify",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Mark a doctor's or clinic's payout account as checked."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/payouts/export",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Bank upload CSV (account number last 4 only). Defaults to approved payouts."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/payouts/preview",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "What a payout run would contain for ?from=YYYY-MM-DD&to=YYYY-MM-DD (IST, inclusive)."
   },
   {
     "method": "GET",
@@ -2302,6 +2445,29 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/accepted-insurers",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF"
+    ],
+    "summary": "Insurers accepted by the signed-in user's clinic. Staff may read; owners may change."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/clinics/me/accepted-insurers",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER"
+    ],
+    "summary": "Save my accepted insurers"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/analytics",
     "area": "Clinics",
     "access": "Session or API key/OAuth (CLINIC_OWNER, CLINIC_STAFF, SUPER_ADMIN)",
@@ -2856,6 +3022,42 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "Save my organization"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/payout-account",
+    "area": "Clinics",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "The signed-in clinic owner's payout account (account number: last 4 only)."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/clinics/me/payout-account",
+    "area": "Clinics",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Save my payout account"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/payouts",
+    "area": "Clinics",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "The signed-in clinic owner's payouts, payout account and payout schedule."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/payouts/statement",
+    "area": "Clinics",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "The signed-in clinic owner's payout statement as CSV."
   },
   {
     "method": "GET",
@@ -3735,6 +3937,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/refills",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Refill requests addressed to the signed-in doctor, open ones first."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/refills/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "`{ decision: \"APPROVED\" | \"DECLINED\", note? }`. A note is required to decline. Own requests only."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/schedule-exceptions",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -3888,6 +4112,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/insurers",
+    "area": "Insurers",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public: active insurers, TPAs and government schemes (for filters and forms)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/invoices",
     "area": "Invoices",
     "access": "Session or API key/OAuth",
@@ -3993,6 +4226,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "List or read my resource"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/accepted-insurers",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "The signed-in doctor's accepted insurers (InsuranceProvider ids)."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/accepted-insurers",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Save my accepted insurers"
   },
   {
     "method": "GET",
@@ -4316,6 +4571,66 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/home-visits",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "The signed-in doctor's home visit settings."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/home-visits",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Save my home visits"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/insurance",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The signed-in patient's policies. Only the last 4 digits are ever returned."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/insurance",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Create my insurance"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/me/insurance/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Owner only: the policy must belong to the signed-in patient."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/insurance/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Delete my insurance"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/lab-bookings",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -4417,7 +4732,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "`{ prescriptionId }` to add every line of a prescription, or `{ medicineName, dosage, times, days }`."
+    "summary": "`{ prescriptionId }` to add every line of a prescription, or `{ medicineName, dosage, times, days, pillsLeft?, refillAtPills? }`."
   },
   {
     "method": "PATCH",
@@ -4550,6 +4865,42 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/payout-account",
+    "area": "Me (signed-in user)",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "The signed-in doctor's payout account (account number: last 4 only)."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/payout-account",
+    "area": "Me (signed-in user)",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Save my payout account"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/payouts",
+    "area": "Me (signed-in user)",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "The signed-in doctor's payouts, payout account and payout schedule."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/payouts/statement",
+    "area": "Me (signed-in user)",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "The signed-in doctor's payout statement as CSV."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/profile-details",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -4629,6 +4980,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "A new patient enters a friend's invite code: `{ code }`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/refills",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ reminderId, note? }`: ask the prescribing doctor to renew a medicine. One open request per medicine."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/refills/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Withdraw an open refill request (own requests only)."
   },
   {
     "method": "GET",
@@ -4713,6 +5082,42 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Delete my saved doctor"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/share-links",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The signed-in user's health share links."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/share-links",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ member: \"self\" | <familyMemberId>, expiry: \"24h\" | \"3d\" | \"7d\" | \"30d\", label? }`. Returns the link and its token once; only a hash of the token is stored."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/share-links/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Revoke one of the user's own share links."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/timeline",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "One person's health timeline. `?member=self|<familyMemberId>&months=24` (own family only)."
   },
   {
     "method": "GET",
@@ -5111,6 +5516,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "List or read requests"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/public/check",
+    "area": "Public",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public \"Check what you need\" answers → urgent-care advice, or a speciality with a few soonest doctors. Not a diagnosis. Rate-limited per IP."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/public/lobby/{clinicSlug}/{branchSlug}",
     "area": "Public",
@@ -5136,6 +5550,33 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "First-party page views and funnel steps from public pages (navigator.sendBeacon). Always answers 204 so a tracker can never break a page; bad input, bots and \"Do Not Track\" are dropped quietly."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/visit-action",
+    "area": "Public",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Visit summary for the \"confirm or cancel\" link (POST so the token stays out of URLs and logs)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/visit-action/cancel",
+    "area": "Public",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Patient cancels from the reminder link. Runs the normal patient cancel: the visit's change policy and refund, the doctor's notice and the waitlist offer."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/visit-action/confirm",
+    "area": "Public",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Patient taps \"I'll be there\" from the day-before reminder (no login; the signed token is the credential)."
   },
   {
     "method": "GET",

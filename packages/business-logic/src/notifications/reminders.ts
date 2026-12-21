@@ -3,6 +3,7 @@ import { getSmsProvider } from "./sms-provider";
 import { getNotificationTemplate } from "../cms/service";
 import { hasFeature } from "../subscriptions/service";
 import { channelEnabled } from "../engagement/inbox";
+import { visitActionLink } from "../appointments/confirmation";
 
 function formatIst(d: Date) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -19,6 +20,24 @@ function preferWhatsApp() {
   return process.env.SMS_CHANNEL?.trim().toLowerCase() === "whatsapp";
 }
 
+function appUrl() {
+  return (process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "").replace(/\/$/, "");
+}
+
+/**
+ * Fill {{var}} placeholders. When a `link` var is given and the template has
+ * no {{link}}, the link is appended so older templates still carry it.
+ */
+export function fillReminderTemplate(template: string, vars: Record<string, string>): string {
+  const hasLink = template.includes("{{link}}");
+  let body = template;
+  for (const [k, v] of Object.entries(vars)) {
+    body = body.replaceAll(`{{${k}}}`, v);
+  }
+  if (vars.link && !hasLink) body = `${body.trimEnd()} Confirm or cancel: ${vars.link}`;
+  return body;
+}
+
 async function resolveReminderBody(
   db: PrismaClient,
   key: string,
@@ -28,9 +47,7 @@ async function resolveReminderBody(
   let body =
     tpl?.bodyText ||
     `Docbook reminder: appointment with {{doctorName}} on {{when}} IST.`;
-  for (const [k, v] of Object.entries(vars)) {
-    body = body.replaceAll(`{{${k}}}`, v);
-  }
+  body = fillReminderTemplate(body, vars);
   return { body, dltTemplateId: tpl?.dltTemplateId ?? null, dltHeader: tpl?.dltHeader ?? null };
 }
 
@@ -89,6 +106,8 @@ export async function sendDueAppointmentReminders(
     const { body } = await resolveReminderBody(db, "appointment_reminder_24h", {
       doctorName: appt.doctor.displayName ?? appt.doctor.slug,
       when: formatIst(appt.startsAt),
+      // One-tap "I'll be there" / "Cancel this visit" page (no login needed).
+      link: visitActionLink(appt, appUrl()),
     });
 
     try {

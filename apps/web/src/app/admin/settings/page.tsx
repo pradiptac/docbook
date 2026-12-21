@@ -9,6 +9,7 @@ import {
   isSettingsCategory,
   listAdminPlans,
   listCatalog,
+  listInsuranceProviders,
   listDltSmsTemplates,
   listNotificationTemplates,
   listSeoPages,
@@ -18,6 +19,7 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { BrandAssetsCard } from "@/components/branding/brand-assets-card";
 import { CatalogManager } from "@/components/admin/catalog-manager";
+import { InsurerManager } from "@/components/admin/insurer-manager";
 import { PlanEditor } from "../plans/plan-editor";
 import { TemplateEditor } from "../templates/template-editor";
 import { DltManager } from "../dlt/dlt-manager";
@@ -26,6 +28,7 @@ import { SandboxManager } from "../sandbox/sandbox-manager";
 import { SettingsShell } from "./settings-shell";
 import { SettingsForm } from "./settings-form";
 import { CatalogTabs } from "./catalog-tabs";
+import { WhatsAppRecentMessages } from "./whatsapp-messages";
 import { SeoHealth } from "./seo-health";
 import { loadSeoConfig } from "@/lib/seo-config";
 import {
@@ -173,6 +176,7 @@ async function Content({
           )}
         />
         {section === "storage" ? <StorageNotes /> : null}
+        {section === "whatsapp" ? <WhatsAppRecentMessages /> : null}
         {section === "sms" ? (
           <>
             <CatalogTabs
@@ -247,6 +251,22 @@ async function Content({
         />
       </div>
     );
+  } else if (section === "master-data" && catalog === "insurers") {
+    const insurers = await listInsuranceProviders(prisma, { seed: true });
+    body = (
+      <div className="flex flex-col gap-4">
+        <CatalogTabs
+          section="master-data"
+          param="catalog"
+          current="insurers"
+          tabs={[
+            ...MASTER_CATALOGS.map((c) => ({ id: c.id, label: c.label })),
+            { id: "insurers", label: "Insurers and TPAs" },
+          ]}
+        />
+        <InsurerManager key="master-data:insurers" initial={insurers} />
+      </div>
+    );
   } else if (section === "master-data") {
     const activeId =
       MASTER_CATALOGS.find((c) => c.id === catalog)?.id ?? "specialities";
@@ -258,7 +278,10 @@ async function Content({
           section="master-data"
           param="catalog"
           current={activeId}
-          tabs={MASTER_CATALOGS.map((c) => ({ id: c.id, label: c.label }))}
+          tabs={[
+            ...MASTER_CATALOGS.map((c) => ({ id: c.id, label: c.label })),
+            { id: "insurers", label: "Insurers and TPAs" },
+          ]}
         />
         <CatalogManager
           key={`${section}:${active.id}`}

@@ -37,6 +37,7 @@ export async function frontDeskBoard(db: PrismaClient, userId: string, now = new
       tokenNumber: true,
       startsAt: true,
       source: true,
+      patientConfirmedAt: true,
       patient: { select: { name: true, phone: true } },
       familyMember: { select: { fullName: true } },
       clinicBranch: { select: { id: true, name: true } },
@@ -104,6 +105,7 @@ export async function frontDeskBoard(db: PrismaClient, userId: string, now = new
     phone: r.patient.phone,
     walkIn: r.source === "WALK_IN",
     checkedInForm: Boolean(r.intake),
+    patientConfirmed: r.status === "CONFIRMED" && r.patientConfirmedAt != null,
     branch: r.clinicBranch?.name ?? null,
     late: r.status === "CONFIRMED" && r.startsAt.getTime() < now.getTime() - 15 * 60_000,
   });

@@ -2,6 +2,14 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { dateOnly, istDateString, istMinuteOfDay } from "./dates";
 import { notifyUser } from "./inbox";
+import {
+  adjustStockForDose,
+  latestRefillsByReminder,
+  normaliseStockInput,
+  stockDaysLeft,
+  stockLevel,
+  type RefillDto,
+} from "../refills/refills";
 
 const SLOT_TIMES = { morning: "08:00", noon: "14:00", evening: "20:00", night: "21:30" } as const;
 
@@ -52,6 +60,16 @@ export type ReminderDto = {
   endDate: string | null;
   active: boolean;
   daysLeft: number | null;
+  /** Tablets or doses left; null when not tracked. */
+  pillsLeft: number | null;
+  refillAtPills: number;
+  /** Days the stock lasts at the current times per day. */
+  stockDaysLeft: number | null;
+  stockLevel: "ok" | "low" | "out" | null;
+  /** Made from a prescription line, so the doctor can be asked for a refill. */
+  fromPrescription: boolean;
+  /** Latest refill request for this medicine. */
+  refill: RefillDto | null;
 };
 
 function toDto(r: {
@@ -63,7 +81,10 @@ function toDto(r: {
   startDate: Date;
   endDate: Date | null;
   active: boolean;
-}, today: string): ReminderDto {
+  pillsLeft?: number | null;
+  refillAtPills?: number;
+  prescriptionItemId?: string | null;
+}, today: string, refill: RefillDto | null = null): ReminderDto {
   const end = r.endDate?.toISOString().slice(0, 10) ?? null;
   const daysLeft = end
     ? Math.max(0, Math.round((dateOnly(end).getTime() - dateOnly(today).getTime()) / 86_400_000) + 1)
@@ -78,6 +99,12 @@ function toDto(r: {
     endDate: end,
     active: r.active,
     daysLeft,
+    pillsLeft: r.pillsLeft ?? null,
+    refillAtPills: r.refillAtPills ?? 5,
+    stockDaysLeft: stockDaysLeft(r.pillsLeft, r.times.length),
+    stockLevel: stockLevel(r.pillsLeft, r.refillAtPills ?? 5),
+    fromPrescription: Boolean(r.prescriptionItemId),
+    refill,
   };
 }
 
@@ -125,7 +152,14 @@ export async function remindersFromPrescription(
 export async function addReminder(
   db: PrismaClient,
   userId: string,
-  input: { medicineName: string; dosage?: string | null; times: string[]; days?: number | null },
+  input: {
+    medicineName: string;
+    dosage?: string | null;
+    times: string[];
+    days?: number | null;
+    pillsLeft?: unknown;
+    refillAtPills?: unknown;
+  },
   now = new Date(),
 ): Promise<ReminderDto> {
   const name = input.medicineName?.trim();
@@ -133,6 +167,7 @@ export async function addReminder(
   if (!name) throw new AuthorizationError("VALIDATION_ERROR", "Enter the medicine name.", 400);
   if (!times.length) throw new AuthorizationError("VALIDATION_ERROR", "Pick at least one time.", 400);
   const days = input.days ? Math.min(365, Math.max(1, Math.round(input.days))) : null;
+  const stock = normaliseStockInput({ pillsLeft: input.pillsLeft, refillAtPills: input.refillAtPills });
   const today = istDateString(now);
   const row = await db.medicineReminder.create({
     data: {
@@ -142,6 +177,8 @@ export async function addReminder(
       times,
       startDate: dateOnly(today),
       endDate: days ? dateOnly(istDateString(now, days - 1)) : null,
+      ...(stock.pillsLeft != null ? { pillsLeft: stock.pillsLeft } : {}),
+      ...(stock.refillAtPills !== undefined ? { refillAtPills: stock.refillAtPills } : {}),
     },
   });
   return toDto(row, today);
@@ -168,7 +205,8 @@ export async function medicineDashboard(
     orderBy: [{ active: "desc" }, { createdAt: "desc" }],
     take: 100,
   });
-  const reminders = rows.map((r) => toDto(r, today));
+  const refills = await latestRefillsByReminder(db, userId, rows.map((r) => r.id));
+  const reminders = rows.map((r) => toDto(r, today, refills.get(r.id) ?? null));
   const activeToday = rows.filter(
     (r) =>
       r.active &&
@@ -239,6 +277,10 @@ export async function logDose(
   const r = await db.medicineReminder.findFirst({ where: { id: input.reminderId, userId } });
   if (!r || !r.times.includes(input.slot)) throw new AuthorizationError("NOT_FOUND", "Dose not found.", 404);
   const date = dateOnly(istDateString(now));
+  const prev = await db.medicineDoseLog.findUnique({
+    where: { reminderId_date_slot: { reminderId: r.id, date, slot: input.slot } },
+    select: { status: true },
+  });
   if (input.status === "undo") {
     await db.medicineDoseLog.deleteMany({ where: { reminderId: r.id, date, slot: input.slot } });
   } else {
@@ -248,6 +290,8 @@ export async function logDose(
       update: { status: input.status },
     });
   }
+  // Each dose marked taken uses one from the stock (never below 0); undo puts it back.
+  await adjustStockForDose(db, r.id, prev?.status ?? null, input.status === "undo" ? null : input.status);
   return { ok: true as const };
 }
 
@@ -255,16 +299,24 @@ export async function updateReminder(
   db: PrismaClient,
   userId: string,
   id: string,
-  patch: { active?: boolean; times?: string[] },
+  patch: { active?: boolean; times?: string[]; pillsLeft?: unknown; refillAtPills?: unknown },
 ) {
   const r = await db.medicineReminder.findFirst({ where: { id, userId } });
   if (!r) throw new AuthorizationError("NOT_FOUND", "Reminder not found.", 404);
   const times = patch.times?.filter((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t));
+  const stock = normaliseStockInput({ pillsLeft: patch.pillsLeft, refillAtPills: patch.refillAtPills });
+  const pillsLeft = stock.pillsLeft === undefined ? r.pillsLeft : stock.pillsLeft;
+  const refillAtPills = stock.refillAtPills ?? r.refillAtPills;
+  const stockChanged = stock.pillsLeft !== undefined || stock.refillAtPills !== undefined;
   await db.medicineReminder.update({
     where: { id },
     data: {
       ...(typeof patch.active === "boolean" ? { active: patch.active } : {}),
       ...(times && times.length ? { times: [...new Set(times)].sort() } : {}),
+      ...(stock.pillsLeft !== undefined ? { pillsLeft: stock.pillsLeft } : {}),
+      ...(stock.refillAtPills !== undefined ? { refillAtPills: stock.refillAtPills } : {}),
+      // Raised above the reorder point again: the next low-stock nudge may go out.
+      ...(stockChanged && (pillsLeft == null || pillsLeft > refillAtPills) ? { lowStockNudgedAt: null } : {}),
     },
   });
   return { ok: true as const };

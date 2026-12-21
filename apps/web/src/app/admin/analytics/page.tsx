@@ -20,6 +20,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { BarList, Funnel, ShareBar, TrendChart } from "@/components/analytics/report-charts";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
+import { WeeklyDigestPanel } from "./weekly-digest-panel";
 
 const RANGES = [7, 30, 90, 365] as const;
 const TABS = [
@@ -140,6 +141,9 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
             <KpiCard label="New accounts" value={nf.format(t.signups)} tone="mint" icon={<UserPlus aria-hidden />} {...delta(r.change.signups)} />
             <KpiCard label="Revenue" value={rupees(t.revenuePaise)} tone="amber" icon={<IndianRupee aria-hidden />} {...delta(r.change.revenue)} />
           </div>
+          <Suspense fallback={<div className="uv-panel h-28 animate-pulse" aria-hidden />}>
+            <WeeklyDigestPanel />
+          </Suspense>
           <Panel title="Visitors, page views and bookings" icon={<MousePointerClick aria-hidden />}>
             <TrendChart series={r.series} />
           </Panel>
