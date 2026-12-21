@@ -52,6 +52,9 @@ export type NotifiableAppointment = {
     name: string;
     city: string;
   } | null;
+  /** HOME_VISIT visits say so instead of naming the clinic. */
+  modality?: string | null;
+  visitPincode?: string | null;
 };
 
 export type NotifyOptions = {
@@ -60,6 +63,9 @@ export type NotifyOptions = {
 };
 
 function locationLabel(appointment: NotifiableAppointment): string | null {
+  if (appointment.modality === "HOME_VISIT") {
+    return appointment.visitPincode ? `Home visit at your address (PIN ${appointment.visitPincode})` : "Home visit at your address";
+  }
   if (appointment.practiceLocation) {
     const loc = appointment.practiceLocation;
     return `${loc.name}, ${loc.city}`;
