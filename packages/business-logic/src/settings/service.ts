@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { validateSeoSetting } from "../seo/validate";
 import {
   decryptWebhookSecret,
   encryptWebhookSecret,
@@ -337,6 +338,7 @@ export function validateSettingValue(
   if (key.startsWith("community.")) return validateCommunitySetting(key, v);
   if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.")) return validateOffersSetting(key, v);
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
+  if (key.startsWith("seo.")) return validateSeoSetting(key, v);
   if (key === "site.header_icons") return v === "true" || v === "false" ? null : "Pick on or off.";
   if (key === "analytics.first_party" || key === "analytics.respect_dnt") {
     return v === "true" || v === "false" ? null : "Pick on or off.";
@@ -491,6 +493,30 @@ export const SETTINGS_DEFS = {
     { key: "analytics.first_party" },
     { key: "analytics.respect_dnt" },
     { key: "analytics.retention_days" },
+  ],
+  seo: [
+    { key: "seo.title_template" },
+    { key: "seo.default_description" },
+    { key: "seo.keywords" },
+    { key: "seo.twitter_handle" },
+    { key: "seo.google_verification" },
+    { key: "seo.bing_verification" },
+    { key: "seo.yandex_verification" },
+    { key: "seo.noindex_site" },
+    { key: "seo.extra_disallow" },
+    { key: "seo.indexnow_key" },
+    { key: "seo.org_legal_name" },
+    { key: "seo.org_logo_url" },
+    { key: "seo.org_same_as" },
+    { key: "seo.org_phone" },
+    { key: "seo.org_email" },
+    { key: "seo.org_address" },
+    { key: "seo.home_faq" },
+    { key: "seo.speakable" },
+    { key: "seo.medical_review_note" },
+    { key: "seo.ai_crawlers" },
+    { key: "seo.llms_enabled" },
+    { key: "seo.llms_summary" },
   ],
   ai: [
     {

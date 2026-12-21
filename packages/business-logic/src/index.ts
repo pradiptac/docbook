@@ -91,6 +91,8 @@ export * from "./assistant/llm";
 export * from "./assistant/service";
 export * from "./analytics/service";
 export * from "./analytics/traffic";
+export * from "./seo/config";
+export * from "./seo/health";
 export * from "./dlt/provider";
 export * from "./dlt/service";
 export * from "./telemedicine/provider";

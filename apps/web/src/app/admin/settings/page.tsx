@@ -5,6 +5,7 @@ import { prisma } from "@docbook/database";
 import {
   SETTINGS_DEFS,
   getPlatformBranding,
+  getSeoHealth,
   isSettingsCategory,
   listAdminPlans,
   listCatalog,
@@ -25,6 +26,8 @@ import { SandboxManager } from "../sandbox/sandbox-manager";
 import { SettingsShell } from "./settings-shell";
 import { SettingsForm } from "./settings-form";
 import { CatalogTabs } from "./catalog-tabs";
+import { SeoHealth } from "./seo-health";
+import { loadSeoConfig } from "@/lib/seo-config";
 import {
   FORM_SECTIONS,
   parseSection,
@@ -142,6 +145,12 @@ async function Content({
     ]);
     const branding =
       section === "general" ? await getPlatformBranding(prisma) : null;
+    const seoChecks =
+      section === "seo"
+        ? await getPlatformBranding(prisma).then(async (b) =>
+            getSeoHealth(prisma, await loadSeoConfig(), { tagline: b.tagline, ogImageUrl: b.ogImageUrl }),
+          )
+        : null;
     body = (
       <div className="flex flex-col gap-6">
         {branding ? (
@@ -154,6 +163,7 @@ async function Content({
             }}
           />
         ) : null}
+        {seoChecks ? <SeoHealth checks={seoChecks} /> : null}
         <SettingsForm
           key={section}
           category={section}

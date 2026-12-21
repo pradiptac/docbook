@@ -1618,6 +1618,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/seo/health",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "SEO, AEO and GEO checklist for Admin → Settings → SEO."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/seo/indexnow",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Sends every sitemap URL to IndexNow (Bing, Yandex, Seznam, Naver). Creates the key on first use; engines confirm it at /indexnow-key.txt."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/settings/{category}",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",

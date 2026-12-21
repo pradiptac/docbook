@@ -16,6 +16,7 @@ import { isoDay, shortDate } from "@/components/community/format";
 import { JsonLdScript } from "@/components/seo/json-ld";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { qaPageJsonLd } from "@/lib/structured-data";
+import { loadSeoConfig } from "@/lib/seo-config";
 
 type Params = Promise<{ slug: string }>;
 
@@ -47,7 +48,7 @@ function Initials({ name }: { name: string }) {
 async function Content({ params }: { params: Params }) {
   await connection();
   const { slug } = await params;
-  const [{ t }, q] = await Promise.all([getTranslator(), getPublicQuestion(prisma, slug).catch(() => null)]);
+  const [{ t }, q, seo] = await Promise.all([getTranslator(), getPublicQuestion(prisma, slug).catch(() => null), loadSeoConfig()]);
   if (!q) notFound();
   const check = detectEmergencyText(q.title, q.details);
   const gender = { female: t("qa.gFemale"), male: t("qa.gMale"), other: t("qa.gOther") }[q.gender as "female" | "male" | "other"];
@@ -73,6 +74,7 @@ async function Content({ params }: { params: Params }) {
             doctorPath: `/doctor/${a.doctor.slug}`,
             anchor: `answer-${i + 1}`,
           })),
+          speakable: seo.speakable ? [".speak-title", ".speak-answer"] : undefined,
         })}
       />
       <Breadcrumbs
@@ -102,7 +104,7 @@ async function Content({ params }: { params: Params }) {
                   </span>
                 ))}
               </p>
-              <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-balance text-foreground sm:text-[32px]">
+              <h1 className="speak-title font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-balance text-foreground sm:text-[32px]">
                 {q.title}
               </h1>
               <p className="whitespace-pre-line text-[15px] leading-relaxed text-foreground/90">{q.details}</p>
@@ -162,7 +164,7 @@ async function Content({ params }: { params: Params }) {
                     {t("qa.answeredOn", { date: shortDate(a.createdAt) })}
                   </time>
                 </header>
-                <div className="mt-4 whitespace-pre-line border-l-2 border-brand/30 pl-4 text-[15px] leading-relaxed text-foreground">{a.body}</div>
+                <div className={cn(i === 0 && "speak-answer", "mt-4 whitespace-pre-line border-l-2 border-brand/30 pl-4 text-[15px] leading-relaxed text-foreground")}>{a.body}</div>
                 <footer className="mt-4 flex flex-wrap gap-2">
                   <Link href={`/book/${a.doctor.slug}`} className="uv-btn-primary h-10 gap-2 rounded-xl px-4 text-sm font-semibold">
                     <CalendarPlus className="size-4" aria-hidden />

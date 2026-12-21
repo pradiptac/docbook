@@ -16,6 +16,7 @@ import { JsonLdScript } from "@/components/seo/json-ld";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { healthArticleJsonLd } from "@/lib/structured-data";
+import { loadSeoConfig } from "@/lib/seo-config";
 import { ageGroupLabel } from "../labels";
 
 type Params = Promise<{ slug: string }>;
@@ -66,7 +67,7 @@ function Avatar({ d, size = "size-12" }: { d: Doc; size?: string }) {
 async function Content({ params }: { params: Params }) {
   await connection();
   const { slug } = await params;
-  const [{ t }, a, branding] = await Promise.all([getTranslator(), getPublicArticle(prisma, slug).catch(() => null), loadPlatformBranding()]);
+  const [{ t }, a, branding, seo] = await Promise.all([getTranslator(), getPublicArticle(prisma, slug).catch(() => null), loadPlatformBranding(), loadSeoConfig()]);
   if (!a) notFound();
   const authorName = a.author?.name ?? t("articles.editorial", { brand: branding.platformName });
   const ages = a.ageGroups.filter((g) => g !== "all");
@@ -88,6 +89,8 @@ async function Content({ params }: { params: Params }) {
           reviewedAt: a.reviewedAt,
           speciality: a.speciality?.name ?? null,
           publisherName: branding.platformName,
+          speakable: seo.speakable ? [".speak-title", ".speak-summary"] : undefined,
+          disclaimer: seo.medicalReviewNote,
         })}
       />
       <Breadcrumbs
@@ -114,8 +117,8 @@ async function Content({ params }: { params: Params }) {
                 </Link>
               ))}
             </p>
-            <h1 className="font-sans text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] text-balance text-foreground sm:text-[40px]">{a.title}</h1>
-            <p className="max-w-2xl text-[17px] leading-relaxed text-muted-foreground">{a.summary}</p>
+            <h1 className="speak-title font-sans text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] text-balance text-foreground sm:text-[40px]">{a.title}</h1>
+            <p className="speak-summary max-w-2xl text-[17px] leading-relaxed text-muted-foreground">{a.summary}</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-border py-3 text-[13px] text-muted-foreground">
               {a.author ? (
                 <Link href={`/doctor/${a.author.slug}`} className="inline-flex items-center gap-2 font-medium text-foreground hover:text-brand">
@@ -168,7 +171,7 @@ async function Content({ params }: { params: Params }) {
 
           <p className="flex gap-3 rounded-2xl border border-info/25 bg-info-soft/60 p-4 text-sm leading-relaxed text-foreground">
             <Info className="mt-0.5 size-4.5 shrink-0 text-info" aria-hidden />
-            <span>{t("articles.disclaimer")}</span>
+            <span>{seo.medicalReviewNote ?? t("articles.disclaimer")}</span>
           </p>
           {a.updatedAt && a.publishedAt && a.updatedAt.slice(0, 10) !== a.publishedAt.slice(0, 10) ? (
             <p className="-mt-3 text-xs text-muted-foreground">{t("articles.updatedOn", { date: shortDate(a.updatedAt) })}</p>

@@ -3,10 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { SettingFieldView } from "@docbook/business-logic";
+import { cn } from "@/lib/utils";
 import {
   BRANDING_ASSET_FIELD_KEYS,
   SETTINGS_FIELD_LABELS,
+  SETTINGS_FIELD_HINTS,
   SETTINGS_FIELD_PLACEHOLDERS,
+  SETTINGS_MULTILINE_KEYS,
   settingOptions,
 } from "./settings-meta";
 
@@ -211,6 +214,16 @@ export function SettingsForm({
                   setDrafts((d) => ({ ...d, [f.key]: value }))
                 }
               />
+            ) : SETTINGS_MULTILINE_KEYS.has(f.key) ? (
+              <textarea
+                className={cn("uv-input min-h-28 py-2 leading-relaxed", ["seo.home_faq", "seo.extra_disallow", "seo.org_same_as"].includes(f.key) && "font-mono text-[13px]")}
+                rows={f.key === "seo.home_faq" ? 10 : 4}
+                placeholder={SETTINGS_FIELD_PLACEHOLDERS[f.key]}
+                value={drafts[f.key] ?? ""}
+                onChange={(e) =>
+                  setDrafts((d) => ({ ...d, [f.key]: e.target.value }))
+                }
+              />
             ) : (
               <input
                 className="uv-input h-10"
@@ -221,6 +234,9 @@ export function SettingsForm({
                 }
               />
             )}
+            {SETTINGS_FIELD_HINTS[f.key] ? (
+              <span className="text-xs text-muted-foreground">{SETTINGS_FIELD_HINTS[f.key]}</span>
+            ) : null}
             {f.envFallback ? (
               <span className="text-xs text-muted-foreground">
                 Env fallback: {f.envFallback}
