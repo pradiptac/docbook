@@ -5819,6 +5819,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/search/cities",
+    "area": "Search",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "City or PIN field suggestions: cities and PIN codes containing `q` (3+ characters)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/search/suggest",
     "area": "Search",
     "access": "Public",

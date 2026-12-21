@@ -50,19 +50,13 @@ export function HomeSearchBar({
         className="mx-1 hidden h-10 w-px bg-black/10 sm:block"
       />
       <span aria-hidden className="mx-3 h-px bg-black/10 sm:hidden" />
-      <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 focus-within:bg-neutral-50 sm:max-w-[15rem] sm:py-1.5">
+      <label className="relative flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 focus-within:bg-neutral-50 sm:max-w-[15rem] sm:py-1.5">
         <MapPin className="size-5 shrink-0 text-neutral-500" aria-hidden />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-xs font-medium text-neutral-600">
             {t("home.searchWhere")}
           </span>
-          <input
-            name="city"
-            autoComplete="address-level2"
-            enterKeyHint="search"
-            placeholder={t("home.searchWherePlaceholder")}
-            className="w-full bg-transparent text-[15px] text-[#11181c] placeholder:text-neutral-400 focus:outline-none"
-          />
+          <CityInput placeholder={t("home.searchWherePlaceholder")} />
         </span>
       </label>
       <button
@@ -403,13 +397,189 @@ function SpecialityInput({
                   }`}
                 >
                   <SuggestionIcon kind={s.kind} />
-                  <span className="min-w-0 flex-1 truncate">
-                    <Highlight text={s.label} query={value} />
+                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                    <span className="truncate">
+                      <Highlight text={s.label} query={value} />
+                    </span>
+                    <span className="mt-0.5 truncate text-xs text-neutral-500">
+                      {KIND_LABEL[s.kind]}
+                      {"detail" in s && s.detail ? ` · ${s.detail}` : ""}
+                      {s.kind === "concern" ? ` · ${s.speciality}` : ""}
+                    </span>
                   </span>
-                  <span className="shrink-0 text-xs text-neutral-500">
-                    {KIND_LABEL[s.kind]}
-                    {"detail" in s && s.detail ? ` · ${s.detail}` : ""}
-                    {s.kind === "concern" ? ` · ${s.speciality}` : ""}
+                </li>
+              ))}
+            </ul>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
+
+type CitySuggestion = { value: string; label: string; detail: string | null };
+
+/** Draws a list under the positioned parent of `inputRef`, above the clipped hero. */
+function useFloatingBox(
+  inputRef: React.RefObject<HTMLInputElement | null>,
+  show: boolean,
+  minWidth = 0,
+) {
+  const [box, setBox] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!show) return;
+    let el = inputRef.current?.parentElement ?? null;
+    while (el && getComputedStyle(el).position === "static")
+      el = el.parentElement;
+    const anchor = el ?? inputRef.current;
+    if (!anchor) return;
+    const place = () => {
+      const r = anchor.getBoundingClientRect();
+      const width = Math.max(r.width, minWidth);
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+      setBox({ top: r.bottom + 8, left, width });
+    };
+    const frame = requestAnimationFrame(place);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [show, inputRef, minWidth]);
+  return box;
+}
+
+/** City or PIN box: suggests cities and PIN codes from 3 characters. */
+function CityInput({ placeholder }: { placeholder: string }) {
+  const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [value, setValue] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const query = value.trim();
+  const [remote, setRemote] = useState<{
+    q: string;
+    items: CitySuggestion[];
+  } | null>(null);
+  useEffect(() => {
+    if (query.length < MIN_QUERY) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      fetch(`/api/v1/search/cities?q=${encodeURIComponent(query)}`)
+        .then((r) => (r.ok ? r.json() : { items: [] }))
+        .then((body: { items?: CitySuggestion[] }) => {
+          if (live) setRemote({ q: query, items: body.items ?? [] });
+        })
+        .catch(() => undefined);
+    }, 180);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+  const options = remote && remote.q === query ? remote.items : [];
+  const showList = open && query.length >= MIN_QUERY && options.length > 0;
+  const box = useFloatingBox(inputRef, showList, 260);
+
+  function choose(c: CitySuggestion) {
+    setValue(c.value);
+    setOpen(false);
+    setActive(-1);
+  }
+
+  return (
+    <>
+      <input
+        ref={inputRef}
+        name="city"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={
+          showList && active >= 0 ? `${listId}-${active}` : undefined
+        }
+        autoComplete="off"
+        enterKeyHint="search"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setOpen(true);
+          setActive(-1);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setOpen(true);
+            setActive((i) => (i + 1) % Math.max(options.length, 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setOpen(true);
+            setActive((i) => (i <= 0 ? options.length - 1 : i - 1));
+          } else if (e.key === "Enter" && showList && active >= 0) {
+            const picked = options[active];
+            if (picked) {
+              e.preventDefault();
+              choose(picked);
+            }
+          } else if (e.key === "Escape") {
+            setOpen(false);
+            setActive(-1);
+          }
+        }}
+        className="w-full bg-transparent text-[15px] text-[#11181c] placeholder:text-neutral-400 focus:outline-none"
+      />
+      {showList && box && typeof document !== "undefined"
+        ? createPortal(
+            <ul
+              id={listId}
+              role="listbox"
+              aria-label="Matching cities"
+              style={{
+                position: "fixed",
+                top: box.top,
+                left: box.left,
+                width: box.width,
+              }}
+              className="z-[85] max-h-[min(22rem,60dvh)] overflow-y-auto rounded-2xl border border-black/10 bg-white p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.25)]"
+            >
+              {options.map((c, i) => (
+                <li
+                  key={`${c.value}-${i}`}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => choose(c)}
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] text-neutral-700 ${
+                    i === active ? "bg-neutral-100" : ""
+                  }`}
+                >
+                  <span
+                    aria-hidden
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-hue-rose-soft text-hue-rose"
+                  >
+                    <MapPin className="size-3.5" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                    <span className="truncate">
+                      <Highlight text={c.label} query={value} />
+                    </span>
+                    {c.detail ? (
+                      <span className="mt-0.5 truncate text-xs text-neutral-500">
+                        {c.detail}
+                      </span>
+                    ) : null}
                   </span>
                 </li>
               ))}
