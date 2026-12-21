@@ -163,12 +163,12 @@ export function InventoryClient({ initialItems }: { initialItems: Item[] }) {
                 </span>
               </button>
               {item.lowStock ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning dark:bg-amber-500/10 dark:text-amber-300">
                   <AlertTriangle className="size-3" aria-hidden /> Low
                 </span>
               ) : null}
               {item.expired ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning dark:bg-amber-500/10 dark:text-amber-300">
                   <CalendarClock className="size-3" aria-hidden /> Expired
                 </span>
               ) : item.expiringSoon ? (

@@ -308,7 +308,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                   </div>
                 ) : null}
                 {ws.intake.allergies ? (
-                  <div className="rounded-lg bg-amber-50 px-2 py-1 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                  <div className="rounded-lg bg-warning-soft px-2 py-1 text-foreground dark:bg-amber-500/10 dark:text-amber-200">
                     <dt className="text-xs font-medium">Allergies</dt>
                     <dd>{ws.intake.allergies}</dd>
                   </div>
@@ -503,7 +503,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
             {favourites.length ? (
               <div className="flex flex-wrap items-center gap-1.5 print:hidden">
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                  <Star className="size-3 text-amber-500" aria-hidden />
+                  <Star className="size-3 text-warning" aria-hidden />
                   Your usual
                 </span>
                 {favourites.map((f) => (

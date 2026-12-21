@@ -146,7 +146,7 @@ export function InstantDashboard({ initial }: { initial: QueueData }) {
             </div>
           )}
         </div>
-        {!s.approved ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">{t("consult.dNeedsApproval")}</p> : null}
+        {!s.approved ? <p className="rounded-xl bg-warning-soft px-3 py-2 text-xs text-foreground dark:bg-amber-400/10 dark:text-amber-200">{t("consult.dNeedsApproval")}</p> : null}
 
         <div className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="flex items-center gap-2 text-sm font-medium">
