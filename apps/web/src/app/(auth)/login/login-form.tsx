@@ -33,8 +33,18 @@ export function LoginForm({ nextPath }: { nextPath?: string | null }) {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
+          code?: string;
           message?: string;
         } | null;
+        if (body?.code === "ACCOUNT_NOT_FOUND") {
+          // New here: open "create account" with the email filled in and the
+          // same place to come back to (e.g. the slot being booked).
+          const params = new URLSearchParams({ email: String(form.get("email") ?? "").trim(), from: "login" });
+          const next = safeCallbackPath(nextPath, "");
+          if (next) params.set("next", next);
+          router.push(`/register?${params.toString()}`);
+          return;
+        }
         setError(body?.message ?? "Sign in failed.");
         return;
       }

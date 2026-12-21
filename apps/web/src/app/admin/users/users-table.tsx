@@ -2,15 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MoreHorizontal } from "lucide-react";
+import { CalendarCheck, LogIn, MoreHorizontal, Users } from "lucide-react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
-import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  EntityAvatar,
+  MiniStat,
+  RelativeDate,
+  ROLE_KIND,
+  RoleChips,
+} from "@/components/admin/people-ui";
+import { Badge } from "@/components/ui/badge";
 import {
   DataTable,
   type DataTableColumn,
 } from "@/components/ui/data-table/DataTable";
+import { HUE_TILE } from "@/lib/hues";
 import { fmtDate } from "@/lib/status";
+import { cn } from "@/lib/utils";
+import { PatientSummaryDrawer } from "./patient-summary-drawer";
 import { UserRoleControls } from "./role-controls";
 
 export type AdminUserRow = {
@@ -21,24 +31,55 @@ export type AdminUserRow = {
   createdAt: string | Date;
   roles: string[];
   doctorProfileId?: string | null;
+  /** Set for users with the PATIENT role. */
+  patient?: {
+    familyCount: number;
+    lastVisitAt: string | null;
+    nextVisitAt: string | null;
+  } | null;
 };
+
+/** Main role decides the avatar colour: admin, doctor, clinic, staff, then patient. */
+const ROLE_PRIORITY = ["SUPER_ADMIN", "DOCTOR", "CLINIC_OWNER", "CLINIC_STAFF", "PATIENT"];
+function mainKind(roles: string[]) {
+  const r = ROLE_PRIORITY.find((p) => roles.includes(p));
+  return r ? ROLE_KIND[r] : undefined;
+}
+
+const LOGIN_AS_BTN = cn(
+  "db-press inline-flex h-8 items-center gap-1.5 rounded-full border border-transparent px-3 text-xs font-medium transition-opacity hover:opacity-85 disabled:opacity-60",
+  HUE_TILE.sky,
+);
 
 export function AdminUsersTable({
   users,
   total,
   page,
   pageSize,
+  now,
+  showPatientColumns,
 }: {
   users: AdminUserRow[];
   total: number;
   page: number;
   pageSize: number;
+  /** Request time from the server, for "3 days ago" dates. */
+  now: number;
+  /** Family, last visit and upcoming columns (All and Patients tabs). */
+  showPatientColumns: boolean;
 }) {
   const router = useRouter();
   const [manageId, setManageId] = useState<string | null>(null);
   const [loginAs, setLoginAs] = useState<AdminUserRow | null>(null);
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [summaryFor, setSummaryFor] = useState<AdminUserRow | null>(null);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+
+  function openSummary(user: AdminUserRow) {
+    setSummaryFor(user);
+    setSummaryOpen(true);
+  }
 
   async function startLoginAs(user: AdminUserRow) {
     setLoginBusy(true);
@@ -64,6 +105,53 @@ export function AdminUsersTable({
   }
   const managing = users.find((u) => u.id === manageId) ?? null;
 
+  const patientColumns: DataTableColumn<AdminUserRow>[] = showPatientColumns
+    ? [
+        {
+          id: "family",
+          header: "Family",
+          sortValue: (r) => r.patient?.familyCount ?? -1,
+          cell: (r) =>
+            r.patient ? (
+              <MiniStat
+                icon={Users}
+                value={r.patient.familyCount}
+                label="family members"
+                hue="lavender"
+              />
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            ),
+        },
+        {
+          id: "visits",
+          header: "Last visit",
+          sortValue: (r) =>
+            r.patient?.lastVisitAt ? Date.parse(r.patient.lastVisitAt) : 0,
+          cell: (r) =>
+            r.patient ? (
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span className={r.patient.lastVisitAt ? "" : "text-muted-foreground"}>
+                  {r.patient.lastVisitAt ? fmtDate(r.patient.lastVisitAt) : "None yet"}
+                </span>
+                {r.patient.nextVisitAt ? (
+                  <Badge
+                    tone="mint"
+                    className="gap-1"
+                    title={`Next visit ${fmtDate(r.patient.nextVisitAt)}`}
+                  >
+                    <CalendarCheck className="size-3" aria-hidden />
+                    Upcoming
+                  </Badge>
+                ) : null}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            ),
+        },
+      ]
+    : [];
+
   const columns: DataTableColumn<AdminUserRow>[] = [
     {
       id: "name",
@@ -71,11 +159,23 @@ export function AdminUsersTable({
       primary: true,
       sortValue: (r) => r.name,
       cell: (r) => (
-        <div className="min-w-0">
-          <p className="truncate font-medium">{r.name}</p>
-          <p className="truncate text-xs text-muted-foreground md:hidden">
-            {r.email}
-          </p>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <EntityAvatar name={r.name} kind={mainKind(r.roles)} size="sm" />
+          <div className="min-w-0">
+            {r.patient ? (
+              <button
+                type="button"
+                onClick={() => openSummary(r)}
+                className="block max-w-full truncate text-left font-medium underline-offset-2 hover:text-hue-sky hover:underline"
+                title="Open patient summary"
+              >
+                {r.name}
+              </button>
+            ) : (
+              <p className="truncate font-medium">{r.name}</p>
+            )}
+            <p className="truncate text-xs text-muted-foreground">{r.email}</p>
+          </div>
         </div>
       ),
     },
@@ -84,13 +184,18 @@ export function AdminUsersTable({
       header: "Email",
       sortValue: (r) => r.email,
       cell: (r) => <span className="text-muted-foreground">{r.email}</span>,
+      hiddenByDefault: true,
     },
     {
       id: "phone",
       header: "Phone",
       sortValue: (r) => r.phone ?? "",
-      cell: (r) => r.phone ?? "—",
-      hiddenByDefault: true,
+      cell: (r) =>
+        r.phone ? (
+          <span className="whitespace-nowrap tabular-nums">{r.phone}</span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
     },
     {
       id: "roles",
@@ -99,13 +204,10 @@ export function AdminUsersTable({
         r.roles.length === 0 ? (
           <span className="text-muted-foreground">—</span>
         ) : (
-          <span className="flex flex-wrap gap-1">
-            {r.roles.map((role) => (
-              <StatusBadge key={role} status={role} dot={false} />
-            ))}
-          </span>
+          <RoleChips roles={r.roles} />
         ),
     },
+    ...patientColumns,
     {
       id: "created",
       header: "Joined",
@@ -113,7 +215,7 @@ export function AdminUsersTable({
         r.createdAt instanceof Date
           ? r.createdAt.getTime()
           : new Date(r.createdAt).getTime(),
-      cell: (r) => fmtDate(r.createdAt),
+      cell: (r) => <RelativeDate date={r.createdAt} now={now} />,
     },
   ];
 
@@ -134,6 +236,20 @@ export function AdminUsersTable({
         enableExport
         filters={[]}
         rowActions={(r) => (
+          <span className="flex items-center gap-1.5">
+          {!r.roles.includes("SUPER_ADMIN") ? (
+            <button
+              type="button"
+              className={cn(LOGIN_AS_BTN, "max-sm:hidden")}
+              onClick={() => {
+                setLoginError(null);
+                setLoginAs(r);
+              }}
+            >
+              <LogIn className="size-3.5" aria-hidden />
+              Log in as
+            </button>
+          ) : null}
           <Menu.Root>
             <Menu.Trigger
               aria-label={`Actions for ${r.name}`}
@@ -144,6 +260,14 @@ export function AdminUsersTable({
             <Menu.Portal>
               <Menu.Positioner align="end" sideOffset={4} className="z-50">
                 <Menu.Popup className="db-popover min-w-40 rounded-[12px] border border-border bg-popover p-1 shadow-med outline-none">
+                  {r.patient ? (
+                    <Menu.Item
+                      className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
+                      onClick={() => openSummary(r)}
+                    >
+                      Patient summary
+                    </Menu.Item>
+                  ) : null}
                   <Menu.Item
                     className="flex h-9 cursor-default items-center rounded-[8px] px-2.5 text-sm outline-none data-[highlighted]:bg-foreground/[.06]"
                     onClick={() => setManageId(r.id)}
@@ -175,7 +299,14 @@ export function AdminUsersTable({
               </Menu.Positioner>
             </Menu.Portal>
           </Menu.Root>
+          </span>
         )}
+      />
+
+      <PatientSummaryDrawer
+        patient={summaryFor}
+        open={summaryOpen}
+        onClose={() => setSummaryOpen(false)}
       />
 
       {managing ? (
@@ -246,8 +377,9 @@ export function AdminUsersTable({
                     type="button"
                     disabled={loginBusy}
                     onClick={() => startLoginAs(loginAs)}
-                    className="db-press inline-flex h-9 items-center rounded-[8px] bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
+                    className={cn(LOGIN_AS_BTN, "h-9 rounded-[8px] text-sm")}
                   >
+                    <LogIn className="size-4" aria-hidden />
                     {loginBusy ? "Logging in…" : "Log in as user"}
                   </button>
                 </div>

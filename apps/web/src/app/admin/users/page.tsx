@@ -7,9 +7,42 @@ import {
   listAdminUsers,
   requireRoles,
 } from "@docbook/business-logic";
+import {
+  BadgeCheck,
+  Building2,
+  CalendarDays,
+  Clock,
+  Mail,
+  ShieldCheck,
+  Stethoscope,
+  UserPlus,
+  Users,
+  UsersRound,
+} from "lucide-react";
+import { KpiCard } from "@/components/ui/kpi-card";
 import { getCurrentUserContext } from "@/lib/session";
 import { AdminUsersTable } from "./users-table";
 import { UserTypeTabs } from "./user-type-tabs";
+import {
+  loadPatientRowFacts,
+  loadUserKpis,
+  requestNow,
+  type PatientRowFacts,
+  type UserKpi,
+} from "./users-data";
+
+const KPI_ICON: Record<UserKpi["icon"], typeof Users> = {
+  users: Users,
+  userPlus: UserPlus,
+  family: UsersRound,
+  calendar: CalendarDays,
+  stethoscope: Stethoscope,
+  building: Building2,
+  badgeCheck: BadgeCheck,
+  clock: Clock,
+  mail: Mail,
+  shield: ShieldCheck,
+};
 
 const ROLES = new Set([
   "PATIENT",
@@ -46,7 +79,8 @@ async function Content({
   const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
   const pageSize = [10, 25, 50, 100].includes(pageSizeRaw) ? pageSizeRaw : 25;
 
-  const [{ users, total }, roleCounts] = await Promise.all([
+  const now = await requestNow();
+  const [{ users, total }, roleCounts, kpis] = await Promise.all([
     listAdminUsers(prisma, {
       q,
       role,
@@ -54,7 +88,17 @@ async function Content({
       skip: (page - 1) * pageSize,
     }),
     countAdminUsersByRole(prisma, q),
+    loadUserKpis(role, now),
   ]);
+  const showPatientColumns = !role || role === "PATIENT";
+  const patientFacts = showPatientColumns
+    ? await loadPatientRowFacts(
+        users
+          .filter((u) => u.roles.includes("PATIENT"))
+          .map((u) => ({ userId: u.id, patientProfileId: u.patientProfileId })),
+        now,
+      )
+    : new Map<string, PatientRowFacts>();
 
   return (
     <>
@@ -67,6 +111,23 @@ async function Content({
           Platform directory with role grants for operators.
         </p>
       </div>
+      <section
+        aria-label="User totals"
+        className="uv-fade-up grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4"
+      >
+        {kpis.map((k) => {
+          const Icon = KPI_ICON[k.icon];
+          return (
+            <KpiCard
+              key={k.id}
+              label={k.label}
+              value={k.value.toLocaleString("en-IN")}
+              tone={k.tone}
+              icon={<Icon aria-hidden />}
+            />
+          );
+        })}
+      </section>
       <section className="uv-fade-up-delay">
         <UserTypeTabs counts={roleCounts} />
         <div role="tabpanel" id="admin-users-panel">
@@ -79,7 +140,10 @@ async function Content({
               createdAt: u.createdAt,
               roles: u.roles,
               doctorProfileId: u.doctorProfile?.id ?? null,
+              patient: patientFacts.get(u.id) ?? null,
             }))}
+            now={now}
+            showPatientColumns={showPatientColumns}
             total={total}
             page={page}
             pageSize={pageSize}

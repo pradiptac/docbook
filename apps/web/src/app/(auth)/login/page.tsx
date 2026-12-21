@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Translated } from "@/components/i18n/translated";
 import { safeCallbackPath } from "@/lib/role-home";
 import { AuthShell } from "../auth-shell";
+import { AuthSwitchLink } from "../switch-link";
 import { LoginForm } from "./login-form";
 import { OtpLoginForm } from "./otp-form";
 
@@ -42,12 +43,17 @@ export default function LoginPage({
       footer={
         <>
           <Translated id="auth.noAccount" />{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-foreground underline-offset-4 hover:underline"
+          <Suspense
+            fallback={
+              <Link href="/register" className="font-semibold text-foreground underline-offset-4 hover:underline">
+                <Translated id="auth.createOne" />
+              </Link>
+            }
           >
-            <Translated id="auth.createOne" />
-          </Link>
+            <AuthSwitchLink to="/register" searchParams={searchParams}>
+              <Translated id="auth.createOne" />
+            </AuthSwitchLink>
+          </Suspense>
         </>
       }
     >

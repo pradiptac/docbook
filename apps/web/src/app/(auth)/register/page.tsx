@@ -5,6 +5,7 @@ import { Translated } from "@/components/i18n/translated";
 import { BrandedTranslated } from "@/components/i18n/branded-translated";
 import { safeCallbackPath } from "@/lib/role-home";
 import { AuthShell } from "../auth-shell";
+import { AuthSwitchLink } from "../switch-link";
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = { title: "Create an account", robots: { index: false, follow: true } };
@@ -12,20 +13,30 @@ export const metadata: Metadata = { title: "Create an account", robots: { index:
 async function RegisterFormWithNext({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[]; ref?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; ref?: string | string[]; email?: string | string[]; from?: string | string[] }>;
 }) {
   const sp = await searchParams;
   const raw = Array.isArray(sp.next) ? sp.next[0] : sp.next;
   const refRaw = (Array.isArray(sp.ref) ? sp.ref[0] : sp.ref)?.trim().toUpperCase() ?? "";
   // Invite links carry ?ref=CODE; anything odd is ignored.
   const referralCode = /^[A-Z0-9]{4,16}$/.test(refRaw) ? refRaw : null;
-  return <RegisterForm nextPath={safeCallbackPath(raw, "") || null} referralCode={referralCode} />;
+  const emailRaw = (Array.isArray(sp.email) ? sp.email[0] : sp.email)?.trim() ?? "";
+  const prefillEmail = /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(emailRaw) ? emailRaw : "";
+  const fromLogin = (Array.isArray(sp.from) ? sp.from[0] : sp.from) === "login";
+  return (
+    <RegisterForm
+      nextPath={safeCallbackPath(raw, "") || null}
+      referralCode={referralCode}
+      prefillEmail={prefillEmail}
+      fromLogin={fromLogin && Boolean(prefillEmail)}
+    />
+  );
 }
 
 export default function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[]; ref?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; ref?: string | string[]; email?: string | string[]; from?: string | string[] }>;
 }) {
   return (
     <AuthShell
@@ -34,12 +45,17 @@ export default function RegisterPage({
       footer={
         <>
           <Translated id="auth.alreadyRegistered" />{" "}
-          <Link
-            href="/login"
-            className="font-semibold text-foreground underline-offset-4 hover:underline"
+          <Suspense
+            fallback={
+              <Link href="/login" className="font-semibold text-foreground underline-offset-4 hover:underline">
+                <Translated id="auth.signInTitle" />
+              </Link>
+            }
           >
-            <Translated id="auth.signInTitle" />
-          </Link>
+            <AuthSwitchLink to="/login" searchParams={searchParams}>
+              <Translated id="auth.signInTitle" />
+            </AuthSwitchLink>
+          </Suspense>
           <span className="mt-3 block">
             <Translated id="nav.forProviders" />:{" "}
             <Link href="/for-doctors" className="font-semibold text-foreground underline-offset-4 hover:underline">

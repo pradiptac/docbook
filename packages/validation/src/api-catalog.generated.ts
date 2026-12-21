@@ -1958,6 +1958,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "List or read users"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/admin/users/{id}/patient-summary",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Read-only patient summary for admins (visit counts by month, family names, insurance and ABHA yes/no, last and next visit). No clinical notes."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/admin/users/{id}/roles",
     "area": "Admin",

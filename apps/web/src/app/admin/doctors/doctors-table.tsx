@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MoreHorizontal } from "lucide-react";
+import { Building2, CalendarCheck, MoreHorizontal } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { DemoBadge, useDemoFlag } from "@/components/admin/demo-flag";
 import {
@@ -14,9 +14,14 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/ui/data-table/DataTable";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { fmtDate } from "@/lib/status";
-import { formatFeePaise } from "@/lib/format-ist";
+import {
+  ChipList,
+  EntityAvatar,
+  MiniStat,
+  Money,
+  PeopleStatus,
+  RelativeDate,
+} from "@/components/admin/people-ui";
 
 export type AdminDoctorRow = {
   id: string;
@@ -46,11 +51,14 @@ export function AdminDoctorsTable({
   total,
   page,
   pageSize,
+  now,
 }: {
   doctors: AdminDoctorRow[];
   total: number;
   page: number;
   pageSize: number;
+  /** Server time, so "3 days ago" stays pure in render. */
+  now: number;
 }) {
   const router = useRouter();
   const { setDemo } = useDemoFlag("doctors");
@@ -63,15 +71,26 @@ export function AdminDoctorsTable({
       primary: true,
       sortValue: (r) => r.displayName ?? r.user.name,
       cell: (r) => (
-        <div className="min-w-0">
-          <Link
-            href={`/admin/doctors/${r.id}`}
-            className="truncate font-medium hover:underline"
-          >
-            {r.displayName ?? r.user.name}
-          </Link>
-          {r.isDemo ? <DemoBadge /> : null}
-          <p className="truncate text-xs text-muted-foreground">/{r.slug}</p>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <EntityAvatar
+            name={r.displayName ?? r.user.name}
+            kind="doctor"
+            src={
+              r.photoObjectKey && r.verificationStatus === "APPROVED"
+                ? `/api/v1/doctors/${encodeURIComponent(r.slug)}/photo`
+                : null
+            }
+          />
+          <div className="min-w-0">
+            <Link
+              href={`/admin/doctors/${r.id}`}
+              className="truncate font-medium hover:underline"
+            >
+              {r.displayName ?? r.user.name}
+            </Link>
+            {r.isDemo ? <DemoBadge /> : null}
+            <p className="truncate text-xs text-muted-foreground">/{r.slug}</p>
+          </div>
         </div>
       ),
     },
@@ -98,18 +117,21 @@ export function AdminDoctorsTable({
     {
       id: "specialities",
       header: "Specialities",
-      cell: (r) => {
-        const names = r.specialities.map((s) => s.name);
-        if (names.length === 0) return "—";
-        const shown = names.slice(0, 2).join(", ");
-        return names.length > 2 ? `${shown} +${names.length - 2}` : shown;
-      },
+      // Also feeds the CSV export, which skips non-text cells.
+      sortValue: (r) => r.specialities.map((s) => s.name).join(", "),
+      cell: (r) => (
+        <ChipList
+          items={r.specialities.map((s) => s.name)}
+          max={2}
+          className="max-w-[16rem]"
+        />
+      ),
     },
     {
       id: "status",
       header: "Verification",
       sortValue: (r) => r.verificationStatus,
-      cell: (r) => <StatusBadge status={r.verificationStatus} />,
+      cell: (r) => <PeopleStatus status={r.verificationStatus} />,
     },
     {
       id: "clinics",
@@ -118,9 +140,14 @@ export function AdminDoctorsTable({
       cell: (r) => (
         <Link
           href={`/admin/doctors/${r.id}?tab=clinics`}
-          className="inline-flex whitespace-nowrap rounded-full bg-[var(--db-brand-soft,#E7F1F0)] px-2 py-0.5 text-xs font-medium text-[var(--db-brand-ink,#0A4F4C)] hover:underline"
+          className="inline-flex rounded-md hover:underline"
         >
-          {r.activeClinics} {r.activeClinics === 1 ? "clinic" : "clinics"}
+          <MiniStat
+            icon={Building2}
+            hue="lavender"
+            value={r.activeClinics}
+            label={r.activeClinics === 1 ? "active clinic" : "active clinics"}
+          />
         </Link>
       ),
     },
@@ -131,9 +158,14 @@ export function AdminDoctorsTable({
       cell: (r) => (
         <Link
           href={`/admin/appointments?doctorId=${r.id}`}
-          className="hover:underline"
+          className="inline-flex rounded-md hover:underline"
         >
-          {r.appointmentCount}
+          <MiniStat
+            icon={CalendarCheck}
+            hue="amber"
+            value={r.appointmentCount}
+            label="appointments"
+          />
         </Link>
       ),
     },
@@ -141,7 +173,7 @@ export function AdminDoctorsTable({
       id: "fee",
       header: "Fee",
       sortValue: (r) => r.consultationFeePaise ?? 0,
-      cell: (r) => formatFeePaise(r.consultationFeePaise) ?? "—",
+      cell: (r) => <Money paise={r.consultationFeePaise} />,
       hiddenByDefault: true,
     },
     {
@@ -160,7 +192,7 @@ export function AdminDoctorsTable({
       id: "created",
       header: "Created",
       sortValue: (r) => new Date(r.createdAt).getTime(),
-      cell: (r) => fmtDate(r.createdAt),
+      cell: (r) => <RelativeDate date={r.createdAt} now={now} />,
     },
   ];
 

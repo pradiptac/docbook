@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Gift } from "lucide-react";
+import { CalendarCheck, Gift, UserPlus } from "lucide-react";
 import {
   clampIndianMobileInput,
   isValidIndianMobile,
@@ -17,8 +17,14 @@ export function RegisterForm({
   nextPath,
   note,
   referralCode = null,
+  prefillEmail = "",
+  fromLogin = false,
 }: {
   nextPath?: string | null;
+  /** Email typed on the sign-in page that has no account yet. */
+  prefillEmail?: string;
+  /** Came here because sign-in found no account for that email. */
+  fromLogin?: boolean;
   /** Friend's invite code from `?ref=`; claimed when the account is made. */
   referralCode?: string | null;
   /** Line under the progress bar (defaults to the patients-are-free note). */
@@ -28,7 +34,7 @@ export function RegisterForm({
   const t = useT();
   const [step, setStep] = useState<Step>("name");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(prefillEmail);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -115,8 +121,29 @@ export function RegisterForm({
     }
   }
 
+  const forBooking = Boolean(nextPath?.startsWith("/book/"));
+
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      {fromLogin ? (
+        <div role="status" className="flex items-start gap-3 rounded-2xl bg-hue-sky-soft p-3 text-sm text-hue-sky">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-background/70">
+            <UserPlus className="size-4" aria-hidden />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-medium text-foreground">New here? Let&apos;s create your account</span>
+            <span className="block text-muted-foreground">
+              There is no account for <span className="font-medium text-foreground">{prefillEmail}</span> yet.
+              {forBooking ? " Your selected slot is kept, and booking continues right after." : " It takes about a minute."}
+            </span>
+          </span>
+        </div>
+      ) : forBooking ? (
+        <p className="flex items-center gap-2 rounded-xl bg-hue-mint-soft px-3 py-2 text-sm text-hue-mint">
+          <CalendarCheck className="size-4 shrink-0" aria-hidden />
+          Your selected slot is kept. Booking continues right after you sign up.
+        </p>
+      ) : null}
       <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 pb-2 backdrop-blur-md">
         <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
           <span className="font-medium capitalize text-foreground">
