@@ -11,7 +11,7 @@ export function OfflineScreen() {
     <Screen style={{ justifyContent: "center" }}>
       <Title>You're offline</Title>
       <Muted>
-        You're still signed in. We'll reconnect to Docbook automatically when
+        You're still signed in. We'll reconnect to DoctorX automatically when
         your connection is back.
       </Muted>
       <Button label="Try again" variant="ghost" onPress={() => void refresh()} />

@@ -7,7 +7,7 @@ type Props = {
 };
 
 /**
- * Unique Docbook mark: open appointment book (calendar grid + dog-ear) with medical plus badge.
+ * Unique DoctorX mark: open appointment book (calendar grid + dog-ear) with medical plus badge.
  */
 export function DocbookLogo({ size = 72, style }: Props) {
   const s = size;
@@ -35,7 +35,7 @@ export function DocbookLogo({ size = 72, style }: Props) {
         style,
       ]}
       accessibilityRole="image"
-      accessibilityLabel="Docbook"
+      accessibilityLabel="DoctorX"
     >
       <View
         style={{

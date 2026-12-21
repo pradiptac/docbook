@@ -1,3 +1,4 @@
+import { SignInPrompt } from "@/components/sign-in-prompt";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -140,7 +141,7 @@ const SECTIONS: Record<Workspace, Section[]> = {
   ],
 };
 
-export default function MoreScreen() {
+function MoreScreenSigned() {
   const { me, signOut } = useSession();
   const { workspace, available, setWorkspace } = useWorkspace();
   const [signingOut, setSigningOut] = useState(false);
@@ -239,7 +240,7 @@ export default function MoreScreen() {
         <ListRow icon="notifications-outline" title="Notifications" onPress={() => router.push("/notification-settings")} />
         <ListRow icon="lock-closed-outline" title="Privacy & data" onPress={() => router.push("/privacy")} />
       </RowGroup>
-      <Muted>Pages marked with a globe open the Docbook website inside the app, already signed in.</Muted>
+      <Muted>Pages marked with a globe open the DoctorX website inside the app, already signed in.</Muted>
 
       <Button
         label="Sign out"
@@ -258,8 +259,23 @@ export default function MoreScreen() {
         }}
       />
       <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>
-        Docbook {Constants.expoConfig?.version ?? ""}
+        DoctorX {Constants.expoConfig?.version ?? ""}
       </Text>
     </ScrollView>
   );
+}
+
+export default function MoreScreen() {
+  const { me } = useSession();
+  if (!me) {
+    return (
+      <SignInPrompt
+        icon="person-circle-outline"
+        hue="lavender"
+        title="Your account"
+        text="Sign in for your family, records, prescriptions, lab tests and settings."
+      />
+    );
+  }
+  return <MoreScreenSigned />;
 }

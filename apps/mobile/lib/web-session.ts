@@ -5,7 +5,7 @@ import { API_BASE_URL } from "./config";
 export const API_ORIGIN = new URL(API_BASE_URL).origin;
 
 /**
- * Signed-in address for a Docbook web page in the in-app browser: a one-time
+ * Signed-in address for a DoctorX web page in the in-app browser: a one-time
  * handoff link. The server answers it by setting the HttpOnly session cookie
  * and redirecting to `path`, so the cookie never passes through page scripts.
  * Returns null when the app session has ended.
@@ -21,7 +21,7 @@ export async function signedInWebUrl(path: string): Promise<string | null> {
   }
 }
 
-/** Path + query of a Docbook URL (absolute or relative), or null for other sites. */
+/** Path + query of a DoctorX URL (absolute or relative), or null for other sites. */
 export function docbookPath(urlOrPath: string): string | null {
   try {
     const url = new URL(urlOrPath, API_BASE_URL);
@@ -42,7 +42,7 @@ export function isAllowedPortalPath(path: string) {
   return ALLOWED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-/** Route of the signed-in web screen for a Docbook web page. */
+/** Route of the signed-in web screen for a DoctorX web page. */
 export function webScreenHref(path: string, title: string) {
   const qs = new URLSearchParams({ path, title });
   return `/web?${qs.toString()}`;

@@ -1,5 +1,5 @@
 /**
- * Docbook mobile design tokens. The palette matches the web front page
+ * DoctorX mobile design tokens. The palette matches the web front page
  * (apps/web globals.css, `.cms-page`): one teal accent on calm, slightly
  * green-tinted neutrals. Keep new colours here, never inline.
  */

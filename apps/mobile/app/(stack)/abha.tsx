@@ -35,7 +35,7 @@ export default function AbhaScreen() {
 
   return (
     <ScrollScreen>
-      <Muted>Link your ABHA to keep records from Docbook visits in your national health account.</Muted>
+      <Muted>Link your ABHA to keep records from DoctorX visits in your national health account.</Muted>
       <StateView loading={abha.loading} error={abha.error} onRetry={() => void abha.reload()}>
         {abha.data ? (
           <>

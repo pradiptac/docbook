@@ -1,3 +1,5 @@
+import { SignInPrompt } from "@/components/sign-in-prompt";
+import { useSession } from "@/lib/session";
 import { useEffect, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -37,7 +39,7 @@ const NOTICES: Record<string, string> = {
   cancelled: "Your visit was cancelled.",
 };
 
-export default function AppointmentsScreen() {
+function AppointmentsScreenSigned() {
   const { notice } = useLocalSearchParams<{ notice?: string }>();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [message, setMessage] = useState<string | null>(null);
@@ -170,4 +172,19 @@ export default function AppointmentsScreen() {
       </ScrollView>
     </Screen>
   );
+}
+
+export default function AppointmentsScreen() {
+  const { me } = useSession();
+  if (!me) {
+    return (
+      <SignInPrompt
+        icon="calendar-outline"
+        hue="sky"
+        title="Your visits live here"
+        text="Sign in to see upcoming visits, join the queue and keep your prescriptions in one place."
+      />
+    );
+  }
+  return <AppointmentsScreenSigned />;
 }

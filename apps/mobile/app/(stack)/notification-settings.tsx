@@ -53,7 +53,7 @@ export default function NotificationSettingsScreen() {
       <StateView loading={prefs.loading} error={prefs.error} onRetry={() => void prefs.reload()}>
         {p ? (
           <>
-            <Muted>Visit updates always reach your Docbook inbox. Choose the other ways we reach you.</Muted>
+            <Muted>Visit updates always reach your DoctorX inbox. Choose the other ways we reach you.</Muted>
             <Panel>
               <ToggleRow label="Push notifications" value={p.push} disabled={saving} onChange={(v) => void save({ push: v })} />
               <ToggleRow label="SMS" value={p.sms} disabled={saving} onChange={(v) => void save({ sms: v })} />

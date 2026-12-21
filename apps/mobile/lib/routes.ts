@@ -49,8 +49,8 @@ const NATIVE: Array<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/clinic\/reviews/, () => "/manage-reviews?kind=clinic"],
 ];
 
-/** Opens a Docbook link (from the inbox, timeline …) in the best place. */
-export function openDocbookHref(href: string | null | undefined, title = "Docbook") {
+/** Opens a DoctorX link (from the inbox, timeline …) in the best place. */
+export function openDocbookHref(href: string | null | undefined, title = "DoctorX") {
   if (!href) return;
   const path = docbookPath(href);
   if (path == null) {

@@ -58,7 +58,7 @@ function RootNavigator() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerTitle: "Docbook",
+          headerTitle: "DoctorX",
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.bg },
           contentStyle: { backgroundColor: colors.bg },

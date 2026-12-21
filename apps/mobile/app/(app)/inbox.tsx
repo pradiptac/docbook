@@ -1,3 +1,5 @@
+import { SignInPrompt } from "@/components/sign-in-prompt";
+import { useSession } from "@/lib/session";
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
@@ -10,7 +12,7 @@ import { colors } from "@/lib/theme";
 
 const when = formatIstShort;
 
-export default function InboxScreen() {
+function InboxScreenSigned() {
   const [items, setItems] = useState<InboxItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -94,4 +96,19 @@ export default function InboxScreen() {
       </ScrollView>
     </Screen>
   );
+}
+
+export default function InboxScreen() {
+  const { me } = useSession();
+  if (!me) {
+    return (
+      <SignInPrompt
+        icon="notifications-outline"
+        hue="amber"
+        title="Updates from your doctors"
+        text="Sign in to get visit reminders, queue updates and messages from your clinic."
+      />
+    );
+  }
+  return <InboxScreenSigned />;
 }

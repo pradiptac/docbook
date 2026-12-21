@@ -1,4 +1,5 @@
-import { Redirect, Stack } from "expo-router";
+import { Redirect, Stack, usePathname, useSegments } from "expo-router";
+import { loginHref } from "@/lib/return-path";
 import { ActivityIndicator, View } from "react-native";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
@@ -38,11 +39,13 @@ const TITLES: Record<string, string> = {
   "lab-order/[id]": "Lab test order",
   wellness: "Health reminders",
   refer: "Refer and earn",
-  web: "Docbook",
+  web: "DoctorX",
 };
 
 export default function StackLayout() {
   const { loading, me } = useSession();
+  const segments = useSegments();
+  const pathname = usePathname();
   if (loading) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}>
@@ -50,7 +53,10 @@ export default function StackLayout() {
       </View>
     );
   }
-  if (!me) return <Redirect href="/(auth)/login" />;
+  // Website pages (health library, for doctors) are open to visitors; the rest
+  // needs an account and comes back here after sign-in.
+  const publicScreen = (segments as string[]).includes("web");
+  if (!me && !publicScreen) return <Redirect href={loginHref(pathname || "/")} />;
   return (
     <Stack
       screenOptions={{

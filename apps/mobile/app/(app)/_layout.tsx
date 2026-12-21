@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Redirect, Tabs } from "expo-router";
+import { Tabs } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { OfflineBanner, OfflineScreen } from "@/components/offline";
@@ -65,7 +65,6 @@ export default function AppLayout() {
   }
 
   if (!me && offline) return <OfflineScreen />;
-  if (!me) return <Redirect href="/(auth)/login" />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -91,7 +90,8 @@ export default function AppLayout() {
             options={{
               title: t.title,
               headerShown: !t.noHeader,
-              href: t.in.includes(workspace) ? undefined : null,
+              // Visitors see Home, Find, Visits and More; Inbox needs an account.
+              href: t.in.includes(workspace) && (me || t.name !== "inbox") ? undefined : null,
               tabBarIcon: ({ color, focused, size }) => (
                 <Ionicons name={focused ? t.iconActive : t.icon} size={size ?? 22} color={String(color)} />
               ),

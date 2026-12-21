@@ -11,7 +11,7 @@ import * as SecureStore from "expo-secure-store";
 import type { UserRole } from "@docbook/shared-types";
 import { useSession } from "./session";
 
-/** Which part of Docbook the tabs show. Users with several roles can switch. */
+/** Which part of DoctorX the tabs show. Users with several roles can switch. */
 export type Workspace = "patient" | "doctor" | "clinic" | "admin";
 
 export const WORKSPACE_LABELS: Record<Workspace, string> = {
