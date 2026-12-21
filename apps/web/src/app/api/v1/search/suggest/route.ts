@@ -8,8 +8,14 @@ export async function GET(request: Request) {
   const q = new URL(request.url).searchParams.get("q") ?? "";
   try {
     const items = await suggestSearch(prisma, q, { limit: 10 });
-    return Response.json({ items }, { headers: { "cache-control": "public, max-age=60" } });
+    return Response.json(
+      { items },
+      { headers: { "cache-control": "public, max-age=60" } },
+    );
   } catch {
-    return Response.json({ items: [] }, { headers: { "cache-control": "no-store" } });
+    return Response.json(
+      { items: [] },
+      { headers: { "cache-control": "no-store" } },
+    );
   }
 }
