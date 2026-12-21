@@ -16,12 +16,15 @@ function plain(v: unknown): string {
 }
 
 /** FAQPage structured data for FAQ sections that ask for it (English copy). */
-function faqJsonLd(sections: Section[]) {
-  const qa = sections
+function faqJsonLd(sections: Section[], extra: Array<{ question: string; answer: string }> = []) {
+  const fromSections = sections
     .filter((s) => s.type === "faq" && s.props.schema !== false)
     .flatMap((s) => (Array.isArray(s.props.items) ? (s.props.items as Array<Record<string, unknown>>) : []))
     .map((it) => ({ q: plain(it.q), a: plain(it.a) }))
     .filter((x) => x.q && x.a);
+  // Admin → Settings → SEO FAQ joins the page's own FAQ in one FAQPage.
+  const seen = new Set(fromSections.map((x) => x.q.toLowerCase()));
+  const qa = [...fromSections, ...extra.map((f) => ({ q: f.question, a: f.answer })).filter((x) => !seen.has(x.q.toLowerCase()))];
   if (!qa.length) return null;
   return {
     "@context": "https://schema.org",
@@ -48,6 +51,7 @@ export async function CmsPageRenderer({
   embedded = false,
   before,
   after,
+  extraFaq,
 }: {
   doc: PageDoc;
   preview?: boolean;
@@ -57,6 +61,8 @@ export async function CmsPageRenderer({
   variant?: "a" | "b";
   /** Drawn inside another page (profile blocks): no <main>, no full height. */
   embedded?: boolean;
+  /** More FAQ entries for the page's FAQPage markup (the home page's SEO FAQ). */
+  extraFaq?: Array<{ question: string; answer: string }>;
   /** Rendered inside the themed wrapper before the sections (e.g. the header). */
   before?: ReactNode;
   /** Rendered after the sections (e.g. the footer). */
@@ -99,7 +105,7 @@ export async function CmsPageRenderer({
 
   const Main = embedded ? "div" : "main";
   const ctx: RenderCtx = { brand, preview, inactive, slug, vars };
-  const faq = faqJsonLd(shown.filter((s) => !inactive.has(s.id)));
+  const faq = preview ? null : faqJsonLd(shown.filter((s) => !inactive.has(s.id)), extraFaq);
 
   return (
     <div

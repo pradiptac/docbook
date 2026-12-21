@@ -171,6 +171,8 @@ export function qaPageJsonLd(input: {
   askerName: string | null;
   createdAt: string;
   answers: Array<{ text: string; createdAt: string; doctorName: string; doctorPath: string; anchor: string }>;
+  /** CSS selectors voice assistants may read aloud (SpeakableSpecification). */
+  speakable?: string[];
 }): JsonLd {
   const url = absoluteUrl(input.path);
   const answers = input.answers.map((a) => ({
@@ -184,6 +186,7 @@ export function qaPageJsonLd(input: {
   return {
     "@context": "https://schema.org",
     "@type": "QAPage",
+    ...(input.speakable?.length ? { speakable: { "@type": "SpeakableSpecification", cssSelector: input.speakable } } : {}),
     mainEntity: {
       "@type": "Question",
       name: input.title,
@@ -211,6 +214,9 @@ export function healthArticleJsonLd(input: {
   reviewedAt?: string | null;
   speciality?: string | null;
   publisherName: string;
+  speakable?: string[];
+  /** Shown as the page's medical disclaimer. */
+  disclaimer?: string | null;
 }): JsonLd {
   const url = absoluteUrl(input.path);
   const person = (name: string, path?: string | null) => ({
@@ -235,5 +241,63 @@ export function healthArticleJsonLd(input: {
     ...(input.speciality ? { specialty: input.speciality } : {}),
     publisher: { "@type": "Organization", name: input.publisherName, url: siteUrl() },
     inLanguage: "en-IN",
+    ...(input.speakable?.length ? { speakable: { "@type": "SpeakableSpecification", cssSelector: input.speakable } } : {}),
+    ...(input.disclaimer ? { disclaimer: input.disclaimer } : {}),
   };
+}
+
+/**
+ * Organization + WebSite (with a site search action) for the home page: the
+ * entity search engines and AI assistants attach the brand's facts to.
+ */
+export function siteEntityJsonLd(input: {
+  name: string;
+  description: string | null;
+  logoUrl: string | null;
+  legalName: string | null;
+  sameAs: string[];
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+}): JsonLd[] {
+  const base = siteUrl();
+  const org: JsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${base}/#organization`,
+    name: input.name,
+    url: base,
+    ...(input.legalName ? { legalName: input.legalName } : {}),
+    ...(input.description ? { description: input.description } : {}),
+    ...(input.logoUrl ? { logo: /^https?:\/\//.test(input.logoUrl) ? input.logoUrl : absoluteUrl(input.logoUrl) } : {}),
+    ...(input.sameAs.length ? { sameAs: input.sameAs } : {}),
+    ...(input.email || input.phone
+      ? {
+          contactPoint: {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            areaServed: "IN",
+            availableLanguage: ["en", "hi"],
+            ...(input.email ? { email: input.email } : {}),
+            ...(input.phone ? { telephone: input.phone } : {}),
+          },
+        }
+      : {}),
+    ...(input.address ? { address: { "@type": "PostalAddress", streetAddress: input.address, addressCountry: "IN" } } : {}),
+  };
+  const site: JsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${base}/#website`,
+    name: input.name,
+    url: base,
+    inLanguage: "en-IN",
+    publisher: { "@id": `${base}/#organization` },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: { "@type": "EntryPoint", urlTemplate: `${base}/search?q={search_term_string}` },
+      "query-input": "required name=search_term_string",
+    },
+  };
+  return [org, site];
 }

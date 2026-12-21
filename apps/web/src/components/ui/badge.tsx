@@ -15,6 +15,13 @@ const badgeVariants = cva(
         danger: "bg-destructive-soft text-destructive",
         muted: "bg-muted text-muted-foreground",
         solid: "bg-primary text-primary-foreground",
+        teal: "bg-hue-teal-soft text-hue-teal",
+        sky: "bg-hue-sky-soft text-hue-sky",
+        lavender: "bg-hue-lavender-soft text-hue-lavender",
+        peach: "bg-hue-peach-soft text-hue-peach",
+        mint: "bg-hue-mint-soft text-hue-mint",
+        amber: "bg-hue-amber-soft text-hue-amber",
+        rose: "bg-hue-rose-soft text-hue-rose",
       },
       dot: {
         true: "before:size-1.5 before:rounded-full before:bg-current before:content-['']",

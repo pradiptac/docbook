@@ -3,10 +3,13 @@
 import { useEffect } from "react";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
+import { trackPageView } from "@/lib/track";
 
 type Props = {
   ga4MeasurementId: string | null;
   metaPixelId: string | null;
+  /** Count page views for Admin → Analytics (no cookies, no third party). */
+  firstParty: boolean;
   /** Portal routes that sit next to public profile slugs (/doctor/settings vs /doctor/dr-x). */
   portalSiblings: Record<string, readonly string[]>;
 };
@@ -41,12 +44,19 @@ export function isTrackedPath(pathname: string, portalSiblings: Props["portalSib
  * Analytics. Automatic page views are off; this component sends one page view
  * per public route instead, so private pages are never reported.
  */
-export function AnalyticsScripts({ ga4MeasurementId, metaPixelId, portalSiblings }: Props) {
+export function AnalyticsScripts({ ga4MeasurementId, metaPixelId, firstParty, portalSiblings }: Props) {
   const pathname = usePathname() ?? "/";
   const tracked = isTrackedPath(pathname, portalSiblings);
 
   useEffect(() => {
+    // Events (trackEvent) are only sent from public pages, and only when counting is on.
+    (window as Window & { __docbookTrack?: boolean }).__docbookTrack = firstParty && tracked;
+    if (firstParty && tracked) trackPageView(pathname);
+  }, [pathname, tracked, firstParty]);
+
+  useEffect(() => {
     if (!tracked) return;
+    if (!ga4MeasurementId && !metaPixelId) return;
     const w = window as Win;
     // Scripts load after hydration; retry briefly until the queues exist.
     let tries = 0;

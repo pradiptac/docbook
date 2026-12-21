@@ -12,6 +12,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { DEFAULT_LOCALE, LOCALE_COOKIE } from "@docbook/i18n";
 import { getRequestLocale } from "@/lib/i18n/get-locale";
 import { loadPlatformBranding } from "@/lib/platform-branding";
+import { loadSeoConfig } from "@/lib/seo-config";
 import {
   DEFAULT_THEME_ID,
   THEME_COOKIE,
@@ -37,9 +38,10 @@ const siteUrl =
   "http://localhost:3000";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const branding = await loadPlatformBranding();
+  const [branding, seo] = await Promise.all([loadPlatformBranding(), loadSeoConfig()]);
   const name = branding.platformName || "Docbook";
   const description =
+    seo.defaultDescription ||
     branding.tagline?.trim() ||
     `Discover approved doctors and clinics across India. Book appointments with clear availability — one ${name} identity.`;
   const icons = branding.faviconUrl
@@ -57,10 +59,17 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteUrl),
     title: {
       default: name,
-      template: `%s — ${name}`,
+      template: seo.titleTemplate?.replaceAll("{site}", name) ?? `%s — ${name}`,
     },
     description,
     applicationName: name,
+    keywords: seo.keywords.length ? seo.keywords : undefined,
+    ...(seo.noindexSite ? { robots: { index: false, follow: false } } : {}),
+    verification: {
+      google: seo.verification.google ?? undefined,
+      yandex: seo.verification.yandex ?? undefined,
+      other: seo.verification.bing ? { "msvalidate.01": seo.verification.bing } : undefined,
+    },
     icons,
     openGraph: {
       type: "website",
@@ -75,6 +84,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: name,
       description,
       images: branding.ogImageUrl ? [branding.ogImageUrl] : undefined,
+      site: seo.twitterHandle ?? undefined,
     },
     appleWebApp: {
       capable: true,

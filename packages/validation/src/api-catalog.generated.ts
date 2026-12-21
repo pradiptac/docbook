@@ -34,6 +34,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/analytics/report",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Admin → Analytics report for the last `days` days (7–365). `format=csv` downloads it."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/api-keys",
     "area": "Admin",
     "access": "Signed-in session (SUPER_ADMIN)",
@@ -1604,6 +1615,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Delete seo page"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/seo/health",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "SEO, AEO and GEO checklist for Admin → Settings → SEO."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/seo/indexnow",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Sends every sitemap URL to IndexNow (Bing, Yandex, Seznam, Naver). Creates the key on first use; engines confirm it at /indexnow-key.txt."
   },
   {
     "method": "GET",
@@ -4661,7 +4694,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "Get one my saved doctor"
+    "summary": "Signed-out visitors get `{ saved: false, signedIn: false }` (not a 401), so public pages stay quiet."
   },
   {
     "method": "PUT",
@@ -5094,6 +5127,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "GET /api/v1/public/nearest-city?lat=12.97&lng=77.59 → { city } or { city: null }. Turns the visitor's browser location into a city for the home search. Coordinates are rounded to ~1 km and never stored or logged."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/track",
+    "area": "Public",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "First-party page views and funnel steps from public pages (navigator.sendBeacon). Always answers 204 so a tracker can never break a page; bad input, bots and \"Do Not Track\" are dropped quietly."
   },
   {
     "method": "GET",

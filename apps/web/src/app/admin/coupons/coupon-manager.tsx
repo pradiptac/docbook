@@ -188,10 +188,10 @@ export function CouponManager({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Live coupons" value={totals.live} icon={<TicketPercent className="size-4" aria-hidden />} />
-        <KpiCard label="Paid uses" value={totals.used} icon={<BadgePercent className="size-4" aria-hidden />} />
-        <KpiCard label="Discount given" value={rupees(totals.given)} />
-        <KpiCard label="Patients reached" value={totals.people} icon={<Users className="size-4" aria-hidden />} />
+        <KpiCard tone="teal" label="Live coupons" value={totals.live} icon={<TicketPercent className="size-4" aria-hidden />} />
+        <KpiCard tone="sky" label="Paid uses" value={totals.used} icon={<BadgePercent className="size-4" aria-hidden />} />
+        <KpiCard tone="lavender" label="Discount given" value={rupees(totals.given)} />
+        <KpiCard tone="peach" label="Patients reached" value={totals.people} icon={<Users className="size-4" aria-hidden />} />
       </div>
 
       <div className="flex items-center justify-between gap-3">

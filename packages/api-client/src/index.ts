@@ -775,6 +775,30 @@ export function createApiClient(options: ApiClientOptions) {
       }>("/api/v1/admin/overview");
     },
 
+    /** Admin → Analytics summary for the last `days` days (first-party counts). */
+    async getAdminAnalyticsReport(days = 7) {
+      type Row = { key: string; count: number };
+      return request<{
+        range: { from: string; to: string; days: number };
+        totals: {
+          views: number;
+          visitors: number;
+          sessions: number;
+          signups: number;
+          bookings: number;
+          revenuePaise: number;
+          conversion: number;
+          bounceRate: number;
+        };
+        change: Record<"views" | "visitors" | "signups" | "bookings" | "revenue", number | null>;
+        series: Array<{ date: string; visitors: number; views: number; bookings: number }>;
+        devices: Row[];
+        referrers: Row[];
+        topSearches: Array<Row & { zero: number }>;
+        funnel: Row[];
+      }>(`/api/v1/admin/analytics/report?days=${encodeURIComponent(String(days))}`);
+    },
+
     async getAdminJobs() {
       return request<{
         enabled: boolean;

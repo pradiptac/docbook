@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/track";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, EyeOff, Loader2, LogIn, Send } from "lucide-react";
@@ -120,6 +121,7 @@ export function AskForm({
     } catch {
       /* ignore */
     }
+    trackEvent("question_asked", { speciality: d.specialityId || null });
     setDone(body?.emergency ?? { emergency: false, selfHarm: false });
   }
 

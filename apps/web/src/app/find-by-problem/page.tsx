@@ -1,3 +1,5 @@
+import { HUE_TILE, hueFor } from "@/lib/hues";
+import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import { MedicalSpot, spotForConcern } from "@/components/illustrations/medical-spots";
 import type { Metadata } from "next";
@@ -44,7 +46,7 @@ function ConcernGrid({ list, hindi }: { list: PublicHealthConcern[]; hindi: bool
             {spotForConcern(c.name, c.icon) ? (
               <MedicalSpot name={spotForConcern(c.name, c.icon)!} className="size-12" />
             ) : (
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-ink transition-transform duration-300 group-hover:rotate-[-6deg]">
+              <span className={cn("inline-flex size-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:rotate-[-6deg]", HUE_TILE[hueFor(c.name)])}>
                 <CmsIcon name={c.icon} className="size-5" />
               </span>
             )}

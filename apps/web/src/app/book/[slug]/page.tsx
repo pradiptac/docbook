@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TrackOnMount } from "@/components/analytics/track-on-mount";
 import { Suspense } from "react";
 import { followOldSlug } from "@/lib/slug-redirect";
 import { notFound } from "next/navigation";
@@ -59,6 +60,8 @@ async function Content({ params, searchParams }: Props) {
     query.modality === "TELEMEDICINE" ? "TELEMEDICINE" : "IN_PERSON";
 
   return (
+    <>
+    <TrackOnMount name="book_start" props={{ slug: contexts.doctor.slug }} />
     <BookClient
       slug={contexts.doctor.slug}
       doctorName={contexts.doctor.displayName ?? contexts.doctor.slug}
@@ -88,6 +91,7 @@ async function Content({ params, searchParams }: Props) {
       waitlistId={query.waitlistId ?? null}
       channel={query.src === "embed" ? { channel: "embed", ref: query.ref?.toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 253) || null } : null}
     />
+    </>
   );
 }
 

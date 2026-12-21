@@ -3498,3 +3498,49 @@ model WellnessReminder {
   @@index([checkupOn])
   @@map("wellness_reminder")
 }
+
+/// First-party page view on a public page (Admin → Analytics). No IP or
+/// cookie is stored: `visitorHash` is a salted hash of IP + browser that
+/// changes every day, so a visitor can be counted but not followed.
+model SiteVisit {
+  id           String   @id @default(cuid())
+  day          DateTime @db.Date
+  createdAt    DateTime @default(now())
+  path         String
+  visitorHash  String
+  /// Random id kept in the tab's sessionStorage, to group one visit's pages.
+  sessionId    String?
+  referrerHost String?
+  utmSource    String?
+  utmMedium    String?
+  utmCampaign  String?
+  /// "mobile" | "tablet" | "desktop"
+  device       String
+  browser      String?
+  os           String?
+  /// Only when the visitor shared it through the location prompt.
+  city         String?
+  locale       String?
+  signedIn     Boolean  @default(false)
+
+  @@index([day])
+  @@index([path, day])
+  @@map("site_visit")
+}
+
+/// A named step on a public page: search, doctor_view, book_start,
+/// book_done, location_shared, question_asked.
+model SiteEvent {
+  id          String   @id @default(cuid())
+  day         DateTime @db.Date
+  createdAt   DateTime @default(now())
+  name        String
+  path        String
+  visitorHash String
+  sessionId   String?
+  props       Json?
+
+  @@index([name, day])
+  @@index([day])
+  @@map("site_event")
+}

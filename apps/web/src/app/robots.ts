@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
+import { aiCrawlerRules } from "@docbook/business-logic";
+import { loadSeoConfig } from "@/lib/seo-config";
 
 function siteUrl() {
   return (
@@ -15,12 +17,12 @@ function siteUrl() {
 export default async function robots(): Promise<MetadataRoute.Robots> {
   await connection();
   const base = siteUrl();
-  return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: ["/", "/search", "/doctor/", "/clinic/"],
-        disallow: [
+  const seo = await loadSeoConfig();
+  if (seo.noindexSite) {
+    return { rules: [{ userAgent: "*", disallow: ["/"] }] };
+  }
+  const privatePaths = [
+
           "/admin",
           "/admin/",
           "/api/",
@@ -39,8 +41,12 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           "/notifications",
           "/lab-tests/cart",
           "/forbidden",
-        ],
-      },
+    ...seo.extraDisallow,
+  ];
+  return {
+    rules: [
+      { userAgent: "*", allow: ["/", "/search", "/doctor/", "/clinic/", "/llms.txt"], disallow: privatePaths },
+      ...aiCrawlerRules(seo.aiCrawlers, privatePaths),
     ],
     sitemap: `${base}/sitemap.xml`,
   };

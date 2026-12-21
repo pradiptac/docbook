@@ -37,6 +37,10 @@ export function AdminJobsClient() {
     setOverview(data);
     const q = selected || data.queues[0]?.name || "hold-expiry";
     setSelected(q);
+    if (!data.enabled) {
+      setJobs([]);
+      return;
+    }
     const res = await fetch(
       `/api/v1/admin/jobs/${encodeURIComponent(q)}?state=failed`,
     );

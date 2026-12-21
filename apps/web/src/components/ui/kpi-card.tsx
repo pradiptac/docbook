@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { HUE_TILE, type Hue } from "@/lib/hues"
 
 type KpiTrend = "up" | "down" | "flat"
 
@@ -16,9 +17,12 @@ function KpiCard({
   trend = "flat",
   hint,
   icon,
+  tone = "teal",
   className,
   ...props
 }: ComponentProps<"div"> & {
+  /** Colour of the icon tile. */
+  tone?: Hue
   label: ReactNode
   value: ReactNode
   /** Change vs. previous period, e.g. "+12%". */
@@ -39,7 +43,7 @@ function KpiCard({
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
         {icon ? (
-          <span className="text-muted-foreground [&_svg:not([class*='size-'])]:size-4">
+          <span className={cn("inline-flex size-8 items-center justify-center rounded-lg [&_svg:not([class*='size-'])]:size-4", HUE_TILE[tone])}>
             {icon}
           </span>
         ) : null}

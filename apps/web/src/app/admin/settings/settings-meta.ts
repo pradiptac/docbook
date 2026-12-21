@@ -49,6 +49,29 @@ export function settingOptions(key: string): SettingOption[] | null {
       }));
     case "general.default_theme":
       return DOCBOOK_THEMES.map((t) => ({ value: t.id, label: t.label }));
+    case "analytics.first_party":
+    case "analytics.respect_dnt":
+      return [
+        { value: "true", label: "On (default)" },
+        { value: "false", label: "Off" },
+      ];
+    case "seo.noindex_site":
+      return [
+        { value: "false", label: "Off: search engines may index the site (default)" },
+        { value: "true", label: "On: hide the whole site (staging or before launch)" },
+      ];
+    case "seo.speakable":
+    case "seo.llms_enabled":
+      return [
+        { value: "true", label: "On (default)" },
+        { value: "false", label: "Off" },
+      ];
+    case "seo.ai_crawlers":
+      return [
+        { value: "allow", label: "Allow all AI bots to read public pages (most citations, default)" },
+        { value: "search_only", label: "Allow AI search and answer bots, block AI training bots" },
+        { value: "block", label: "Block all AI bots" },
+      ];
     case "site.header_icons":
       return [
         { value: "true", label: "On: medical icons next to menu links (default)" },
@@ -215,7 +238,12 @@ export const SETTINGS_SECTIONS = [
   {
     id: "analytics",
     label: "Analytics and tracking",
-    description: "Google Analytics 4 and Meta Pixel on public pages. Leave a field empty to turn that tracker off.",
+    description: "Docbook's own visitor counting (Admin → Analytics), plus Google Analytics 4 and Meta Pixel on public pages. Leave an ID empty to turn that tracker off.",
+  },
+  {
+    id: "seo",
+    label: "SEO, AEO and GEO",
+    description: "How the site appears in Google and Bing (SEO), in answer boxes and voice search (AEO), and in AI assistants such as ChatGPT, Gemini and Perplexity (GEO).",
   },
   {
     id: "ai",
@@ -332,6 +360,31 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "site.header_icons": "Icons in the top menu",
   "analytics.ga4_measurement_id": "Google Analytics 4 measurement ID",
   "analytics.meta_pixel_id": "Meta Pixel ID",
+  "analytics.first_party": "Count visitors for Admin → Analytics (no cookies, nothing sent to others)",
+  "analytics.respect_dnt": "Skip visitors whose browser asks not to be tracked",
+  "analytics.retention_days": "Keep visit records for (days)",
+  "seo.title_template": "Page title pattern",
+  "seo.default_description": "Default description",
+  "seo.keywords": "Keywords",
+  "seo.twitter_handle": "X (Twitter) handle",
+  "seo.google_verification": "Google Search Console verification code",
+  "seo.bing_verification": "Bing Webmaster verification code",
+  "seo.yandex_verification": "Yandex verification code",
+  "seo.noindex_site": "Hide the whole site from search engines",
+  "seo.extra_disallow": "Extra paths to keep out of search (one per line)",
+  "seo.indexnow_key": "IndexNow key",
+  "seo.org_legal_name": "Company legal name",
+  "seo.org_logo_url": "Logo for search results (square, at least 112 px)",
+  "seo.org_same_as": "Official profiles (one link per line)",
+  "seo.org_phone": "Public contact phone",
+  "seo.org_email": "Public contact email",
+  "seo.org_address": "Registered address",
+  "seo.home_faq": "Home page FAQ",
+  "seo.speakable": "Mark article and answer summaries for voice assistants",
+  "seo.medical_review_note": "Medical disclaimer on health articles",
+  "seo.ai_crawlers": "AI assistants and crawlers",
+  "seo.llms_enabled": "Publish /llms.txt for AI assistants",
+  "seo.llms_summary": "Summary for AI assistants",
   "security.api_rate_limit": "API rate limit",
   "security.api_rate_window_ms": "API rate window (ms)",
   "security.oauth_access_token_ttl_sec": "OAuth access token TTL (sec)",
@@ -353,6 +406,25 @@ export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
   "general.android_apk_url": "https://downloads.example.com/docbook-0.3.1.apk",
   "analytics.ga4_measurement_id": "G-AB12CD34EF",
   "analytics.meta_pixel_id": "123456789012345",
+  "analytics.retention_days": "395",
+  "seo.title_template": "%s · {site}",
+  "seo.default_description": "Find verified doctors and clinics near you, see fees and real availability, and book in-clinic or video visits.",
+  "seo.keywords": "doctor appointment, book doctor online, clinics near me, video consultation",
+  "seo.twitter_handle": "@docbook",
+  "seo.google_verification": "Content of the google-site-verification meta tag",
+  "seo.bing_verification": "Content of the msvalidate.01 meta tag",
+  "seo.yandex_verification": "Content of the yandex-verification meta tag",
+  "seo.extra_disallow": "/campaign-test/\n/old-offers",
+  "seo.indexnow_key": "Created for you on the first IndexNow submit",
+  "seo.org_legal_name": "Docbook Health Private Limited",
+  "seo.org_logo_url": "https://example.com/logo-512.png",
+  "seo.org_same_as": "https://www.linkedin.com/company/…\nhttps://x.com/…\nhttps://www.facebook.com/…",
+  "seo.org_phone": "+91 80 1234 5678",
+  "seo.org_email": "care@example.com",
+  "seo.org_address": "Floor, building, street, city, PIN",
+  "seo.home_faq": "Q: Is booking a doctor free?\nA: Yes. Patients pay only the doctor's fee shown before booking.\n\nQ: Are the doctors verified?\nA: Every doctor's registration and documents are checked before the profile goes live.",
+  "seo.medical_review_note": "This article is for general information and is not a substitute for advice from your doctor.",
+  "seo.llms_summary": "One or two plain sentences on what the site does and for whom.",
   "ai.openai_base_url": "https://api.openai.com/v1",
   "ai.openai_model": "gpt-4o-mini",
   "storage.s3_bucket": "docbook-health-records",
@@ -360,6 +432,29 @@ export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
   "storage.reports_folder": "reports",
   "storage.prescriptions_folder": "prescriptions",
   "storage.other_folder": "records",
+};
+
+/** Settings edited in a multi-line box. */
+export const SETTINGS_MULTILINE_KEYS = new Set([
+  "seo.default_description",
+  "seo.extra_disallow",
+  "seo.org_same_as",
+  "seo.org_address",
+  "seo.home_faq",
+  "seo.medical_review_note",
+  "seo.llms_summary",
+]);
+
+/** A line of help under a field. */
+export const SETTINGS_FIELD_HINTS: Record<string, string> = {
+  "seo.title_template": "%s is the page title and {site} the site name. Leave empty for \"Page — Site\".",
+  "seo.default_description": "50 to 170 characters. Used where a page has no description of its own.",
+  "seo.keywords": "Comma separated. Search engines barely use them; they help some AI tools and site search.",
+  "seo.indexnow_key": "Engines read it at /indexnow-key.txt. Use \"Send pages to IndexNow\" below after big changes.",
+  "seo.org_same_as": "LinkedIn, X, Facebook, Instagram, YouTube, Wikipedia or Wikidata pages that belong to the company.",
+  "seo.home_faq": "Write each pair as \"Q: …\" then \"A: …\", separated by an empty line (up to 20). Added to the home page FAQ markup and to /llms.txt.",
+  "seo.ai_crawlers": "Bots of ChatGPT, Claude, Perplexity, Gemini and others. Blocking them stops the site being recommended in AI answers.",
+  "seo.llms_summary": "The first lines AI assistants read about the site. Plain facts, no slogans.",
 };
 
 export const FORM_SECTIONS = new Set([
@@ -373,6 +468,7 @@ export const FORM_SECTIONS = new Set([
   "labs",
   "community",
   "analytics",
+  "seo",
   "ai",
   "storage",
   "security",

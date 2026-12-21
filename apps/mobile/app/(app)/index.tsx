@@ -7,12 +7,22 @@ import { Button, ListRow, Notice, Pill, RowGroup, StateView, statusTone } from "
 import { api } from "@/lib/api";
 import { dayChipLabel, formatCalendarDate, formatIstTime, istIsoDate, istYmdOf, statusLabel } from "@/lib/format";
 import { isAwaitingPayment } from "@/lib/payments";
-import { colors, radius, spacing, type } from "@/lib/theme";
+import { colors, hues, radius, spacing, type, type Hue } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 import { useT } from "@/lib/i18n/locale";
 import { WORKSPACE_HOME, useWorkspace } from "@/lib/workspace";
 
 const UPCOMING = new Set(["HELD", "PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"]);
+
+/** Quick ways into search, in plain words, each with its own colour. */
+const QUICK: Array<{ label: string; q: string; icon: keyof typeof Ionicons.glyphMap; hue: Hue }> = [
+  { label: "Fever and cold", q: "general physician", icon: "thermometer-outline", hue: "teal" },
+  { label: "Child health", q: "paediatrics", icon: "happy-outline", hue: "sky" },
+  { label: "Teeth", q: "dentist", icon: "medical-outline", hue: "lavender" },
+  { label: "Skin", q: "dermatology", icon: "sparkles-outline", hue: "peach" },
+  { label: "Women's health", q: "gynaecology", icon: "female-outline", hue: "rose" },
+  { label: "Bones", q: "orthopaedics", icon: "body-outline", hue: "amber" },
+];
 
 type FollowUp = { id: string; dueDate: string; note: string | null; doctor?: { slug?: string; name?: string } };
 
@@ -85,6 +95,34 @@ export default function HomeScreen() {
         <Text style={[type.subhead, { color: colors.muted }]}>Find a doctor or speciality</Text>
       </Pressable>
 
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+        {QUICK.map((n) => (
+          <Pressable
+            key={n.label}
+            onPress={() => router.push({ pathname: "/(app)/search", params: { q: n.q } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Find a doctor for ${n.label}`}
+            style={({ pressed }) => ({
+              width: 92,
+              alignItems: "center",
+              gap: spacing.xs + 2,
+              paddingVertical: spacing.md,
+              borderRadius: radius.md,
+              backgroundColor: pressed ? hues[n.hue].soft : colors.panel,
+              borderWidth: 1,
+              borderColor: colors.border,
+            })}
+          >
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: hues[n.hue].soft, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name={n.icon} size={20} color={hues[n.hue].ink} />
+            </View>
+            <Text style={[type.caption, { color: colors.ink, textAlign: "center" }]} numberOfLines={2}>
+              {n.label}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
       <StateView loading={visits.loading} error={visits.error} onRetry={() => void visits.reload()}>
         {next ? (
           <NextVisit visit={next} more={upcoming.length - 1} />
@@ -116,12 +154,12 @@ export default function HomeScreen() {
             width: 44,
             height: 44,
             borderRadius: 22,
-            backgroundColor: colors.primarySoft,
+            backgroundColor: hues.lavender.soft,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <Ionicons name="videocam-outline" size={22} color={colors.primary} />
+          <Ionicons name="videocam-outline" size={22} color={hues.lavender.ink} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.headline, { color: colors.ink }]}>{t("consult.consultNow")}</Text>

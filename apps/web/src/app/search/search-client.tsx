@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/track";
 import { MedicalArt } from "@/components/illustrations/medical-art";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -214,6 +215,7 @@ export function SearchClient({
   const [loading, setLoading] = useState(true);
   const [pinNote, setPinNote] = useState(pinCode);
   const requestId = useRef(0);
+  const lastTracked = useRef("");
   const sheetRef = useRef<HTMLDialogElement>(null);
 
   const fetchResults = useCallback(async (next: Filters) => {
@@ -247,6 +249,13 @@ export function SearchClient({
         setClinics(results as ClinicResult[]);
       }
       setTotal(body?.total ?? results.length);
+      // One "search" event per distinct search, for Admin → Analytics (what people look for, what finds nothing).
+      const term = (next.q.trim() || next.speciality.replace(/-/g, " ") || "").toLowerCase();
+      const sig = `${next.tab}|${term}|${next.city.trim().toLowerCase()}`;
+      if (term && sig !== lastTracked.current) {
+        lastTracked.current = sig;
+        trackEvent("search", { q: term, city: next.city.trim() || null, tab: next.tab, results: body?.total ?? results.length });
+      }
     } catch {
       if (id !== requestId.current) return;
       setError("Search failed. Check your connection and try again.");

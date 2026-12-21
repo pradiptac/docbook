@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/track";
 import { useEffect, useState } from "react";
 import { Loader2, LocateFixed, MapPin, X } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
@@ -64,6 +65,7 @@ export function LocationPrompt({ dark }: { dark?: boolean }) {
             // Not kept; fine for this visit.
           }
           fillCity(data.city);
+          trackEvent("location_shared", { city: data.city });
           setState({ kind: "found", city: data.city });
         } catch {
           setState({ kind: "denied" });

@@ -1,3 +1,5 @@
+import { HUE_TILE, hueAt } from "@/lib/hues";
+import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -91,7 +93,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
       <ol className="db-stagger grid gap-2.5 sm:grid-cols-3">
         {steps.map((s, i) => (
           <li key={i} style={{ ["--i" as string]: i }} className="flex items-start gap-3 rounded-2xl border border-border bg-card p-3.5">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink">
+            <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-xl", HUE_TILE[hueAt(i)])}>
               <s.icon className="size-4" aria-hidden />
             </span>
             <span className="text-sm leading-snug">
