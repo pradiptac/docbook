@@ -7,6 +7,7 @@ import { prisma } from "@docbook/database";
 import { resolveSlugRedirect, slugFormatProblem } from "@docbook/business-logic/public-slug";
 import { embedFrameAncestors, getEmbedDomains } from "@docbook/business-logic/embed-domains";
 import { cachedPublicRouteExists, publicRouteFor } from "@docbook/business-logic/route-exists";
+import { isPublicLowercasePath } from "@/lib/lowercase-path";
 
 const PROFILE_PATH = /^\/(doctor|clinic|book)\/([^/]+)\/?$/;
 
@@ -42,7 +43,7 @@ async function profileRedirect(request: NextRequest): Promise<NextResponse | nul
 function lowercaseRedirect(request: NextRequest): NextResponse | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const { pathname } = request.nextUrl;
-  if (!/[A-Z]/.test(pathname) || pathname.startsWith("/embed/") || pathname.startsWith("/lobby/")) return null;
+  if (!/[A-Z]/.test(pathname) || !isPublicLowercasePath(pathname)) return null;
   const url = request.nextUrl.clone();
   url.pathname = pathname.toLowerCase();
   return NextResponse.redirect(url, 308);

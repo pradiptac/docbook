@@ -10,6 +10,7 @@ import { PatientList } from "./patient-list";
 
 const FILTERS = [
   { key: "all", label: "All" },
+  { key: "upcoming", label: "Upcoming visits" },
   { key: "overdue", label: "Follow-up overdue" },
   { key: "due", label: "Due soon" },
   { key: "lapsed", label: "Not seen in 6+ months" },
@@ -73,7 +74,7 @@ export default function DoctorPatientsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader
         title="My patients"
-        description="Everyone you've seen, with follow-ups that are due. Send a gentle check-up reminder in one tap."
+        description="Everyone who has booked or seen you. Open a patient for their visits, notes and what is booked next."
       />
       <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-muted" />}>
         <Content searchParams={searchParams} />

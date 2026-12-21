@@ -26,6 +26,7 @@ export type QueueRow = {
   patientConfirmedAt?: string | null;
   feePaise: number | null;
   patient: { id: string; name: string; email: string; phone: string | null };
+  familyMemberId?: string | null;
   doctor: { id: string; displayName: string | null; slug: string };
   clinicBranch: { id: string; name: string } | null;
   practiceLocation: { id: string; name: string } | null;
@@ -228,7 +229,13 @@ export function QueueBoard({
           <div>
             <p className="font-heading text-lg font-medium">
               {row.tokenNumber != null ? `#${row.tokenNumber}, ` : ""}
-              {row.patient.name}
+              <Link
+                href={`/${mode}/patients/${encodeURIComponent(`${row.patient.id}:${row.familyMemberId ?? ""}`)}`}
+                className="underline-offset-4 hover:text-brand hover:underline"
+                title="Open patient file"
+              >
+                {row.patient.name}
+              </Link>
             </p>
             <p className="text-muted-foreground">
               {formatIst(row.startsAt)}

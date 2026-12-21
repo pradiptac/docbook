@@ -821,6 +821,8 @@ export function toQueueAppointmentDto(row: AppointmentWithRelations) {
     checkedInAt: row.checkedInAt?.toISOString() ?? null,
     completedAt: row.completedAt?.toISOString() ?? null,
     patient: row.patient,
+    /** Set when the visit is for a family member of the booking account. */
+    familyMemberId: row.familyMemberId,
   };
 }
 

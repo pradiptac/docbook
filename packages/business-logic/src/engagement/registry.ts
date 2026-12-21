@@ -21,7 +21,7 @@ const scope = (clinicId: string) => ({ OR: [{ clinicBranch: { clinicId } }, { as
 
 async function loadVisits(db: PrismaClient, clinicId: string) {
   return db.appointment.findMany({
-    where: { ...scope(clinicId), status: { in: ["COMPLETED", "NO_SHOW", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"] } },
+    where: { ...scope(clinicId), status: { in: ["COMPLETED", "NO_SHOW", "PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"] } },
     orderBy: { startsAt: "desc" },
     take: 20_000,
     select: {
@@ -186,10 +186,11 @@ export async function registryPatient(db: PrismaClient, userId: string, key: str
       startsAt: true,
       status: true,
       tokenNumber: true,
+      modality: true,
       patientUserId: true,
       familyMemberId: true,
-      patient: { select: { name: true, phone: true } },
-      familyMember: { select: { fullName: true, dateOfBirth: true } },
+      patient: { select: { name: true, phone: true, email: true } },
+      familyMember: { select: { fullName: true, dateOfBirth: true, relationship: true } },
       doctor: { select: { displayName: true, user: { select: { name: true } } } },
       clinicBranch: { select: { name: true } },
       feedback: { select: { score: true } },
@@ -197,11 +198,18 @@ export async function registryPatient(db: PrismaClient, userId: string, key: str
   });
   if (!visits.length) throw new AuthorizationError("NOT_FOUND", "Patient not found.", 404);
   const head = visits.find((v) => keyOf(v.patientUserId, v.familyMemberId) === primary) ?? visits[0]!;
+  const dob = head.familyMember?.dateOfBirth ?? null;
+  const ahead = new Set(["PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"]);
+  const cutoff = Date.now() - 86_400_000;
   return {
     key: primary,
     name: head.familyMember?.fullName ?? head.patient.name,
     phone: head.patient.phone,
-    dob: head.familyMember?.dateOfBirth?.toISOString().slice(0, 10) ?? null,
+    email: head.patient.email,
+    bookedBy: head.familyMember ? head.patient.name : null,
+    relationship: head.familyMember?.relationship ?? null,
+    age: dob ? Math.floor((Date.now() - dob.getTime()) / (365.25 * 86_400_000)) : null,
+    dob: dob?.toISOString().slice(0, 10) ?? null,
     aliases: keys
       .filter((k) => k !== primary)
       .map((k) => {
@@ -212,10 +220,12 @@ export async function registryPatient(db: PrismaClient, userId: string, key: str
       id: v.id,
       at: v.startsAt.toISOString(),
       status: v.status,
+      modality: v.modality,
       token: v.tokenNumber,
       doctor: v.doctor.displayName?.trim() || v.doctor.user.name,
       branch: v.clinicBranch?.name ?? null,
       score: v.feedback?.score ?? null,
+      upcoming: ahead.has(v.status) && v.startsAt.getTime() >= cutoff,
     })),
   };
 }

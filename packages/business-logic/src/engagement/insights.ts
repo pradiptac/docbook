@@ -370,64 +370,61 @@ export type MyPatient = {
   familyMemberId: string | null;
   name: string;
   phone: string | null;
+  /** Completed visits with this doctor. */
   visits: number;
-  lastVisit: string;
+  /** Last completed visit, or null for a patient who has only booked so far. */
+  lastVisit: string | null;
+  /** Earliest booking still ahead (awaiting confirmation, confirmed or in clinic). */
+  nextVisit: string | null;
   followUpDue: string | null;
-  state: "due" | "overdue" | "lapsed" | "active";
+  state: "upcoming" | "due" | "overdue" | "lapsed" | "active";
   lastRecallAt: string | null;
-  /** False while a reminder sent in the last 14 days is still fresh. */
+  /** False while a reminder sent in the last 14 days is still fresh, or before a first completed visit. */
   canRecall: boolean;
 };
+
+export type MyPatientFilter = "all" | "upcoming" | "due" | "overdue" | "lapsed";
+
+/** Bookings that still lie ahead and will (or may) go ahead. */
+export const UPCOMING_VISIT_STATUSES = ["PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"] as const;
+
+export const patientKeyOf = (patientUserId: string, familyMemberId: string | null) => `${patientUserId}:${familyMemberId ?? ""}`;
 
 export async function listMyPatients(
   db: PrismaClient,
   userId: string,
-  options: { q?: string; filter?: "all" | "due" | "overdue" | "lapsed" } = {},
+  options: { q?: string; filter?: MyPatientFilter } = {},
   now = new Date(),
-): Promise<{ patients: MyPatient[]; counts: Record<string, number> }> {
+): Promise<{ patients: MyPatient[]; counts: Record<MyPatientFilter, number> }> {
   const d = await doctorFor(db, userId);
-  const rows = await db.appointment.findMany({
-    where: { doctorProfileId: d.id, status: "COMPLETED" },
-    orderBy: { startsAt: "desc" },
-    take: 5000,
-    select: {
-      patientUserId: true,
-      familyMemberId: true,
-      startsAt: true,
-      patient: { select: { name: true, phone: true } },
-      familyMember: { select: { fullName: true } },
-    },
-  });
-  const map = new Map<string, MyPatient>();
-  for (const r of rows) {
-    const key = `${r.patientUserId}:${r.familyMemberId ?? ""}`;
-    const cur = map.get(key);
-    if (cur) {
-      cur.visits += 1;
-      continue;
-    }
-    map.set(key, {
-      key,
-      patientUserId: r.patientUserId,
-      familyMemberId: r.familyMemberId,
-      name: r.familyMember?.fullName ?? r.patient.name,
-      phone: r.patient.phone,
-      visits: 1,
-      lastVisit: r.startsAt.toISOString(),
-      followUpDue: null,
-      state: "active",
-      lastRecallAt: null,
-      canRecall: true,
-    });
-  }
-  const [followUps, upcoming, recalls] = await Promise.all([
+  const select = {
+    patientUserId: true,
+    familyMemberId: true,
+    startsAt: true,
+    patient: { select: { name: true, phone: true } },
+    familyMember: { select: { fullName: true } },
+  } as const;
+  const [rows, upcoming, followUps, recalls] = await Promise.all([
+    db.appointment.findMany({
+      where: { doctorProfileId: d.id, status: "COMPLETED" },
+      orderBy: { startsAt: "desc" },
+      take: 5000,
+      select,
+    }),
+    db.appointment.findMany({
+      // Today's visits count as upcoming until they are completed.
+      where: {
+        doctorProfileId: d.id,
+        startsAt: { gte: new Date(now.getTime() - DAY) },
+        status: { in: [...UPCOMING_VISIT_STATUSES] },
+      },
+      orderBy: { startsAt: "asc" },
+      take: 2000,
+      select,
+    }),
     db.followUp.findMany({
       where: { doctorProfileId: d.id, status: "OPEN" },
       select: { patientUserId: true, familyMemberId: true, dueDate: true },
-    }),
-    db.appointment.findMany({
-      where: { doctorProfileId: d.id, startsAt: { gte: now }, status: { in: ["CONFIRMED", "HELD", "CHECKED_IN"] } },
-      select: { patientUserId: true, familyMemberId: true },
     }),
     db.inAppNotification.findMany({
       where: { kind: "recall", href: { contains: `/book/${d.slug}` }, createdAt: { gte: new Date(now.getTime() - 180 * DAY) } },
@@ -435,10 +432,41 @@ export async function listMyPatients(
       select: { userId: true, createdAt: true },
     }),
   ]);
-  const booked = new Set(upcoming.map((u) => `${u.patientUserId}:${u.familyMemberId ?? ""}`));
+  const map = new Map<string, MyPatient>();
+  const ensure = (r: (typeof rows)[number]) => {
+    const key = patientKeyOf(r.patientUserId, r.familyMemberId);
+    let p = map.get(key);
+    if (!p) {
+      p = {
+        key,
+        patientUserId: r.patientUserId,
+        familyMemberId: r.familyMemberId,
+        name: r.familyMember?.fullName ?? r.patient.name,
+        phone: r.patient.phone,
+        visits: 0,
+        lastVisit: null,
+        nextVisit: null,
+        followUpDue: null,
+        state: "active",
+        lastRecallAt: null,
+        canRecall: true,
+      };
+      map.set(key, p);
+    }
+    return p;
+  };
+  for (const r of rows) {
+    const p = ensure(r);
+    p.visits += 1;
+    if (!p.lastVisit) p.lastVisit = r.startsAt.toISOString();
+  }
+  for (const r of upcoming) {
+    const p = ensure(r);
+    if (!p.nextVisit) p.nextVisit = r.startsAt.toISOString();
+  }
   const today = istDateString(now);
   for (const f of followUps) {
-    const p = map.get(`${f.patientUserId}:${f.familyMemberId ?? ""}`);
+    const p = map.get(patientKeyOf(f.patientUserId, f.familyMemberId));
     if (!p) continue;
     const due = f.dueDate.toISOString().slice(0, 10);
     if (!p.followUpDue || due < p.followUpDue) p.followUpDue = due;
@@ -446,15 +474,16 @@ export async function listMyPatients(
   for (const p of map.values()) {
     const recall = recalls.find((r) => r.userId === p.patientUserId);
     p.lastRecallAt = recall?.createdAt.toISOString() ?? null;
-    p.canRecall = !recall || now.getTime() - recall.createdAt.getTime() >= 14 * DAY;
-    if (booked.has(p.key)) p.state = "active";
+    p.canRecall = p.visits > 0 && (!recall || now.getTime() - recall.createdAt.getTime() >= 14 * DAY);
+    if (p.nextVisit) p.state = "upcoming";
     else if (p.followUpDue && p.followUpDue < today) p.state = "overdue";
     else if (p.followUpDue) p.state = "due";
-    else if (now.getTime() - new Date(p.lastVisit).getTime() > 180 * DAY) p.state = "lapsed";
+    else if (p.lastVisit && now.getTime() - new Date(p.lastVisit).getTime() > 180 * DAY) p.state = "lapsed";
   }
   let list = [...map.values()];
-  const counts = {
+  const counts: Record<MyPatientFilter, number> = {
     all: list.length,
+    upcoming: list.filter((p) => p.state === "upcoming").length,
     due: list.filter((p) => p.state === "due").length,
     overdue: list.filter((p) => p.state === "overdue").length,
     lapsed: list.filter((p) => p.state === "lapsed").length,
@@ -462,12 +491,102 @@ export async function listMyPatients(
   const q = options.q?.trim().toLowerCase();
   if (q) list = list.filter((p) => p.name.toLowerCase().includes(q) || (p.phone ?? "").includes(q));
   if (options.filter && options.filter !== "all") list = list.filter((p) => p.state === options.filter);
-  list.sort((x, y) => {
-    const rank = { overdue: 0, due: 1, lapsed: 2, active: 3 } as const;
-    return rank[x.state] - rank[y.state] || y.lastVisit.localeCompare(x.lastVisit);
-  });
+  const rank = { upcoming: 0, overdue: 1, due: 2, lapsed: 3, active: 4 } as const;
+  list.sort(
+    (x, y) =>
+      rank[x.state] - rank[y.state] ||
+      (x.state === "upcoming" ? (x.nextVisit ?? "").localeCompare(y.nextVisit ?? "") : 0) ||
+      (y.lastVisit ?? "").localeCompare(x.lastVisit ?? ""),
+  );
   return { patients: list.slice(0, 500), counts };
 }
+
+/**
+ * One patient's file as their doctor sees it: who they are, what is booked,
+ * and the visits with this doctor, with the doctor's own notes. Only opens for
+ * a patient who has a real booking or visit with this doctor.
+ */
+export async function getMyPatient(db: PrismaClient, userId: string, key: string, now = new Date()) {
+  const d = await doctorFor(db, userId);
+  const [patientUserId, familyRaw] = key.split(":");
+  if (!patientUserId) throw new AuthorizationError("NOT_FOUND", "Patient not found.", 404);
+  const familyMemberId = familyRaw ? familyRaw : null;
+  const visits = await db.appointment.findMany({
+    where: {
+      doctorProfileId: d.id,
+      patientUserId,
+      familyMemberId,
+      status: { notIn: ["HELD", "EXPIRED"] },
+    },
+    orderBy: { startsAt: "desc" },
+    take: 100,
+    select: {
+      id: true,
+      startsAt: true,
+      status: true,
+      modality: true,
+      tokenNumber: true,
+      patient: { select: { name: true, phone: true, email: true } },
+      familyMember: { select: { fullName: true, relationship: true, dateOfBirth: true } },
+      clinicBranch: { select: { name: true, clinic: { select: { name: true } } } },
+      practiceLocation: { select: { name: true } },
+      visitNote: { select: { chiefComplaint: true, assessment: true, plan: true } },
+      prescription: { select: { id: true, items: { select: { medicineName: true }, orderBy: { sortOrder: "asc" } } } },
+      intake: { select: { symptoms: true, sinceWhen: true, allergies: true, currentMedicines: true } },
+    },
+  });
+  if (!visits.length) throw new AuthorizationError("NOT_FOUND", "Patient not found.", 404);
+  const head = visits[0]!;
+  const dob = head.familyMember?.dateOfBirth ?? null;
+  const [followUps, profile] = await Promise.all([
+    db.followUp.findMany({
+      where: { doctorProfileId: d.id, patientUserId, familyMemberId, status: "OPEN" },
+      orderBy: { dueDate: "asc" },
+      select: { dueDate: true, note: true },
+    }),
+    db.patientProfile.findUnique({ where: { userId: patientUserId }, select: { abhaVerified: true } }),
+  ]);
+  const upcomingSet = new Set<string>(UPCOMING_VISIT_STATUSES);
+  const cutoff = now.getTime() - DAY;
+  const items = visits.map((v) => ({
+    id: v.id,
+    at: v.startsAt.toISOString(),
+    status: v.status,
+    modality: v.modality,
+    token: v.tokenNumber,
+    place: v.clinicBranch ? `${v.clinicBranch.clinic.name} · ${v.clinicBranch.name}` : (v.practiceLocation?.name ?? null),
+    symptoms: v.intake?.symptoms ? `${v.intake.symptoms}${v.intake.sinceWhen ? ` (since ${v.intake.sinceWhen})` : ""}` : null,
+    allergies: v.intake?.allergies ?? null,
+    currentMedicines: v.intake?.currentMedicines ?? null,
+    chiefComplaint: v.visitNote?.chiefComplaint ?? null,
+    assessment: v.visitNote?.assessment ?? null,
+    plan: v.visitNote?.plan ?? null,
+    medicines: v.prescription?.items.map((i) => i.medicineName) ?? [],
+    upcoming: upcomingSet.has(v.status) && v.startsAt.getTime() >= cutoff,
+  }));
+  return {
+    key: patientKeyOf(patientUserId, familyMemberId),
+    patientUserId,
+    familyMemberId,
+    name: head.familyMember?.fullName ?? head.patient.name,
+    bookedBy: head.familyMember ? head.patient.name : null,
+    relationship: head.familyMember?.relationship ?? null,
+    age: dob ? Math.floor((now.getTime() - dob.getTime()) / (365.25 * DAY)) : null,
+    phone: head.patient.phone,
+    email: head.patient.email,
+    abhaLinked: Boolean(profile?.abhaVerified),
+    /** Latest allergies and medicines the patient reported before a visit. */
+    allergies: items.find((v) => v.allergies)?.allergies ?? null,
+    currentMedicines: items.find((v) => v.currentMedicines)?.currentMedicines ?? null,
+    completed: items.filter((v) => v.status === "COMPLETED").length,
+    noShows: items.filter((v) => v.status === "NO_SHOW").length,
+    followUps: followUps.map((f) => ({ dueDate: f.dueDate.toISOString().slice(0, 10), note: f.note })),
+    upcoming: items.filter((v) => v.upcoming).reverse(),
+    past: items.filter((v) => !v.upcoming),
+  };
+}
+
+export type MyPatientDetail = Awaited<ReturnType<typeof getMyPatient>>;
 
 /** "Time for your check-up" nudge to a past patient. At most once per 14 days per patient. */
 export async function sendRecall(
