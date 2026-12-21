@@ -5819,6 +5819,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/search/suggest",
+    "area": "Search",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Search box suggestions: specialities, health concerns, doctors and clinics whose name contains `q` (3+ letters)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/specialities",
     "area": "Specialities",
     "access": "Public",

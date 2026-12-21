@@ -59,6 +59,7 @@ export * from "./appointments/changes";
 export * from "./appointments/home-visit";
 export * from "./appointments/confirmation";
 export * from "./discovery/service";
+export * from "./discovery/suggest";
 export * from "./discovery/nearest-city";
 export * from "./discovery/booking-contexts";
 export * from "./discovery/home-showcase";
