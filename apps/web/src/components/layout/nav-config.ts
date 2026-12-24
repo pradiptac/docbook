@@ -1,5 +1,8 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
+  CalendarRange,
+  Waypoints,
+  ClipboardCheck,
   BellRing,
   ClipboardList,
   Bell,
@@ -107,6 +110,7 @@ const DOCTOR_NAV: NavGroup[] = [
         label: "Telemedicine",
         icon: Video,
       },
+      { href: "/doctor/prep", label: "Prepare for the day", icon: ClipboardCheck },
       {
         href: "/doctor/schedule-exceptions",
         label: "Schedule exceptions",
@@ -121,12 +125,14 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/refills", label: "Refill requests", icon: Pill },
       { href: "/doctor/recall", label: "Recall list", icon: BellRing },
       { href: "/doctor/programs", label: "Health programmes", icon: ClipboardList },
+      { href: "/doctor/referrals", label: "Referrals", icon: Waypoints },
       {
         href: "/doctor/analytics",
         label: "Analytics",
         labelKey: "portal.analytics",
         icon: BarChart3,
       },
+      { href: "/doctor/week", label: "Your week", icon: CalendarRange },
       { href: "/doctor/insights", label: "Insights", icon: TrendingUp },
       { href: "/doctor/patients", label: "My patients", icon: Contact },
       { href: "/doctor/earnings", label: "Earnings", icon: IndianRupee },
@@ -344,6 +350,7 @@ const PATIENT_NAV: NavGroup[] = [
         icon: AlarmClock,
       },
       { href: "/patient/programs", label: "Health programmes", icon: ClipboardList },
+      { href: "/patient/referrals", label: "Referrals", icon: Waypoints },
       {
         href: "/patient/vaccines",
         label: "Vaccines",

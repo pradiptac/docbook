@@ -1,3 +1,4 @@
+import { sendReferralNudges } from "./referrals";
 import type { PrismaClient } from "@docbook/database";
 import { sendDueAppointmentReminders } from "../notifications/reminders";
 import { sendDueFollowUpReminders } from "./follow-ups";
@@ -52,6 +53,7 @@ export async function runEngagementSweep(
     ["profileNudges", async (d, n) => sendProfileNudges(d, n)],
     // Monday weekly digest and alerts for Super Admins.
     ["adminDigest", async (d, n) => sendAdminDigests(d, n)],
+    ["referrals", async (d, n) => sendReferralNudges(d, n)],
     // Health programmes due a reading (once a day after 9 am IST).
     ["programs", async (d, n) => sendProgramNudges(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),

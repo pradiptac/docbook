@@ -368,6 +368,8 @@ model DoctorProfile {
   usageEvents          UsageEvent[]
   appointments         Appointment[]
   prescriptions        Prescription[]
+  referralsSent        DoctorReferral[]          @relation("ReferralFrom")
+  referralsReceived    DoctorReferral[]          @relation("ReferralTo")
   reviews              DoctorReview[]
   waitlistEntries      AppointmentWaitlist[]
   scheduleExceptions   ScheduleException[]
@@ -3981,4 +3983,39 @@ model LabValue {
 
   @@index([ownerUserId, test, takenOn])
   @@map("lab_value")
+}
+
+/// Doctor-to-doctor referral made from a consult. The receiving doctor sees
+/// the reason (and the visit summary if shared); the patient gets a link to
+/// book. Status moves to booked / seen when the patient books that doctor.
+model DoctorReferral {
+  id                  String    @id @default(cuid())
+  fromDoctorProfileId String
+  toDoctorProfileId   String
+  patientUserId       String
+  familyMemberId      String?
+  /// The visit the referral was made from.
+  appointmentId       String
+  reason              String
+  note                String?
+  /// routine | soon | urgent
+  urgency             String    @default("routine")
+  shareSummary        Boolean   @default(true)
+  /// sent | accepted | declined | booked | seen | cancelled
+  status              String    @default("sent")
+  replyNote           String?
+  respondedAt         DateTime?
+  bookedAppointmentId String?
+  patientNudgedAt     DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  fromDoctor DoctorProfile @relation("ReferralFrom", fields: [fromDoctorProfileId], references: [id], onDelete: Cascade)
+  toDoctor   DoctorProfile @relation("ReferralTo", fields: [toDoctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([toDoctorProfileId, status])
+  @@index([fromDoctorProfileId, createdAt])
+  @@index([patientUserId])
+  @@index([appointmentId])
+  @@map("doctor_referral")
 }

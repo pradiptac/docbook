@@ -1,3 +1,4 @@
+import { practiceWeek, weekChange } from "./weekly";
 import type { PrismaClient } from "@docbook/database";
 import { appLink } from "./whatsapp";
 import { getEmailProvider, type EmailProvider } from "../notifications/provider";
@@ -5,7 +6,7 @@ import { channelEnabled, notifyUser } from "./inbox";
 import { istDateString, istMinuteOfDay } from "./dates";
 import { clinicDaySummary, inventoryAlerts } from "./clinic-ops";
 import { doctorInsights } from "./insights";
-import { formatDateKey } from "../utils/date-format";
+import { formatDateKey, formatIstDate } from "../utils/date-format";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -162,14 +163,18 @@ export async function sendDoctorWeekly(db: PrismaClient, now = new Date(), email
     const ins = await doctorInsights(db, d.userId, now);
     const c = ins.current;
     const tips = ins.strength.items.filter((i) => !i.done).slice(0, 2);
+    const wk = await practiceWeek(db, d.userId, now);
+    const seen = wk.stats.find((x) => x.key === "seen")!;
+    const fresh = wk.stats.find((x) => x.key === "newPatients")!;
+    const todo = wk.attention.reduce((n, a) => n + a.count, 0);
     await notifyUser(
       db,
       {
         userId: d.userId,
         kind: "summary",
-        title: `Last 30 days: ${c.seen} visits, ${c.newPatients} new patients`,
-        body: `Profile views ${ins.views.current} · profile ${ins.strength.score}% complete`,
-        href: "/doctor/insights",
+        title: `Your week: ${seen.value} patients seen (${weekChange(seen.value, seen.previous)})`,
+        body: `${fresh.value} new · ${wk.ahead.booked} booked for the coming week${todo ? ` · ${todo} things need you` : ""}`,
+        href: "/doctor/week",
       },
       { now, push: false },
     );
@@ -177,17 +182,18 @@ export async function sendDoctorWeekly(db: PrismaClient, now = new Date(), email
       const text = [
         `Hello ${ins.doctor.name},`,
         "",
-        "Your practice over the last 30 days:",
-        `- Patients seen: ${c.seen} (${c.newPatients} new, ${c.returningPatients} returning)`,
-        `- Bookings: ${c.bookings} · no-show rate ${c.noShowRate}%`,
-        `- Online earnings (net): ${rupees(c.netPaise)}`,
-        `- Profile views: ${ins.views.current}`,
-        ins.rating.unreplied ? `- Reviews waiting for a reply: ${ins.rating.unreplied}` : null,
+        `Your week in practice (${formatIstDate(`${wk.from}T12:00:00+05:30`)} to ${formatIstDate(`${wk.to}T12:00:00+05:30`)}):`,
+        ...wk.stats.filter((x) => x.value || x.previous).map((x) => `- ${x.label}: ${x.value} (${weekChange(x.value, x.previous)})`),
+        wk.busiest ? `- Busiest day: ${formatIstDate(`${wk.busiest.date}T12:00:00+05:30`)} with ${wk.busiest.seen} patients` : null,
+        `- Booked for the coming week: ${wk.ahead.booked}`,
+        ...(wk.attention.length ? ["", "Needs you:", ...wk.attention.map((a) => `- ${a.label}: ${a.count}`)] : []),
         "",
-        `Profile strength: ${ins.strength.score}%`,
+        "Last 30 days:",
+        `- Online earnings (net): ${rupees(c.netPaise)} · profile views ${ins.views.current}`,
+        `- Profile strength: ${ins.strength.score}%`,
         ...tips.map((t) => `- Tip: ${t.label}`),
         "",
-        `See more: ${appUrl()}/doctor/insights`,
+        `See your week: ${appUrl()}/doctor/week`,
       ]
         .filter((l): l is string => l !== null)
         .join("\n");
