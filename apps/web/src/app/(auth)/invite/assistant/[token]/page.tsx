@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { CalendarClock, CalendarX2, ListOrdered, Users, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarX2, HeartPulse, ListOrdered, Users, type LucideIcon } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { ASSISTANT_PERMISSION_LABEL, previewDoctorAssistantInvitation, type AssistantPermission } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
@@ -15,6 +15,7 @@ const LOOK: Record<AssistantPermission, { icon: LucideIcon; tone: string }> = {
   booking: { icon: CalendarClock, tone: "bg-hue-lavender-soft text-hue-lavender" },
   schedule: { icon: CalendarX2, tone: "bg-hue-amber-soft text-hue-amber" },
   patients: { icon: Users, tone: "bg-hue-sky-soft text-hue-sky" },
+  intake: { icon: HeartPulse, tone: "bg-hue-peach-soft text-hue-peach" },
 };
 
 async function Content({ params }: { params: Promise<{ token: string }> }) {

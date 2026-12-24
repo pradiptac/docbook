@@ -13,9 +13,14 @@ import { RemindMeButton } from "@/components/engagement/remind-me-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fmtDateTime } from "@/lib/status";
+import { patientRxInstruction } from "@docbook/validation";
+import { patientRxLocale } from "@/lib/rx-language";
+import { RxLanguagePicker } from "@/components/prescriptions/rx-language-picker";
 import { ArrowLeft, FileText, Pill, Stethoscope } from "lucide-react";
 
-async function Content() {
+type SP = Promise<Record<string, string | string[] | undefined>>;
+
+async function Content({ searchParams }: { searchParams: SP }) {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/patient/prescriptions");
   try {
@@ -24,6 +29,7 @@ async function Content() {
     redirect("/forbidden");
   }
 
+  const rxLang = await patientRxLocale((await searchParams).rxlang);
   const rows = (
     await listPatientPrescriptions(prisma, ctx.me.user.id)
   ).map(toPrescriptionDto);
@@ -62,6 +68,9 @@ async function Content() {
         />
       ) : (
         <ul className="uv-fade-up-delay flex flex-col gap-3">
+          <li className="flex justify-end">
+            <RxLanguagePicker value={rxLang} />
+          </li>
           {rows.map((p) => (
             <li key={p.id} className="uv-panel flex flex-col gap-3 p-4 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
@@ -96,6 +105,11 @@ async function Content() {
                         {[i.dosage, i.frequency, i.timing, i.duration].filter(Boolean).join(" · ")}
                         {i.instructions ? ` · ${i.instructions}` : ""}
                       </p>
+                      {patientRxInstruction(i, rxLang) ? (
+                        <p lang={rxLang} className="mt-0.5 text-sm font-medium text-hue-teal">
+                          {patientRxInstruction(i, rxLang)}
+                        </p>
+                      ) : null}
                     </div>
                   </li>
                 ))}
@@ -123,11 +137,11 @@ async function Content() {
   );
 }
 
-export default function PatientPrescriptionsPage() {
+export default function PatientPrescriptionsPage({ searchParams }: { searchParams: SP }) {
   return (
     <PageShell width="lg">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </PageShell>
   );

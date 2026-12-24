@@ -15,10 +15,11 @@ import {
   UserPlus,
   Users,
   type LucideIcon,
+  HeartPulse,
 } from "lucide-react";
 import { EntityAvatar } from "@/components/admin/people-ui";
 
-type Perm = "queue" | "booking" | "schedule" | "patients";
+type Perm = "queue" | "booking" | "schedule" | "patients" | "intake";
 type PermInfo = { key: Perm; label: string; hint: string };
 type Assistant = { id: string; name: string; email: string; phone: string | null; permissions: Perm[]; since: string };
 type Invite = { id: string; email: string; name: string | null; permissions: Perm[]; expiresAt: string; expired: boolean };
@@ -28,6 +29,7 @@ const PERM_LOOK: Record<Perm, { icon: LucideIcon; tone: string }> = {
   booking: { icon: CalendarClock, tone: "bg-hue-lavender-soft text-hue-lavender" },
   schedule: { icon: CalendarX2, tone: "bg-hue-amber-soft text-hue-amber" },
   patients: { icon: Users, tone: "bg-hue-sky-soft text-hue-sky" },
+  intake: { icon: HeartPulse, tone: "bg-hue-peach-soft text-hue-peach" },
 };
 
 const day = (iso: string) =>

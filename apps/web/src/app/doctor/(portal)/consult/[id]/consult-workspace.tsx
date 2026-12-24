@@ -16,15 +16,18 @@ import {
   Plus,
   PenLine,
   Printer,
+  Repeat,
   Sparkles,
   Star,
   Trash2,
+  UserRoundCheck,
   X,
 } from "lucide-react";
 import { FollowUpPicker } from "@/components/engagement/follow-up-picker";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { formatDate, formatDateKey, formatIstDateTime } from "@/lib/format-ist";
+import { MedicineInput } from "@/components/prescriptions/medicine-input";
 import { RX_FORMS, RX_TIMINGS, restrictedForOnline, suggestRxQuantity } from "@docbook/validation";
 
 type RxLine = {
@@ -66,7 +69,23 @@ export type Workspace = {
     currentMedicines: string | null;
     notes: string | null;
   } | null;
-  note: { chiefComplaint: string; examination: string; assessment: string; plan: string; vitals: Record<string, string> } | null;
+  note: {
+    chiefComplaint: string;
+    examination: string;
+    assessment: string;
+    plan: string;
+    vitals: Record<string, string>;
+    byAssistant?: boolean;
+  } | null;
+  lastPrescription?: {
+    appointmentId: string;
+    date: string;
+    rxNumber: string | null;
+    diagnosis: string;
+    advice: string;
+    testsAdvised: string;
+    items: RxLine[];
+  } | null;
   prescription: RxState | null;
   followUp: { dueDate: string; note: string | null } | null;
   history: { id: string; startsAt: string; chiefComplaint: string | null; assessment: string | null; plan: string | null; medicines: string[]; items: RxLine[] }[];
@@ -276,6 +295,18 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
 
   function setLine(i: number, patch: Partial<RxLine>) {
     setLines((prev) => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  }
+
+  function repeatLast() {
+    const last = ws.lastPrescription;
+    if (!last) return;
+    const hasLines = lines.some((l) => l.medicineName.trim());
+    if (hasLines && !window.confirm("Replace the medicines you have written with the last prescription?")) return;
+    setLines(last.items.map((it) => ({ ...EMPTY, ...it, quantity: "" })));
+    if (!diagnosis.trim() && last.diagnosis) setDiagnosis(last.diagnosis);
+    if (!rxNotes.trim() && last.advice) setRxNotes(last.advice);
+    if (!tests.trim() && last.testsAdvised) setTests(last.testsAdvised);
+    setFlash("Copied the last prescription. Check doses and days before signing.");
   }
 
   function addAdvice(a: string) {
@@ -489,7 +520,15 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
         <div className="flex flex-col gap-4">
           <section className="uv-panel flex flex-col gap-3 p-4 print:hidden">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-semibold">Clinical notes</h2>
+              <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                Clinical notes
+                {ws.note?.byAssistant ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-hue-sky-soft px-2 py-0.5 text-[11px] font-medium text-hue-sky">
+                    <UserRoundCheck className="size-3" aria-hidden />
+                    Vitals by your assistant
+                  </span>
+                ) : null}
+              </h2>
               <button type="button" className="uv-btn-secondary h-9" disabled={busy === "note"} onClick={() => void saveNote()}>
                 {busy === "note" ? "Saving…" : "Save notes"}
               </button>
@@ -566,6 +605,26 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
               </div>
             </div>
 
+            {ws.lastPrescription ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-hue-lavender-soft/60 px-3 py-2 print:hidden">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-background/70 text-hue-lavender">
+                  <History className="size-4" aria-hidden />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col text-xs">
+                  <span className="font-medium text-foreground">Last prescription for this patient</span>
+                  <span className="truncate text-muted-foreground">
+                    {fmtDate(ws.lastPrescription.date)}
+                    {ws.lastPrescription.rxNumber ? ` · ${ws.lastPrescription.rxNumber}` : ""} ·{" "}
+                    {ws.lastPrescription.items.map((it) => it.medicineName).join(", ")}
+                  </span>
+                </span>
+                <button type="button" className="uv-btn-secondary h-8 text-xs" onClick={repeatLast}>
+                  <Repeat className="size-3.5" aria-hidden />
+                  Repeat and edit
+                </button>
+              </div>
+            ) : null}
+
             {favourites.length ? (
               <div className="flex flex-wrap items-center gap-1.5 print:hidden">
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
@@ -618,17 +677,23 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                           <option key={f!}>{f}</option>
                         ))}
                       </select>
-                      <input
-                        className="uv-input h-9 text-sm font-medium"
-                        placeholder={`Medicine ${i + 1}`}
-                        aria-label={`Medicine ${i + 1} name`}
+                      <MedicineInput
+                        index={i}
                         value={l.medicineName}
-                        list="rx-favourites"
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          const fav = favourites.find((f) => f.medicineName === v);
-                          setLine(i, fav && !l.dosage ? { ...EMPTY, ...fav, instructions: fav.instructions ?? "" } : { medicineName: v });
-                        }}
+                        onChange={(v) => setLine(i, { medicineName: v })}
+                        onPick={(m) =>
+                          setLine(i, {
+                            medicineName: m.medicineName,
+                            genericName: m.genericName ?? "",
+                            dosage: m.dosage,
+                            form: m.form ?? l.form,
+                            frequency: m.frequency,
+                            duration: m.duration,
+                            timing: m.timing ?? "",
+                            instructions: m.instructions ?? l.instructions ?? "",
+                            quantity: "",
+                          })
+                        }
                       />
                       <input className="uv-input col-span-2 h-9 text-sm sm:col-span-1" placeholder="Strength, e.g. 500 mg" aria-label={`Medicine ${i + 1} strength`} value={l.dosage} onChange={(e) => setLine(i, { dosage: e.target.value })} />
                       <button
@@ -680,11 +745,6 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                 );
               })}
             </ol>
-            <datalist id="rx-favourites">
-              {favourites.map((f) => (
-                <option key={f.medicineName} value={f.medicineName} />
-              ))}
-            </datalist>
             <button type="button" className="inline-flex h-8 w-fit items-center gap-1 text-sm font-medium text-brand print:hidden" onClick={() => addLine()}>
               <Plus className="size-4" aria-hidden />
               Add medicine

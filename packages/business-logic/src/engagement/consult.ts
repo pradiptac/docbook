@@ -60,6 +60,31 @@ export async function loadConsultWorkspace(db: PrismaClient, doctorUserId: strin
   const latestVitals = new Map<string, (typeof vitals)[number]>();
   for (const v of vitals) if (!latestVitals.has(v.type)) latestVitals.set(v.type, v);
 
+  const last = history.find((h) => h.prescription && h.prescription.items.length);
+  const lastPrescription = last?.prescription
+    ? {
+        appointmentId: last.id,
+        date: last.startsAt.toISOString(),
+        rxNumber: last.prescription.rxNumber,
+        diagnosis: last.prescription.diagnosis ?? last.visitNote?.assessment ?? "",
+        advice: last.prescription.advice ?? last.prescription.notes ?? "",
+        testsAdvised: last.prescription.testsAdvised ?? "",
+        items: last.prescription.items.map((i) => ({
+          medicineName: i.medicineName,
+          dosage: i.dosage,
+          frequency: i.frequency,
+          duration: i.duration,
+          instructions: i.instructions ?? "",
+          genericName: i.genericName ?? "",
+          form: i.form ?? "",
+          route: i.route ?? "",
+          timing: i.timing ?? "",
+          // Quantity is worked out again from the new dose and days.
+          quantity: "",
+        })),
+      }
+    : null;
+
   const dob = appt.familyMember?.dateOfBirth ?? null;
   const age = dob ? Math.floor((Date.now() - dob.getTime()) / (365.25 * 86400_000)) : null;
 
@@ -89,8 +114,10 @@ export async function loadConsultWorkspace(db: PrismaClient, doctorUserId: strin
           assessment: appt.visitNote.assessment ?? "",
           plan: appt.visitNote.plan ?? "",
           vitals: (appt.visitNote.vitalsJson as Record<string, string> | null) ?? {},
+          byAssistant: appt.visitNote.authorUserId !== doctorUserId,
         }
       : null,
+    lastPrescription,
     prescription: appt.prescription
       ? {
           id: appt.prescription.id,

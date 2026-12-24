@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const assistantPermissionSchema = z.enum(["queue", "booking", "schedule", "patients"]);
+export const assistantPermissionSchema = z.enum(["queue", "booking", "schedule", "patients", "intake"]);
 
 export const inviteAssistantSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address."),

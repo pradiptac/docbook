@@ -2600,6 +2600,29 @@ model RxTemplate {
   @@map("rx_template")
 }
 
+/// Starter medicine list for the prescription writer (our own list, not a
+/// licensed drug database). One row per generic + strength + form; brands
+/// are common Indian brand names doctors type.
+model MedicineCatalog {
+  id         String   @id @default(cuid())
+  name       String
+  strength   String?
+  form       String
+  brands     String[]
+  category   String
+  frequency  String?
+  duration   String?
+  timing     String?
+  /// Lower-case name + brands, for "contains" search.
+  searchText String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@unique([name, strength, form])
+  @@index([category])
+  @@map("medicine_catalog")
+}
+
 /// Daily public profile views (doctor or clinic page). No personal data.
 model ProfileViewDay {
   id        String   @id @default(cuid())

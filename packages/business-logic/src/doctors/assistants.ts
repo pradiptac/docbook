@@ -9,7 +9,7 @@ import { getEmailProvider, type EmailProvider } from "../notifications/provider"
  * the doctor portal. Every action is recorded under the assistant's own id.
  */
 
-export const ASSISTANT_PERMISSIONS = ["queue", "booking", "schedule", "patients"] as const;
+export const ASSISTANT_PERMISSIONS = ["queue", "booking", "schedule", "patients", "intake"] as const;
 export type AssistantPermission = (typeof ASSISTANT_PERMISSIONS)[number];
 
 export const ASSISTANT_PERMISSION_LABEL: Record<AssistantPermission, { label: string; hint: string }> = {
@@ -17,6 +17,10 @@ export const ASSISTANT_PERMISSION_LABEL: Record<AssistantPermission, { label: st
   booking: { label: "Book for patients", hint: "Book a visit on a patient's behalf" },
   schedule: { label: "Schedule", hint: "Block days off, take a break, see the week ahead" },
   patients: { label: "Patient list", hint: "See who has booked and their visit dates (no clinical notes)" },
+  intake: {
+    label: "Vitals and complaints",
+    hint: "Record vitals and the reason for the visit before you see the patient. Only you diagnose and sign.",
+  },
 };
 
 const INVITE_DAYS = 7;

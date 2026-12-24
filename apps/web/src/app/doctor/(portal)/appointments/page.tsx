@@ -7,9 +7,12 @@ import {
   listDoctorDayQueue,
   listAffectedVisits,
   listDoctorFollowUps,
+  istDayRange,
+  listVisitIntakeForDay,
   todayIstDateString,
   toQueueAppointmentDto,
 } from "@docbook/business-logic";
+import { IntakePanel } from "@/components/prescriptions/intake-panel";
 import { requireActingDoctorPage } from "@/lib/acting-doctor";
 import { DateField } from "@/components/forms/date-field";
 import { BookForPatient, type BookingPlace } from "@/components/appointments/book-for-patient";
@@ -27,8 +30,14 @@ async function Content({
   searchParams: Promise<{ date?: string }>;
 }) {
   const { t } = await getTranslator();
-  const acting = await requireActingDoctorPage("/doctor/appointments", "queue");
+  // Assistants reach this page with the day queue or vitals permission.
+  const acting = await requireActingDoctorPage("/doctor/appointments");
   const assistant = acting.as === "assistant";
+  const canQueue = !assistant || acting.permissions.includes("queue");
+  const canIntake = assistant && acting.permissions.includes("intake");
+  if (!canQueue && !canIntake && !acting.permissions.includes("booking")) {
+    redirect(acting.permissions.includes("patients") ? "/doctor/patients" : "/doctor/schedule-exceptions");
+  }
   const canBook = !assistant || acting.permissions.includes("booking");
 
   const doctor = await prisma.doctorProfile.findUnique({
@@ -45,7 +54,11 @@ async function Content({
 
   const sp = await searchParams;
   const date = sp.date ?? todayIstDateString();
-  const rows = await listDoctorDayQueue(prisma, acting.doctorUserId, { date });
+  const rows = canQueue ? await listDoctorDayQueue(prisma, acting.doctorUserId, { date }) : [];
+  const dayRange = istDayRange(date);
+  const intakeVisits = canIntake
+    ? await listVisitIntakeForDay(prisma, acting.doctorProfileId, dayRange.start, dayRange.end)
+    : [];
   const initial = rows.map(toQueueAppointmentDto);
   const followUpRows = await listDoctorFollowUps(prisma, acting.doctorUserId, {
     appointmentIds: initial.map((r) => r.id),
@@ -121,14 +134,18 @@ async function Content({
 
       <AffectedVisitsPanel visits={affected} />
 
-      <QueueBoard
-        initial={initial}
-        date={date}
-        walkInTargets={walkInTargets}
-        mode="doctor"
-        today={canBook ? todayIstDateString() : undefined}
-        followUps={assistant ? undefined : followUps}
-      />
+      {canIntake ? <IntakePanel key={date} initial={intakeVisits} /> : null}
+
+      {canQueue ? (
+        <QueueBoard
+          initial={initial}
+          date={date}
+          walkInTargets={walkInTargets}
+          mode="doctor"
+          today={canBook ? todayIstDateString() : undefined}
+          followUps={assistant ? undefined : followUps}
+        />
+      ) : null}
 
       {assistant ? null : (
         <Link href="/doctor" className="uv-btn-ghost h-10 w-fit">
