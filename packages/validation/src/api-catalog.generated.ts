@@ -4275,6 +4275,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/morning-brief",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Today at a glance: visits, who needs a look first, and what is waiting."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/doctors/me/morning-brief",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Turn the 7 am notice on or off: `{ enabled: boolean }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/no-show",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -4432,6 +4454,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/patients/{key}/progress",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "How one of your patients is doing over time: readings, medicines, feeling, diary."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/patients/{key}/vitals",
     "area": "Doctors",
     "access": "Signed-in session",
@@ -4576,6 +4609,61 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "Answer a question (or edit your answer). Verified doctors in the question's speciality only."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/quick-replies",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Your saved replies, most used first, plus starters you have not added."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/quick-replies",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Save a reply: `{ title, body }`. `{patient}` and `{doctor}` are filled in when used."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/quick-replies/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Edit a saved reply: `{ title, body }`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/quick-replies/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Delete my quick reply"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/quick-replies/{id}/use",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Count a use, so your most used replies come first."
   },
   {
     "method": "GET",

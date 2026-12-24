@@ -7,6 +7,7 @@ import { sendDueAppointmentReminders } from "../notifications/reminders";
 import { sendDueFollowUpReminders } from "./follow-ups";
 import { sendMedicineReminders } from "./medicines";
 import { sendCaregiverDoseAlerts } from "./caregivers";
+import { sendDoctorMorningBriefs } from "./doctor-tools";
 import { sendLowStockNudges } from "../refills/refills";
 import { sendVisitNudges } from "./visits";
 import { sendVaccineReminders } from "./vaccines";
@@ -43,6 +44,8 @@ export async function runEngagementSweep(
     ["medicines", async (d, n) => sendMedicineReminders(d, n)],
     // Plan D2: once a day, tell caregivers who asked about doses a parent missed.
     ["caregiverDoses", async (d, n) => sendCaregiverDoseAlerts(d, n)],
+    // Plan D3: the doctor's 7 am "your day" notice.
+    ["doctorMorning", async (d, n) => sendDoctorMorningBriefs(d, n)],
     // Medicine stock at or below the reorder point (once per low spell).
     ["lowStock", async (d, n) => sendLowStockNudges(d, n)],
     ["visits", async (d, n) => sendVisitNudges(d, n)],

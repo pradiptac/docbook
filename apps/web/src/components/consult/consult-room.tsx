@@ -21,6 +21,7 @@ import {
 import { useT } from "@/components/i18n/locale-provider";
 import { inr, istTime, istDate } from "./format";
 import { ConsultStatusBadge } from "./status-badge";
+import { QuickReplyPicker } from "@/components/doctor-tools/quick-reply-picker";
 
 type Message = {
   id: string;
@@ -266,6 +267,14 @@ export function ConsultRoom({ consultId, initial }: { consultId: string; initial
               {busy === "file" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Paperclip className="size-4" aria-hidden />}
               <span className="sr-only">{busy === "file" ? t("consult.uploading") : t("consult.attach")}</span>
             </label>
+            {isDoctor ? (
+              <QuickReplyPicker
+                size="md"
+                patientName={room.patientName}
+                doctorName={room.doctor?.name}
+                onPick={(r) => setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n${r}` : r))}
+              />
+            ) : null}
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}

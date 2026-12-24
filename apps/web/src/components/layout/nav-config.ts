@@ -148,6 +148,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/reviews", label: "Reviews", icon: MessageSquareReply },
       { href: "/doctor/feedback", label: "Feedback", icon: Smile },
       { href: "/doctor/messages", label: "Messages", icon: MessagesSquare },
+      { href: "/doctor/quick-replies", label: "Quick replies", icon: Zap },
       { href: "/doctor/questions", label: "Open questions", labelKey: "qa.dTitle", icon: MessageCircleQuestion },
       { href: "/doctor/articles", label: "My articles", labelKey: "articles.dTitle", icon: NotebookPen },
       { href: "/doctor/announcements", label: "Announcements", icon: Megaphone },
