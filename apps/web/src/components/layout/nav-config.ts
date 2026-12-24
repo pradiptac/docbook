@@ -67,6 +67,8 @@ import {
   Landmark,
   History,
   CircleUserRound,
+  Target,
+  ShieldPlus,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
@@ -340,6 +342,9 @@ const PATIENT_NAV: NavGroup[] = [
         icon: HeartPulse,
       },
       { href: "/patient/timeline", label: "Health timeline", icon: History },
+      { href: "/patient/diary", label: "Health diary", icon: NotebookPen },
+      { href: "/patient/goals", label: "Health goals", icon: Target },
+      { href: "/patient/emergency", label: "Emergency card", icon: ShieldPlus },
       {
         href: "/patient/lab-tests",
         label: "Lab tests",

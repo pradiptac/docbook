@@ -10,6 +10,7 @@ import {
   Copy,
   Gift,
   MessageSquareHeart,
+  NotebookPen,
   Star,
   Syringe,
   Ticket,
@@ -35,6 +36,12 @@ const EARN = [
     label: "Log a reading (BP, sugar, weight…)",
     icon: Activity,
     tone: "bg-hue-rose-soft text-hue-rose",
+  },
+  {
+    key: "diary",
+    label: "Fill in your health diary",
+    icon: NotebookPen,
+    tone: "bg-hue-lavender-soft text-hue-lavender",
   },
   {
     key: "review",
@@ -213,8 +220,9 @@ export function CarePointsBoard({ view }: { view: CarePointsView }) {
           ))}
         </ul>
         <p className="text-xs text-muted-foreground">
-          Readings earn on up to {view.readingDaysPerMonth} days a month. Each
-          visit, review or vaccine counts once.
+          Readings and diary days each earn on up to{" "}
+          {view.readingDaysPerMonth} days a month. Each visit, review or vaccine
+          counts once.
         </p>
       </section>
 

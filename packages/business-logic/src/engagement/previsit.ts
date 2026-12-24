@@ -3,6 +3,7 @@ import { AuthorizationError } from "../authz/permissions";
 import { formatIstDate } from "../utils/date-format";
 import { istDateString } from "./dates";
 import { labTrendsForVisit } from "./lab-values";
+import { diaryForVisit } from "./diary";
 import { adherenceForVisit } from "./medicines";
 import { programsForVisit } from "./programs";
 import { referralIntoVisit } from "./referrals";
@@ -26,7 +27,8 @@ export type BriefKey =
   | "program"
   | "lab"
   | "records"
-  | "vitals";
+  | "vitals"
+  | "diary";
 
 export type BriefPoint = {
   key: BriefKey;
@@ -302,6 +304,21 @@ export async function visitBrief(
         `sugar ${sugar.value} mg/dL${sugar.context ? ` ${sugar.context.replace(/_/g, " ")}` : ""} on ${formatIstDate(sugar.takenAt)}`,
       );
       if (sugar.value >= (sugar.context === "fasting" ? 126 : 200)) high = true;
+    }
+    // The patient's own diary for the two weeks before the visit (self visits, when shared).
+    const diary = appt.familyMemberId ? null : await diaryForVisit(db, appt.patientUserId, appt.startsAt);
+    if (diary) {
+      const bits = [`${diary.days} day${diary.days === 1 ? "" : "s"} logged`];
+      if (diary.avgMood != null) bits.push(`mood ${diary.avgMood}/5`);
+      if (diary.maxPain != null && diary.maxPain > 0) bits.push(`pain up to ${diary.maxPain}/10`);
+      if (diary.avgSleep != null) bits.push(`sleep ${diary.avgSleep} h`);
+      if (diary.topSymptoms.length)
+        bits.push(diary.topSymptoms.map((t) => `${t.label.toLowerCase()} ${t.days}d`).join(", "));
+      points.push({
+        key: "diary",
+        tone: diary.redFlags.length || (diary.avgMood != null && diary.avgMood <= 2) ? "warn" : "info",
+        text: `Diary, 2 weeks: ${bits.join("; ")}${diary.redFlags.length ? `. Flagged: ${diary.redFlags.map((r) => r.label.toLowerCase()).slice(0, 3).join(", ")}` : ""}`,
+      });
     }
     if (v.length)
       points.push({
