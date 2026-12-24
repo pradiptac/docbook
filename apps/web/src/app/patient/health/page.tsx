@@ -7,6 +7,7 @@ import { getTranslator } from "@/lib/i18n/server-t";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { PageHeader } from "@/components/ui/page-header";
 import { HealthRecordBoard } from "@/components/engagement/health-record-board";
+import { HealthFactsCard } from "@/components/prescriptions/health-facts-card";
 
 async function Content() {
   const { t } = await getTranslator();
@@ -27,6 +28,7 @@ async function Content() {
   return (
     <>
       <PageHeader className="uv-fade-up" title={t("engage.healthRecord")} description={t("engage.healthRecordHint")} />
+      {ctx.roles.includes("PATIENT") ? <HealthFactsCard /> : null}
       <HealthRecordBoard family={family} />
     </>
   );

@@ -18,6 +18,7 @@ export type RxPhraseSet = {
   once: string;
   twice: string;
   thrice: string;
+  weekly: string;
   day: [string, string];
   week: [string, string];
   month: [string, string];
@@ -38,6 +39,7 @@ export const RX_PHRASES: Record<string, RxPhraseSet> = {
     once: "दिन में एक बार",
     twice: "दिन में दो बार",
     thrice: "दिन में तीन बार",
+    weekly: "हफ़्ते में एक बार",
     day: ["दिन", "दिन"],
     week: ["हफ़्ता", "हफ़्ते"],
     month: ["महीना", "महीने"],
@@ -56,6 +58,7 @@ export const RX_PHRASES: Record<string, RxPhraseSet> = {
     once: "দিনে একবার",
     twice: "দিনে দুবার",
     thrice: "দিনে তিনবার",
+    weekly: "সপ্তাহে একবার",
     day: ["দিন", "দিন"],
     week: ["সপ্তাহ", "সপ্তাহ"],
     month: ["মাস", "মাস"],
@@ -74,6 +77,7 @@ export const RX_PHRASES: Record<string, RxPhraseSet> = {
     once: "दिवसातून एकदा",
     twice: "दिवसातून दोनदा",
     thrice: "दिवसातून तीनदा",
+    weekly: "आठवड्यातून एकदा",
     day: ["दिवस", "दिवस"],
     week: ["आठवडा", "आठवडे"],
     month: ["महिना", "महिने"],
@@ -92,6 +96,7 @@ export const RX_PHRASES: Record<string, RxPhraseSet> = {
     once: "દિવસમાં એક વાર",
     twice: "દિવસમાં બે વાર",
     thrice: "દિવસમાં ત્રણ વાર",
+    weekly: "અઠવાડિયામાં એક વાર",
     day: ["દિવસ", "દિવસ"],
     week: ["અઠવાડિયું", "અઠવાડિયા"],
     month: ["મહિનો", "મહિના"],
@@ -110,6 +115,7 @@ export const RX_PHRASES: Record<string, RxPhraseSet> = {
     once: "ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ",
     twice: "ਦਿਨ ਵਿੱਚ ਦੋ ਵਾਰ",
     thrice: "ਦਿਨ ਵਿੱਚ ਤਿੰਨ ਵਾਰ",
+    weekly: "ਹਫ਼ਤੇ ਵਿੱਚ ਇੱਕ ਵਾਰ",
     day: ["ਦਿਨ", "ਦਿਨ"],
     week: ["ਹਫ਼ਤਾ", "ਹਫ਼ਤੇ"],
     month: ["ਮਹੀਨਾ", "ਮਹੀਨੇ"],
@@ -128,6 +134,7 @@ export const RX_PHRASES: Record<string, RxPhraseSet> = {
     once: "நாளுக்கு ஒரு முறை",
     twice: "நாளுக்கு இரண்டு முறை",
     thrice: "நாளுக்கு மூன்று முறை",
+    weekly: "வாரத்திற்கு ஒரு முறை",
     day: ["நாள்", "நாட்கள்"],
     week: ["வாரம்", "வாரங்கள்"],
     month: ["மாதம்", "மாதங்கள்"],
@@ -146,6 +153,7 @@ export const RX_PHRASES: Record<string, RxPhraseSet> = {
     once: "రోజుకు ఒకసారి",
     twice: "రోజుకు రెండుసార్లు",
     thrice: "రోజుకు మూడుసార్లు",
+    weekly: "వారానికి ఒకసారి",
     day: ["రోజు", "రోజులు"],
     week: ["వారం", "వారాలు"],
     month: ["నెల", "నెలలు"],
@@ -164,6 +172,7 @@ export const RX_PHRASES: Record<string, RxPhraseSet> = {
     once: "ದಿನಕ್ಕೆ ಒಮ್ಮೆ",
     twice: "ದಿನಕ್ಕೆ ಎರಡು ಬಾರಿ",
     thrice: "ದಿನಕ್ಕೆ ಮೂರು ಬಾರಿ",
+    weekly: "ವಾರಕ್ಕೆ ಒಮ್ಮೆ",
     day: ["ದಿನ", "ದಿನಗಳು"],
     week: ["ವಾರ", "ವಾರಗಳು"],
     month: ["ತಿಂಗಳು", "ತಿಂಗಳುಗಳು"],
@@ -182,6 +191,7 @@ export const RX_PHRASES: Record<string, RxPhraseSet> = {
     once: "ദിവസം ഒരു തവണ",
     twice: "ദിവസം രണ്ട് തവണ",
     thrice: "ദിവസം മൂന്ന് തവണ",
+    weekly: "ആഴ്ചയിൽ ഒരു തവണ",
     day: ["ദിവസം", "ദിവസം"],
     week: ["ആഴ്ച", "ആഴ്ച"],
     month: ["മാസം", "മാസം"],
@@ -205,6 +215,7 @@ function doseText(frequency: string, p: RxPhraseSet): string | null {
   if (upper === "TDS" || upper === "TID") return p.thrice;
   if (upper === "SOS" || upper === "PRN") return p.whenNeeded;
   if (upper === "HS") return p.bedtime;
+  if (upper === "ONCE A WEEK" || upper === "WEEKLY") return p.weekly;
   const parts = f.split("-").map((x) => x.trim());
   if (
     parts.length !== 3 ||

@@ -2600,6 +2600,30 @@ model RxTemplate {
   @@map("rx_template")
 }
 
+/// Safety facts the prescription checks use: allergies, sex, date of birth
+/// and pregnancy. One row per person: the account holder or a family member.
+/// The patient keeps it up to date; the doctor can update it in a consult.
+model PatientHealthProfile {
+  id              String    @id @default(cuid())
+  ownerUserId     String
+  familyMemberId  String?
+  /// "<ownerUserId>:<familyMemberId or self>"
+  subjectKey      String    @unique
+  allergies       String[]
+  /// female | male | other
+  sex             String?
+  dateOfBirth     DateTime? @db.Date
+  /// pregnant | breastfeeding | null
+  pregnancy       String?
+  pregnancyAt     DateTime?
+  updatedByUserId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([ownerUserId])
+  @@map("patient_health_profile")
+}
+
 /// Starter medicine list for the prescription writer (our own list, not a
 /// licensed drug database). One row per generic + strength + form; brands
 /// are common Indian brand names doctors type.
