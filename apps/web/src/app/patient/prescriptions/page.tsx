@@ -13,7 +13,7 @@ import { RemindMeButton } from "@/components/engagement/remind-me-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fmtDateTime } from "@/lib/status";
-import { ArrowLeft, Pill, Stethoscope } from "lucide-react";
+import { ArrowLeft, FileText, Pill, Stethoscope } from "lucide-react";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -78,6 +78,7 @@ async function Content() {
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {fmtDateTime(p.createdAt)}
+                      {p.rxNumber ? ` · ${p.rxNumber}` : ""}
                     </p>
                   </div>
                 </div>
@@ -92,7 +93,7 @@ async function Content() {
                     <div className="min-w-0">
                       <p className="font-medium text-foreground">{i.medicineName}</p>
                       <p className="text-xs text-muted-foreground">
-                        {[i.dosage, i.frequency, i.duration].filter(Boolean).join(" · ")}
+                        {[i.dosage, i.frequency, i.timing, i.duration].filter(Boolean).join(" · ")}
                         {i.instructions ? ` · ${i.instructions}` : ""}
                       </p>
                     </div>
@@ -104,6 +105,10 @@ async function Content() {
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <RemindMeButton prescriptionId={p.id} initiallyOn={withReminders.has(p.id)} />
+                <a href={`/api/v1/prescriptions/${p.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-secondary h-9 text-sm">
+                  <FileText className="size-4" aria-hidden />
+                  {p.rxNumber ? "Prescription PDF" : "Printable copy"}
+                </a>
                 {p.appointmentId ? (
                   <Link href={`/patient/visit/${p.appointmentId}`} className="uv-btn-ghost h-9 text-sm">
                     Visit summary

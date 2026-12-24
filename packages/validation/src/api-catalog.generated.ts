@@ -2924,6 +2924,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/letterhead",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER"
+    ],
+    "summary": "Text printed on prescriptions written at the clinic."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/clinics/me/letterhead",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER"
+    ],
+    "summary": "Save my letterhead"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/letterhead/sample",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER"
+    ],
+    "summary": "A sample prescription PDF on the clinic's letterhead."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/logo",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
@@ -4079,6 +4112,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/rx-sample",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "A sample prescription PDF on the doctor's own letterhead, with their signature."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/schedule-exceptions",
     "area": "Doctors",
     "access": "Public",
@@ -4103,6 +4147,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "Delete my schedule exception"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/signature",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "The signed-in doctor's signature image, as printed on prescriptions."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/signature",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Create my signature"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/signature",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Upload or replace the signature (multipart `file`, PNG or JPG)."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/signature",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Remove my signature"
   },
   {
     "method": "POST",
@@ -5609,6 +5697,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Create prescription"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/prescriptions/{id}/pdf",
+    "area": "Prescriptions",
+    "access": "Session or API key/OAuth",
+    "kind": "bearer",
+    "roles": [],
+    "summary": "Signed prescription as a PDF on the clinic's or doctor's letterhead. `?download=1` saves it."
   },
   {
     "method": "POST",

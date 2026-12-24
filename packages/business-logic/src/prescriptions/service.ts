@@ -1,6 +1,8 @@
 import type { PrismaClient } from "@docbook/database";
 import type { CreatePrescriptionInput } from "@docbook/validation";
+import { suggestRxQuantity } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
+import { assertAllowedForModality, signPrescription } from "./esign";
 
 const prescriptionInclude = {
   items: { orderBy: { sortOrder: "asc" as const } },
@@ -60,13 +62,22 @@ export async function createPrescription(
     );
   }
 
+  assertAllowedForModality(appointment.modality, input.items);
+
   const row = await db.$transaction(async (tx) => {
-    const created = await tx.prescription.create({
+    const draft = await tx.prescription.create({
       data: {
         appointmentId: appointment.id,
         doctorProfileId: doctor.id,
         patientUserId: appointment.patientUserId,
         notes: input.notes,
+        diagnosis: input.diagnosis || null,
+        complaints: input.complaints || null,
+        advice: input.advice || null,
+        testsAdvised: input.testsAdvised || null,
+        followUpDate: input.followUpDate
+          ? new Date(`${input.followUpDate}T00:00:00Z`)
+          : null,
         items: {
           create: input.items.map((item, index) => ({
             medicineName: item.medicineName,
@@ -74,10 +85,19 @@ export async function createPrescription(
             frequency: item.frequency,
             duration: item.duration,
             instructions: item.instructions,
+            genericName: item.genericName || null,
+            form: item.form || null,
+            route: item.route || null,
+            timing: item.timing || null,
+            quantity: item.quantity || suggestRxQuantity(item),
             sortOrder: index,
           })),
         },
       },
+    });
+    await signPrescription(tx, draft.id, doctorUserId);
+    const created = await tx.prescription.findUniqueOrThrow({
+      where: { id: draft.id },
       include: prescriptionInclude,
     });
     await tx.auditLog.create({
@@ -86,7 +106,10 @@ export async function createPrescription(
         action: "prescription.created",
         entityType: "prescription",
         entityId: created.id,
-        metadata: { appointmentId: appointment.id, itemCount: input.items.length },
+        metadata: {
+          appointmentId: appointment.id,
+          itemCount: input.items.length,
+        },
       },
     });
     return created;
@@ -167,6 +190,15 @@ export function toPrescriptionDto(
     id: row.id,
     appointmentId: row.appointmentId,
     notes: row.notes,
+    diagnosis: row.diagnosis,
+    complaints: row.complaints,
+    advice: row.advice,
+    testsAdvised: row.testsAdvised,
+    followUpDate: row.followUpDate?.toISOString().slice(0, 10) ?? null,
+    rxNumber: row.rxNumber,
+    version: row.currentVersion,
+    signedAt: row.signedAt?.toISOString() ?? null,
+    pdfUrl: `/api/v1/prescriptions/${row.id}/pdf`,
     createdAt: row.createdAt.toISOString(),
     doctor: row.doctor,
     appointment: {
@@ -182,6 +214,11 @@ export function toPrescriptionDto(
       frequency: i.frequency,
       duration: i.duration,
       instructions: i.instructions,
+      genericName: i.genericName,
+      form: i.form,
+      route: i.route,
+      timing: i.timing,
+      quantity: i.quantity,
       sortOrder: i.sortOrder,
     })),
   };

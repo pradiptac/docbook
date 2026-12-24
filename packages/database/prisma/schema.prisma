@@ -274,6 +274,8 @@ model DoctorProfile {
   /// Simple weekly hours draft: [{day:0-6,start:"09:00",end:"13:00"}]
   weeklyAvailability       Json?
   photoObjectKey           String?
+  /// Signature image (PNG) printed on signed prescriptions.
+  signatureObjectKey       String?
   /// Hospital / clinic department catalogue FK (optional).
   departmentId             String?
   /// Paid custom branding — hex colors when custom_branding entitlement on.
@@ -699,6 +701,10 @@ model Clinic {
   contactPhone             String?
   websiteUrl               String?
   logoObjectKey            String?
+  /// Prescription letterhead: printed under the clinic name (e.g. "Multispeciality clinic · Reg. no. …").
+  letterheadTagline        String?
+  /// Printed at the foot of prescriptions written at this clinic (timings, emergency number).
+  letterheadFooter         String?
   /// Paid custom branding (D-052) — hex colors when custom_branding entitlement on.
   brandPrimaryColor        String?
   brandAccentColor         String?
@@ -1316,6 +1322,20 @@ model Prescription {
   doctorProfileId String
   patientUserId   String
   notes           String?
+  /// Diagnosis / provisional diagnosis printed on the prescription.
+  diagnosis       String?
+  /// Patient complaints, as printed (defaults from the visit note).
+  complaints      String?
+  /// Advice lines (diet, rest, warning signs).
+  advice          String?
+  /// Tests advised, one per line.
+  testsAdvised    String?
+  followUpDate    DateTime? @db.Date
+  /// Public number, e.g. RX-2026-000123. Set when first signed.
+  rxNumber        String?   @unique
+  /// Latest signed version (0 = never signed, e.g. written before e-signing).
+  currentVersion  Int       @default(0)
+  signedAt        DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -1323,6 +1343,7 @@ model Prescription {
   doctor      DoctorProfile      @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
   patient     User               @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
   items       PrescriptionItem[]
+  versions    PrescriptionVersion[]
 
   @@index([patientUserId, createdAt])
   @@index([doctorProfileId, createdAt])
@@ -1337,12 +1358,42 @@ model PrescriptionItem {
   frequency      String
   duration       String
   instructions   String?
+  /// Generic (salt) name when medicineName is a brand.
+  genericName    String?
+  /// Tablet, Capsule, Syrup, Drops, Cream, Injection, Inhaler…
+  form           String?
+  /// Oral, Topical, Eye, Ear, Nasal, Inhalation…
+  route          String?
+  /// Before food, After food, Empty stomach, At bedtime…
+  timing         String?
+  /// Total to dispense, e.g. "10 tablets".
+  quantity       String?
   sortOrder      Int     @default(0)
 
   prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
 
   @@index([prescriptionId])
   @@map("prescription_item")
+}
+
+/// A signed, locked copy of a prescription. Every change after signing makes a
+/// new version; the earlier one is marked replaced. The QR code points here.
+model PrescriptionVersion {
+  id             String    @id @default(cuid())
+  prescriptionId String
+  version        Int
+  /// Short unguessable code for the public verify page (/rx/<code>).
+  verifyCode     String    @unique
+  /// Everything printed: letterhead, doctor, patient, items, advice.
+  snapshotJson   Json
+  signedByUserId String
+  signedAt       DateTime  @default(now())
+  replacedAt     DateTime?
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([prescriptionId, version])
+  @@map("prescription_version")
 }
 
 model DoctorReview {

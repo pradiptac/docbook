@@ -23,6 +23,8 @@ describe("canSubmitClinic", () => {
       contactPhone: null,
       websiteUrl: null,
       logoObjectKey: null,
+      letterheadTagline: null,
+      letterheadFooter: null,
       abdmFacilityId: null,
       brandPrimaryColor: null,
       brandAccentColor: null,

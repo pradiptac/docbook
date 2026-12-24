@@ -1533,6 +1533,11 @@ export type PrescriptionItemDto = {
   frequency: string;
   duration: string;
   instructions: string | null;
+  genericName?: string | null;
+  form?: string | null;
+  route?: string | null;
+  timing?: string | null;
+  quantity?: string | null;
   sortOrder: number;
 };
 
@@ -1592,6 +1597,16 @@ export type PrescriptionDto = {
   id: string;
   appointmentId: string;
   notes: string | null;
+  diagnosis?: string | null;
+  advice?: string | null;
+  testsAdvised?: string | null;
+  followUpDate?: string | null;
+  /** e.g. RX-2026-000123, set once signed. */
+  rxNumber?: string | null;
+  version?: number;
+  signedAt?: string | null;
+  /** Signed PDF on the clinic's or doctor's letterhead (needs the signed-in session). */
+  pdfUrl?: string;
   createdAt: string;
   doctor: { id?: string; slug?: string; displayName?: string | null } | null;
   appointment: { id: string; startsAt: string; status: string; modality: string };

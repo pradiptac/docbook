@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CalendarClock, ClipboardCheck, MapPin, Pill, Star } from "lucide-react";
+import { CalendarClock, ClipboardCheck, FileText, MapPin, Pill, Star } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { visitSummary } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
@@ -119,7 +119,18 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
               <Pill className="size-4 text-brand" aria-hidden />
               {t("engage.prescriptions")}
             </h2>
-            <RemindMeButton prescriptionId={v.prescription.id} initiallyOn={v.remindersOn} />
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`/api/v1/prescriptions/${v.prescription.id}/pdf`}
+                target="_blank"
+                rel="noreferrer"
+                className="uv-btn-secondary h-9 text-sm"
+              >
+                <FileText className="size-4" aria-hidden />
+                PDF
+              </a>
+              <RemindMeButton prescriptionId={v.prescription.id} initiallyOn={v.remindersOn} />
+            </div>
           </div>
           <ul className="divide-y divide-border rounded-xl border border-border">
             {v.prescription.items.map((i) => (

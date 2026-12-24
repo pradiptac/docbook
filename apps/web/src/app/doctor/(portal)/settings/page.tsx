@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { WeeklyHoursEditor } from "@/components/schedule/weekly-hours-editor";
+import { SignatureCard } from "@/components/prescriptions/signature-card";
 import { cleanSlots } from "@/lib/schedule";
 import { getDoctorByUserId, getDoctorProfileExtras, getDoctorVisitPolicy, listInsuranceProviders, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
 import { AcceptedInsurersCard } from "@/components/settings/accepted-insurers-card";
@@ -30,6 +31,11 @@ const SECTIONS = [
     id: "details",
     label: "Profile details",
     description: "Education, experience, memberships, awards and questions patients ask, shown on your public page.",
+  },
+  {
+    id: "prescriptions",
+    label: "Prescriptions",
+    description: "Your signature and how your prescriptions look when printed or shared.",
   },
   {
     id: "insurance",
@@ -135,6 +141,12 @@ async function Content({
         endpoint="/api/v1/me/profile-details"
         initial={await getDoctorProfileExtras(prisma, doctor.id)}
       />
+    );
+  } else if (section === "prescriptions") {
+    body = (
+      <div className="uv-panel p-5">
+        <SignatureCard hasSignature={Boolean(doctor.signatureObjectKey)} />
+      </div>
     );
   } else if (section === "insurance") {
     const insurers = await listInsuranceProviders(prisma, { activeOnly: true, seed: true });

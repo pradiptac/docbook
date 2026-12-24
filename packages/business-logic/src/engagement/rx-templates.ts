@@ -7,7 +7,24 @@ export type RxLine = {
   frequency: string;
   duration: string;
   instructions?: string | null;
+  genericName?: string | null;
+  form?: string | null;
+  route?: string | null;
+  timing?: string | null;
+  quantity?: string | null;
 };
+
+/** Optional structured fields of a prescription line, trimmed (null when empty). */
+export function rxExtras(i: Record<string, unknown>) {
+  const t = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n) || null;
+  return {
+    genericName: t(i.genericName, 120),
+    form: t(i.form, 40),
+    route: t(i.route, 40),
+    timing: t(i.timing, 60),
+    quantity: t(i.quantity, 40),
+  };
+}
 
 async function doctorId(db: PrismaClient, userId: string) {
   const d = await db.doctorProfile.findUnique({ where: { userId }, select: { id: true } });
@@ -25,6 +42,7 @@ function cleanLines(items: unknown): RxLine[] {
       frequency: String(i.frequency ?? "").trim().slice(0, 60),
       duration: String(i.duration ?? "").trim().slice(0, 60),
       instructions: String(i.instructions ?? "").trim().slice(0, 200) || null,
+      ...rxExtras(i),
     }))
     .filter((i) => i.medicineName)
     .slice(0, 30);
@@ -73,7 +91,18 @@ export async function favouriteMedicines(db: PrismaClient, userId: string, limit
     where: { prescription: { doctorProfileId: id } },
     orderBy: { prescription: { createdAt: "desc" } },
     take: 800,
-    select: { medicineName: true, dosage: true, frequency: true, duration: true, instructions: true },
+    select: {
+      medicineName: true,
+      dosage: true,
+      frequency: true,
+      duration: true,
+      instructions: true,
+      genericName: true,
+      form: true,
+      route: true,
+      timing: true,
+      quantity: true,
+    },
   });
   const byName = new Map<string, { n: number; line: RxLine }>();
   for (const r of rows) {

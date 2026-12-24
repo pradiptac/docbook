@@ -7,11 +7,14 @@ import {
   Activity,
   BookmarkPlus,
   CheckCircle2,
+  CircleAlert,
   ClipboardList,
+  Download,
   FileText,
   History,
   Play,
   Plus,
+  PenLine,
   Printer,
   Sparkles,
   Star,
@@ -21,9 +24,31 @@ import {
 import { FollowUpPicker } from "@/components/engagement/follow-up-picker";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { formatDate, formatDateKey } from "@/lib/format-ist";
+import { formatDate, formatDateKey, formatIstDateTime } from "@/lib/format-ist";
+import { RX_FORMS, RX_TIMINGS, restrictedForOnline, suggestRxQuantity } from "@docbook/validation";
 
-type RxLine = { medicineName: string; dosage: string; frequency: string; duration: string; instructions?: string | null };
+type RxLine = {
+  medicineName: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions?: string | null;
+  genericName?: string | null;
+  form?: string | null;
+  route?: string | null;
+  timing?: string | null;
+  quantity?: string | null;
+};
+type RxState = {
+  id: string;
+  notes: string;
+  diagnosis?: string;
+  testsAdvised?: string;
+  rxNumber?: string | null;
+  version?: number;
+  signedAt?: string | null;
+  items: RxLine[];
+};
 type Template = { id: string; name: string; notes: string | null; items: RxLine[] };
 export type Workspace = {
   id: string;
@@ -31,6 +56,7 @@ export type Workspace = {
   modality: string;
   startsAt: string;
   tokenNumber: number | null;
+  doctorHasSignature?: boolean;
   place: string | null;
   patient: { name: string; bookedBy: string | null; relationship: string | null; age: number | null; phone: string | null };
   intake: {
@@ -41,7 +67,7 @@ export type Workspace = {
     notes: string | null;
   } | null;
   note: { chiefComplaint: string; examination: string; assessment: string; plan: string; vitals: Record<string, string> } | null;
-  prescription: { id: string; notes: string; items: RxLine[] } | null;
+  prescription: RxState | null;
   followUp: { dueDate: string; note: string | null } | null;
   history: { id: string; startsAt: string; chiefComplaint: string | null; assessment: string | null; plan: string | null; medicines: string[]; items: RxLine[] }[];
   records: { id: string; title: string; kind: string; recordDate: string; url: string }[];
@@ -65,7 +91,17 @@ const VITAL_FIELDS = [
 ] as const;
 const FREQ = ["1-0-1", "1-0-0", "0-0-1", "1-1-1", "OD", "BD", "TDS", "SOS", "HS"];
 const DUR = ["3 days", "5 days", "7 days", "10 days", "14 days", "1 month"];
-const EMPTY: RxLine = { medicineName: "", dosage: "", frequency: "1-0-1", duration: "5 days", instructions: "" };
+const EMPTY: RxLine = {
+  medicineName: "",
+  dosage: "",
+  frequency: "1-0-1",
+  duration: "5 days",
+  instructions: "",
+  form: "Tablet",
+  timing: "After food",
+  genericName: "",
+  quantity: "",
+};
 
 const fmtDate = (iso: string) => (iso.length === 10 ? formatDateKey(iso) : formatDate(iso));
 const fmtTime = (iso: string) =>
@@ -87,6 +123,8 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   );
   const [lines, setLines] = useState<RxLine[]>(initial.prescription?.items.length ? initial.prescription.items : [{ ...EMPTY }]);
   const [rxNotes, setRxNotes] = useState(initial.prescription?.notes ?? "");
+  const [diagnosis, setDiagnosis] = useState(initial.prescription?.diagnosis || initial.note?.assessment || "");
+  const [tests, setTests] = useState(initial.prescription?.testsAdvised ?? "");
   const [templates, setTemplates] = useState<Template[]>([]);
   const [favourites, setFavourites] = useState<RxLine[]>([]);
   const [advice, setAdvice] = useState<string[]>([]);
@@ -96,6 +134,8 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   const [confirm, confirmDialog] = useConfirm();
 
   const started = ws.status === "IN_CONSULTATION" || ws.status === "COMPLETED";
+  const filled = lines.filter((l) => l.medicineName.trim());
+  const blockedOnline = ws.modality === "TELEMEDICINE" ? restrictedForOnline(filled) : [];
 
   useEffect(() => {
     let alive = true;
@@ -165,16 +205,35 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   async function saveRx() {
     setBusy("rx");
     setError(null);
+    // Complaints and vitals print from the visit note, so save it first.
+    const vitalsJson = Object.fromEntries(Object.entries(note.vitals).filter(([, v]) => String(v).trim()));
+    await fetch(`/api/v1/appointments/${ws.id}/visit-note`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...note, vitalsJson }),
+    }).catch(() => null);
     const res = await fetch(`/api/v1/me/consult/${ws.id}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ items: lines.filter((l) => l.medicineName.trim()), notes: rxNotes }),
+      body: JSON.stringify({ items: filled, notes: rxNotes, diagnosis, testsAdvised: tests, complaints: note.chiefComplaint }),
     }).catch(() => null);
     setBusy(null);
-    if (!res?.ok) return setError(await errorText(res, "Could not save the prescription."));
-    const j = (await res.json()) as { id: string };
-    setWs((w) => ({ ...w, prescription: { id: j.id, notes: rxNotes, items: lines } }));
-    setFlash("Prescription sent to the patient");
+    if (!res?.ok) return setError(await errorText(res, "Could not sign the prescription."));
+    const j = (await res.json()) as { id: string; rxNumber: string; version: number };
+    setWs((w) => ({
+      ...w,
+      prescription: {
+        id: j.id,
+        notes: rxNotes,
+        diagnosis,
+        testsAdvised: tests,
+        items: lines,
+        rxNumber: j.rxNumber,
+        version: j.version,
+        signedAt: new Date().toISOString(),
+      },
+    }));
+    setFlash(j.version > 1 ? `Signed version ${j.version} and sent to the patient` : "Signed and sent to the patient");
   }
 
   async function saveTemplate() {
@@ -470,6 +529,14 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
             </div>
           </section>
 
+          <section className="uv-panel flex flex-wrap items-center justify-between gap-3 p-4 print:hidden">
+            <div>
+              <h2 className="text-sm font-semibold">Follow-up</h2>
+              <p className="text-xs text-muted-foreground">The patient gets a reminder a day before. Set it before signing to print it on the prescription.</p>
+            </div>
+            <FollowUpPicker appointmentId={ws.id} current={ws.followUp?.dueDate ?? null} />
+          </section>
+
           <section className="uv-panel flex flex-col gap-3 p-4 print:border-0 print:p-0 print:shadow-none">
             <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
               <h2 className="text-base font-semibold">Prescription</h2>
@@ -529,49 +596,89 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
               <p className="mt-3 text-2xl font-semibold">℞</p>
             </div>
 
+            <label className="flex flex-col gap-1 text-xs font-medium print:hidden">
+              Diagnosis
+              <input
+                className="uv-input h-9 text-sm"
+                value={diagnosis}
+                placeholder="Provisional diagnosis, printed on the prescription"
+                onChange={(e) => setDiagnosis(e.target.value)}
+              />
+            </label>
+
             <ol className="flex flex-col gap-2">
-              {lines.map((l, i) => (
-                <li key={i} className="grid grid-cols-2 gap-1.5 rounded-xl border border-border p-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] print:border-0 print:p-0">
-                  <input
-                    className="uv-input col-span-2 h-9 text-sm font-medium sm:col-span-1"
-                    placeholder={`Medicine ${i + 1}`}
-                    aria-label={`Medicine ${i + 1} name`}
-                    value={l.medicineName}
-                    list="rx-favourites"
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      const fav = favourites.find((f) => f.medicineName === v);
-                      setLine(i, fav && !l.dosage ? { ...fav, instructions: fav.instructions ?? "" } : { medicineName: v });
-                    }}
-                  />
-                  <input className="uv-input h-9 text-sm" placeholder="Dose" aria-label={`Medicine ${i + 1} dose`} value={l.dosage} onChange={(e) => setLine(i, { dosage: e.target.value })} />
-                  <select className="uv-input h-9 text-sm" aria-label={`Medicine ${i + 1} frequency`} value={l.frequency} onChange={(e) => setLine(i, { frequency: e.target.value })}>
-                    {[...new Set([l.frequency, ...FREQ])].filter(Boolean).map((f) => (
-                      <option key={f}>{f}</option>
-                    ))}
-                  </select>
-                  <select className="uv-input h-9 text-sm" aria-label={`Medicine ${i + 1} duration`} value={l.duration} onChange={(e) => setLine(i, { duration: e.target.value })}>
-                    {[...new Set([l.duration, ...DUR])].filter(Boolean).map((d) => (
-                      <option key={d}>{d}</option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive print:hidden"
-                    onClick={() => setLines((prev) => (prev.length > 1 ? prev.filter((_, j) => j !== i) : [{ ...EMPTY }]))}
-                    aria-label="Remove line"
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                  <input
-                    className="uv-input col-span-2 h-8 text-xs sm:col-span-4"
-                    placeholder="Instructions (e.g. after food)"
-                    aria-label={`Medicine ${i + 1} instructions`}
-                    value={l.instructions ?? ""}
-                    onChange={(e) => setLine(i, { instructions: e.target.value })}
-                  />
-                </li>
-              ))}
+              {lines.map((l, i) => {
+                const autoQty = suggestRxQuantity({ frequency: l.frequency, duration: l.duration, form: l.form });
+                return (
+                  <li key={i} className="flex flex-col gap-1.5 rounded-xl border border-border p-2 print:border-0 print:p-0">
+                    <div className="grid grid-cols-[7.5rem_1fr_auto] gap-1.5 sm:grid-cols-[7.5rem_2fr_1fr_auto]">
+                      <select className="uv-input h-9 text-sm" aria-label={`Medicine ${i + 1} form`} value={l.form ?? ""} onChange={(e) => setLine(i, { form: e.target.value })}>
+                        <option value="">Form</option>
+                        {[...new Set([l.form, ...RX_FORMS])].filter(Boolean).map((f) => (
+                          <option key={f!}>{f}</option>
+                        ))}
+                      </select>
+                      <input
+                        className="uv-input h-9 text-sm font-medium"
+                        placeholder={`Medicine ${i + 1}`}
+                        aria-label={`Medicine ${i + 1} name`}
+                        value={l.medicineName}
+                        list="rx-favourites"
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          const fav = favourites.find((f) => f.medicineName === v);
+                          setLine(i, fav && !l.dosage ? { ...EMPTY, ...fav, instructions: fav.instructions ?? "" } : { medicineName: v });
+                        }}
+                      />
+                      <input className="uv-input col-span-2 h-9 text-sm sm:col-span-1" placeholder="Strength, e.g. 500 mg" aria-label={`Medicine ${i + 1} strength`} value={l.dosage} onChange={(e) => setLine(i, { dosage: e.target.value })} />
+                      <button
+                        type="button"
+                        className="col-start-3 row-start-1 grid size-9 place-items-center justify-self-end rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive print:hidden sm:col-start-4"
+                        onClick={() => setLines((prev) => (prev.length > 1 ? prev.filter((_, j) => j !== i) : [{ ...EMPTY }]))}
+                        aria-label="Remove line"
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[1fr_5.75rem_9.75rem]">
+                      <input className="uv-input col-span-2 h-9 text-sm sm:col-span-1" placeholder="Generic name (optional)" aria-label={`Medicine ${i + 1} generic name`} value={l.genericName ?? ""} onChange={(e) => setLine(i, { genericName: e.target.value })} />
+                      <select className="uv-input h-9 text-sm" aria-label={`Medicine ${i + 1} dose`} title="Morning-noon-night" value={l.frequency} onChange={(e) => setLine(i, { frequency: e.target.value })}>
+                        {[...new Set([l.frequency, ...FREQ])].filter(Boolean).map((f) => (
+                          <option key={f}>{f}</option>
+                        ))}
+                      </select>
+                      <select className="uv-input h-9 text-sm" aria-label={`Medicine ${i + 1} when`} value={l.timing ?? ""} onChange={(e) => setLine(i, { timing: e.target.value })}>
+                        <option value="">When</option>
+                        {[...new Set([l.timing, ...RX_TIMINGS])].filter(Boolean).map((t) => (
+                          <option key={t!}>{t}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[6.75rem_8rem_1fr]">
+                      <select className="uv-input h-9 text-sm" aria-label={`Medicine ${i + 1} duration`} value={l.duration} onChange={(e) => setLine(i, { duration: e.target.value })}>
+                        {[...new Set([l.duration, ...DUR])].filter(Boolean).map((d) => (
+                          <option key={d}>{d}</option>
+                        ))}
+                      </select>
+                      <input
+                        className="uv-input h-9 text-sm"
+                        placeholder={autoQty ?? "Quantity"}
+                        title={autoQty ? `Leave empty to print ${autoQty}` : undefined}
+                        aria-label={`Medicine ${i + 1} quantity`}
+                        value={l.quantity ?? ""}
+                        onChange={(e) => setLine(i, { quantity: e.target.value })}
+                      />
+                      <input
+                        className="uv-input col-span-2 h-9 text-sm sm:col-span-1"
+                        placeholder="Instructions (e.g. only if fever is above 100 °F)"
+                        aria-label={`Medicine ${i + 1} instructions`}
+                        value={l.instructions ?? ""}
+                        onChange={(e) => setLine(i, { instructions: e.target.value })}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
             <datalist id="rx-favourites">
               {favourites.map((f) => (
@@ -582,6 +689,26 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
               <Plus className="size-4" aria-hidden />
               Add medicine
             </button>
+
+            {blockedOnline.length ? (
+              <div role="alert" className="flex items-start gap-3 rounded-xl border border-hue-amber/30 bg-hue-amber-soft p-3 text-sm">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-background/70 text-hue-amber">
+                  <CircleAlert className="size-4" aria-hidden />
+                </span>
+                <span className="flex flex-col gap-0.5">
+                  <span className="font-medium">Not allowed on an online consultation</span>
+                  <span className="text-muted-foreground">
+                    {blockedOnline.join(", ")}: the Telemedicine Practice Guidelines don&apos;t allow narcotic or Schedule X
+                    medicines online. Remove it, or ask the patient to visit in person.
+                  </span>
+                </span>
+              </div>
+            ) : null}
+
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              Tests advised
+              <textarea rows={2} className="uv-input min-h-14 py-2 text-sm" placeholder="One per line, e.g. CBC" value={tests} onChange={(e) => setTests(e.target.value)} />
+            </label>
 
             <label className="flex flex-col gap-1 text-xs font-medium">
               Advice
@@ -625,28 +752,47 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
               <button
                 type="button"
                 className="uv-btn-primary h-10"
-                disabled={!started || busy === "rx"}
+                disabled={!started || busy === "rx" || !filled.length || blockedOnline.length > 0}
                 onClick={() => void saveRx()}
                 title={started ? undefined : "Start the consult first"}
               >
-                {busy === "rx" ? "Sending…" : ws.prescription ? "Update prescription" : "Send prescription"}
+                <PenLine className="size-4" aria-hidden />
+                {busy === "rx" ? "Signing…" : ws.prescription?.version ? "Sign changes and send" : "Sign and send"}
               </button>
-              {!started ? <span className="text-xs text-muted-foreground">Start the consult to send the prescription.</span> : null}
+              {!started ? <span className="text-xs text-muted-foreground">Start the consult to sign the prescription.</span> : null}
               {ws.prescription ? (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-brand">
-                  <CheckCircle2 className="size-3.5" aria-hidden />
-                  Patient can see it in the app
-                </span>
+                <>
+                  <a href={`/api/v1/prescriptions/${ws.prescription.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-secondary h-10">
+                    <FileText className="size-4" aria-hidden />
+                    Open PDF
+                  </a>
+                  <a href={`/api/v1/prescriptions/${ws.prescription.id}/pdf?download=1`} className="uv-btn-ghost h-10">
+                    <Download className="size-4" aria-hidden />
+                    Download
+                  </a>
+                </>
               ) : null}
             </div>
-          </section>
-
-          <section className="uv-panel flex flex-wrap items-center justify-between gap-3 p-4 print:hidden">
-            <div>
-              <h2 className="text-sm font-semibold">Follow-up</h2>
-              <p className="text-xs text-muted-foreground">The patient gets a reminder a day before.</p>
-            </div>
-            <FollowUpPicker appointmentId={ws.id} current={ws.followUp?.dueDate ?? null} />
+            {ws.prescription?.rxNumber ? (
+              <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground print:hidden">
+                <CheckCircle2 className="size-3.5 text-brand" aria-hidden />
+                <span className="font-medium text-foreground">{ws.prescription.rxNumber}</span>
+                <span>
+                  · version {ws.prescription.version}
+                  {ws.prescription.signedAt ? ` · signed ${formatIstDateTime(ws.prescription.signedAt)}` : ""} · the patient can
+                  see it in the app. Any change signs a new version and the old one shows as replaced.
+                </span>
+              </p>
+            ) : null}
+            {!ws.doctorHasSignature ? (
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground print:hidden">
+                <PenLine className="size-3.5 text-hue-lavender" aria-hidden />
+                Your prescriptions print without a signature image.{" "}
+                <Link href="/doctor/settings?section=prescriptions" className="font-medium text-brand underline-offset-2 hover:underline">
+                  Add your signature
+                </Link>
+              </p>
+            ) : null}
           </section>
 
           <Link href="/doctor/appointments" className="uv-btn-ghost h-10 w-fit print:hidden">

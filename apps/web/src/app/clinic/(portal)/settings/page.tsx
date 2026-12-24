@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { getClinicVisitPolicy, getOwnedClinic, listInsuranceProviders, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
+import { getClinicLetterhead, getClinicVisitPolicy, getOwnedClinic, listInsuranceProviders, nextSlugChangeAt, requireRoles } from "@docbook/business-logic";
 import { AcceptedInsurersCard } from "@/components/settings/accepted-insurers-card";
 import { VisitPolicyCard } from "@/components/visits/visit-policy-card";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
@@ -11,6 +11,7 @@ import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { SectionSelect } from "@/components/settings/section-select";
 import { ProfileImageCard } from "@/components/media/profile-image-card";
+import { LetterheadCard } from "@/components/prescriptions/letterhead-card";
 import { PublicAddressCard } from "@/components/settings/public-address-card";
 import { initialsOf } from "@/lib/format-ist";
 import { ApiKeysManager } from "../api-keys/api-keys-manager";
@@ -22,6 +23,11 @@ const SECTIONS = [
     id: "profile",
     label: "Clinic profile",
     description: "Organization details, branches, and onboarding.",
+  },
+  {
+    id: "prescriptions",
+    label: "Prescription letterhead",
+    description: "How prescriptions written at your clinic look when printed or shared.",
   },
   {
     id: "opd",
@@ -130,6 +136,12 @@ async function Content({
             Open clinic profile
           </Link>
         </div>
+      </div>
+    );
+  } else if (section === "prescriptions") {
+    body = (
+      <div className="uv-panel p-5">
+        <LetterheadCard initial={await getClinicLetterhead(prisma, ctx.me.user.id)} />
       </div>
     );
   } else if (section === "opd") {
