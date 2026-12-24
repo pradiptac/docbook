@@ -162,6 +162,8 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [safety, setSafety] = useState<SafetyState | null>(null);
+  // How this prescription was started, for the prescription reports.
+  const [startedFrom, setStartedFrom] = useState<{ from: "template" | "repeat"; templateId: string | null } | null>(null);
   const [confirm, confirmDialog] = useConfirm();
 
   const started = ws.status === "IN_CONSULTATION" || ws.status === "COMPLETED";
@@ -277,6 +279,8 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
         testsAdvised: tests,
         complaints: note.chiefComplaint,
         acknowledgeSafety: acknowledged,
+        startedFrom: startedFrom?.from ?? "blank",
+        templateId: startedFrom?.templateId ?? null,
       }),
     }).catch(() => null);
     setBusy(null);
@@ -343,6 +347,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   }
 
   function applyTemplate(tpl: Template) {
+    setStartedFrom((cur) => cur ?? { from: "template", templateId: tpl.id });
     setLines((prev) => {
       const kept = prev.filter((l) => l.medicineName.trim());
       return [...kept, ...tpl.items.map((i) => ({ ...i, instructions: i.instructions ?? "" }))];
@@ -359,6 +364,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   }
 
   function repeatLast() {
+    setStartedFrom((cur) => cur ?? { from: "repeat", templateId: null });
     const last = ws.lastPrescription;
     if (!last) return;
     const hasLines = lines.some((l) => l.medicineName.trim());

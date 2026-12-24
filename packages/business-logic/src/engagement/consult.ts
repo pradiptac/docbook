@@ -206,6 +206,9 @@ export async function savePrescriptionFromWorkspace(
     followUpDate?: string | null;
     /** The doctor saw the safety warnings and signs anyway. */
     acknowledgeSafety?: boolean;
+    /** template | repeat | blank: how writing started, for reports. */
+    startedFrom?: string | null;
+    templateId?: string | null;
   },
 ) {
   const doctor = await db.doctorProfile.findUnique({
@@ -261,6 +264,19 @@ export async function savePrescriptionFromWorkspace(
     followUpDate,
   };
   const isNew = !appt.prescription;
+  const startedFrom = ["template", "repeat", "blank"].includes(input.startedFrom ?? "") ? input.startedFrom! : null;
+  const templateId =
+    startedFrom === "template" && input.templateId
+      ? ((
+          await db.rxTemplate.findFirst({
+            where: { id: input.templateId, doctorProfileId: doctor.id },
+            select: { id: true },
+          })
+        )?.id ?? null)
+      : null;
+  // Keep the first answer: a later edit does not change how it was started.
+  const origin =
+    startedFrom && !appt.prescription?.startedFrom ? { startedFrom, templateId } : {};
   const previousItems = appt.prescription
     ? await db.prescriptionItem.findMany({
         where: { prescriptionId: appt.prescription.id },
@@ -272,7 +288,7 @@ export async function savePrescriptionFromWorkspace(
       await tx.prescriptionItem.deleteMany({ where: { prescriptionId: appt.prescription.id } });
       const updated = await tx.prescription.update({
         where: { id: appt.prescription.id },
-        data: { notes, ...extra, items: { create: items.map((it, i) => ({ ...it, sortOrder: i })) } },
+        data: { notes, ...extra, ...origin, items: { create: items.map((it, i) => ({ ...it, sortOrder: i })) } },
         include: { items: true },
       });
       return { ...updated, signed: await signPrescription(tx, updated.id, doctorUserId) };
@@ -284,6 +300,7 @@ export async function savePrescriptionFromWorkspace(
         patientUserId: appt.patientUserId,
         notes,
         ...extra,
+        ...origin,
         items: { create: items.map((it, i) => ({ ...it, sortOrder: i })) },
       },
       include: { items: true },

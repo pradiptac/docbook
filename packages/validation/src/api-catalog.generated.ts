@@ -3141,6 +3141,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/prescriptions",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Prescriptions written at the owner's clinic, read-only, with a report. Query: `days` (7, 30 or 90), `doctor` (doctor profile id), `q` (patient, medicine or RX number)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/registry",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF, SUPER_ADMIN)",
@@ -4074,6 +4086,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "Save my practice"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/prescription-report",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "The doctor's own prescription report. Query: `days` (7, 30 or 90)."
   },
   {
     "method": "PUT",

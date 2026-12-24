@@ -83,12 +83,17 @@ export function MiniBars({
         ))}
       </div>
       <figcaption className="flex justify-between text-[10px] text-muted-foreground">
-        <span>{data[0]?.date.slice(5)}</span>
+        <span>{dayMonth(data[0]?.date)}</span>
         <span>{label}</span>
-        <span>{data.at(-1)?.date.slice(5)}</span>
+        <span>{dayMonth(data.at(-1)?.date)}</span>
       </figcaption>
     </figure>
   );
+}
+
+/** "2026-12-24" → "24/12" */
+function dayMonth(iso: string | undefined) {
+  return iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "";
 }
 
 /** Circular score (0–100). */

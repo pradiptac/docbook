@@ -12,6 +12,7 @@ export const RESERVED_CLINIC_SLUGS = new Set([
   "inventory",
   "lab-orders",
   "opd-counters",
+  "prescriptions",
   "register",
 ]);
 
