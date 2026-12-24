@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { longestStreak, monthly, reviewYear, yearRange } from "./year";
-import { earningReadingDays, pointsTable } from "./care-points";
+import { longestStreak, monthly, reviewYear, yearDayRange, yearRange } from "./year";
+import { earningReadingDays, earningVaccines, pointsTable } from "./care-points";
 
 describe("year in review helpers", () => {
   it("shows last year's recap during January", () => {
@@ -61,5 +61,29 @@ describe("care points", () => {
     const out = earningReadingDays(days, 10);
     expect(out.filter((d) => d.startsWith("2026-03"))).toHaveLength(10);
     expect(out).toContain("2026-04-01");
+  });
+});
+
+describe("earning caps", () => {
+  it("counts days already earned toward the month's cap", () => {
+    const earned = Array.from({ length: 10 }, (_, i) => `2026-03-${String(i + 11).padStart(2, "0")}`);
+    expect(earningReadingDays(["2026-03-01", "2026-03-02"], 10, earned)).toEqual([]);
+    expect(earningReadingDays(["2026-03-01", "2026-04-02"], 10, earned)).toEqual(["2026-04-02"]);
+  });
+  it("vaccines earn only when logged soon after, at most per year", () => {
+    const d = (s: string) => new Date(`${s}T00:00:00Z`);
+    const doses = [
+      { id: "late", givenOn: d("2026-01-05"), loggedAt: d("2026-03-01") },
+      ...Array.from({ length: 8 }, (_, i) => ({ id: `v${i}`, givenOn: d("2026-05-01"), loggedAt: d("2026-05-03") })),
+    ];
+    const out = earningVaccines(doses, [], 6);
+    expect(out.map((x) => x.id)).not.toContain("late");
+    expect(out).toHaveLength(6);
+    expect(earningVaccines(doses, [{ refId: "v0", at: d("2026-05-03") }], 6)).toHaveLength(5);
+  });
+  it("calendar-day bounds keep 31 December in its own year", () => {
+    const r = yearDayRange(2026);
+    const dec31 = new Date("2026-12-31T00:00:00Z");
+    expect(dec31 >= r.gte && dec31 < r.lt).toBe(true);
   });
 });

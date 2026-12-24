@@ -174,6 +174,16 @@ export async function askSecondOpinion(
   if (existing) {
     if (existing.patientUserId !== patientUserId)
       fail("IDEMPOTENCY_CONFLICT", "Request key belongs to another user.", 409);
+    // Released for non-payment: its payment can no longer be paid.
+    if (
+      existing.status === "CANCELLED" &&
+      existing.payments[0]?.status !== "PAID"
+    )
+      fail(
+        "OPINION_EXPIRED",
+        "That request expired before it was paid. Please send it again.",
+        409,
+      );
     return {
       id: existing.id,
       paymentId: existing.payments[0]?.id ?? null,
@@ -247,18 +257,25 @@ export async function askSecondOpinion(
   if (owned.length !== wanted.length)
     fail("VALIDATION_ERROR", "One of those reports isn't yours.", 400);
 
-  // One open question per doctor at a time.
-  const open = await db.secondOpinion.count({
-    where: { patientUserId, doctorProfileId, status: "OPEN" },
+  // One question per doctor at a time, counting ones still waiting for payment
+  // (after old unpaid ones are released), so two tabs can't create two to pay for.
+  await releaseStaleUnpaid(db, { patientUserId }, now);
+  const open = await db.secondOpinion.findFirst({
+    where: {
+      patientUserId,
+      doctorProfileId,
+      status: { in: ["OPEN", "PENDING_PAYMENT"] },
+    },
+    select: { status: true },
   });
   if (open)
     fail(
       "OPINION_OPEN",
-      "You already have a question waiting with this doctor.",
+      open.status === "OPEN"
+        ? "You already have a question waiting with this doctor."
+        : "You have an unpaid question with this doctor. Pay for it or withdraw it first.",
       409,
     );
-
-  await releaseStaleUnpaid(db, { patientUserId }, now);
   const config = await getOpinionConfig(db);
   const split = splitOpinionFee(offer.feePaise, config.doctorSharePct);
   const provider = providerIn ?? getPaymentProvider();

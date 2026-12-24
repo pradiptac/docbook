@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { AppointmentStatus, PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { todayIstDateString } from "../appointments/queue";
@@ -44,7 +45,11 @@ export async function getPublicBranchLobby(
     throw new AuthorizationError("NOT_FOUND", "Lobby not found.", 404);
   }
 
-  const day = date ?? todayIstDateString();
+  // A public screen shows only today (yesterday too, for a screen left open
+  // past midnight); other days would expose the branch's booking history.
+  const today = todayIstDateString();
+  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const day = date === yesterday ? yesterday : today;
   const { start, end } = istDayBounds(day);
 
   const rows = await db.appointment.findMany({
@@ -74,7 +79,8 @@ export async function getPublicBranchLobby(
       return b ? [{ doctorName: d.displayName ?? d.slug, until: b.until }] : [];
     }),
     results: rows.map((r) => ({
-      id: r.id,
+      // A stable list key that isn't the appointment id.
+      id: createHash("sha256").update(`lobby:${r.id}`).digest("hex").slice(0, 16),
       status: r.status,
       source: r.source,
       tokenNumber: r.tokenNumber,

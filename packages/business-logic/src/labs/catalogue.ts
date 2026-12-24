@@ -47,17 +47,24 @@ const LAB_SELECT = {
  * The partner lab this user works at (owner or staff of a clinic marked as a
  * lab). Throws 403 when the user isn't staff at any lab.
  */
-export async function requireLabStaff(db: PrismaClient, userId: string): Promise<LabClinic & { role: "OWNER" | "STAFF" }> {
+export async function requireLabStaff(
+  db: PrismaClient,
+  userId: string,
+  /** Staff also need this clinic permission; owners always pass. */
+  need?: "settings:manage" | "queue:manage",
+): Promise<LabClinic & { role: "OWNER" | "STAFF" }> {
   const memberships = await db.clinicMembership.findMany({
     where: { userId },
     orderBy: { createdAt: "asc" },
-    select: { role: true, clinic: { select: LAB_SELECT } },
+    select: { role: true, permissions: true, clinic: { select: LAB_SELECT } },
   });
   const lab = memberships.find((m) => m.clinic.isLab) ?? null;
   if (!lab) {
     if (memberships.length) fail("LAB_NOT_ENABLED", "Your clinic isn't a partner lab yet. Ask Docbook support to switch it on.", 403);
     fail("FORBIDDEN", "Only lab staff can do this.", 403);
   }
+  if (need && lab.role !== "OWNER" && !lab.permissions.includes(need))
+    fail("FORBIDDEN", `Missing clinic permission: ${need}`, 403);
   return { ...lab.clinic, role: lab.role };
 }
 
@@ -319,7 +326,7 @@ export async function getLabPortal(db: PrismaClient, userId: string) {
 }
 
 export async function saveLabTest(db: PrismaClient, userId: string, id: string | null, raw: unknown) {
-  const lab = await requireLabStaff(db, userId);
+  const lab = await requireLabStaff(db, userId, "settings:manage");
   const input = parseOrFail(labTestSchema, raw);
   if (input.concernIds.length) {
     const n = await db.healthConcern.count({ where: { id: { in: input.concernIds } } });
@@ -363,7 +370,7 @@ export async function saveLabTest(db: PrismaClient, userId: string, id: string |
 }
 
 export async function updateLabSettings(db: PrismaClient, userId: string, raw: unknown) {
-  const lab = await requireLabStaff(db, userId);
+  const lab = await requireLabStaff(db, userId, "settings:manage");
   const input = parseOrFail(labSettingsSchema, raw);
   await db.clinic.update({
     where: { id: lab.id },
@@ -380,7 +387,7 @@ export async function updateLabSettings(db: PrismaClient, userId: string, raw: u
 }
 
 export async function replaceLabWindows(db: PrismaClient, userId: string, raw: unknown) {
-  const lab = await requireLabStaff(db, userId);
+  const lab = await requireLabStaff(db, userId, "settings:manage");
   const input = parseOrFail(labWindowsSchema, raw);
   // Bookings keep their own slot times; the window id on them is only a capacity key.
   await db.$transaction(async (tx) => {

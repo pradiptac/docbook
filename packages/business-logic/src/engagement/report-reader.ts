@@ -96,6 +96,18 @@ const RULES: Rule[] = [
 
 const NUM = /(?<![\w.])(\d{1,4}(?:\.\d{1,3})?)(?![\d])/;
 
+/**
+ * Pure: the part of a line after the test name, with the numbers that are not
+ * the result taken out: anything in brackets ("(25-OH)", "(70-110 mg/dL)"),
+ * reference ranges ("70 - 110") and ordinals ("3rd Generation").
+ */
+export function valuePart(rest: string): string {
+  return rest
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+    .replace(/\b\d+(?:st|nd|rd|th)\b(?:\s*generation)?/gi, " ")
+    .replace(/(?<![\w.])\d+(?:\.\d+)?\s*[-–]\s*\d+(?:\.\d+)?(?![\d.])/g, " ");
+}
+
 /** Pure: find lab values in report text, one per test (the first plausible one). */
 export function parseLabText(text: string): FoundValue[] {
   const out = new Map<LabTestKey, FoundValue>();
@@ -107,7 +119,7 @@ export function parseLabText(text: string): FoundValue[] {
       const m = rule.name.exec(line);
       if (!m) continue;
       if (rule.skip?.test(line)) continue;
-      const rest = line.slice(m.index + m[0].length);
+      const rest = valuePart(line.slice(m.index + m[0].length));
       const n = NUM.exec(rest);
       if (!n) continue;
       const spec = LAB_TESTS[rule.test];
@@ -174,7 +186,10 @@ export function parseReportDate(text: string, today: string): string | null {
     }
     if (!d) continue;
     const t = Date.parse(`${d}T00:00:00Z`);
-    if (Number.isNaN(t) || d > today || d < "2000-01-01") continue;
+    // Date.parse accepts 31/02; a real date survives the round trip.
+    if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== d)
+      continue;
+    if (d > today || d < "2000-01-01") continue;
     return d;
   }
   return null;

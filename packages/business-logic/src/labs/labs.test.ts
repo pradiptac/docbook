@@ -112,8 +112,9 @@ function setup(seed: Record<string, Row[]> = {}) {
       healthRecord: [],
       user: [{ id: "u_pat", name: "Asha Patient", phone: "+919811111111" }],
       clinicMembership: [
-        { id: "m1", clinicId: LAB.id, userId: "u_lab", role: "OWNER", createdAt: new Date(0) },
-        { id: "m2", clinicId: OTHER_LAB.id, userId: "u_other_lab", role: "STAFF", createdAt: new Date(0) },
+        { id: "m1", clinicId: LAB.id, userId: "u_lab", role: "OWNER", permissions: [], createdAt: new Date(0) },
+        { id: "m2", clinicId: OTHER_LAB.id, userId: "u_other_lab", role: "STAFF", permissions: ["queue:manage"], createdAt: new Date(0) },
+        { id: "m3", clinicId: LAB.id, userId: "u_lab_desk", role: "STAFF", permissions: [], createdAt: new Date(0) },
       ],
       ...seed,
     },
@@ -277,6 +278,8 @@ describe("lab status rules", () => {
     const { db, t } = setup({ labBooking: [seedBooking("BOOKED")], labBookingItem: [{ id: "i1", bookingId: "lb1", name: "Complete blood count", pricePaise: 35_000, kind: "TEST" }], payment: [paidPayment] });
     await expect(updateLabBookingStatus(db, "u_other_lab", "lb1", { status: "SAMPLE_COLLECTED" }, NOW)).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
     await expect(updateLabBookingStatus(db, "u_pat", "lb1", { status: "SAMPLE_COLLECTED" }, NOW)).rejects.toMatchObject({ status: 403 });
+    // Staff of this lab without the queue permission can't move or cancel orders.
+    await expect(updateLabBookingStatus(db, "u_lab_desk", "lb1", { status: "SAMPLE_COLLECTED" }, NOW)).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
     const moved = await updateLabBookingStatus(db, "u_lab", "lb1", { status: "SAMPLE_COLLECTED" }, NOW);
     expect(moved.status).toBe("SAMPLE_COLLECTED");
     expect(t.inAppNotification!.rows.some((n) => n.userId === "u_pat" && n.title === "Sample collected")).toBe(true);

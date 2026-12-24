@@ -57,3 +57,23 @@ describe("parseReportDate", () => {
     expect(parseReportDate("Report date 01/01/2027", "2026-12-24")).toBeNull();
   });
 });
+
+describe("numbers that are not the result", () => {
+  it("skips brackets, ordinals and reference ranges", () => {
+    const v = pick(
+      [
+        "Vitamin D (25-OH) 32.5 ng/mL 30-100",
+        "TSH 3rd Generation 2.45 uIU/mL 0.4-4.2",
+        "Glucose Fasting (70-110 mg/dL) 95",
+        "Haemoglobin 13.5 g/dL 12.0 - 16.0",
+      ].join("\n"),
+    );
+    expect(v.tsh).toBe(2.45);
+    expect(v.fbs).toBe(95);
+    expect(v.hb).toBe(13.5);
+    expect(Math.round(Number(v.vitd))).toBe(33);
+  });
+  it("ignores impossible dates", () => {
+    expect(parseReportDate("Collected 31/02/2026\nReported 12/03/2026", "2026-12-24")).toBe("2026-03-12");
+  });
+});

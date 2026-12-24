@@ -279,8 +279,9 @@ async function actorRole(
   if ((await canActForDoctor(db, userId, a.doctorProfileId, "booking")) === "assistant") return "doctor";
   const clinicId = await clinicIdOf(db, a);
   if (clinicId) {
-    const m = await db.clinicMembership.findFirst({ where: { userId, clinicId }, select: { id: true } });
-    if (m) return "clinic";
+    // Clinic staff change visits (and so trigger refunds) only with the queue permission.
+    const m = await db.clinicMembership.findFirst({ where: { userId, clinicId }, select: { role: true, permissions: true } });
+    if (m && (m.role === "OWNER" || m.permissions.includes("queue:manage"))) return "clinic";
   }
   const admin = await db.userRole.findFirst({ where: { userId, role: "SUPER_ADMIN" }, select: { id: true } });
   return admin ? "admin" : null;
