@@ -50,6 +50,7 @@ describe("canSubmitDoctor", () => {
       messagesEnabled: false,
       messageWindowDays: 7,
       instantConsultEnabled: false,
+      secondOpinionFeePaise: null,
       instantOnlineUntil: null,
       instantStartMin: null,
       instantEndMin: null,

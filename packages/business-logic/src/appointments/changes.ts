@@ -385,7 +385,7 @@ export async function refundVisit(
  */
 export async function refundHeldPayments(
   db: PrismaClient,
-  where: { appointmentId?: string; instantConsultId?: string; carePlanSubscriptionId?: string; labBookingId?: string; reachCampaignId?: string },
+  where: { appointmentId?: string; instantConsultId?: string; carePlanSubscriptionId?: string; labBookingId?: string; reachCampaignId?: string; secondOpinionId?: string },
   percent: number,
   actorUserId: string | null,
   reason: string,

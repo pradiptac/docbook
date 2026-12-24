@@ -1,5 +1,6 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
+  MessageSquareText,
   CalendarRange,
   Waypoints,
   ClipboardCheck,
@@ -127,6 +128,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/refills", label: "Refill requests", icon: Pill },
       { href: "/doctor/recall", label: "Recall list", icon: BellRing },
       { href: "/doctor/slots", label: "Slots & no-shows", icon: CalendarCheck },
+      { href: "/doctor/opinions", label: "Second opinions", icon: MessageSquareText },
       { href: "/doctor/year", label: "Year in review", icon: Sparkles },
       { href: "/doctor/programs", label: "Health programmes", icon: ClipboardList },
       { href: "/doctor/referrals", label: "Referrals", icon: Waypoints },
@@ -357,6 +359,7 @@ const PATIENT_NAV: NavGroup[] = [
       },
       { href: "/patient/programs", label: "Health programmes", icon: ClipboardList },
       { href: "/patient/referrals", label: "Referrals", icon: Waypoints },
+      { href: "/patient/opinions", label: "Second opinion", icon: MessageSquareText },
       { href: "/patient/points", label: "Care points", icon: Gift },
       { href: "/patient/year", label: "Year in review", icon: Sparkles },
       {

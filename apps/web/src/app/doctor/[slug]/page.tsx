@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { BadgeCheck, Building2, CalendarClock, Clock3, GraduationCap, House, Languages, MapPin, Video } from "lucide-react";
+import { BadgeCheck, Building2, CalendarClock, Clock3, GraduationCap, House, Languages, MapPin, MessageSquareText, Video } from "lucide-react";
 import { SaveDoctorButton } from "@/components/engagement/save-doctor-button";
 import { prisma } from "@docbook/database";
 import { ProfileBlocks } from "@/components/cms/profile-blocks";
@@ -23,6 +23,7 @@ import {
   listDoctorAcceptedInsurers,
   listDoctorPlaces,
   type DoctorPlace,
+  doctorOpinionOffer,
 } from "@docbook/business-logic";
 import { InsuranceChips } from "@/components/discovery/insurance-chips";
 import { JsonLdScript } from "@/components/seo/json-ld";
@@ -123,6 +124,7 @@ async function Content({ params, searchParams }: Props) {
     listDoctorAcceptedInsurers(prisma, doctor.id).catch(() => []),
     listDoctorPlaces(prisma, doctor.id).catch(() => [] as DoctorPlace[]),
   ]);
+  const opinion = doctor.isDemo ? null : await doctorOpinionOffer(prisma, doctor.id).catch(() => null);
   const ctx = await getCurrentUserContext();
   const isOwner = Boolean(
     ctx?.me.user.id && doctor.userId === ctx.me.user.id,
@@ -206,6 +208,20 @@ async function Content({ params, searchParams }: Props) {
       <Link href={bookHref} className={`${bookButtonClass} w-full`}>
         Book appointment
       </Link>
+      {opinion ? (
+        <Link
+          href={`/patient/opinions?doctor=${doctor.id}`}
+          className="flex items-center gap-3 rounded-xl bg-hue-lavender-soft px-3.5 py-2.5 text-sm transition-colors hover:bg-hue-lavender-soft/70"
+        >
+          <MessageSquareText className="size-4 shrink-0 text-hue-lavender" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-foreground">Ask for a written second opinion</span>
+            <span className="block text-xs text-foreground/75">
+              Share your reports · reply within {opinion.replyHours} hours · ₹{(opinion.feePaise / 100).toLocaleString("en-IN")}
+            </span>
+          </span>
+        </Link>
+      ) : null}
       <p className="text-center text-xs text-muted-foreground">
         Free for patients. Times shown in IST.
       </p>

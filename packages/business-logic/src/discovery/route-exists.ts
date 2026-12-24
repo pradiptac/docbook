@@ -37,7 +37,7 @@ export type PublicRoute =
 export const STATIC_SIBLINGS: Record<string, readonly string[]> = {
   doctor: [
     "account", "analytics", "announcements", "api-keys", "appointments", "assistants", "articles", "associations", "booking-widget",
-    "consult", "earnings", "feedback", "insights", "instant", "messages", "oauth-clients", "patients",
+    "consult", "earnings", "feedback", "insights", "instant", "messages", "oauth-clients", "opinions", "patients",
     "prep", "prescriptions", "programs", "questions", "queue", "reach", "recall", "referrals", "refills", "reviews", "schedule-exceptions", "settings", "share", "slots",
     "subscription", "telemedicine", "webhooks", "week", "year",
   ],
