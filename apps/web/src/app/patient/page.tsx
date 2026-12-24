@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@docbook/database";
 import {
+  familyDue,
   listMyDoctors,
   listPatientAppointments,
   listPatientFollowUps,
@@ -29,6 +30,7 @@ import { fmtDateTime } from "@/lib/status";
 import { greetingFor } from "@/lib/greeting";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { FollowUpCards } from "@/components/engagement/follow-up-cards";
+import { FamilyDueCard } from "@/components/engagement/family-due-card";
 import { MyDoctorsStrip } from "@/components/engagement/my-doctors-strip";
 import { QueuePosition } from "@/components/engagement/queue-position";
 import { HUE_TILE, hueAt } from "@/lib/hues";
@@ -57,9 +59,10 @@ async function PatientHomeContent() {
   const brand =
     (await loadPlatformBranding()).platformName?.trim() || "Docbook";
 
-  const [myDoctors, followUps] = await Promise.all([
+  const [myDoctors, followUps, familyDueList] = await Promise.all([
     listMyDoctors(prisma, ctx.me.user.id, 10),
     listPatientFollowUps(prisma, ctx.me.user.id),
+    familyDue(prisma, ctx.me.user.id).catch(() => []),
   ]);
 
   const upcoming = (await listPatientAppointments(prisma, ctx.me.user.id))
@@ -180,6 +183,8 @@ async function PatientHomeContent() {
           </ul>
         )}
       </section>
+
+      <FamilyDueCard people={familyDueList} />
 
       <FollowUpCards initial={followUps} />
 

@@ -170,3 +170,6 @@ export * from "./notifications/whatsapp-assistant";
 export { overlappingSlots, clashMessage, assertNoHoursClash, type HoursClash } from "./schedules/clashes";
 export * from "./engagement/recall";
 export * from "./prescriptions/certificates";
+export * from "./engagement/lab-values";
+export * from "./engagement/programs";
+export * from "./engagement/family-due";

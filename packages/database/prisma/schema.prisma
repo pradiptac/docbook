@@ -3936,3 +3936,49 @@ model RecallReminder {
   @@index([doctorProfileId, sentAt])
   @@map("recall_reminder")
 }
+
+/// A doctor-set health programme (diabetes, blood pressure, weight, thyroid,
+/// pregnancy): targets the patient logs against, with logging reminders.
+model HealthProgram {
+  id              String    @id @default(cuid())
+  doctorProfileId String
+  patientUserId   String
+  familyMemberId  String?
+  /// Visit where the doctor started it.
+  appointmentId   String?
+  /// diabetes | hypertension | weight | thyroid | pregnancy
+  kind            String
+  /// Targets, e.g. { sysMax: 130, diaMax: 80 } or { fastingMax: 130, afterMealMax: 180 }.
+  targetsJson     Json
+  /// Log at least once every N days.
+  logEveryDays    Int       @default(1)
+  note            String?
+  startDate       DateTime  @db.Date
+  endedAt         DateTime?
+  lastNudgedAt    DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([patientUserId, endedAt])
+  @@index([doctorProfileId, endedAt])
+  @@index([endedAt, lastNudgedAt])
+  @@map("health_program")
+}
+
+/// A lab test result the patient (or care team) entered, for trends.
+model LabValue {
+  id             String   @id @default(cuid())
+  ownerUserId    String
+  familyMemberId String?
+  /// Key from the lab test list (hba1c, tsh, hb, ldl, ...).
+  test           String
+  value          Float
+  takenOn        DateTime @db.Date
+  /// The uploaded report it came from, if any.
+  recordId       String?
+  note           String?
+  createdAt      DateTime @default(now())
+
+  @@index([ownerUserId, test, takenOn])
+  @@map("lab_value")
+}

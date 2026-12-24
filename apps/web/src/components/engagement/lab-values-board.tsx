@@ -1,0 +1,266 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  FlaskConical,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import type { LabFlag, LabTestSpec, LabTrend } from "@docbook/business-logic";
+import { formatDateKey } from "@/lib/format-ist";
+import { DateField } from "@/components/forms/date-field";
+import { TrendLine } from "@/components/engagement/trend-line";
+
+const FLAG: Record<LabFlag, { label: string; chip: string; stroke: string }> = {
+  normal: {
+    label: "In range",
+    chip: "bg-hue-mint-soft text-hue-mint",
+    stroke: "stroke-hue-mint",
+  },
+  high: {
+    label: "High",
+    chip: "bg-hue-rose-soft text-hue-rose",
+    stroke: "stroke-hue-rose",
+  },
+  low: {
+    label: "Low",
+    chip: "bg-hue-amber-soft text-hue-amber",
+    stroke: "stroke-hue-amber",
+  },
+};
+
+function today() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+    new Date(),
+  );
+}
+
+type Family = { id: string; name: string; self: boolean };
+
+/** Type results in from a lab report and see each test's trend. */
+export function LabValuesBoard({ family }: { family: Family[] }) {
+  const [member, setMember] = useState<string>("");
+  const [data, setData] = useState<{
+    tests: Record<string, LabTestSpec>;
+    trends: LabTrend[];
+  } | null>(null);
+  const [test, setTest] = useState("hba1c");
+  const [value, setValue] = useState("");
+  const [date, setDate] = useState(today);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (m: string) => {
+    const res = await fetch(
+      `/api/v1/me/lab-values${m ? `?member=${encodeURIComponent(m)}` : ""}`,
+      { cache: "no-store" },
+    );
+    if (res.ok) setData(await res.json());
+  }, []);
+  useEffect(() => {
+    const id = setTimeout(() => void load(member), 0);
+    return () => clearTimeout(id);
+  }, [load, member]);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/me/lab-values", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          test,
+          value,
+          takenOn: date,
+          familyMemberId: member || null,
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.message ?? "Could not save.");
+      setValue("");
+      await load(member);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: string) {
+    if (!window.confirm("Remove this result?")) return;
+    const res = await fetch(`/api/v1/me/lab-values/${id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) await load(member);
+  }
+
+  const others = family.filter((f) => !f.self);
+  const spec = data?.tests[test];
+
+  return (
+    <section className="uv-panel flex flex-col gap-4 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-hue-lavender-soft text-hue-lavender">
+            <FlaskConical className="size-5" aria-hidden />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold">Lab results</h2>
+            <p className="text-xs text-muted-foreground">
+              Type in numbers from your reports to see how they change. Your
+              doctor sees them too.
+            </p>
+          </div>
+        </div>
+        {others.length ? (
+          <select
+            aria-label="Whose results"
+            className="uv-input h-9 w-auto text-sm"
+            value={member}
+            onChange={(e) => setMember(e.target.value)}
+          >
+            <option value="">Me</option>
+            {others.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </div>
+
+      <form onSubmit={add} className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Test
+          <select
+            className="uv-input h-9 w-auto text-sm"
+            value={test}
+            onChange={(e) => setTest(e.target.value)}
+          >
+            {Object.entries(data?.tests ?? {}).map(([k, t]) => (
+              <option key={k} value={k}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Result{spec ? ` (${spec.unit})` : ""}
+          <input
+            required
+            inputMode="decimal"
+            className="uv-input h-9 w-28 text-sm"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Test date
+          <DateField
+            value={date}
+            max={today()}
+            onChange={setDate}
+            aria-label="Test date"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={busy}
+          className="uv-btn-primary h-9 text-sm"
+        >
+          <Plus className="size-4" aria-hidden />
+          {busy ? "Saving…" : "Add result"}
+        </button>
+      </form>
+      {error ? (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
+
+      {data && data.trends.length ? (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {data.trends.map((t) => {
+            const f = FLAG[t.latest.flag];
+            return (
+              <li
+                key={t.test}
+                className="flex flex-col gap-2 rounded-xl border border-border p-3"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-medium">{t.label}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${f.chip}`}
+                  >
+                    {f.label}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xl font-semibold tabular-nums">
+                    {t.latest.value}{" "}
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {t.unit}
+                    </span>
+                  </span>
+                  {t.change != null && t.change !== 0 ? (
+                    <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground tabular-nums">
+                      {t.change > 0 ? (
+                        <ArrowUpRight className="size-3.5" aria-hidden />
+                      ) : (
+                        <ArrowDownRight className="size-3.5" aria-hidden />
+                      )}
+                      {t.change > 0 ? "+" : ""}
+                      {t.change} since last
+                    </span>
+                  ) : null}
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {formatDateKey(t.latest.date)} · usual range {t.range}
+                </span>
+                <TrendLine
+                  points={t.points.map((p) => p.value)}
+                  className={f.stroke}
+                  label={`${t.label} trend`}
+                />
+                <details className="text-xs">
+                  <summary className="cursor-pointer text-muted-foreground">
+                    All results ({t.points.length})
+                  </summary>
+                  <ul className="mt-1.5 flex flex-col gap-1">
+                    {[...t.points].reverse().map((p) => (
+                      <li
+                        key={p.id}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <span className="tabular-nums">
+                          {formatDateKey(p.date)} · {p.value} {t.unit}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void remove(p.id)}
+                          className="text-muted-foreground hover:text-destructive"
+                          aria-label={`Remove result from ${formatDateKey(p.date)}`}
+                        >
+                          <Trash2 className="size-3.5" aria-hidden />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      ) : data ? (
+        <p className="text-sm text-muted-foreground">
+          No results yet. Add HbA1c, TSH, haemoglobin or cholesterol from your
+          latest report.
+        </p>
+      ) : null}
+    </section>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { CertificatePanel } from "@/components/prescriptions/certificate-panel";
+import { HealthTrackingPanel } from "@/components/engagement/health-tracking-panel";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -643,6 +644,8 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
             </div>
             <FollowUpPicker appointmentId={ws.id} current={ws.followUp?.dueDate ?? null} />
           </section>
+
+          <HealthTrackingPanel appointmentId={ws.id} enabled={started} />
 
           <CertificatePanel appointmentId={ws.id} enabled={started} diagnosis={diagnosis} />
 
