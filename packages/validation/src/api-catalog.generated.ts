@@ -2791,6 +2791,30 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Update my inventory"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/inventory/{id}/order",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Note a reorder you placed: `{ qty }`. Cleared when stock is received."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/inventory/reorder",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Items to reorder now: stock, use per day over 30 days, days left and a suggested quantity."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/clinics/me/lab",
     "area": "Clinics",
@@ -3002,6 +3026,30 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/no-show",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Visits in the next 48 hours with their no-show risk and the reasons."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/no-show",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Ask one patient to confirm (once per visit). Body: `appointmentId`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/oauth-clients",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
@@ -3084,6 +3132,30 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Update my opd counter"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/open-slots",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Free slots over the next 3 days per doctor, with waitlisted patients and recall counts."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/open-slots",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Offer a free slot to a waitlisted patient. Body: `waitlistId`, `startsAt` (ISO)."
   },
   {
     "method": "PUT",
@@ -3183,6 +3255,30 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Send one patient a \"time to come back\" message. Body: `appointmentId`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/recall/campaigns",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Past recall campaigns with how many patients booked afterwards. With `?preview=1` (and `reason`, `doctor`): how many a campaign would reach now."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/recall/campaigns",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Send the recall message to everyone matching. Body: `reason?`, `doctorSlug?` (clinic), `message?` (up to 300 characters)."
   },
   {
     "method": "GET",
@@ -4059,6 +4155,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/no-show",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Visits in the next 48 hours with their no-show risk and the reasons."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/no-show",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Ask one patient to confirm (once per visit). Body: `appointmentId`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/oauth-clients",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -4092,6 +4210,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Revoke my oauth client"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/open-slots",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Free slots over the next 3 days per doctor, with waitlisted patients and recall counts."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/open-slots",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Offer a free slot to a waitlisted patient. Body: `waitlistId`, `startsAt` (ISO)."
   },
   {
     "method": "GET",
@@ -4272,6 +4412,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "Send one patient a \"time to come back\" message with a booking link. Body: `appointmentId`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/recall/campaigns",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Past recall campaigns with how many patients booked afterwards. With `?preview=1` (and `reason`, `doctor`): how many a campaign would reach now."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/recall/campaigns",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Send the recall message to everyone matching. Body: `reason?`, `doctorSlug?` (clinic), `message?` (up to 300 characters)."
   },
   {
     "method": "GET",

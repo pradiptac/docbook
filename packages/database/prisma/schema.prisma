@@ -833,10 +833,14 @@ model InventoryItem {
   expiryDate     DateTime? @db.Date
   /// Last low-stock / expiry alert sent to the owner.
   alertedAt      DateTime?
+  /// Reorder placed (cleared when stock is received).
+  orderedAt      DateTime?
+  orderedQty     Int?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic    Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  movements InventoryMovement[]
 
   @@unique([clinicId, sku])
   @@index([clinicId])
@@ -1279,6 +1283,8 @@ model Appointment {
   bookingChannelRef    String?
   /// Patient tapped "I'll be there" on the day-before reminder.
   patientConfirmedAt   DateTime?
+  /// No-show guard: extra "please confirm" nudge sent to a high-risk visit.
+  riskNudgedAt         DateTime?
   /// HOME_VISIT only: where the doctor goes.
   visitAddress         String?
   visitPincode         String?
@@ -3931,11 +3937,14 @@ model RecallReminder {
   reason          String
   sentByUserId    String
   sentAt          DateTime @default(now())
+  /// Set when sent as part of a recall campaign.
+  campaignId      String?
 
   appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
 
   @@index([appointmentId, reason, sentAt])
   @@index([doctorProfileId, sentAt])
+  @@index([campaignId])
   @@map("recall_reminder")
 }
 
@@ -4018,4 +4027,43 @@ model DoctorReferral {
   @@index([patientUserId])
   @@index([appointmentId])
   @@map("doctor_referral")
+}
+
+/// Every stock change: used, received, counted (correction) or expired.
+/// Usage over time gives days-of-stock-left and reorder suggestions.
+model InventoryMovement {
+  id            String   @id @default(cuid())
+  itemId        String
+  clinicId      String
+  delta         Int
+  /// used | received | count | expired
+  reason        String
+  quantityAfter Int
+  actorUserId   String?
+  createdAt     DateTime @default(now())
+
+  item InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, createdAt])
+  @@index([clinicId, createdAt])
+  @@map("inventory_movement")
+}
+
+/// A recall message sent to many patients at once from the recall list.
+model RecallCampaign {
+  id              String   @id @default(cuid())
+  clinicId        String?
+  doctorProfileId String?
+  /// Filters used: reason (null = all) and, for a clinic, one doctor.
+  reason          String?
+  forDoctorId     String?
+  message         String?
+  sentCount       Int      @default(0)
+  skippedCount    Int      @default(0)
+  createdByUserId String
+  createdAt       DateTime @default(now())
+
+  @@index([clinicId, createdAt])
+  @@index([doctorProfileId, createdAt])
+  @@map("recall_campaign")
 }

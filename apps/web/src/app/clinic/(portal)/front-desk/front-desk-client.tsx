@@ -25,6 +25,14 @@ function Token({ r, tone }: { r: Row; tone: "now" | "wait" | "booked" }) {
       {r.walkIn ? <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">walk-in</span> : null}
       {r.checkedInForm ? <span className="rounded bg-brand-soft px-1 text-[10px] text-brand">form</span> : null}
       {r.late ? <span className="rounded bg-warning-soft px-1 text-[10px] text-warning">late</span> : null}
+      {r.risk ? (
+        <span
+          className={`rounded px-1 text-[10px] ${r.risk.level === "high" ? "bg-hue-rose-soft text-hue-rose" : "bg-hue-amber-soft text-hue-amber"}`}
+          title={`No-show risk: ${r.risk.why}`}
+        >
+          {r.risk.level === "high" ? "may not come" : "unsure"}
+        </span>
+      ) : null}
       {r.patientConfirmed ? (
         <span className="rounded bg-hue-mint-soft px-1 text-[10px] text-hue-mint" title="Patient confirmed from the reminder">
           confirmed

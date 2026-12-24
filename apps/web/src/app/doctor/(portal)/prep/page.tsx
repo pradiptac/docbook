@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarCheck, Clock } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { prepForDay, requireRoles } from "@docbook/business-logic";
+import { prepForDay, requireRoles, visitsAtRisk } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -28,6 +28,14 @@ async function Content({ day }: { day: "today" | "tomorrow" }) {
     redirect("/forbidden");
   }
   const { date, briefs } = await prepForDay(prisma, ctx.me.user.id, day);
+  const doctor = await prisma.doctorProfile.findUnique({ where: { userId: ctx.me.user.id }, select: { id: true } });
+  const risk = new Map(
+    doctor
+      ? (await visitsAtRisk(prisma, { doctorProfileId: doctor.id }, new Date(), 48).catch(() => []))
+          .filter((v) => v.level !== "low")
+          .map((v) => [v.appointmentId, v])
+      : [],
+  );
   const warn = briefs.filter((b) =>
     b.points.some((p) => p.tone === "warn"),
   ).length;
@@ -78,6 +86,15 @@ async function Content({ day }: { day: "today" | "tomorrow" }) {
                     {b.headline}
                   </span>
                   <StatusBadge status={b.status} />
+                  {risk.get(b.appointmentId) ? (
+                    <Link
+                      href="/doctor/slots"
+                      title={risk.get(b.appointmentId)!.reasons.join(" · ")}
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${risk.get(b.appointmentId)!.level === "high" ? "bg-hue-rose-soft text-hue-rose" : "bg-hue-amber-soft text-hue-amber"}`}
+                    >
+                      {risk.get(b.appointmentId)!.level === "high" ? "May not come" : "Unsure to come"}
+                    </Link>
+                  ) : null}
                 </span>
                 <Link
                   href={`/doctor/consult/${b.appointmentId}`}

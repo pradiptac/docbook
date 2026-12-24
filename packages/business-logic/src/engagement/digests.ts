@@ -63,21 +63,23 @@ export async function sendInventoryAlerts(db: PrismaClient, now = new Date()) {
   });
   let alerts = 0;
   for (const { clinicId } of clinics) {
-    const { low, expiring } = await inventoryAlerts(db, clinicId, now);
-    const fresh = [...low, ...expiring].filter((i) => !i.alertedAt);
+    const { low, runningOut, expiring } = await inventoryAlerts(db, clinicId, now);
+    const fresh = [...low, ...runningOut, ...expiring].filter((i) => !i.alertedAt);
     if (!fresh.length) continue;
     const owners = await db.clinicMembership.findMany({ where: { clinicId, role: "OWNER" }, select: { userId: true } });
     const freshLow = low.filter((i) => !i.alertedAt);
     const freshExp = expiring.filter((i) => !i.alertedAt);
+    const freshSoon = runningOut.filter((i) => !i.alertedAt);
     const parts = [
       freshLow.length ? `${freshLow.length} low on stock` : null,
+      freshSoon.length ? `${freshSoon.length} running out within 10 days` : null,
       freshExp.length ? `${freshExp.length} expiring within 30 days` : null,
     ].filter(Boolean);
     const names = [...new Set(fresh.map((i) => i.name))].slice(0, 4).join(", ");
     for (const o of owners) {
       await notifyUser(
         db,
-        { userId: o.userId, kind: "inventory", title: `Inventory: ${parts.join(", ")}`, body: names, href: "/clinic/inventory" },
+        { userId: o.userId, kind: "inventory", title: `Inventory: ${parts.join(", ")}`, body: names, href: "/clinic/inventory#reorder" },
         { now, push: false },
       );
     }

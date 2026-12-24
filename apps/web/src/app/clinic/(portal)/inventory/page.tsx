@@ -5,6 +5,7 @@ import { prisma } from "@docbook/database";
 import {
   getOwnedClinic,
   listInventoryItems,
+  reorderPlan,
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
@@ -14,6 +15,7 @@ import {
   redirectOnMissingClinicBranch,
 } from "@/lib/clinic-portal-redirect";
 import { InventoryClient } from "./inventory-client";
+import { ReorderPanel } from "@/components/engagement/reorder-panel";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -39,8 +41,12 @@ async function Content() {
   if (!clinic) redirect("/forbidden");
 
   let items: Awaited<ReturnType<typeof listInventoryItems>>;
+  let reorder: Awaited<ReturnType<typeof reorderPlan>>;
   try {
-    items = await listInventoryItems(prisma, ctx.me.user.id);
+    [items, reorder] = await Promise.all([
+      listInventoryItems(prisma, ctx.me.user.id),
+      reorderPlan(prisma, ctx.me.user.id),
+    ]);
   } catch (error) {
     redirectOnMissingClinicBranch(ctx.roles, error);
   }
@@ -62,6 +68,7 @@ async function Content() {
       >
         Back to clinic dashboard
       </Link>
+      <ReorderPanel rows={reorder} />
       <div className="uv-fade-up-delay uv-panel p-6">
         <InventoryClient initialItems={items} />
       </div>
@@ -72,7 +79,7 @@ async function Content() {
 export default function ClinicInventoryPage() {
   return (
     <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <Content />
-      </Suspense>
+      <Content />
+    </Suspense>
   );
 }
