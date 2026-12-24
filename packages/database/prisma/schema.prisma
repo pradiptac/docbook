@@ -3259,6 +3259,8 @@ model Coupon {
   specialityIds    String[]    @default([])
   doctorProfileIds String[]    @default([])
   isActive         Boolean     @default(true)
+  /// Set for a personal reward coupon (care points): only this patient can use it.
+  ownerUserId      String?
   /// Live redemptions (reserved or confirmed); released ones give the slot back.
   usedCount        Int         @default(0)
   createdById      String?
@@ -3268,6 +3270,7 @@ model Coupon {
   redemptions CouponRedemption[]
 
   @@index([isActive])
+  @@index([ownerUserId])
   @@map("coupon")
 }
 
@@ -4066,4 +4069,22 @@ model RecallCampaign {
   @@index([clinicId, createdAt])
   @@index([doctorProfileId, createdAt])
   @@map("recall_campaign")
+}
+
+/// Care points ledger: earned for visits, readings, reviews and more;
+/// spent (negative) when turned into a personal coupon.
+model CarePointEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  points    Int
+  /// visit | confirmed | review | feedback | reading | vaccine | programme | redeemed
+  reason    String
+  /// What earned it (appointment, review, IST day…), so it is counted once.
+  refId     String
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, reason, refId])
+  @@index([userId, createdAt])
+  @@map("care_point_entry")
 }

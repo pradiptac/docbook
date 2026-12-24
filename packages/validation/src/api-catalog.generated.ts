@@ -3518,6 +3518,30 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Test my webhook"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/year",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "The owner's clinic year: visits, no-shows, recall bookings, feedback, stock. Query: `y`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/year/card",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "PNG share card of the owner's clinic year. Query: `y`."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/cms/events",
     "area": "CMS",
@@ -4708,6 +4732,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/year",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "The signed-in doctor's year in practice. Query: `y`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/year/card",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "PNG share card of the signed-in doctor's year in practice. Query: `y`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/embed/{slug}",
     "area": "Embed",
     "access": "Public",
@@ -5618,6 +5664,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/points",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Your care points: balance, how to earn, history and reward codes."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/points/redeem",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Turn points into a personal one-time discount code (valid 90 days)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/profile-details",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -5969,6 +6033,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Save wellness reminder settings (all off by default)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/year",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Your year in health: visits, readings, vaccines, points and a next step. Query: `y`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/year/card",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "PNG share card of your year in health (counts only). Query: `y`."
   },
   {
     "method": "POST",

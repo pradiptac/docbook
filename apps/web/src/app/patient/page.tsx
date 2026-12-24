@@ -19,6 +19,11 @@ import {
   listPatientFollowUps,
   requireRoles,
   toAppointmentDto,
+  getPointsConfig,
+  pointsBalance,
+  isRecapSeason,
+  reviewYear,
+  syncCarePoints,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
@@ -31,6 +36,7 @@ import { greetingFor } from "@/lib/greeting";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { FollowUpCards } from "@/components/engagement/follow-up-cards";
 import { FamilyDueCard } from "@/components/engagement/family-due-card";
+import { YearPointsStrip } from "@/components/engagement/year-points-strip";
 import { MyDoctorsStrip } from "@/components/engagement/my-doctors-strip";
 import { QueuePosition } from "@/components/engagement/queue-position";
 import { HUE_TILE, hueAt } from "@/lib/hues";
@@ -59,11 +65,13 @@ async function PatientHomeContent() {
   const brand =
     (await loadPlatformBranding()).platformName?.trim() || "Docbook";
 
-  const [myDoctors, followUps, familyDueList] = await Promise.all([
+  const [myDoctors, followUps, familyDueList, pointsCfg] = await Promise.all([
     listMyDoctors(prisma, ctx.me.user.id, 10),
     listPatientFollowUps(prisma, ctx.me.user.id),
     familyDue(prisma, ctx.me.user.id).catch(() => []),
+    getPointsConfig(prisma),
   ]);
+  const points = pointsCfg.enabled ? await syncCarePoints(prisma, ctx.me.user.id).then(() => pointsBalance(prisma, ctx.me.user.id)).catch(() => null) : null;
 
   const upcoming = (await listPatientAppointments(prisma, ctx.me.user.id))
     .map(toAppointmentDto)
@@ -184,6 +192,7 @@ async function PatientHomeContent() {
         )}
       </section>
 
+      <YearPointsStrip year={reviewYear()} showYear={isRecapSeason()} points={points} redeemAt={pointsCfg.redeemPoints} />
       <FamilyDueCard people={familyDueList} />
 
       <FollowUpCards initial={followUps} />

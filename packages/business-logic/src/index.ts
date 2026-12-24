@@ -179,3 +179,5 @@ export * from "./engagement/weekly";
 export * from "./engagement/recall-campaigns";
 export * from "./engagement/no-show";
 export * from "./engagement/open-slots";
+export * from "./engagement/care-points";
+export * from "./engagement/year";

@@ -1,3 +1,5 @@
+import { sendYearInReview } from "./year";
+import { sendCarePoints } from "./care-points";
 import { sendNoShowGuard } from "./no-show";
 import { sendReferralNudges } from "./referrals";
 import type { PrismaClient } from "@docbook/database";
@@ -56,6 +58,8 @@ export async function runEngagementSweep(
     ["adminDigest", async (d, n) => sendAdminDigests(d, n)],
     ["referrals", async (d, n) => sendReferralNudges(d, n)],
     ["noShowGuard", async (d, n) => sendNoShowGuard(d, n)],
+    ["carePoints", async (d, n) => sendCarePoints(d, n)],
+    ["yearInReview", async (d, n) => sendYearInReview(d, n)],
     // Health programmes due a reading (once a day after 9 am IST).
     ["programs", async (d, n) => sendProgramNudges(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),

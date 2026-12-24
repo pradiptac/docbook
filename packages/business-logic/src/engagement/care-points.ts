@@ -1,0 +1,390 @@
+import { randomBytes } from "node:crypto";
+import type { PrismaClient } from "@docbook/database";
+import { AuthorizationError } from "../authz/permissions";
+import { getSystemSetting } from "../settings/service";
+import { notifyUser } from "./inbox";
+
+/**
+ * Care points: patients earn points for looking after their health (visits,
+ * confirming, readings, reviews, vaccines, finishing a programme) and turn
+ * them into a personal discount code. Earning is worked out from what
+ * already happened, so it is safe to run again: each thing counts once.
+ */
+
+export type PointsConfig = {
+  enabled: boolean;
+  perVisit: number;
+  redeemPoints: number;
+  redeemValuePaise: number;
+};
+export const POINTS_DEFAULTS: PointsConfig = {
+  enabled: true,
+  perVisit: 20,
+  redeemPoints: 200,
+  redeemValuePaise: 10_000,
+};
+
+/** Points per action, relative to a visit. */
+export function pointsTable(perVisit: number) {
+  return {
+    visit: perVisit,
+    confirmed: Math.max(1, Math.round(perVisit / 4)),
+    review: Math.max(1, Math.round(perVisit / 2)),
+    feedback: Math.max(1, Math.round(perVisit / 4)),
+    reading: Math.max(1, Math.round(perVisit / 10)),
+    vaccine: Math.max(1, Math.round(perVisit / 2)),
+    programme: Math.round(perVisit * 1.5),
+  } as const;
+}
+export type EarnReason = keyof ReturnType<typeof pointsTable>;
+
+export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
+  visit: "Visit completed",
+  confirmed: "Confirmed your visit",
+  review: "Reviewed a doctor",
+  feedback: "Shared visit feedback",
+  reading: "Logged a reading",
+  vaccine: "Vaccine recorded",
+  programme: "Finished a health programme",
+  redeemed: "Turned into a discount code",
+};
+
+/** Readings earn on at most this many days a month. */
+export const READING_DAYS_PER_MONTH = 10;
+const DAY = 86_400_000;
+const IST_MS = 330 * 60_000;
+const istDay = (d: Date) =>
+  new Date(d.getTime() + IST_MS).toISOString().slice(0, 10);
+
+function int(raw: string | null, fallback: number, min: number, max: number) {
+  if (raw == null || raw.trim() === "") return fallback;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+}
+
+export async function getPointsConfig(db: PrismaClient): Promise<PointsConfig> {
+  const [on, visit, pts, val] = await Promise.all(
+    [
+      "points.enabled",
+      "points.per_visit",
+      "points.redeem_points",
+      "points.redeem_value_paise",
+    ].map((k) => getSystemSetting(db, k)),
+  );
+  const d = POINTS_DEFAULTS;
+  return {
+    enabled:
+      on!.value == null || on!.value.trim() === ""
+        ? d.enabled
+        : on!.value === "true",
+    perVisit: int(visit!.value, d.perVisit, 1, 1000),
+    redeemPoints: int(pts!.value, d.redeemPoints, 10, 100_000),
+    redeemValuePaise: int(val!.value, d.redeemValuePaise, 100, 1_000_000),
+  };
+}
+
+/** Pure: which reading days earn, at most N per IST month. */
+export function earningReadingDays(
+  days: string[],
+  perMonth = READING_DAYS_PER_MONTH,
+): string[] {
+  const byMonth = new Map<string, number>();
+  const out: string[] = [];
+  for (const d of [...new Set(days)].sort()) {
+    const m = d.slice(0, 7);
+    const n = byMonth.get(m) ?? 0;
+    if (n >= perMonth) continue;
+    byMonth.set(m, n + 1);
+    out.push(d);
+  }
+  return out;
+}
+
+/** Earn points for everything this patient did since the start of last year. Returns points added now. */
+export async function syncCarePoints(
+  db: PrismaClient,
+  userId: string,
+  now = new Date(),
+): Promise<number> {
+  const cfg = await getPointsConfig(db);
+  if (!cfg.enabled) return 0;
+  const t = pointsTable(cfg.perVisit);
+  const since = new Date(
+    Date.UTC(new Date(now.getTime() + IST_MS).getUTCFullYear() - 1, 0, 1) -
+      IST_MS,
+  );
+  const [visits, reviews, feedback, readings, vaccines, programmes] =
+    await Promise.all([
+      db.appointment.findMany({
+        where: {
+          patientUserId: userId,
+          status: "COMPLETED",
+          startsAt: { gte: since, lte: now },
+        },
+        select: { id: true, patientConfirmedAt: true, startsAt: true },
+      }),
+      db.doctorReview.findMany({
+        where: { patientUserId: userId, createdAt: { gte: since } },
+        select: { id: true, createdAt: true },
+      }),
+      db.visitFeedback.findMany({
+        where: { patientUserId: userId, createdAt: { gte: since } },
+        select: { id: true, createdAt: true },
+      }),
+      db.vitalReading.findMany({
+        where: {
+          ownerUserId: userId,
+          recordedByUserId: null,
+          takenAt: { gte: since, lte: now },
+        },
+        select: { takenAt: true },
+      }),
+      db.vaccineDose.findMany({
+        where: { userId, givenOn: { gte: since, lte: now } },
+        select: { id: true, givenOn: true },
+      }),
+      db.healthProgram.findMany({
+        where: { patientUserId: userId, endedAt: { gte: since, lte: now } },
+        select: { id: true, startDate: true, endedAt: true },
+      }),
+    ]);
+  type Row = {
+    userId: string;
+    points: number;
+    reason: EarnReason;
+    refId: string;
+    createdAt: Date;
+  };
+  const rows: Row[] = [];
+  const add = (reason: EarnReason, refId: string, at: Date) =>
+    rows.push({ userId, points: t[reason], reason, refId, createdAt: at });
+  for (const v of visits) {
+    add("visit", v.id, v.startsAt);
+    if (v.patientConfirmedAt) add("confirmed", v.id, v.startsAt);
+  }
+  for (const r of reviews) add("review", r.id, r.createdAt);
+  for (const f of feedback) add("feedback", f.id, f.createdAt);
+  for (const d of earningReadingDays(readings.map((r) => istDay(r.takenAt))))
+    add("reading", d, new Date(`${d}T06:30:00Z`));
+  for (const v of vaccines) add("vaccine", v.id, v.givenOn!);
+  // A programme counts once it ran at least 4 weeks.
+  for (const p of programmes)
+    if (p.endedAt!.getTime() - p.startDate.getTime() >= 28 * DAY)
+      add("programme", p.id, p.endedAt!);
+  if (!rows.length) return 0;
+  const before = await pointsBalance(db, userId);
+  const r = await db.carePointEntry.createMany({
+    data: rows,
+    skipDuplicates: true,
+  });
+  return r.count ? (await pointsBalance(db, userId)) - before : 0;
+}
+
+export async function pointsBalance(db: PrismaClient, userId: string) {
+  const a = await db.carePointEntry.aggregate({
+    where: { userId },
+    _sum: { points: true },
+  });
+  return a._sum.points ?? 0;
+}
+
+export type CarePointsView = {
+  enabled: boolean;
+  balance: number;
+  earnedThisYear: number;
+  redeemPoints: number;
+  redeemValuePaise: number;
+  table: Record<EarnReason, number>;
+  readingDaysPerMonth: number;
+  history: Array<{
+    id: string;
+    points: number;
+    reason: string;
+    label: string;
+    at: string;
+  }>;
+  rewards: Array<{
+    code: string;
+    valuePaise: number;
+    endsAt: string | null;
+    used: boolean;
+    expired: boolean;
+  }>;
+};
+
+export async function carePointsView(
+  db: PrismaClient,
+  userId: string,
+  now = new Date(),
+): Promise<CarePointsView> {
+  const cfg = await getPointsConfig(db);
+  if (cfg.enabled) await syncCarePoints(db, userId, now);
+  const yearStart = new Date(
+    Date.UTC(new Date(now.getTime() + IST_MS).getUTCFullYear(), 0, 1) - IST_MS,
+  );
+  const [balance, year, history, coupons] = await Promise.all([
+    pointsBalance(db, userId),
+    db.carePointEntry.aggregate({
+      where: { userId, points: { gt: 0 }, createdAt: { gte: yearStart } },
+      _sum: { points: true },
+    }),
+    db.carePointEntry.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+    db.coupon.findMany({
+      where: { ownerUserId: userId },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: {
+        code: true,
+        value: true,
+        endsAt: true,
+        usedCount: true,
+        isActive: true,
+      },
+    }),
+  ]);
+  return {
+    enabled: cfg.enabled,
+    balance,
+    earnedThisYear: year._sum.points ?? 0,
+    redeemPoints: cfg.redeemPoints,
+    redeemValuePaise: cfg.redeemValuePaise,
+    table: pointsTable(cfg.perVisit),
+    readingDaysPerMonth: READING_DAYS_PER_MONTH,
+    history: history.map((h) => ({
+      id: h.id,
+      points: h.points,
+      reason: h.reason,
+      label: EARN_LABEL[h.reason as EarnReason] ?? h.reason,
+      at: h.createdAt.toISOString(),
+    })),
+    rewards: coupons.map((c) => ({
+      code: c.code,
+      valuePaise: c.value,
+      endsAt: c.endsAt?.toISOString() ?? null,
+      used: c.usedCount > 0,
+      expired: !c.isActive || (c.endsAt != null && c.endsAt <= now),
+    })),
+  };
+}
+
+const REWARD_DAYS = 90;
+
+/** Spend points for a personal one-time discount code. */
+export async function redeemCarePoints(
+  db: PrismaClient,
+  userId: string,
+  now = new Date(),
+) {
+  const cfg = await getPointsConfig(db);
+  if (!cfg.enabled)
+    throw new AuthorizationError(
+      "POINTS_OFF",
+      "Care points are turned off.",
+      403,
+    );
+  return db.$transaction(async (tx) => {
+    // One redeem at a time per patient.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`points:${userId}`}))`;
+    const a = await tx.carePointEntry.aggregate({
+      where: { userId },
+      _sum: { points: true },
+    });
+    const balance = a._sum.points ?? 0;
+    if (balance < cfg.redeemPoints) {
+      throw new AuthorizationError(
+        "POINTS_LOW",
+        `You need ${cfg.redeemPoints} points. You have ${balance}.`,
+        400,
+      );
+    }
+    const code = `CARE-${randomBytes(4).toString("hex").toUpperCase()}`;
+    const coupon = await tx.coupon.create({
+      data: {
+        code,
+        description: `Care points reward (${cfg.redeemPoints} points)`,
+        kind: "FLAT",
+        value: cfg.redeemValuePaise,
+        totalLimit: 1,
+        perUserLimit: 1,
+        startsAt: now,
+        endsAt: new Date(now.getTime() + REWARD_DAYS * DAY),
+        scope: "ALL",
+        ownerUserId: userId,
+        createdById: userId,
+      },
+    });
+    await tx.carePointEntry.create({
+      data: {
+        userId,
+        points: -cfg.redeemPoints,
+        reason: "redeemed",
+        refId: coupon.id,
+        note: code,
+        createdAt: now,
+      },
+    });
+    return {
+      code,
+      valuePaise: cfg.redeemValuePaise,
+      endsAt: coupon.endsAt!.toISOString(),
+      balance: balance - cfg.redeemPoints,
+    };
+  });
+}
+
+/** Sweep: earn points for patients active in the last 2 days; tell them once they can redeem. */
+export async function sendCarePoints(db: PrismaClient, now = new Date()) {
+  const cfg = await getPointsConfig(db);
+  if (!cfg.enabled) return { carePoints: 0 };
+  const since = new Date(now.getTime() - 2 * DAY);
+  const [a, r, v] = await Promise.all([
+    db.appointment.findMany({
+      where: { status: "COMPLETED", updatedAt: { gte: since } },
+      distinct: ["patientUserId"],
+      select: { patientUserId: true },
+      take: 2000,
+    }),
+    db.doctorReview.findMany({
+      where: { createdAt: { gte: since } },
+      distinct: ["patientUserId"],
+      select: { patientUserId: true },
+      take: 2000,
+    }),
+    db.vitalReading.findMany({
+      where: { createdAt: { gte: since }, recordedByUserId: null },
+      distinct: ["ownerUserId"],
+      select: { ownerUserId: true },
+      take: 2000,
+    }),
+  ]);
+  const users = new Set([
+    ...a.map((x) => x.patientUserId),
+    ...r.map((x) => x.patientUserId),
+    ...v.map((x) => x.ownerUserId),
+  ]);
+  let synced = 0;
+  for (const userId of users) {
+    const added = await syncCarePoints(db, userId, now);
+    if (!added) continue;
+    synced += 1;
+    const balance = await pointsBalance(db, userId);
+    if (balance >= cfg.redeemPoints && balance - added < cfg.redeemPoints) {
+      await notifyUser(
+        db,
+        {
+          userId,
+          kind: "appointment",
+          title: `You have ${balance} care points`,
+          body: `Turn ${cfg.redeemPoints} points into ₹${cfg.redeemValuePaise / 100} off your next visit.`,
+          href: "/patient/points",
+        },
+        { now },
+      );
+    }
+  }
+  return { carePoints: synced };
+}

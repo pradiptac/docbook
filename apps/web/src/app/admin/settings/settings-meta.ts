@@ -164,6 +164,23 @@ export function settingOptions(key: string): SettingOption[] | null {
       }));
     case "referral.expiry_days":
       return [30, 60, 90, 180, 365].map((d) => ({ value: String(d), label: `${d} days${d === 90 ? " (default)" : ""}` }));
+    case "points.enabled":
+      return [
+        { value: "true", label: "On: patients earn care points (default)" },
+        { value: "false", label: "Off: hide care points" },
+      ];
+    case "points.per_visit":
+      return [10, 20, 30, 50].map((p) => ({
+        value: String(p),
+        label: `${p} points per visit${p === 20 ? " (default)" : ""}; other actions scale with it`,
+      }));
+    case "points.redeem_points":
+      return [100, 200, 300, 500].map((p) => ({ value: String(p), label: `${p} points${p === 200 ? " (default)" : ""}` }));
+    case "points.redeem_value_paise":
+      return [5_000, 10_000, 15_000, 20_000].map((p) => ({
+        value: String(p),
+        label: `₹${p / 100} off${p === 10_000 ? " (default)" : ""}`,
+      }));
     case "offers.combine_coupon_credit":
       return [
         { value: "false", label: "No: a coupon or credit, not both (default)" },
@@ -247,7 +264,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "offers",
     label: "Plans and offers",
-    description: "Patient care plans, referral credit and how offers combine at checkout. Coupons are managed under Coupons.",
+    description: "Patient care plans, referral credit, care points and how offers combine at checkout. Coupons are managed under Coupons.",
   },
   {
     id: "labs",
@@ -391,6 +408,10 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "referral.credit_paise": "Referral credit for each side",
   "referral.expiry_days": "Referral credit expires after",
   "offers.combine_coupon_credit": "Credit with a coupon on one order",
+  "points.enabled": "Care points for patients",
+  "points.per_visit": "Points for a completed visit",
+  "points.redeem_points": "Points needed for a reward",
+  "points.redeem_value_paise": "Reward value (one-time code)",
   "sms.app_link_template_id": "DLT template id for \"Send me the app\" SMS (blank hides the form)",
   "labs.enabled": "Patient lab tests",
   "labs.booking_days": "Collection and lab-visit slots open",
