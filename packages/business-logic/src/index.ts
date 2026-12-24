@@ -159,3 +159,4 @@ export * from "./timeline/share-links";
 export * from "./discovery/symptom-check";
 export * from "./discovery/symptom-check-service";
 export * from "./notifications/whatsapp-assistant";
+export { overlappingSlots, clashMessage, assertNoHoursClash, type HoursClash } from "./schedules/clashes";
