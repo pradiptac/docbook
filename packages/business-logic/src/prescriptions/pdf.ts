@@ -137,10 +137,16 @@ const MODALITY: Record<string, string> = {
 export async function renderPrescriptionPdf(
   s: RxSnapshot,
   images: RxPdfImages = {},
-  opts: { verifyUrl?: string | null; replaced?: boolean } = {},
+  opts: {
+    verifyUrl?: string | null;
+    replaced?: boolean;
+    /** Print a certificate (title and statement) in place of the prescription body. */
+    certificate?: { title: string; statement: string; remarks: string | null };
+  } = {},
 ): Promise<Buffer> {
+  const cert = opts.certificate ?? null;
   const doc = await PDFDocument.create();
-  doc.setTitle(pdfSafe(`Prescription ${s.rxNumber ?? ""} - ${s.patient.name}`));
+  doc.setTitle(pdfSafe(`${cert ? cert.title : "Prescription"} ${s.rxNumber ?? ""} - ${s.patient.name}`));
   doc.setAuthor(pdfSafe(s.doctor.name));
   doc.setCreator("Docbook");
   const regular = await doc.embedFont(StandardFonts.Helvetica);
@@ -246,7 +252,7 @@ export async function renderPrescriptionPdf(
         }
       }
     } else {
-      rightText("PRESCRIPTION", colRight, ry, 9, bold, accent);
+      rightText(cert ? "CERTIFICATE" : "PRESCRIPTION", colRight, ry, 9, bold, accent);
       ry -= 13;
       if (s.rxNumber) {
         rightText(s.rxNumber, colRight, ry, 10, bold);
@@ -261,7 +267,7 @@ export async function renderPrescriptionPdf(
   const ensure = (need: number) => {
     if (y - need < 150) {
       header();
-      text("Prescription continued", M, y, 8.5, regular, MUTED);
+      text(cert ? "Certificate continued" : "Prescription continued", M, y, 8.5, regular, MUTED);
       y -= 16;
     }
   };
@@ -286,7 +292,7 @@ export async function renderPrescriptionPdf(
     ["Date", formatIstDate(s.visit.date)],
     ["Visit", MODALITY[s.visit.modality] ?? s.visit.modality],
     [
-      s.letterhead.kind === "clinic" ? "RX no." : "Place",
+      s.letterhead.kind === "clinic" ? (cert ? "Cert. no." : "RX no.") : "Place",
       (s.letterhead.kind === "clinic" ? s.rxNumber : s.visit.place) ?? "-",
     ],
   ];
@@ -317,6 +323,19 @@ export async function renderPrescriptionPdf(
     }
     y -= 4;
   };
+  if (cert) {
+    y -= 18;
+    const tw = bold.widthOfTextAtSize(pdfSafe(cert.title), 17);
+    text(cert.title, (W - tw) / 2, y, 17, bold, accent);
+    y -= 34;
+    for (const l of wrap(cert.statement, regular, 11.5, W - 2 * M)) {
+      ensure(20);
+      text(l, M, y, 11.5);
+      y -= 19;
+    }
+    y -= 10;
+    section("Remarks", cert.remarks);
+  }
   const safetyLine = [
     s.patient.allergies?.length ? `Allergies: ${s.patient.allergies.join(", ")}` : null,
     s.patient.pregnancy === "pregnant" ? "Pregnant" : s.patient.pregnancy === "breastfeeding" ? "Breastfeeding" : null,
@@ -324,6 +343,7 @@ export async function renderPrescriptionPdf(
   ]
     .filter(Boolean)
     .join(" · ");
+  if (!cert) {
   section("Safety", safetyLine || null);
   section("Complaints", s.complaints);
   const vit = Object.entries(s.vitals ?? {})
@@ -442,6 +462,7 @@ export async function renderPrescriptionPdf(
   section("Notes", s.notes);
   if (s.followUpDate)
     section("Follow-up", `On ${formatIstDate(`${s.followUpDate}T06:00:00Z`)}`);
+  }
 
   /* ---------- signature + verify (always on the last page) ---------- */
   ensure(120);
@@ -453,7 +474,7 @@ export async function renderPrescriptionPdf(
     text(`Code ${s.verifyCode}`, M + 84, baseY + 45, 8.5, regular, MUTED);
     if (s.rxNumber)
       text(
-        `${s.rxNumber} · version ${s.version}`,
+        cert ? s.rxNumber : `${s.rxNumber} · version ${s.version}`,
         M + 84,
         baseY + 33,
         8.5,
@@ -462,7 +483,7 @@ export async function renderPrescriptionPdf(
       );
     if (opts.replaced)
       text(
-        "This version was replaced",
+        cert ? "This certificate was withdrawn" : "This version was replaced",
         M + 84,
         baseY + 20,
         8.5,

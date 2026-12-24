@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { prisma } from "@docbook/database";
 import {
+  loadCertificateForViewer,
   loadPrescriptionForViewer,
   readObjectOrNull,
   renderPrescriptionPdf,
@@ -12,13 +13,22 @@ export function rxVerifyUrl(code: string) {
   return `${publicBaseUrl()}/rx/${code}`;
 }
 
+export function certVerifyUrl(code: string) {
+  return `${publicBaseUrl()}/cert/${code}`;
+}
+
 /** Render a snapshot with its logo, signature and verify QR. */
 export async function snapshotPdf(
   snapshot: RxSnapshot,
-  opts: { replaced?: boolean } = {},
+  opts: {
+    replaced?: boolean;
+    certificate?: { title: string; statement: string; remarks: string | null };
+  } = {},
 ) {
   const verifyUrl = snapshot.verifyCode
-    ? rxVerifyUrl(snapshot.verifyCode)
+    ? opts.certificate
+      ? certVerifyUrl(snapshot.verifyCode)
+      : rxVerifyUrl(snapshot.verifyCode)
     : null;
   const [logo, signature, qr] = await Promise.all([
     readObjectOrNull(snapshot.letterhead.logoKey),
@@ -37,7 +47,7 @@ export async function snapshotPdf(
   const pdf = await renderPrescriptionPdf(
     snapshot,
     { logo, signature, qr },
-    { verifyUrl, replaced: opts.replaced },
+    { verifyUrl, replaced: opts.replaced, certificate: opts.certificate },
   );
   const name =
     `${snapshot.rxNumber ?? "prescription"}-${snapshot.patient.name}`.replace(
@@ -68,4 +78,20 @@ export async function prescriptionPdfFor(
     prescriptionId,
   );
   return snapshotPdf(snapshot, { replaced });
+}
+
+/** A medical certificate PDF for a viewer allowed to see it. */
+export async function certificatePdfFor(
+  viewer: { userId: string; isAdmin: boolean },
+  id: string,
+) {
+  const { snapshot, print, certificate } = await loadCertificateForViewer(
+    prisma,
+    viewer,
+    id,
+  );
+  return snapshotPdf(snapshot, {
+    certificate: print,
+    replaced: Boolean(certificate.revokedAt),
+  });
 }

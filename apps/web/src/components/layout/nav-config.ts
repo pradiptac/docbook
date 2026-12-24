@@ -1,5 +1,6 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
+  BellRing,
   Bell,
   UsersRound,
   BarChart3,
@@ -117,6 +118,7 @@ const DOCTOR_NAV: NavGroup[] = [
         icon: FileText,
       },
       { href: "/doctor/refills", label: "Refill requests", icon: Pill },
+      { href: "/doctor/recall", label: "Recall list", icon: BellRing },
       {
         href: "/doctor/analytics",
         label: "Analytics",
@@ -172,6 +174,7 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/feedback", label: "Feedback", icon: Smile, ownerOnly: true },
       { href: "/clinic/patients", label: "Patients", icon: BookUser },
       { href: "/clinic/prescriptions", label: "Prescriptions", icon: FileText, ownerOnly: true },
+      { href: "/clinic/recall", label: "Recall list", icon: BellRing, ownerOnly: true },
       { href: "/clinic/roster", label: "Roster", icon: CalendarClock },
       { href: "/clinic/announcements", label: "Announcements", icon: Megaphone, ownerOnly: true },
       {
