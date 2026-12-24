@@ -69,7 +69,13 @@ function DoctorCard({ doctor }: { doctor: DoctorSearchResult }) {
         </View>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.lg }}>
-        {doctor.primaryLocation?.city ? <Meta icon="location-outline" hue="peach" text={doctor.primaryLocation.city} /> : null}
+        {doctor.primaryLocation?.city ? (
+          <Meta
+            icon="location-outline"
+            hue="peach"
+            text={`${doctor.primaryLocation.city}${(doctor.placeCount ?? 0) > 1 ? ` · ${doctor.placeCount} places` : ""}`}
+          />
+        ) : null}
         {doctor.consultationFeePaise != null ? <Meta icon="wallet-outline" hue="mint" text={rupees(doctor.consultationFeePaise)} /> : null}
         {next ? <Meta icon="time-outline" hue="sky" text={`${dayChipLabel(istYmdOf(next))}, ${formatIstTime(next)}`} /> : null}
         {doctor.consultsDone ? <Meta icon="checkmark-circle-outline" hue="lavender" text={`${doctor.consultsDone} consults`} /> : null}

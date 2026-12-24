@@ -30,6 +30,7 @@ export * from "./storage/object-store";
 export * from "./storage/images";
 export * from "./storage/record-store";
 export * from "./doctors/service";
+export * from "./doctors/places";
 export { slugifyDoctorName } from "./doctors/slug";
 export * from "./doctors/promo-templates";
 export * from "./doctors/promote";

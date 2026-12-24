@@ -12,6 +12,25 @@ const doctorCardInclude = {
   },
 } satisfies Prisma.DoctorProfileInclude;
 
+/** Search rows also carry the clinics a doctor is linked to (their other places). */
+const doctorSearchInclude = {
+  ...doctorCardInclude,
+  associations: {
+    where: {
+      status: "ACTIVE" as const,
+      clinic: { verificationStatus: "APPROVED" as const },
+      branch: { isActive: true },
+    },
+    orderBy: { activatedAt: "asc" as const },
+    select: {
+      branch: { select: { id: true, name: true, city: true, state: true } },
+      clinic: { select: { name: true } },
+    },
+  },
+} satisfies Prisma.DoctorProfileInclude;
+
+type DoctorSearchRow = Prisma.DoctorProfileGetPayload<{ include: typeof doctorSearchInclude }>;
+
 export type DoctorCard = Prisma.DoctorProfileGetPayload<{
   include: typeof doctorCardInclude;
 }>;
@@ -175,16 +194,31 @@ export async function searchDoctors(
       },
     };
   }
+  // A doctor practises in a city through their own chamber or a clinic they
+  // are linked to, so either counts.
+  let placeFilter: Prisma.DoctorProfileWhereInput | null = null;
   if (query.city || query.state) {
-    where.locations = {
-      some: {
-        ...(query.city
-          ? { city: { equals: query.city, mode: "insensitive" } }
-          : {}),
-        ...(query.state
-          ? { state: { equals: query.state, mode: "insensitive" } }
-          : {}),
-      },
+    const place = {
+      ...(query.city
+        ? { city: { equals: query.city, mode: "insensitive" as const } }
+        : {}),
+      ...(query.state
+        ? { state: { equals: query.state, mode: "insensitive" as const } }
+        : {}),
+    };
+    placeFilter = {
+      OR: [
+        { locations: { some: place } },
+        {
+          associations: {
+            some: {
+              status: "ACTIVE",
+              clinic: { verificationStatus: "APPROVED" },
+              branch: { ...place, isActive: true },
+            },
+          },
+        },
+      ],
     };
   }
 
@@ -222,6 +256,9 @@ export async function searchDoctors(
       },
     ];
   }
+  if (placeFilter) {
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []), placeFilter];
+  }
 
   const orderBy: Prisma.DoctorProfileOrderByWithRelationInput[] = [
     { isFeatured: "desc" },
@@ -232,7 +269,7 @@ export async function searchDoctors(
   const offset = query.offset ?? 0;
   const nextMap = new Map<string, string | null>();
   let total: number;
-  let rows: DoctorCard[];
+  let rows: DoctorSearchRow[];
 
   if (query.available) {
     // Availability needs the slot engine per doctor, so scan a bounded
@@ -240,7 +277,7 @@ export async function searchDoctors(
     const days = AVAILABLE_WINDOW_DAYS[query.available];
     const candidates = await db.doctorProfile.findMany({
       where,
-      include: doctorCardInclude,
+      include: doctorSearchInclude,
       orderBy,
       take: AVAILABLE_SCAN_LIMIT,
     });
@@ -259,7 +296,7 @@ export async function searchDoctors(
       db.doctorProfile.count({ where }),
       db.doctorProfile.findMany({
         where,
-        include: doctorCardInclude,
+        include: doctorSearchInclude,
         orderBy,
         take: query.limit,
         skip: offset,
@@ -287,11 +324,11 @@ export async function searchDoctors(
       if (picks.length) {
         const sponsoredRows = await db.doctorProfile.findMany({
           where: { AND: [where, { id: { in: picks.map((p) => p.doctorProfileId) } }] },
-          include: doctorCardInclude,
+          include: doctorSearchInclude,
         });
         const ordered = picks
           .map((p) => sponsoredRows.find((r) => r.id === p.doctorProfileId))
-          .filter((r): r is DoctorCard => Boolean(r));
+          .filter((r): r is DoctorSearchRow => Boolean(r));
         for (const r of ordered) sponsoredFor.set(r.id, picks.find((p) => p.doctorProfileId === r.id)!.campaignId);
         if (ordered.length) {
           rows = [...ordered, ...rows.filter((r) => !sponsoredFor.has(r.id))];
@@ -311,7 +348,18 @@ export async function searchDoctors(
     rows.map((r) => r.id),
   ).catch(() => new Map<string, { consultsDone: number | null; responseMin: number | null }>());
   const results = rows.map((doctor) => {
-    const primary = doctor.locations[0] ?? null;
+    // Own chambers first, then linked clinics; a city search shows the place in that city.
+    const places = [
+      ...doctor.locations.map((l) => ({ id: l.id, name: l.name, city: l.city, state: l.state })),
+      ...doctor.associations.map((a) => ({
+        id: a.branch.id,
+        name: a.clinic.name,
+        city: a.branch.city,
+        state: a.branch.state,
+      })),
+    ];
+    const wanted = query.city?.trim().toLowerCase();
+    const primary = (wanted && places.find((p) => p.city.toLowerCase() === wanted)) || places[0] || null;
     const promotedActive =
       doctor.isFeatured &&
       (!doctor.promotedUntil ||
@@ -340,6 +388,8 @@ export async function searchDoctors(
             state: primary.state,
           }
         : null,
+      /** Own chambers plus linked clinics. */
+      placeCount: places.length,
       nextAvailableAt: nextMap.get(doctor.id) ?? null,
       consultsDone: badges.get(doctor.id)?.consultsDone ?? null,
       responseMin: badges.get(doctor.id)?.responseMin ?? null,

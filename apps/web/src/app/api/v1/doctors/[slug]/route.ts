@@ -1,6 +1,10 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getPublicDoctorBySlug, toDoctorDto } from "@docbook/business-logic";
+import {
+  getPublicDoctorBySlug,
+  listDoctorPlaces,
+  toDoctorDto,
+} from "@docbook/business-logic";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
@@ -16,7 +20,12 @@ export async function GET(_request: Request, context: Ctx) {
     );
   }
 
-  return Response.json(toDoctorDto(doctor, { public: true }), {
-    headers: { "cache-control": "public, max-age=30" },
-  });
+  // Every place the doctor practises: own chambers and linked clinics.
+  const places = await listDoctorPlaces(prisma, doctor.id).catch(() => []);
+  return Response.json(
+    { ...toDoctorDto(doctor, { public: true }), places },
+    {
+      headers: { "cache-control": "public, max-age=30" },
+    },
+  );
 }

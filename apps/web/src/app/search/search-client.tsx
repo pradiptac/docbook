@@ -25,6 +25,7 @@ type DoctorResult = {
   reviewCount: number;
   specialities: Array<{ id: string; name: string; slug: string }>;
   primaryLocation: { id: string; name: string; city: string; state: string } | null;
+  placeCount?: number;
   nextAvailableAt: string | null;
   /** Paid promotion that is active now; always labelled on the card. */
   isFeatured?: boolean;
@@ -870,8 +871,9 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
   const t = useT();
   const fee = formatPublicFee(d.consultationFeePaise);
   const speciality = d.specialities.map((s) => s.name).join(", ") || "Doctor";
+  const morePlaces = (d.placeCount ?? 0) > 1 ? ` · +${(d.placeCount ?? 0) - 1} more ${(d.placeCount ?? 0) > 2 ? "places" : "place"}` : "";
   const location = d.primaryLocation
-    ? `${d.primaryLocation.name}, ${d.primaryLocation.city}`
+    ? `${d.primaryLocation.name}, ${d.primaryLocation.city}${morePlaces}`
     : null;
   const placement = d.placement ?? (d.isFeatured ? "featured" : null);
   const seenRef = useListingImpression(d.id, placement, d.campaignId);

@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { BadgeCheck, CalendarClock, Clock3, GraduationCap, House, Languages, MapPin, Video } from "lucide-react";
+import { BadgeCheck, Building2, CalendarClock, Clock3, GraduationCap, House, Languages, MapPin, Video } from "lucide-react";
 import { SaveDoctorButton } from "@/components/engagement/save-doctor-button";
 import { prisma } from "@docbook/database";
 import { ProfileBlocks } from "@/components/cms/profile-blocks";
@@ -21,6 +21,8 @@ import {
   getDoctorProfileExtras,
   listSimilarDoctors,
   listDoctorAcceptedInsurers,
+  listDoctorPlaces,
+  type DoctorPlace,
 } from "@docbook/business-logic";
 import { InsuranceChips } from "@/components/discovery/insurance-chips";
 import { JsonLdScript } from "@/components/seo/json-ld";
@@ -108,7 +110,7 @@ async function Content({ params, searchParams }: Props) {
   if (!doctor) notFound();
   const primarySpeciality = doctor.specialities[0]?.speciality ?? null;
   const primaryCity = doctor.locations[0]?.city ?? null;
-  const [reviews, extras, similar, acceptedInsurers] = await Promise.all([
+  const [reviews, extras, similar, acceptedInsurers, places] = await Promise.all([
     listDoctorReviews(prisma, slug),
     getDoctorProfileExtras(prisma, doctor.id),
     doctor.isDemo
@@ -119,6 +121,7 @@ async function Content({ params, searchParams }: Props) {
           city: primaryCity,
         }).catch(() => []),
     listDoctorAcceptedInsurers(prisma, doctor.id).catch(() => []),
+    listDoctorPlaces(prisma, doctor.id).catch(() => [] as DoctorPlace[]),
   ]);
   const ctx = await getCurrentUserContext();
   const isOwner = Boolean(
@@ -373,36 +376,11 @@ async function Content({ params, searchParams }: Props) {
           <CareerTimeline extras={extras} />
           <MembershipsAndAwards extras={extras} />
 
-          <ProfileSection title="Where to visit">
-            {doctor.locations.length === 0 ? (
+          <ProfileSection title={places.length > 1 ? `Where to visit · ${places.length} places` : "Where to visit"}>
+            {places.length === 0 ? (
               <p className="text-sm text-muted-foreground">Location shared at booking.</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-border/60">
-                {doctor.locations.map((l) => (
-                  <li key={l.id} className="py-4 first:pt-0 last:pb-0">
-                    <p className="text-[15px] font-semibold text-foreground">{l.name}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                      {l.addressLine1}
-                      {l.addressLine2 ? `, ${l.addressLine2}` : ""}
-                      <br />
-                      {l.city}, {l.state} {l.pinCode}
-                    </p>
-                    {l.latitude != null && l.longitude != null ? (
-                      <a
-                        href={
-                          l.googleMapsUrl ||
-                          `https://www.google.com/maps/dir/?api=1&destination=${l.latitude},${l.longitude}`
-                        }
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline"
-                      >
-                        Get directions
-                      </a>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+              <PlacesList places={places} doctorSlug={doctor.slug} />
             )}
           </ProfileSection>
 
@@ -490,5 +468,88 @@ export default async function PublicDoctorPage({
         </Suspense>
       </main>
     </div>
+  );
+}
+
+/** Own chambers and linked clinics, each with its address, hours, fee and a booking link. */
+function PlacesList({ places, doctorSlug }: { places: DoctorPlace[]; doctorSlug: string }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {places.map((p) => {
+        const fee = formatPublicFee(p.feePaise);
+        const bookHref = `/book/${doctorSlug}?${p.kind === "chamber" ? "locationId" : "associationId"}=${encodeURIComponent(p.id)}`;
+        return (
+          <li key={`${p.kind}-${p.id}`} className="flex gap-3 rounded-2xl border border-border/70 p-4">
+            <span
+              aria-hidden
+              className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${
+                p.kind === "chamber" ? "bg-hue-teal-soft text-hue-teal" : "bg-hue-sky-soft text-hue-sky"
+              }`}
+            >
+              {p.kind === "chamber" ? <House className="size-5" /> : <Building2 className="size-5" />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-[15px] font-semibold text-foreground">
+                  {p.clinic ? (
+                    <Link href={`/clinic/${p.clinic.slug}`} className="hover:underline">
+                      {p.clinic.name}
+                    </Link>
+                  ) : (
+                    p.name
+                  )}
+                </p>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                    p.kind === "chamber" ? "bg-hue-teal-soft text-hue-teal" : "bg-hue-sky-soft text-hue-sky"
+                  }`}
+                >
+                  {p.kind === "chamber" ? "Own chamber" : "Clinic"}
+                </span>
+              </div>
+              {p.clinic && p.name !== p.clinic.name ? (
+                <p className="mt-0.5 text-sm text-muted-foreground">{p.name}</p>
+              ) : null}
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {p.addressLine1}
+                {p.addressLine2 ? `, ${p.addressLine2}` : ""}, {p.city}, {p.state} {p.pinCode}
+              </p>
+              {p.hours || fee ? (
+                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground">
+                  {p.hours ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock3 className="size-4 text-hue-amber" aria-hidden />
+                      {p.hours}
+                    </span>
+                  ) : null}
+                  {fee ? <span className="text-muted-foreground">Fee {fee}</span> : null}
+                </p>
+              ) : null}
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+                {p.bookable ? (
+                  <Link
+                    href={bookHref}
+                    className="inline-flex min-h-10 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline"
+                  >
+                    Book here
+                  </Link>
+                ) : null}
+                {p.mapsUrl ? (
+                  <a
+                    href={p.mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-brand underline-offset-4 hover:underline"
+                  >
+                    <MapPin className="size-4" aria-hidden />
+                    Get directions
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
