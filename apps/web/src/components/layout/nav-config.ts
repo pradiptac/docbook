@@ -394,6 +394,7 @@ const PATIENT_NAV: NavGroup[] = [
         labelKey: "engage.family",
         icon: Users,
       },
+      { href: "/patient/caregivers", label: "Family care", icon: HeartHandshake },
       {
         href: "/patient/insurance",
         label: "Insurance",

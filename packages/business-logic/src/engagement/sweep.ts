@@ -6,6 +6,7 @@ import type { PrismaClient } from "@docbook/database";
 import { sendDueAppointmentReminders } from "../notifications/reminders";
 import { sendDueFollowUpReminders } from "./follow-ups";
 import { sendMedicineReminders } from "./medicines";
+import { sendCaregiverDoseAlerts } from "./caregivers";
 import { sendLowStockNudges } from "../refills/refills";
 import { sendVisitNudges } from "./visits";
 import { sendVaccineReminders } from "./vaccines";
@@ -40,6 +41,8 @@ export async function runEngagementSweep(
     ["appointments", async (d, n) => sendDueAppointmentReminders(d, n)],
     ["followUps", async (d, n) => sendDueFollowUpReminders(d, n)],
     ["medicines", async (d, n) => sendMedicineReminders(d, n)],
+    // Plan D2: once a day, tell caregivers who asked about doses a parent missed.
+    ["caregiverDoses", async (d, n) => sendCaregiverDoseAlerts(d, n)],
     // Medicine stock at or below the reorder point (once per low spell).
     ["lowStock", async (d, n) => sendLowStockNudges(d, n)],
     ["visits", async (d, n) => sendVisitNudges(d, n)],

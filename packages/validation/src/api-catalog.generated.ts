@@ -5197,6 +5197,94 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/caregivers",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "People who help with my care, and people I help."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/caregivers",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Ask to help someone: `{ phone, relation }`. They get a code by SMS and a notice in the app."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/caregivers/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "The person being helped answers a request: `{ approve: boolean }`."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/me/caregivers/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "The helper turns missed-dose alerts on or off: `{ doseAlerts: boolean }`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/caregivers/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Either side stops sharing."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/caregivers/confirm",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Enter the code the person read out: `{ phone, code }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/caring/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "What a caregiver sees for the person they help: visits, doses, medicines, reports."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/caring/{id}/book",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Book a visit for the person you help. Same body as a hold; the fee is paid at the visit."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/check-in/{id}",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -6294,6 +6382,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Save my visit policy"
   },
   {
+    "method": "PATCH",
+    "path": "/api/v1/me/visit-questions/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Tick a question off (or back on): `{ done: boolean }`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/visit-questions/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Delete my visit question"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/me/visits/{id}",
     "area": "Me (signed-in user)",
@@ -6310,6 +6420,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "After-visit check-in: `{ feeling: \"better\" | \"same\" | \"worse\" }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/visits/{id}/questions",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Questions for the next visit with this visit's doctor."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/visits/{id}/questions",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Add a question: `{ text }`."
   },
   {
     "method": "GET",

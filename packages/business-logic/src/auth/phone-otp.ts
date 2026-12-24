@@ -23,7 +23,7 @@ function normalizePhone(phone: string) {
 
 export async function requestPhoneOtp(
   db: PrismaClient,
-  input: { phone: string; purpose?: "login" | "register" },
+  input: { phone: string; purpose?: "login" | "register" | "caregiver"; body?: (code: string) => string },
 ) {
   const phone = normalizePhone(input.phone);
   const purpose = input.purpose ?? "login";
@@ -57,7 +57,7 @@ export async function requestPhoneOtp(
   await provider.send({
     to: phone,
     channel,
-    body: `Docbook OTP: ${code}. Valid for 10 minutes.`,
+    body: input.body ? input.body(code) : `Docbook OTP: ${code}. Valid for 10 minutes.`,
   });
 
   return {
@@ -74,7 +74,7 @@ export async function requestPhoneOtp(
 
 export async function verifyPhoneOtp(
   db: PrismaClient,
-  input: { phone: string; code: string; purpose?: "login" | "register" },
+  input: { phone: string; code: string; purpose?: "login" | "register" | "caregiver" },
 ) {
   const phone = normalizePhone(input.phone);
   const purpose = input.purpose ?? "login";

@@ -4289,3 +4289,48 @@ model EmergencyCard {
   @@index([ownerUserId])
   @@map("emergency_card")
 }
+
+// ── Plan D2: caregivers and questions for the next visit ──────────────────
+
+/// A grown-up child (or other helper) looks after a parent's care. The parent
+/// agrees with a code sent to their phone or in the app, and can end it.
+model CaregiverLink {
+  id                String    @id @default(cuid())
+  caregiverUserId   String
+  patientUserId     String
+  /// son | daughter | spouse | sibling | grandchild | relative | friend
+  relation          String
+  /// PENDING | ACTIVE | DECLINED | ENDED
+  status            String    @default("PENDING")
+  /// Tell the caregiver once a day when the parent misses a dose.
+  doseAlerts        Boolean   @default(true)
+  lastDoseAlertDate String?
+  requestedAt       DateTime  @default(now())
+  approvedAt        DateTime?
+  endedAt           DateTime?
+  /// patient | caregiver
+  endedBy           String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([caregiverUserId, patientUserId])
+  @@index([patientUserId, status])
+  @@index([status])
+  @@map("caregiver_link")
+}
+
+/// Something the patient wants to ask the doctor next time.
+model VisitQuestion {
+  id                String    @id @default(cuid())
+  userId            String
+  doctorProfileId   String
+  familyMemberId    String?
+  fromAppointmentId String?
+  text              String
+  doneAt            DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([userId, doctorProfileId, doneAt])
+  @@index([doctorProfileId, doneAt])
+  @@map("visit_question")
+}
