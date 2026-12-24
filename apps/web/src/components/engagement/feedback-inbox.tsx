@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, MessageSquareQuote, Phone } from "lucide-react";
+import { CheckCircle2, MessageSquareQuote, Phone, Star } from "lucide-react";
 import { formatDate } from "@/lib/format-ist";
 
 export type FeedbackItem = {
@@ -25,6 +25,8 @@ type Props = {
   filter: "all" | "low" | "open";
   nps: { score: number | null; responses: number; promoters: number; detractors: number };
   open: number;
+  /** Happy patients asked for a public review, and how many wrote one. */
+  reviewAsks?: { asked: number; reviewed: number };
   items: FeedbackItem[];
   showDoctor?: boolean;
 };
@@ -38,7 +40,7 @@ function scoreTone(s: number) {
 }
 
 /** Post-visit 0–10 scores with a follow-up loop for the low ones. */
-export function FeedbackInbox({ scope, basePath, filter, nps, open, items, showDoctor }: Props) {
+export function FeedbackInbox({ scope, basePath, filter, nps, open, reviewAsks, items, showDoctor }: Props) {
   const router = useRouter();
   const [editing, setEditing] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -90,6 +92,17 @@ export function FeedbackInbox({ scope, basePath, filter, nps, open, items, showD
             <span>Okay (7–8): {passive}</span>
             <span>Unhappy (0–6): {nps.detractors}</span>
           </div>
+          {reviewAsks?.asked ? (
+            <p className="flex items-center gap-1.5 text-xs text-hue-amber">
+              <Star className="size-3.5 shrink-0" aria-hidden />
+              {reviewAsks.asked} happy {reviewAsks.asked === 1 ? "patient was" : "patients were"} asked for a public review · {reviewAsks.reviewed} wrote one
+            </p>
+          ) : (
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Star className="size-3.5 shrink-0" aria-hidden />
+              Patients who score 9 or 10 are asked to leave a public review.
+            </p>
+          )}
         </div>
       </section>
 

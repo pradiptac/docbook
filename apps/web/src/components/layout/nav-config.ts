@@ -1,6 +1,7 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
   MessageSquareText,
+  Banknote,
   CalendarRange,
   Waypoints,
   ClipboardCheck,
@@ -192,6 +193,8 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/slots", label: "Slots & no-shows", icon: CalendarCheck, ownerOnly: true },
       { href: "/clinic/year", label: "Year in review", icon: Sparkles, ownerOnly: true },
       { href: "/clinic/roster", label: "Roster", icon: CalendarClock },
+      { href: "/clinic/attendance", label: "Attendance", icon: Fingerprint },
+      { href: "/clinic/day-close", label: "Day close", icon: Banknote },
       { href: "/clinic/announcements", label: "Announcements", icon: Megaphone, ownerOnly: true },
       {
         href: "/clinic/appointments",
