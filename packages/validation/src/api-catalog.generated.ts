@@ -4619,6 +4619,30 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "PUT",
+    "path": "/api/v1/me/consult/{id}/health-profile",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "The doctor updates the patient's allergies, sex, date of birth or pregnancy."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/consult/{id}/safety",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Safety checks for the draft prescription: allergies, the same medicine twice, two of one class, daily maximums, children's doses, pregnancy and breastfeeding. Body `{ items: RxLine[] }`."
+  },
+  {
+    "method": "PUT",
     "path": "/api/v1/me/digest",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -4740,6 +4764,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Patient (or the doctor) dismisses a follow-up."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/health-profile",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Allergies, sex, date of birth and pregnancy for you and each family member."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/health-profile",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Save one person's facts: `{ familyMemberId?, allergies?, sex?, dateOfBirth?, pregnancy? }`."
   },
   {
     "method": "GET",

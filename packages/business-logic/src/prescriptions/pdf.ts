@@ -317,6 +317,14 @@ export async function renderPrescriptionPdf(
     }
     y -= 4;
   };
+  const safetyLine = [
+    s.patient.allergies?.length ? `Allergies: ${s.patient.allergies.join(", ")}` : null,
+    s.patient.pregnancy === "pregnant" ? "Pregnant" : s.patient.pregnancy === "breastfeeding" ? "Breastfeeding" : null,
+    s.patient.weightKg ? `Weight ${s.patient.weightKg} kg` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  section("Safety", safetyLine || null);
   section("Complaints", s.complaints);
   const vit = Object.entries(s.vitals ?? {})
     .filter(([, v]) => String(v ?? "").trim())

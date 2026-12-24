@@ -28,6 +28,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { formatDate, formatDateKey, formatIstDateTime } from "@/lib/format-ist";
 import { MedicineInput } from "@/components/prescriptions/medicine-input";
+import { RxSafetyPanel, type SafetyState } from "@/components/prescriptions/rx-safety-panel";
 import { RX_FORMS, RX_TIMINGS, restrictedForOnline, suggestRxQuantity } from "@docbook/validation";
 
 type RxLine = {
@@ -108,7 +109,7 @@ const VITAL_FIELDS = [
   { key: "weight", label: "Weight kg", placeholder: "" },
   { key: "sugar", label: "Sugar", placeholder: "" },
 ] as const;
-const FREQ = ["1-0-1", "1-0-0", "0-0-1", "1-1-1", "OD", "BD", "TDS", "SOS", "HS"];
+const FREQ = ["1-0-1", "1-0-0", "0-0-1", "1-1-1", "OD", "BD", "TDS", "SOS", "HS", "Once a week"];
 const DUR = ["3 days", "5 days", "7 days", "10 days", "14 days", "1 month"];
 const EMPTY: RxLine = {
   medicineName: "",
@@ -150,6 +151,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   const [flash, setFlash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [safety, setSafety] = useState<SafetyState | null>(null);
   const [confirm, confirmDialog] = useConfirm();
 
   const started = ws.status === "IN_CONSULTATION" || ws.status === "COMPLETED";
@@ -221,7 +223,31 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
     setFlash("Notes saved");
   }
 
-  async function saveRx() {
+  async function saveRx(acknowledged = false) {
+    const stops = safety?.warnings.filter((w) => w.level === "stop") ?? [];
+    if (stops.length && !acknowledged) {
+      const ok = await confirm({
+        title: stops.length === 1 ? "1 safety warning" : `${stops.length} safety warnings`,
+        description: (
+          <span className="flex flex-col gap-1.5">
+            {stops.map((w) => (
+              <span key={w.title} className="flex items-start gap-1.5">
+                <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden />
+                <span>
+                  <strong className="font-medium text-foreground">{w.title}.</strong> {w.detail}
+                </span>
+              </span>
+            ))}
+            <span>Sign anyway only if you have checked these. The override is recorded.</span>
+          </span>
+        ),
+        confirmLabel: "Sign anyway",
+        cancelLabel: "Go back and change",
+        destructive: true,
+      });
+      if (!ok) return;
+      acknowledged = true;
+    }
     setBusy("rx");
     setError(null);
     // Complaints and vitals print from the visit note, so save it first.
@@ -234,9 +260,33 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
     const res = await fetch(`/api/v1/me/consult/${ws.id}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ items: filled, notes: rxNotes, diagnosis, testsAdvised: tests, complaints: note.chiefComplaint }),
+      body: JSON.stringify({
+        items: filled,
+        notes: rxNotes,
+        diagnosis,
+        testsAdvised: tests,
+        complaints: note.chiefComplaint,
+        acknowledgeSafety: acknowledged,
+      }),
     }).catch(() => null);
     setBusy(null);
+    if (res?.status === 409 && !acknowledged) {
+      const j = (await res.clone().json().catch(() => null)) as { code?: string } | null;
+      // The server found a warning this screen had not shown yet: show it and ask.
+      if (j?.code === "RX_SAFETY_CHECK") {
+        const fresh = await fetch(`/api/v1/me/consult/${ws.id}/safety`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ items: filled }),
+        })
+          .then((r) => (r.ok ? (r.json() as Promise<SafetyState>) : null))
+          .catch(() => null);
+        if (fresh?.warnings.some((w) => w.level === "stop")) {
+          setSafety(fresh);
+          return void saveRx(false);
+        }
+      }
+    }
     if (!res?.ok) return setError(await errorText(res, "Could not sign the prescription."));
     const j = (await res.json()) as { id: string; rxNumber: string; version: number };
     setWs((w) => ({
@@ -807,6 +857,13 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                 </ul>
               </details>
             ) : null}
+
+            <RxSafetyPanel
+              appointmentId={ws.id}
+              lines={lines}
+              weightHint={note.vitals.weight ?? ""}
+              onResult={setSafety}
+            />
 
             <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3 print:hidden">
               <button

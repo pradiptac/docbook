@@ -3,6 +3,7 @@ import { AuthorizationError } from "../authz/permissions";
 import { notifyUser } from "./inbox";
 import { suggestRxQuantity } from "@docbook/validation";
 import { rxExtras, type RxLine } from "./rx-templates";
+import { checkConsultSafety } from "../prescriptions/safety";
 import { assertAllowedForModality, signPrescription } from "../prescriptions/esign";
 
 /** Everything the doctor needs on one screen for a visit (D2). */
@@ -195,6 +196,8 @@ export async function savePrescriptionFromWorkspace(
     testsAdvised?: string | null;
     /** YYYY-MM-DD */
     followUpDate?: string | null;
+    /** The doctor saw the safety warnings and signs anyway. */
+    acknowledgeSafety?: boolean;
   },
 ) {
   const doctor = await db.doctorProfile.findUnique({
@@ -223,6 +226,15 @@ export async function savePrescriptionFromWorkspace(
     .map((i) => ({ ...i, quantity: i.quantity ?? suggestRxQuantity(i) }));
   if (!items.length) throw new AuthorizationError("VALIDATION_ERROR", "Add at least one medicine.", 400);
   assertAllowedForModality(appt.modality, items);
+  const safety = await checkConsultSafety(db, doctorUserId, appt.id, items);
+  const stops = safety.warnings.filter((w) => w.level === "stop");
+  if (stops.length && !input.acknowledgeSafety) {
+    throw new AuthorizationError(
+      "RX_SAFETY_CHECK",
+      `Check before signing: ${stops.map((w) => w.title).join("; ")}.`,
+      409,
+    );
+  }
   const notes = input.notes?.trim().slice(0, 1500) || null;
   const t = (v: string | null | undefined, n: number) => v?.trim().slice(0, n) || null;
   const followUpDate = /^\d{4}-\d{2}-\d{2}$/.test(input.followUpDate ?? "")
@@ -277,6 +289,7 @@ export async function savePrescriptionFromWorkspace(
           source: "workspace",
           rxNumber: rx.signed.rxNumber,
           version: rx.signed.version,
+          ...(stops.length ? { safetyOverrides: stops.map((w) => `${w.kind}: ${w.title}`) } : {}),
         },
       },
     })

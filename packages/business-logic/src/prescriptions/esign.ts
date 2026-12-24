@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Prisma, PrismaClient } from "@docbook/database";
 import { restrictedForOnline } from "@docbook/validation";
+import { loadSafetyPatient } from "./safety";
 import { AuthorizationError } from "../authz/permissions";
 
 export {
@@ -58,6 +59,10 @@ export type RxSnapshot = {
     age: number | null;
     bookedBy: string | null;
     phone: string | null;
+    allergies?: string[];
+    /** pregnant | breastfeeding */
+    pregnancy?: string | null;
+    weightKg?: number | null;
   };
   visit: { date: string; modality: string; place: string | null };
   complaints: string | null;
@@ -152,6 +157,7 @@ const rxInclude = {
     select: {
       startsAt: true,
       modality: true,
+      familyMemberId: true,
       patient: { select: { name: true, phone: true } },
       familyMember: { select: { fullName: true, dateOfBirth: true } },
       visitNote: { select: { chiefComplaint: true, vitalsJson: true } },
@@ -334,8 +340,22 @@ export async function signPrescription(
     include: rxInclude,
   });
   const verifyCode = newVerifyCode();
+  const base = buildSnapshot(updated);
+  const safe = await loadSafetyPatient(db, {
+    id: updated.appointmentId,
+    patientUserId: updated.patientUserId,
+    familyMemberId: updated.appointment.familyMemberId,
+  }).catch(() => null);
+  const allergies = safe?.profile.allergies ?? [];
   const snapshot = {
-    ...buildSnapshot(updated),
+    ...base,
+    patient: {
+      ...base.patient,
+      age: base.patient.age ?? (safe?.ageYears != null ? Math.floor(safe.ageYears) : null),
+      allergies,
+      pregnancy: safe?.profile.pregnancy ?? null,
+      weightKg: safe?.weightKg ?? null,
+    },
     verifyCode,
     version,
     rxNumber,

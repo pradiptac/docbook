@@ -3,6 +3,7 @@ import type { CreatePrescriptionInput } from "@docbook/validation";
 import { suggestRxQuantity } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
 import { assertAllowedForModality, signPrescription } from "./esign";
+import { checkConsultSafety } from "./safety";
 
 const prescriptionInclude = {
   items: { orderBy: { sortOrder: "asc" as const } },
@@ -63,6 +64,15 @@ export async function createPrescription(
   }
 
   assertAllowedForModality(appointment.modality, input.items);
+  const safety = await checkConsultSafety(db, doctorUserId, appointment.id, input.items);
+  const stops = safety.warnings.filter((w) => w.level === "stop");
+  if (stops.length && !input.acknowledgeSafety) {
+    throw new AuthorizationError(
+      "RX_SAFETY_CHECK",
+      `Check before signing: ${stops.map((w) => w.title).join("; ")}. Send acknowledgeSafety: true to sign anyway.`,
+      409,
+    );
+  }
 
   const row = await db.$transaction(async (tx) => {
     const draft = await tx.prescription.create({

@@ -24,6 +24,7 @@ export async function PUT(request: Request, context: Ctx) {
       advice: str(b.advice),
       testsAdvised: str(b.testsAdvised),
       followUpDate: str(b.followUpDate),
+      acknowledgeSafety: b.acknowledgeSafety === true,
     });
   }, DOCTOR);
 }

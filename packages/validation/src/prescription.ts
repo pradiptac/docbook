@@ -26,6 +26,8 @@ export const createPrescriptionSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   items: z.array(prescriptionItemSchema).min(1).max(30),
+  /** The doctor saw the safety warnings and signs anyway. */
+  acknowledgeSafety: z.boolean().optional(),
 });
 
 export type CreatePrescriptionInput = z.infer<typeof createPrescriptionSchema>;
@@ -47,7 +49,10 @@ export function dosesPerDay(frequency: string): number | null {
       .map((p) => (p.trim() === "½" ? 0.5 : Number(p.trim())))
       .reduce((a, b) => a + b, 0);
   }
-  const named: Record<string, number> = { OD: 1, HS: 1, BD: 2, BID: 2, TDS: 3, TID: 3, QID: 4, QDS: 4 };
+  const named: Record<string, number> = {
+    OD: 1, HS: 1, BD: 2, BID: 2, TDS: 3, TID: 3, QID: 4, QDS: 4,
+    "ONCE A WEEK": 1 / 7, WEEKLY: 1 / 7,
+  };
   return named[f] ?? null;
 }
 
