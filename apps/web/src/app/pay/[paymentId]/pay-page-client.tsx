@@ -27,6 +27,7 @@ type PaymentPayload = {
   carePlanSubscriptionId?: string | null;
   labBookingId?: string | null;
   reachCampaignId?: string | null;
+  secondOpinionId?: string | null;
   providerSubscriptionId?: string | null;
   discountPaise?: number;
   creditPaise?: number;
@@ -76,6 +77,7 @@ function confirmedHref(appointmentId: string) {
 function extraHref(p: PaymentPayload): string | null {
   if (p.labBookingId) return `/patient/lab-tests/${encodeURIComponent(p.labBookingId)}?paid=1`;
   if (p.reachCampaignId) return "/doctor/reach?paid=1";
+  if (p.secondOpinionId) return `/patient/opinions/${encodeURIComponent(p.secondOpinionId)}?paid=1`;
   return null;
 }
 
@@ -206,7 +208,9 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       key: publicKey,
       ...orderRef,
       name: brandName,
-      description: payment.labBookingId
+      description: payment.secondOpinionId
+        ? "Written second opinion"
+        : payment.labBookingId
         ? t("labs.payLabTitle")
         : payment.reachCampaignId
         ? t("labs.payReachTitle")
@@ -241,7 +245,9 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       />
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 py-10">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
-          {payment?.labBookingId
+          {payment?.secondOpinionId
+            ? "Pay for second opinion"
+            : payment?.labBookingId
             ? t("labs.payLabTitle")
             : payment?.reachCampaignId
             ? t("labs.payReachTitle")

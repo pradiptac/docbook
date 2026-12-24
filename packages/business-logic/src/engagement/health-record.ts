@@ -171,7 +171,10 @@ export async function readHealthRecordFile(
         },
         select: { id: true },
       }));
-    if (!allowed) throw new AuthorizationError("NOT_FOUND", "Record not found.", 404);
+    // Or shared with this doctor for a second opinion.
+    const viaOpinion =
+      !allowed && (await (await import("../opinions/service")).opinionSharesRecord(db, viewerUserId, row.ownerUserId, row.id));
+    if (!allowed && !viaOpinion) throw new AuthorizationError("NOT_FOUND", "Record not found.", 404);
   }
   const body = await (await recordStoreForKey(db, row.objectKey)).get(row.objectKey);
   return { body, contentType: row.contentType, title: row.title };

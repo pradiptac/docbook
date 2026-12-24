@@ -233,12 +233,15 @@ export async function upsertSystemSetting(
 
 /** Instant consult settings: whole numbers in a sensible range. */
 function validateConsultSetting(key: string, v: string): string | null {
+  if (key === "opinion.enabled") return v === "true" || v === "false" ? null : "Choose on or off.";
   if (key === "consult.enabled") return v === "true" || v === "false" ? null : "Choose on or off.";
   const n = Number(v);
   const range: Record<string, [number, number, string]> = {
     "consult.default_fee_paise": [0, 500_000_00, "Enter a price in paise (0 to 5,00,000 rupees)."],
     "consult.accept_timeout_min": [2, 60, "Choose 2 to 60 minutes."],
     "consult.doctor_share_pct": [0, 100, "Choose 0 to 100 percent."],
+    "opinion.doctor_share_pct": [0, 100, "Choose 0 to 100 percent."],
+    "opinion.reply_hours": [12, 168, "Choose 12 to 168 hours."],
   };
   const r = range[key];
   if (!r) return null;
@@ -370,7 +373,7 @@ export function validateSettingValue(
   if (!v) return null;
   if (key.startsWith("storage.")) return validateStorageSetting(key, v);
   if (key === "general.android_apk_url") return validateApkUrl(v);
-  if (key.startsWith("consult.")) return validateConsultSetting(key, v);
+  if (key.startsWith("consult.") || key.startsWith("opinion.")) return validateConsultSetting(key, v);
   if (key.startsWith("community.")) return validateCommunitySetting(key, v);
   if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.") || key.startsWith("points.")) return validateOffersSetting(key, v);
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
@@ -512,6 +515,9 @@ export const SETTINGS_DEFS = {
     { key: "consult.default_fee_paise" },
     { key: "consult.accept_timeout_min" },
     { key: "consult.doctor_share_pct" },
+    { key: "opinion.enabled" },
+    { key: "opinion.doctor_share_pct" },
+    { key: "opinion.reply_hours" },
   ],
   offers: [
     { key: "careplan.enabled" },

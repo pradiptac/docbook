@@ -19,6 +19,7 @@ import { useT } from "@/components/i18n/locale-provider";
 import { istDateKey, formatDate, formatDateKey } from "@/lib/format-ist";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DateField } from "@/components/forms/date-field";
+import { ReportValuesButton } from "@/components/engagement/report-values";
 
 type RecordRow = {
   id: string;
@@ -430,6 +431,9 @@ function Files({
                       />
                       {t("engage.hShareDoctors")}
                     </label>
+                    {r.kind === "lab_report" && r.contentType === "application/pdf" ? (
+                      <ReportValuesButton recordId={r.id} onSaved={onChange} />
+                    ) : null}
                   </div>
                 </div>
                 <button

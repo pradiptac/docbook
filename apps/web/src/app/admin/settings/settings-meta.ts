@@ -142,6 +142,15 @@ export function settingOptions(key: string): SettingOption[] | null {
       return [5, 10, 15, 20, 30].map((m) => ({ value: String(m), label: `${m} minutes${m === 10 ? " (default)" : ""}` }));
     case "consult.doctor_share_pct":
       return [50, 60, 70, 75, 80, 85, 90].map((p) => ({ value: String(p), label: `${p}% to the doctor${p === 80 ? " (default)" : ""}` }));
+    case "opinion.enabled":
+      return [
+        { value: "true", label: "On: patients can ask for written second opinions (default)" },
+        { value: "false", label: "Off: hide second opinions" },
+      ];
+    case "opinion.doctor_share_pct":
+      return [60, 70, 75, 80, 85, 90].map((p) => ({ value: String(p), label: `${p}% to the doctor${p === 80 ? " (default)" : ""}` }));
+    case "opinion.reply_hours":
+      return [24, 48, 72, 96, 120].map((h) => ({ value: String(h), label: `${h} hours${h === 72 ? " (default)" : ""}` }));
     case "careplan.enabled":
       return [
         { value: "false", label: "Off: hide care plans from patients (default)" },
@@ -402,6 +411,9 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "consult.default_fee_paise": "Default price (when no speciality or problem price is set)",
   "consult.accept_timeout_min": "Refund if no doctor accepts within",
   "consult.doctor_share_pct": "Doctor's share of the price",
+  "opinion.enabled": "Written second opinions",
+  "opinion.doctor_share_pct": "Doctor's share of a second-opinion price",
+  "opinion.reply_hours": "Refund if the doctor hasn't replied within",
   "careplan.enabled": "Patient care plans",
   "careplan.doctor_payout_paise": "Doctor payout per covered consult (from the plan pool)",
   "referral.enabled": "Refer and earn",

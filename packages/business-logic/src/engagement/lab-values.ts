@@ -193,6 +193,8 @@ export async function addLabValue(
     takenOn?: unknown;
     familyMemberId?: unknown;
     note?: unknown;
+    /** The uploaded report it was read from (owner's own). */
+    recordId?: string | null;
   },
   now = new Date(),
 ) {
@@ -231,6 +233,7 @@ export async function addLabValue(
       test,
       value: Number(value.toFixed(spec.decimals)),
       takenOn: new Date(`${takenOn}T00:00:00Z`),
+      recordId: input.recordId ?? null,
       note:
         typeof input.note === "string"
           ? input.note.trim().slice(0, 200) || null

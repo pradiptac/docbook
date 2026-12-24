@@ -880,7 +880,10 @@ export async function processPaymentWebhook(
       };
     }
 
-    if (payment.purpose === "LAB_TEST") {
+    if (payment.purpose === "SECOND_OPINION") {
+      const { markSecondOpinionPaid } = await import("../opinions/service");
+      await markSecondOpinionPaid(db, payment, providerPaymentId, paymentProvider);
+    } else if (payment.purpose === "LAB_TEST") {
       const { markLabBookingPaid } = await import("../labs/bookings");
       await markLabBookingPaid(db, payment, providerPaymentId, paymentProvider);
     } else if (payment.purpose === "REACH_PACKAGE") {
@@ -1112,6 +1115,7 @@ export function toPaymentDto(row: PaymentWithRelations) {
     planId: row.planId,
     carePlanSubscriptionId: row.carePlanSubscriptionId,
     labBookingId: row.labBookingId,
+    secondOpinionId: row.secondOpinionId,
     reachCampaignId: row.reachCampaignId,
     providerSubscriptionId: row.providerSubscriptionId,
     discountPaise: row.discountPaise,

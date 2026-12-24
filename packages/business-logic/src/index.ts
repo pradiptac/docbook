@@ -181,3 +181,6 @@ export * from "./engagement/no-show";
 export * from "./engagement/open-slots";
 export * from "./engagement/care-points";
 export * from "./engagement/year";
+export * from "./engagement/report-reader";
+export * from "./opinions/service";
+export * from "./engagement/family-score";

@@ -80,6 +80,7 @@ model User {
   @@unique([email])
   @@unique([phone])
   @@map("user")
+  secondOpinions SecondOpinion[] @relation("SecondOpinionPatient")
 }
 
 model UserDevice {
@@ -304,6 +305,8 @@ model DoctorProfile {
   messageWindowDays        Int                  @default(7)
   /// Instant consult pool (Phase A): the doctor has opted in.
   instantConsultEnabled    Boolean              @default(false)
+  /// Written second opinion price (paise); null = not offered.
+  secondOpinionFeePaise    Int?
   /// "Online now" for instant consults until this time (null or past = offline).
   instantOnlineUntil       DateTime?
   /// Optional daily instant-consult hours in IST minutes from midnight; null = any time while online.
@@ -400,6 +403,7 @@ model DoctorProfile {
   @@index([departmentId])
   @@index([landingTemplateId])
   @@map("doctor_profile")
+  secondOpinions SecondOpinion[]
 }
 
 model Speciality {
@@ -1750,6 +1754,8 @@ enum PaymentPurpose {
   LAB_TEST
   /// Sponsored listing views bought by a doctor (Phase C).
   REACH_PACKAGE
+  /// Written second opinion on the patient's reports.
+  SECOND_OPINION
 }
 
 enum PaymentRecordStatus {
@@ -1817,6 +1823,8 @@ model Payment {
   labBookingId           String?
   /// Sponsored listing campaign this payment buys (purpose REACH_PACKAGE).
   reachCampaignId        String?
+  /// Second opinion this payment is for (purpose SECOND_OPINION).
+  secondOpinionId        String?
   /// Coupon discount taken off the list price (paise); amountPaise is what was charged.
   discountPaise          Int                 @default(0)
   /// Referral credit spent on this payment (paise).
@@ -1837,6 +1845,7 @@ model Payment {
   carePlanSubscription CarePlanSubscription? @relation(fields: [carePlanSubscriptionId], references: [id], onDelete: SetNull)
   labBooking           LabBooking?           @relation(fields: [labBookingId], references: [id], onDelete: SetNull)
   reachCampaign        ReachCampaign?        @relation(fields: [reachCampaignId], references: [id], onDelete: SetNull)
+  secondOpinion        SecondOpinion?        @relation(fields: [secondOpinionId], references: [id], onDelete: SetNull)
   invoice              Invoice?
   refunds              Refund[]
   couponRedemption     CouponRedemption?
@@ -1847,6 +1856,7 @@ model Payment {
   @@index([carePlanSubscriptionId])
   @@index([labBookingId])
   @@index([reachCampaignId])
+  @@index([secondOpinionId])
   @@index([provider, providerOrderId])
   @@index([appointmentId])
   @@index([subscriptionId])
@@ -4087,4 +4097,53 @@ model CarePointEntry {
   @@unique([userId, reason, refId])
   @@index([userId, createdAt])
   @@map("care_point_entry")
+}
+
+enum SecondOpinionStatus {
+  PENDING_PAYMENT
+  /// Paid; waiting for the doctor's answer.
+  OPEN
+  ANSWERED
+  /// The doctor declined; the patient is refunded in full.
+  DECLINED
+  /// No answer in time; refunded in full.
+  EXPIRED
+  /// Left unpaid, or cancelled by the patient before an answer.
+  CANCELLED
+}
+
+/// A paid, written second opinion: the patient asks one doctor a question
+/// about their own reports and gets a written answer within a set time.
+model SecondOpinion {
+  id               String              @id @default(cuid())
+  patientUserId    String
+  familyMemberId   String?
+  doctorProfileId  String
+  status           SecondOpinionStatus @default(PENDING_PAYMENT)
+  question         String
+  /// Health records the patient shared for this question (their own).
+  recordIds        String[]
+  feePaise         Int
+  doctorSharePaise Int
+  platformFeePaise Int
+  answer           String?
+  /// Whether the doctor suggests a visit after reading the reports.
+  suggestVisit     Boolean             @default(false)
+  declineReason    String?
+  paidAt           DateTime?
+  /// Answer due by; after this it expires and is refunded.
+  dueAt            DateTime?
+  answeredAt       DateTime?
+  idempotencyKey   String              @unique
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  patient  User          @relation("SecondOpinionPatient", fields: [patientUserId], references: [id], onDelete: Cascade)
+  doctor   DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([patientUserId, createdAt])
+  @@index([doctorProfileId, status])
+  @@index([status, dueAt])
+  @@map("second_opinion")
 }

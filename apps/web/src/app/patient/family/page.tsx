@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
+  familyHealthScore,
   listFamilyMembers,
   requireRoles,
   toFamilyMemberDto,
@@ -10,6 +11,8 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { FamilyForm } from "./family-form";
+import { FamilyScoreBoard } from "@/components/engagement/family-score";
+import { formatDateKey } from "@/lib/format-ist";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -27,9 +30,10 @@ async function Content() {
     redirect("/forbidden");
   }
 
-  const members = (await listFamilyMembers(prisma, ctx.me.user.id)).map(
-    toFamilyMemberDto,
-  );
+  const [members, scores] = await Promise.all([
+    listFamilyMembers(prisma, ctx.me.user.id).then((rows) => rows.map(toFamilyMemberDto)),
+    familyHealthScore(prisma, ctx.me.user.id).catch(() => []),
+  ]);
 
   return (
     <div className="flex flex-col gap-5 sm:gap-8">
@@ -43,11 +47,13 @@ async function Content() {
         </p>
       </div>
 
+      <FamilyScoreBoard people={scores} />
+
       <ul className="uv-fade-up-delay flex flex-col gap-3">
         {members.map((m) => (
           <li key={m.id} className="uv-panel p-4 text-sm">
             <strong>{m.fullName}</strong>, {m.relationship.toLowerCase()}
-            {m.dateOfBirth ? `, born ${m.dateOfBirth}` : ""}
+            {m.dateOfBirth ? `, born ${formatDateKey(m.dateOfBirth)}` : ""}
           </li>
         ))}
       </ul>

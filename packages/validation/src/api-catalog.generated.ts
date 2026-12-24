@@ -4259,6 +4259,72 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/opinions",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Second-opinion requests sent to you: open ones first (soonest due), then the rest."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/opinions/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "One request: the question and the reports the patient shared."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/opinions/{id}/answer",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Send your written answer. Body: `answer`, `suggestVisit` (boolean)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/opinions/{id}/decline",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Decline with a short reason; the patient is refunded in full. Body: `reason`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/opinions/settings",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Your written second-opinion price (null = not offered) and the platform's terms."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/opinions/settings",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Body: `feePaise` (₹100 to ₹20,000 in paise), or null to stop offering it."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/patient-tracking",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -5166,6 +5232,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "What's due for each person in the family: readings, vaccines, low medicines, today's doses."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/me/family-score",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Family health score: per person, a 0 to 100 score for how up to date their care is, with the checks behind it."
+  },
+  {
     "method": "PATCH",
     "path": "/api/v1/me/feedback-inbox/{id}",
     "area": "Me (signed-in user)",
@@ -5292,6 +5367,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Delete my health record"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/health-records/{id}/values",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Values read from one of your PDF lab reports, for you to check. Nothing is saved."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/health-records/{id}/values",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Save the values you checked. Body: `takenOn` (YYYY-MM-DD), `values: [{ test, value }]`."
   },
   {
     "method": "GET",
@@ -5613,6 +5706,51 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Mark read: `{ ids: [...] }` or `{}` for all."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/opinions",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Your written second-opinion questions, newest first."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/opinions",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Ask a doctor for a written second opinion. Body: `doctorProfileId`, `question`, `recordIds` (your reports), optional `familyMemberId`, `idempotencyKey`. Returns `paymentId`; pay at `/pay/{paymentId}`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/opinions/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "One of your second-opinion questions, with the doctor's answer when ready."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/opinions/{id}/cancel",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Withdraw a question that hasn't been answered yet; a paid one is refunded in full."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/opinions/doctors",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Doctors who give written second opinions, cheapest first. Query: `q` (name or speciality)."
   },
   {
     "method": "POST",
