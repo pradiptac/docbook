@@ -58,6 +58,7 @@ import {
   Mails,
   HeartHandshake,
   Gift,
+  Sparkles,
   TicketPercent,
   Droplets,
   Code2,
@@ -126,6 +127,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/refills", label: "Refill requests", icon: Pill },
       { href: "/doctor/recall", label: "Recall list", icon: BellRing },
       { href: "/doctor/slots", label: "Slots & no-shows", icon: CalendarCheck },
+      { href: "/doctor/year", label: "Year in review", icon: Sparkles },
       { href: "/doctor/programs", label: "Health programmes", icon: ClipboardList },
       { href: "/doctor/referrals", label: "Referrals", icon: Waypoints },
       {
@@ -186,6 +188,7 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/prescriptions", label: "Prescriptions", icon: FileText, ownerOnly: true },
       { href: "/clinic/recall", label: "Recall list", icon: BellRing, ownerOnly: true },
       { href: "/clinic/slots", label: "Slots & no-shows", icon: CalendarCheck, ownerOnly: true },
+      { href: "/clinic/year", label: "Year in review", icon: Sparkles, ownerOnly: true },
       { href: "/clinic/roster", label: "Roster", icon: CalendarClock },
       { href: "/clinic/announcements", label: "Announcements", icon: Megaphone, ownerOnly: true },
       {
@@ -354,6 +357,8 @@ const PATIENT_NAV: NavGroup[] = [
       },
       { href: "/patient/programs", label: "Health programmes", icon: ClipboardList },
       { href: "/patient/referrals", label: "Referrals", icon: Waypoints },
+      { href: "/patient/points", label: "Care points", icon: Gift },
+      { href: "/patient/year", label: "Year in review", icon: Sparkles },
       {
         href: "/patient/vaccines",
         label: "Vaccines",

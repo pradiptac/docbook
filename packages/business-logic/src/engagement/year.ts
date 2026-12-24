@@ -1,0 +1,528 @@
+import type { Prisma, PrismaClient } from "@docbook/database";
+import { notifyUser } from "./inbox";
+import { listRecallCampaigns } from "./recall-campaigns";
+
+/**
+ * Year in review: a calm, factual recap for patients, doctors and clinics.
+ * Counts only, nothing clinical, so the share card is safe to post.
+ */
+
+const IST_MS = 330 * 60_000;
+const DAY = 86_400_000;
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+/** The year a recap is about: last year during January, else this year. */
+export function reviewYear(now = new Date()): number {
+  const ist = new Date(now.getTime() + IST_MS);
+  return ist.getUTCMonth() === 0
+    ? ist.getUTCFullYear() - 1
+    : ist.getUTCFullYear();
+}
+
+/** December and January: when the home page shows the recap card. */
+export function isRecapSeason(now = new Date()): boolean {
+  const m = new Date(now.getTime() + IST_MS).getUTCMonth();
+  return m === 11 || m === 0;
+}
+
+export function yearRange(year: number) {
+  return {
+    start: new Date(Date.UTC(year, 0, 1) - IST_MS),
+    end: new Date(Date.UTC(year + 1, 0, 1) - IST_MS),
+  };
+}
+
+const istDate = (d: Date) => new Date(d.getTime() + IST_MS);
+const istDay = (d: Date) => istDate(d).toISOString().slice(0, 10);
+
+/** Pure: longest run of consecutive days in a list of YYYY-MM-DD. */
+export function longestStreak(days: string[]): number {
+  const sorted = [...new Set(days)].sort();
+  let best = 0;
+  let run = 0;
+  let prev = 0;
+  for (const d of sorted) {
+    const t = Date.parse(`${d}T00:00:00Z`);
+    run = run && t - prev === DAY ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = t;
+  }
+  return best;
+}
+
+/** Pure: counts per IST month (12 values) and the busiest month name. */
+export function monthly(dates: Date[]): {
+  counts: number[];
+  busiest: string | null;
+} {
+  const counts = Array.from({ length: 12 }, () => 0);
+  for (const d of dates) counts[istDate(d).getUTCMonth()]! += 1;
+  const max = Math.max(...counts);
+  return { counts, busiest: max > 0 ? MONTHS[counts.indexOf(max)]! : null };
+}
+
+function busiestWeekday(dates: Date[]): string | null {
+  if (!dates.length) return null;
+  const c = Array.from({ length: 7 }, () => 0);
+  for (const d of dates) c[istDate(d).getUTCDay()]! += 1;
+  return WEEKDAYS[c.indexOf(Math.max(...c))]!;
+}
+
+const docName = (d: { displayName: string | null; user: { name: string } }) =>
+  d.displayName?.trim() || d.user.name;
+
+export type YearStat = {
+  key: string;
+  label: string;
+  value: number | string;
+  hint?: string;
+};
+export type NextStep = { title: string; body: string; href: string };
+
+export type PatientYear = {
+  year: number;
+  hasData: boolean;
+  stats: YearStat[];
+  monthly: number[];
+  busiestMonth: string | null;
+  topSpeciality: string | null;
+  doctors: string[];
+  next: NextStep;
+};
+
+export async function patientYear(
+  db: PrismaClient,
+  userId: string,
+  year: number,
+  now = new Date(),
+): Promise<PatientYear> {
+  const { start, end } = yearRange(year);
+  const range = { gte: start, lt: end };
+  const [
+    visits,
+    readings,
+    labs,
+    vaccines,
+    rx,
+    programmes,
+    points,
+    nextFollowUp,
+  ] = await Promise.all([
+    db.appointment.findMany({
+      where: { patientUserId: userId, status: "COMPLETED", startsAt: range },
+      select: {
+        startsAt: true,
+        familyMemberId: true,
+        doctorProfileId: true,
+        doctor: {
+          select: {
+            displayName: true,
+            user: { select: { name: true } },
+            specialities: {
+              select: { speciality: { select: { name: true } } },
+              take: 1,
+            },
+          },
+        },
+      },
+    }),
+    db.vitalReading.findMany({
+      where: { ownerUserId: userId, takenAt: range },
+      select: { takenAt: true },
+    }),
+    db.labValue.count({ where: { ownerUserId: userId, takenOn: range } }),
+    db.vaccineDose.count({ where: { userId, givenOn: range } }),
+    db.prescription.count({
+      where: { patientUserId: userId, createdAt: range },
+    }),
+    db.healthProgram.count({
+      where: {
+        patientUserId: userId,
+        startDate: { lt: end },
+        OR: [{ endedAt: null }, { endedAt: { gte: start } }],
+      },
+    }),
+    db.carePointEntry.aggregate({
+      where: { userId, points: { gt: 0 }, createdAt: range },
+      _sum: { points: true },
+    }),
+    db.followUp.findFirst({
+      where: {
+        patientUserId: userId,
+        status: "OPEN",
+        dueDate: { gte: new Date(now.getTime() - 30 * DAY) },
+      },
+      orderBy: { dueDate: "asc" },
+      select: {
+        dueDate: true,
+        doctor: {
+          select: {
+            displayName: true,
+            slug: true,
+            user: { select: { name: true } },
+          },
+        },
+      },
+    }),
+  ]);
+  const doctors = new Map<string, string>();
+  const specCount = new Map<string, number>();
+  for (const v of visits) {
+    doctors.set(v.doctorProfileId, docName(v.doctor));
+    const s = v.doctor.specialities[0]?.speciality.name;
+    if (s) specCount.set(s, (specCount.get(s) ?? 0) + 1);
+  }
+  const family = new Set(visits.map((v) => v.familyMemberId).filter(Boolean))
+    .size;
+  const readingDays = readings.map((r) => istDay(r.takenAt));
+  const m = monthly(visits.map((v) => v.startsAt));
+  const topSpeciality =
+    [...specCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const stats: YearStat[] = [
+    {
+      key: "visits",
+      label: "Visits",
+      value: visits.length,
+      hint: doctors.size
+        ? `with ${doctors.size} doctor${doctors.size > 1 ? "s" : ""}`
+        : undefined,
+    },
+    { key: "family", label: "Family members cared for", value: family },
+    {
+      key: "readings",
+      label: "Readings logged",
+      value: readings.length,
+      hint: readings.length
+        ? `best run ${longestStreak(readingDays)} day${longestStreak(readingDays) === 1 ? "" : "s"} in a row`
+        : undefined,
+    },
+    { key: "labs", label: "Lab results saved", value: labs },
+    { key: "vaccines", label: "Vaccines recorded", value: vaccines },
+    { key: "rx", label: "Prescriptions", value: rx },
+    { key: "programmes", label: "Health programmes", value: programmes },
+    {
+      key: "points",
+      label: "Care points earned",
+      value: points._sum.points ?? 0,
+    },
+  ];
+  let next: NextStep;
+  if (nextFollowUp) {
+    const d = nextFollowUp.doctor;
+    next = {
+      title: `Follow-up with ${docName(d)}`,
+      body: `Your doctor asked to see you again around ${istDay(nextFollowUp.dueDate).split("-").reverse().join("/")}.`,
+      href: `/book/${d.slug}`,
+    };
+  } else if (programmes) {
+    next = {
+      title: "Keep logging your readings",
+      body: "A few readings a week help your doctor adjust your care.",
+      href: "/patient/programs",
+    };
+  } else {
+    next = {
+      title: `Start ${year + 1} with a health checkup`,
+      body: "A yearly checkup catches problems early, when they are easiest to treat.",
+      href: "/health-checkups",
+    };
+  }
+  return {
+    year,
+    hasData:
+      stats.some(
+        (s) => typeof s.value === "number" && s.value > 0 && s.key !== "points",
+      ) || readings.length > 0,
+    stats,
+    monthly: m.counts,
+    busiestMonth: m.busiest,
+    topSpeciality,
+    doctors: [...doctors.values()].slice(0, 6),
+    next,
+  };
+}
+
+export type PracticeYear = {
+  year: number;
+  hasData: boolean;
+  stats: YearStat[];
+  monthly: number[];
+  busiestMonth: string | null;
+  busiestWeekday: string | null;
+};
+
+export async function doctorYear(
+  db: PrismaClient,
+  doctorProfileId: string,
+  year: number,
+): Promise<PracticeYear> {
+  const { start, end } = yearRange(year);
+  const range = { gte: start, lt: end };
+  const [visits, reviews, sent, received, rx, programmes] = await Promise.all([
+    db.appointment.findMany({
+      where: { doctorProfileId, status: "COMPLETED", startsAt: range },
+      select: { startsAt: true, patientUserId: true, familyMemberId: true },
+    }),
+    db.doctorReview.aggregate({
+      where: { doctorProfileId, hidden: false, createdAt: range },
+      _count: true,
+      _avg: { rating: true },
+    }),
+    db.doctorReferral.count({
+      where: { fromDoctorProfileId: doctorProfileId, createdAt: range },
+    }),
+    db.doctorReferral.count({
+      where: { toDoctorProfileId: doctorProfileId, createdAt: range },
+    }),
+    db.prescription.count({ where: { doctorProfileId, createdAt: range } }),
+    db.healthProgram.count({ where: { doctorProfileId, startDate: range } }),
+  ]);
+  const key = (v: { patientUserId: string; familyMemberId: string | null }) =>
+    `${v.patientUserId}:${v.familyMemberId ?? ""}`;
+  const patients = new Set(visits.map(key));
+  // New = first ever completed visit with this doctor falls in this year.
+  const before = await db.appointment.findMany({
+    where: { doctorProfileId, status: "COMPLETED", startsAt: { lt: start } },
+    distinct: ["patientUserId", "familyMemberId"],
+    select: { patientUserId: true, familyMemberId: true },
+  });
+  const seen = new Set(before.map(key));
+  const fresh = [...patients].filter((p) => !seen.has(p)).length;
+  const m = monthly(visits.map((v) => v.startsAt));
+  const avg = reviews._avg.rating;
+  return {
+    year,
+    hasData: visits.length > 0,
+    stats: [
+      { key: "visits", label: "Visits completed", value: visits.length },
+      {
+        key: "patients",
+        label: "Patients helped",
+        value: patients.size,
+        hint: `${fresh} new · ${patients.size - fresh} returning`,
+      },
+      {
+        key: "rating",
+        label: "Average rating",
+        value: avg != null ? avg.toFixed(1) : "–",
+        hint: `${reviews._count} review${reviews._count === 1 ? "" : "s"}`,
+      },
+      { key: "rx", label: "Prescriptions written", value: rx },
+      {
+        key: "referrals",
+        label: "Referrals",
+        value: sent + received,
+        hint: `${sent} sent · ${received} received`,
+      },
+      {
+        key: "programmes",
+        label: "Health programmes started",
+        value: programmes,
+      },
+    ],
+    monthly: m.counts,
+    busiestMonth: m.busiest,
+    busiestWeekday: busiestWeekday(visits.map((v) => v.startsAt)),
+  };
+}
+
+export async function clinicYear(
+  db: PrismaClient,
+  clinicId: string,
+  year: number,
+): Promise<PracticeYear> {
+  const { start, end } = yearRange(year);
+  const range = { gte: start, lt: end };
+  const scope: Prisma.AppointmentWhereInput = {
+    OR: [{ clinicBranch: { clinicId } }, { association: { clinicId } }],
+  };
+  const [visits, noShows, nudged, kept, feedback, received, campaigns] =
+    await Promise.all([
+      db.appointment.findMany({
+        where: { ...scope, status: "COMPLETED", startsAt: range },
+        select: {
+          startsAt: true,
+          patientUserId: true,
+          familyMemberId: true,
+          doctorProfileId: true,
+        },
+      }),
+      db.appointment.count({
+        where: { ...scope, status: "NO_SHOW", startsAt: range },
+      }),
+      db.appointment.count({ where: { ...scope, riskNudgedAt: range } }),
+      db.appointment.count({
+        where: { ...scope, riskNudgedAt: range, status: "COMPLETED" },
+      }),
+      db.visitFeedback.aggregate({
+        where: { clinicId, createdAt: range },
+        _avg: { score: true },
+        _count: true,
+      }),
+      db.inventoryMovement.aggregate({
+        where: { clinicId, reason: "received", createdAt: range },
+        _sum: { delta: true },
+        _count: true,
+      }),
+      listRecallCampaigns(db, { clinicId }).catch(() => []),
+    ]);
+  const inYear = campaigns.filter((c) => {
+    const t = new Date(c.createdAt);
+    return t >= start && t < end;
+  });
+  const patients = new Set(
+    visits.map((v) => `${v.patientUserId}:${v.familyMemberId ?? ""}`),
+  ).size;
+  const doctors = new Set(visits.map((v) => v.doctorProfileId)).size;
+  const rate =
+    visits.length + noShows
+      ? Math.round((noShows / (visits.length + noShows)) * 100)
+      : 0;
+  const m = monthly(visits.map((v) => v.startsAt));
+  return {
+    year,
+    hasData: visits.length > 0 || noShows > 0,
+    stats: [
+      {
+        key: "visits",
+        label: "Visits completed",
+        value: visits.length,
+        hint: `${doctors} doctor${doctors === 1 ? "" : "s"}`,
+      },
+      { key: "patients", label: "Patients seen", value: patients },
+      {
+        key: "noshow",
+        label: "No-show rate",
+        value: `${rate}%`,
+        hint: `${noShows} missed`,
+      },
+      {
+        key: "kept",
+        label: "Kept after a reminder",
+        value: kept,
+        hint: `${nudged} asked to confirm`,
+      },
+      {
+        key: "recall",
+        label: "Booked from recall",
+        value: inYear.reduce((s, c) => s + c.booked, 0),
+        hint: `${inYear.reduce((s, c) => s + c.sent, 0)} messaged`,
+      },
+      {
+        key: "feedback",
+        label: "Visit feedback",
+        value:
+          feedback._avg.score != null ? feedback._avg.score.toFixed(1) : "–",
+        hint: `${feedback._count} response${feedback._count === 1 ? "" : "s"}`,
+      },
+      {
+        key: "stock",
+        label: "Stock received",
+        value: received._sum.delta ?? 0,
+        hint: `${received._count} deliveries`,
+      },
+    ],
+    monthly: m.counts,
+    busiestMonth: m.busiest,
+    busiestWeekday: busiestWeekday(visits.map((v) => v.startsAt)),
+  };
+}
+
+/** Sweep: from 26 December to 10 January, tell each patient, doctor and clinic owner once that their recap is ready. */
+export async function sendYearInReview(db: PrismaClient, now = new Date()) {
+  const ist = istDate(now);
+  const m = ist.getUTCMonth();
+  const d = ist.getUTCDate();
+  if (!((m === 11 && d >= 26) || (m === 0 && d <= 10)))
+    return { yearInReview: 0 };
+  const year = m === 11 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
+  const { start, end } = yearRange(year);
+  const visits = await db.appointment.findMany({
+    where: { status: "COMPLETED", startsAt: { gte: start, lt: end } },
+    select: {
+      patientUserId: true,
+      doctor: { select: { userId: true } },
+      clinicBranch: { select: { clinicId: true } },
+      association: { select: { clinicId: true } },
+    },
+    take: 20_000,
+  });
+  const targets = new Map<
+    string,
+    { href: string; title: string; body: string }
+  >();
+  const clinicIds = new Set<string>();
+  for (const v of visits) {
+    targets.set(v.patientUserId, {
+      href: `/patient/year?y=${year}`,
+      title: `Your ${year} in health`,
+      body: "Your visits, readings and care points this year, and one thing to plan for next year.",
+    });
+    const cid = v.clinicBranch?.clinicId ?? v.association?.clinicId;
+    if (cid) clinicIds.add(cid);
+  }
+  for (const v of visits) {
+    targets.set(v.doctor.userId, {
+      href: `/doctor/year?y=${year}`,
+      title: `Your ${year} in practice`,
+      body: "Patients helped, ratings, referrals and your busiest month.",
+    });
+  }
+  if (clinicIds.size) {
+    const owners = await db.clinicMembership.findMany({
+      where: { clinicId: { in: [...clinicIds] }, role: "OWNER" },
+      select: { userId: true },
+    });
+    for (const o of owners) {
+      targets.set(o.userId, {
+        href: `/clinic/year?y=${year}`,
+        title: `Your clinic's ${year}`,
+        body: "Visits, no-shows avoided, recall bookings and more.",
+      });
+    }
+  }
+  let sent = 0;
+  for (const [userId, t] of targets) {
+    if (sent >= 500) break;
+    const done = await db.inAppNotification.findFirst({
+      where: { userId, href: t.href },
+      select: { id: true },
+    });
+    if (done) continue;
+    await notifyUser(
+      db,
+      {
+        userId,
+        kind: "appointment",
+        title: t.title,
+        body: t.body,
+        href: t.href,
+      },
+      { now, push: false },
+    );
+    sent += 1;
+  }
+  return { yearInReview: sent };
+}

@@ -264,13 +264,16 @@ function validateCommunitySetting(key: string, v: string): string | null {
 
 /** Settings validation for the `careplan.*`, `referral.*` and `offers.*` keys. */
 function validateOffersSetting(key: string, v: string): string | null {
-  if (["careplan.enabled", "referral.enabled", "offers.combine_coupon_credit"].includes(key)) {
+  if (["careplan.enabled", "referral.enabled", "offers.combine_coupon_credit", "points.enabled"].includes(key)) {
     return v === "true" || v === "false" ? null : "Choose on or off.";
   }
   const range: Record<string, [number, number, string]> = {
     "careplan.doctor_payout_paise": [0, 1_000_000, "Enter an amount in paise (0 to ₹10,000)."],
     "referral.credit_paise": [0, 1_000_000, "Enter an amount in paise (0 to ₹10,000)."],
     "referral.expiry_days": [1, 3650, "Choose 1 to 3650 days."],
+    "points.per_visit": [1, 1000, "Choose 1 to 1000 points."],
+    "points.redeem_points": [10, 100_000, "Choose 10 to 100000 points."],
+    "points.redeem_value_paise": [100, 1_000_000, "Enter an amount in paise (₹1 to ₹10,000)."],
   };
   const r = range[key];
   if (!r) return null;
@@ -369,7 +372,7 @@ export function validateSettingValue(
   if (key === "general.android_apk_url") return validateApkUrl(v);
   if (key.startsWith("consult.")) return validateConsultSetting(key, v);
   if (key.startsWith("community.")) return validateCommunitySetting(key, v);
-  if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.")) return validateOffersSetting(key, v);
+  if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.") || key.startsWith("points.")) return validateOffersSetting(key, v);
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
   if (key.startsWith("seo.")) return validateSeoSetting(key, v);
   if (key === "payouts.gst_on_fee_percent") {
@@ -517,6 +520,10 @@ export const SETTINGS_DEFS = {
     { key: "referral.credit_paise" },
     { key: "referral.expiry_days" },
     { key: "offers.combine_coupon_credit" },
+    { key: "points.enabled" },
+    { key: "points.per_visit" },
+    { key: "points.redeem_points" },
+    { key: "points.redeem_value_paise" },
   ],
   labs: [
     { key: "labs.enabled" },

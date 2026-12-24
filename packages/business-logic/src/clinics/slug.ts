@@ -15,6 +15,7 @@ export const RESERVED_CLINIC_SLUGS = new Set([
   "prescriptions",
   "recall",
   "slots",
+  "year",
   "register",
 ]);
 

@@ -40,6 +40,8 @@ export async function assertCouponUsable(
   now = new Date(),
 ): Promise<Coupon> {
   if (!coupon || !coupon.isActive) fail("COUPON_NOT_FOUND", "That code isn't valid.", 404);
+  // A care points reward works only for the patient who earned it.
+  if (coupon.ownerUserId && coupon.ownerUserId !== userId) fail("COUPON_NOT_FOUND", "That code isn't valid.", 404);
   if (coupon.startsAt && coupon.startsAt > now) fail("COUPON_NOT_STARTED", "That code isn't active yet.");
   if (coupon.endsAt && coupon.endsAt <= now) fail("COUPON_EXPIRED", "That code has expired.");
   switch (coupon.scope) {
@@ -166,7 +168,7 @@ export type CouponStats = { reserved: number; confirmed: number; released: numbe
 
 export async function listCouponsAdmin(db: PrismaClient) {
   const [coupons, grouped, people] = await Promise.all([
-    db.coupon.findMany({ orderBy: [{ isActive: "desc" }, { createdAt: "desc" }], take: 500 }),
+    db.coupon.findMany({ where: { ownerUserId: null }, orderBy: [{ isActive: "desc" }, { createdAt: "desc" }], take: 500 }),
     db.couponRedemption.groupBy({ by: ["couponId", "status"], _count: { _all: true }, _sum: { discountPaise: true } }),
     db.couponRedemption.groupBy({ by: ["couponId", "userId"], where: { status: "CONFIRMED" } }),
   ]);
