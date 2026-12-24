@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import {
@@ -54,7 +55,8 @@ const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`;
 type Tab = "files" | "vitals" | "timeline";
 
 export default function HealthScreen() {
-  const [tab, setTab] = useState<Tab>("files");
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(params.tab === "vitals" || params.tab === "timeline" ? params.tab : "files");
   const [member, setMember] = useState<string>("all");
   const family = useLoad(() => api.listFamilyMembers(), [], { fallback: "" });
   const record = useLoad(() => api.getHealthRecord(member), [member], { fallback: "Could not load your health record." });

@@ -56,3 +56,4 @@ export type MeResponse = {
     role: "OWNER" | "STAFF";
   }>;
 };
+export * from "./seasonal-templates";

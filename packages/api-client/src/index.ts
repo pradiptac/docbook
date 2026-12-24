@@ -1393,6 +1393,103 @@ export function createApiClient(options: ApiClientOptions) {
       return request<{ ok: true }>(`/api/v1/clinics/me/roster/${enc(id)}`, { method: "DELETE" });
     },
 
+    /* ---- Engagement: programmes, referrals, year in review, care points ---- */
+
+    async listMyPrograms() {
+      return request<ProgramDto[]>("/api/v1/me/programs");
+    },
+
+    async listDoctorPrograms() {
+      return request<ProgramDto[]>("/api/v1/doctors/me/programs");
+    },
+
+    async listMyReferrals() {
+      return request<PatientReferralDto[]>("/api/v1/me/referrals");
+    },
+
+    async listDoctorReferrals() {
+      return request<DoctorReferrals>("/api/v1/doctors/me/referrals");
+    },
+
+    async respondReferral(id: string, action: "accept" | "decline", note?: string) {
+      return request<unknown>(`/api/v1/doctors/me/referrals/${enc(id)}`, json("POST", { action, note }));
+    },
+
+    async getYearReview(scope: "patient" | "doctor" | "clinic", year?: number) {
+      const base = scope === "patient" ? "/api/v1/me" : scope === "doctor" ? "/api/v1/doctors/me" : "/api/v1/clinics/me";
+      return request<YearReview>(`${base}/year${query({ y: year ? String(year) : undefined })}`);
+    },
+
+    async getCarePoints() {
+      return request<CarePointsView>("/api/v1/me/points");
+    },
+
+    async redeemCarePoints() {
+      return request<{ code: string; valuePaise: number }>("/api/v1/me/points/redeem", { method: "POST" });
+    },
+
+    /* ---- Practice tools: recall, no-shows, open slots (doctor or clinic) ---- */
+
+    async getRecallList(scope: PracticeScope, reason?: string) {
+      return request<RecallList>(`${practiceBase(scope)}/recall${query({ reason })}`);
+    },
+
+    async sendRecallReminder(scope: PracticeScope, appointmentId: string) {
+      return request<{ sentAt: string }>(`${practiceBase(scope)}/recall`, json("POST", { appointmentId }));
+    },
+
+    async previewRecallCampaign(scope: PracticeScope, reason?: string | null) {
+      return request<{ reach: number; skipped: number }>(
+        `${practiceBase(scope)}/recall/campaigns${query({ preview: "1", reason: reason ?? undefined })}`,
+      );
+    },
+
+    async listRecallCampaigns(scope: PracticeScope) {
+      return request<RecallCampaignDto[]>(`${practiceBase(scope)}/recall/campaigns`);
+    },
+
+    async sendRecallCampaign(scope: PracticeScope, input: { reason: string | null; message: string }) {
+      return request<{ sent: number; skipped: number }>(`${practiceBase(scope)}/recall/campaigns`, json("POST", input));
+    },
+
+    async getVisitsAtRisk(scope: PracticeScope) {
+      return request<RiskVisit[]>(`${practiceBase(scope)}/no-show`);
+    },
+
+    async sendConfirmNudge(scope: PracticeScope, appointmentId: string) {
+      return request<{ nudgedAt: string }>(`${practiceBase(scope)}/no-show`, json("POST", { appointmentId }));
+    },
+
+    async getOpenSlots(scope: PracticeScope) {
+      return request<OpenSlotDay[]>(`${practiceBase(scope)}/open-slots`);
+    },
+
+    async offerOpenSlot(scope: PracticeScope, waitlistId: string, startsAt: string) {
+      return request<unknown>(`${practiceBase(scope)}/open-slots`, json("POST", { waitlistId, startsAt }));
+    },
+
+    /* ---- Clinic: reorder list, attendance, day close ---- */
+
+    async getReorderPlan() {
+      return request<ReorderRow[]>("/api/v1/clinics/me/inventory/reorder");
+    },
+
+    async markInventoryOrdered(id: string, qty: number) {
+      return request<unknown>(`/api/v1/clinics/me/inventory/${enc(id)}/order`, json("POST", { qty }));
+    },
+
+    async receiveInventory(id: string, qty: number) {
+      return request<unknown>(`/api/v1/clinics/me/inventory/${enc(id)}`, json("PATCH", { delta: qty, reason: "received" }));
+    },
+
+    async getMyAttendance() {
+      return request<MyAttendance>("/api/v1/clinics/me/attendance/me");
+    },
+
+    async checkInOut(action: "in" | "out") {
+      return request<MyAttendance>("/api/v1/clinics/me/attendance/me", json("POST", { action }));
+    },
+
     async listLabOrders() {
       return request<{ orders: LabOrderDto[] }>("/api/v1/clinics/me/lab-orders");
     },
@@ -2101,4 +2198,170 @@ export type WellnessReminders = {
   settings: WellnessSettings;
   lastVisitAt: string | null;
   checkupDue: string | null;
+};
+
+/* ---- Engagement and practice tools ---- */
+
+export type PracticeScope = "doctor" | "clinic";
+function practiceBase(scope: PracticeScope) {
+  return scope === "doctor" ? "/api/v1/doctors/me" : "/api/v1/clinics/me";
+}
+
+export type ProgramMetric = {
+  metric: string;
+  label: string;
+  target: string;
+  readings: number;
+  inTarget: number;
+  inTargetPct: number | null;
+  last: { at: string; text: string; ok: boolean | null } | null;
+  points: number[];
+};
+
+export type ProgramDto = {
+  id: string;
+  kind: string;
+  label: string;
+  logs: string;
+  logEveryDays: number;
+  note: string | null;
+  startDate: string;
+  doctorName: string;
+  patientName: string;
+  familyMemberId: string | null;
+  metrics: ProgramMetric[];
+  lastLoggedAt: string | null;
+  due: boolean;
+  status: "on_track" | "off_target" | "not_logging" | "new";
+  appointmentId?: string | null;
+};
+
+export type ReferralStatus = "sent" | "accepted" | "declined" | "booked" | "seen" | "cancelled";
+
+export type PatientReferralDto = {
+  id: string;
+  patient: string;
+  fromDoctor: string;
+  toDoctor: string;
+  toSlug: string;
+  toSpecialities: string[];
+  reason: string;
+  urgency: "routine" | "soon" | "urgent";
+  status: ReferralStatus;
+  createdAt: string;
+  bookedFor: string | null;
+};
+
+export type DoctorReferralDto = {
+  id: string;
+  direction: "in" | "out";
+  patient: string;
+  otherDoctor: string;
+  otherSlug: string;
+  otherSpecialities: string[];
+  reason: string;
+  note: string | null;
+  urgency: "routine" | "soon" | "urgent";
+  status: ReferralStatus;
+  replyNote: string | null;
+  createdAt: string;
+  bookedFor: string | null;
+};
+
+export type DoctorReferrals = { incoming: DoctorReferralDto[]; outgoing: DoctorReferralDto[]; waiting: number };
+
+export type YearReview = {
+  year: number;
+  hasData: boolean;
+  stats: Array<{ key: string; label: string; value: number | string; hint?: string }>;
+  monthly: number[];
+  busiestMonth: string | null;
+  busiestWeekday?: string | null;
+  topSpeciality?: string | null;
+  doctors?: string[];
+  next?: { title: string; body: string; href: string };
+};
+
+export type CarePointsView = {
+  enabled: boolean;
+  balance: number;
+  earnedThisYear: number;
+  redeemPoints: number;
+  redeemValuePaise: number;
+  readingDaysPerMonth: number;
+  history: Array<{ id: string; points: number; reason: string; label: string; at: string }>;
+  rewards: Array<{ code: string; valuePaise: number; endsAt: string | null; used: boolean; expired: boolean }>;
+};
+
+export type RecallReason = "follow_up" | "feeling_worse" | "medicines_ending";
+
+export type RecallRow = {
+  appointmentId: string;
+  patientName: string;
+  phone: string | null;
+  doctorName: string;
+  doctorSlug: string;
+  lastVisitAt: string;
+  reasons: Array<{ reason: RecallReason; date: string; detail: string }>;
+  remindedAt: string | null;
+};
+
+export type RecallList = { counts: Record<RecallReason | "all", number>; results: RecallRow[] };
+
+export type RecallCampaignDto = {
+  id: string;
+  createdAt: string;
+  reason: RecallReason | null;
+  doctorName: string | null;
+  message: string | null;
+  sent: number;
+  skipped: number;
+  booked: number;
+  bookedPct: number | null;
+};
+
+export type RiskVisit = {
+  appointmentId: string;
+  startsAt: string;
+  patientName: string;
+  phone: string | null;
+  doctorName: string;
+  score: number;
+  level: "low" | "medium" | "high";
+  reasons: string[];
+  confirmed: boolean;
+  nudgedAt: string | null;
+};
+
+export type OpenSlotDay = {
+  doctorName: string;
+  doctorSlug: string;
+  associationId: string | null;
+  date: string;
+  free: number;
+  slots: string[];
+  waitlist: Array<{ id: string; patientName: string; offeredAt: string | null; offeredFor: string | null }>;
+  recallCount: number;
+};
+
+export type ReorderRow = {
+  id: string;
+  sku: string;
+  name: string;
+  unit: string;
+  quantityOnHand: number;
+  reorderLevel: number;
+  usedPerDay: number | null;
+  daysLeft: number | null;
+  suggestQty: number;
+  why: string;
+  orderedAt: string | null;
+  orderedQty: number | null;
+};
+
+export type MyAttendance = {
+  date: string;
+  shifts: Array<{ startMin: number; endMin: number }>;
+  checkInAt: string | null;
+  checkOutAt: string | null;
 };

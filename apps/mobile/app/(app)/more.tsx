@@ -11,7 +11,7 @@ import { colors } from "@/lib/theme";
 import { webScreenHref } from "@/lib/web-session";
 import { WORKSPACE_HOME, WORKSPACE_LABELS, useWorkspace, type Workspace } from "@/lib/workspace";
 
-type Item = { title: string; icon: IconName; href?: string; web?: string; subtitle?: string };
+type Item = { title: string; icon: IconName; href?: string; web?: string; subtitle?: string; ownerOnly?: boolean };
 type Section = { title: string; items: Item[] };
 
 const SECTIONS: Record<Workspace, Section[]> = {
@@ -32,6 +32,9 @@ const SECTIONS: Record<Workspace, Section[]> = {
         { title: "Medicines", icon: "medkit-outline", href: "/medicines" },
         { title: "Vaccines", icon: "shield-checkmark-outline", href: "/vaccines" },
         { title: "Family", icon: "people-outline", href: "/family" },
+        { title: "Care programmes", icon: "pulse-outline", href: "/programs", subtitle: "Targets and readings" },
+        { title: "Referrals", icon: "git-branch-outline", href: "/referrals" },
+        { title: "My year & care points", icon: "sparkles-outline", href: "/year" },
         { title: "ABHA health ID", icon: "id-card-outline", href: "/abha" },
         { title: "Family timeline & share", icon: "git-commit-outline", web: "/patient/timeline" },
         { title: "Insurance", icon: "umbrella-outline", web: "/patient/insurance" },
@@ -48,6 +51,10 @@ const SECTIONS: Record<Workspace, Section[]> = {
         { title: "Prescriptions", icon: "document-text-outline", href: "/prescriptions" },
         { title: "Reviews", icon: "star-outline", href: "/manage-reviews?kind=doctor" },
         { title: "Patients", icon: "people-outline", web: "/doctor/patients" },
+        { title: "Care programmes", icon: "pulse-outline", href: "/programs" },
+        { title: "Referrals", icon: "git-branch-outline", href: "/referrals" },
+        { title: "Recall list", icon: "notifications-outline", href: "/recall", subtitle: "Patients to call back" },
+        { title: "Slots & no-shows", icon: "calendar-number-outline", href: "/slots" },
         { title: "Earnings & payouts", icon: "wallet-outline", web: "/doctor/earnings" },
         { title: "Refill requests", icon: "repeat-outline", web: "/doctor/refills" },
         { title: "Patient feedback", icon: "happy-outline", web: "/doctor/feedback" },
@@ -56,6 +63,7 @@ const SECTIONS: Record<Workspace, Section[]> = {
     {
       title: "Grow",
       items: [
+        { title: "Year in review", icon: "sparkles-outline", href: "/year" },
         { title: "Insights", icon: "bulb-outline", web: "/doctor/insights" },
         { title: "Analytics", icon: "stats-chart-outline", web: "/doctor/analytics" },
         { title: "Announcements", icon: "megaphone-outline", web: "/doctor/announcements" },
@@ -81,6 +89,11 @@ const SECTIONS: Record<Workspace, Section[]> = {
       items: [
         { title: "Patients", icon: "people-outline", href: "/clinic-patients" },
         { title: "Staff roster", icon: "calendar-outline", href: "/roster" },
+        { title: "Attendance", icon: "finger-print-outline", href: "/attendance", subtitle: "Check in and out" },
+        { title: "Day close", icon: "cash-outline", web: "/clinic/day-close" },
+        { title: "Recall list", icon: "notifications-outline", href: "/recall", ownerOnly: true },
+        { title: "Slots & no-shows", icon: "calendar-number-outline", href: "/slots", ownerOnly: true },
+        { title: "Reorder list", icon: "cart-outline", href: "/reorder", ownerOnly: true },
         { title: "Lab orders", icon: "flask-outline", href: "/lab-orders" },
         { title: "Reviews", icon: "star-outline", href: "/manage-reviews?kind=clinic" },
         { title: "Patient feedback", icon: "happy-outline", web: "/clinic/feedback" },
@@ -91,6 +104,7 @@ const SECTIONS: Record<Workspace, Section[]> = {
     {
       title: "Grow",
       items: [
+        { title: "Year in review", icon: "sparkles-outline", href: "/year", ownerOnly: true },
         { title: "Insights", icon: "bulb-outline", web: "/clinic/insights" },
         { title: "Analytics", icon: "stats-chart-outline", web: "/clinic/analytics" },
         { title: "Announcements", icon: "megaphone-outline", web: "/clinic/announcements" },
@@ -143,7 +157,7 @@ const SECTIONS: Record<Workspace, Section[]> = {
 
 function MoreScreenSigned() {
   const { me, signOut } = useSession();
-  const { workspace, available, setWorkspace } = useWorkspace();
+  const { workspace, available, setWorkspace, isClinicOwner } = useWorkspace();
   const [signingOut, setSigningOut] = useState(false);
   const t = useT();
   // Care plan and referral rows show only when those features are on.
@@ -222,7 +236,7 @@ function MoreScreenSigned() {
 
       {SECTIONS[workspace].map((section) => (
         <RowGroup key={section.title} title={section.title}>
-          {section.items.map((item) => (
+          {section.items.filter((item) => !item.ownerOnly || isClinicOwner).map((item) => (
             <ListRow
               key={item.title}
               icon={item.icon}
