@@ -171,6 +171,7 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/insights", label: "Today's summary", icon: TrendingUp, ownerOnly: true },
       { href: "/clinic/feedback", label: "Feedback", icon: Smile, ownerOnly: true },
       { href: "/clinic/patients", label: "Patients", icon: BookUser },
+      { href: "/clinic/prescriptions", label: "Prescriptions", icon: FileText, ownerOnly: true },
       { href: "/clinic/roster", label: "Roster", icon: CalendarClock },
       { href: "/clinic/announcements", label: "Announcements", icon: Megaphone, ownerOnly: true },
       {

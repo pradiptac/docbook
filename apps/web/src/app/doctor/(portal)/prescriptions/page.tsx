@@ -11,7 +11,7 @@ import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { RxForm } from "./rx-form";
 import { LabSuggestForm } from "./lab-suggest-form";
-import { Pill } from "lucide-react";
+import { BarChart3, Pill } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getStatusMeta } from "@/lib/status";
 import { formatDateTime } from "@/lib/format-ist";
@@ -67,6 +67,10 @@ async function Content() {
         <p className="text-muted-foreground">
           {t("portal.prescriptionsSupport")}
         </p>
+        <Link href="/doctor/prescriptions/reports" className="uv-btn-secondary h-9 w-fit text-sm">
+          <BarChart3 className="size-4 text-hue-teal" aria-hidden />
+          Prescription report
+        </Link>
       </div>
 
       <section className="uv-fade-up-delay flex flex-col gap-3">
