@@ -31,6 +31,7 @@ describe("canSubmitDoctor", () => {
       advanceBookingDays: 30,
       weeklyAvailability: null,
       photoObjectKey: null,
+      signatureObjectKey: null,
       departmentId: null,
       department: null,
       brandPrimaryColor: null,

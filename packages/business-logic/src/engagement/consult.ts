@@ -1,11 +1,16 @@
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { notifyUser } from "./inbox";
-import type { RxLine } from "./rx-templates";
+import { suggestRxQuantity } from "@docbook/validation";
+import { rxExtras, type RxLine } from "./rx-templates";
+import { assertAllowedForModality, signPrescription } from "../prescriptions/esign";
 
 /** Everything the doctor needs on one screen for a visit (D2). */
 export async function loadConsultWorkspace(db: PrismaClient, doctorUserId: string, appointmentId: string) {
-  const doctor = await db.doctorProfile.findUnique({ where: { userId: doctorUserId }, select: { id: true } });
+  const doctor = await db.doctorProfile.findUnique({
+    where: { userId: doctorUserId },
+    select: { id: true, signatureObjectKey: true },
+  });
   if (!doctor) throw new AuthorizationError("DOCTOR_NOT_FOUND", "Doctor profile not found.", 404);
   const appt = await db.appointment.findFirst({
     where: { id: appointmentId, doctorProfileId: doctor.id },
@@ -64,6 +69,7 @@ export async function loadConsultWorkspace(db: PrismaClient, doctorUserId: strin
     modality: appt.modality,
     startsAt: appt.startsAt.toISOString(),
     tokenNumber: appt.tokenNumber,
+    doctorHasSignature: Boolean(doctor.signatureObjectKey),
     place:
       appt.modality === "HOME_VISIT" && appt.visitAddress
         ? `${appt.visitAddress}${appt.visitPincode ? ` ${appt.visitPincode}` : ""}`
@@ -89,12 +95,25 @@ export async function loadConsultWorkspace(db: PrismaClient, doctorUserId: strin
       ? {
           id: appt.prescription.id,
           notes: appt.prescription.notes ?? "",
+          diagnosis: appt.prescription.diagnosis ?? "",
+          complaints: appt.prescription.complaints ?? "",
+          advice: appt.prescription.advice ?? "",
+          testsAdvised: appt.prescription.testsAdvised ?? "",
+          followUpDate: appt.prescription.followUpDate?.toISOString().slice(0, 10) ?? null,
+          rxNumber: appt.prescription.rxNumber,
+          version: appt.prescription.currentVersion,
+          signedAt: appt.prescription.signedAt?.toISOString() ?? null,
           items: appt.prescription.items.map((i) => ({
             medicineName: i.medicineName,
             dosage: i.dosage,
             frequency: i.frequency,
             duration: i.duration,
             instructions: i.instructions ?? "",
+            genericName: i.genericName ?? "",
+            form: i.form ?? "",
+            route: i.route ?? "",
+            timing: i.timing ?? "",
+            quantity: i.quantity ?? "",
           })),
         }
       : null,
@@ -140,7 +159,16 @@ export async function savePrescriptionFromWorkspace(
   db: PrismaClient,
   doctorUserId: string,
   appointmentId: string,
-  input: { items: RxLine[]; notes?: string | null },
+  input: {
+    items: RxLine[];
+    notes?: string | null;
+    diagnosis?: string | null;
+    complaints?: string | null;
+    advice?: string | null;
+    testsAdvised?: string | null;
+    /** YYYY-MM-DD */
+    followUpDate?: string | null;
+  },
 ) {
   const doctor = await db.doctorProfile.findUnique({
     where: { userId: doctorUserId },
@@ -162,30 +190,52 @@ export async function savePrescriptionFromWorkspace(
       frequency: String(i.frequency ?? "").trim().slice(0, 60),
       duration: String(i.duration ?? "").trim().slice(0, 60),
       instructions: String(i.instructions ?? "").trim().slice(0, 200) || null,
+      ...rxExtras(i as unknown as Record<string, unknown>),
     }))
-    .filter((i) => i.medicineName);
+    .filter((i) => i.medicineName)
+    .map((i) => ({ ...i, quantity: i.quantity ?? suggestRxQuantity(i) }));
   if (!items.length) throw new AuthorizationError("VALIDATION_ERROR", "Add at least one medicine.", 400);
+  assertAllowedForModality(appt.modality, items);
   const notes = input.notes?.trim().slice(0, 1500) || null;
+  const t = (v: string | null | undefined, n: number) => v?.trim().slice(0, n) || null;
+  const followUpDate = /^\d{4}-\d{2}-\d{2}$/.test(input.followUpDate ?? "")
+    ? new Date(`${input.followUpDate}T00:00:00Z`)
+    : ((
+        await db.followUp.findFirst({
+          where: { appointmentId: appt.id, status: { not: "DISMISSED" } },
+          select: { dueDate: true },
+        })
+      )?.dueDate ?? null);
+  const extra = {
+    diagnosis: t(input.diagnosis, 500),
+    complaints: t(input.complaints, 800),
+    advice: t(input.advice, 1500),
+    testsAdvised: t(input.testsAdvised, 800),
+    followUpDate,
+  };
   const isNew = !appt.prescription;
   const rx = await db.$transaction(async (tx) => {
     if (appt.prescription) {
       await tx.prescriptionItem.deleteMany({ where: { prescriptionId: appt.prescription.id } });
-      return tx.prescription.update({
+      const updated = await tx.prescription.update({
         where: { id: appt.prescription.id },
-        data: { notes, items: { create: items.map((it, i) => ({ ...it, sortOrder: i })) } },
+        data: { notes, ...extra, items: { create: items.map((it, i) => ({ ...it, sortOrder: i })) } },
         include: { items: true },
       });
+      return { ...updated, signed: await signPrescription(tx, updated.id, doctorUserId) };
     }
-    return tx.prescription.create({
+    const created = await tx.prescription.create({
       data: {
         appointmentId: appt.id,
         doctorProfileId: doctor.id,
         patientUserId: appt.patientUserId,
         notes,
+        ...extra,
         items: { create: items.map((it, i) => ({ ...it, sortOrder: i })) },
       },
       include: { items: true },
     });
+    return { ...created, signed: await signPrescription(tx, created.id, doctorUserId) };
   });
   await db.auditLog
     .create({
@@ -194,7 +244,13 @@ export async function savePrescriptionFromWorkspace(
         action: isNew ? "prescription.created" : "prescription.updated",
         entityType: "prescription",
         entityId: rx.id,
-        metadata: { appointmentId: appt.id, itemCount: items.length, source: "workspace" },
+        metadata: {
+          appointmentId: appt.id,
+          itemCount: items.length,
+          source: "workspace",
+          rxNumber: rx.signed.rxNumber,
+          version: rx.signed.version,
+        },
       },
     })
     .catch(() => undefined);
@@ -207,5 +263,11 @@ export async function savePrescriptionFromWorkspace(
     body: `${items.length} medicine${items.length === 1 ? "" : "s"}. Turn on reminders so you never miss a dose.`,
     href: `/patient/visit/${appt.id}`,
   });
-  return { id: rx.id, itemCount: items.length };
+  return {
+    id: rx.id,
+    itemCount: items.length,
+    rxNumber: rx.signed.rxNumber,
+    version: rx.signed.version,
+    verifyCode: rx.signed.verifyCode,
+  };
 }

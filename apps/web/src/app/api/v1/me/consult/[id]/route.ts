@@ -3,6 +3,7 @@ import { loadConsultWorkspace, savePrescriptionFromWorkspace, type RxLine } from
 import { meRoute, readJson } from "@/lib/me-route";
 
 type Ctx = { params: Promise<{ id: string }> };
+const str = (v: unknown) => (typeof v === "string" ? v : null);
 const DOCTOR = { roles: ["DOCTOR" as const, "SUPER_ADMIN" as const] };
 
 export async function GET(_request: Request, context: Ctx) {
@@ -18,6 +19,11 @@ export async function PUT(request: Request, context: Ctx) {
     return savePrescriptionFromWorkspace(prisma, userId, id, {
       items: Array.isArray(b.items) ? (b.items as RxLine[]) : [],
       notes: typeof b.notes === "string" ? b.notes : null,
+      diagnosis: str(b.diagnosis),
+      complaints: str(b.complaints),
+      advice: str(b.advice),
+      testsAdvised: str(b.testsAdvised),
+      followUpDate: str(b.followUpDate),
     });
   }, DOCTOR);
 }

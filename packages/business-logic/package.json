@@ -28,6 +28,7 @@
     "@docbook/queue": "workspace:*",
     "@docbook/shared-types": "workspace:*",
     "@docbook/validation": "workspace:*",
+    "pdf-lib": "1.17.1",
     "sanitize-html": "^2.19.0",
     "sharp": "0.35.6"
   }

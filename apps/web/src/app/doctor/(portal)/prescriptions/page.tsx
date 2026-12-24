@@ -104,9 +104,19 @@ async function Content() {
           <ul className="flex flex-col gap-3">
             {prescriptions.map((p) => (
               <li key={p.id} className="uv-panel p-4 text-sm">
-                <p className="font-medium">
-                  {formatDateTime(p.createdAt)}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium">
+                    {formatDateTime(p.createdAt)}
+                    {p.rxNumber ? (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        {p.rxNumber} · v{p.version}
+                      </span>
+                    ) : null}
+                  </p>
+                  <a href={`/api/v1/prescriptions/${p.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-ghost h-8 text-xs">
+                    Open PDF
+                  </a>
+                </div>
                 <ul className="mt-2 text-muted-foreground">
                   {p.items.map((i) => (
                     <li key={i.id}>
