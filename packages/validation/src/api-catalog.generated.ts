@@ -4443,6 +4443,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/outcomes",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "How patients felt three days after your visits (`?days=30|90|180`). Only you see this."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/doctors/me/outcomes/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Mark a \"not feeling better\" answer as handled: `{ seen: boolean }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/patient-tracking",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -4885,6 +4907,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "List or read my subscription"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/thank-you-notes",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Notes patients sent you. Opening the list marks them read."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/doctors/me/thank-you-notes",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Show notes on your public profile: `{ enabled: boolean }`."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/doctors/me/thank-you-notes/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Take one note off your public profile, or put it back: `{ hidden: boolean }`."
   },
   {
     "method": "GET",
@@ -6530,6 +6585,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "PATIENT"
     ],
     "summary": "Add a question: `{ text }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/visits/{id}/thanks",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Your thank-you note for this visit, if you sent one."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/visits/{id}/thanks",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Thank the doctor once for a completed visit: `{ body, publicOk?, showName? }`."
   },
   {
     "method": "GET",

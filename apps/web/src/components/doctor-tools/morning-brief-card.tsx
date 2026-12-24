@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  Frown,
   ChevronRight,
   ClipboardCheck,
   Inbox,
@@ -23,6 +24,7 @@ const clock = (iso: string) =>
   }).format(new Date(iso));
 
 const INBOX = {
+  worse: { icon: Frown, tone: "bg-hue-rose-soft text-hue-rose" },
   messages: { icon: MessageSquareText, tone: "bg-hue-sky-soft text-hue-sky" },
   refills: { icon: Pill, tone: "bg-hue-mint-soft text-hue-mint" },
   opinions: {

@@ -410,6 +410,8 @@ model DoctorProfile {
   morningBrief         Boolean   @default(true)
   /// IST date (YYYY-MM-DD) of the last morning notice, so it goes once a day.
   morningBriefDate     String?
+  /// Plan D4: show patients' thank-you notes on the public profile (off unless turned on).
+  showThankYous        Boolean   @default(false)
 }
 
 model Speciality {
@@ -1280,6 +1282,10 @@ model Appointment {
   feelingCheckSentAt   DateTime?
   feelingResponse      String?
   feelingAnsweredAt    DateTime?
+  /// Plan D4: what the patient wrote when they felt worse, and when the doctor marked it handled.
+  feelingNote          String?
+  feelingSeenAt        DateTime?
+  thankYouNote         ThankYouNote?
   /// Visit changes: patient reschedules used, who cancelled, and when the
   /// doctor/clinic last moved it (which gives the patient a free change).
   rescheduleCount      Int                      @default(0)
@@ -4353,4 +4359,27 @@ model DoctorQuickReply {
 
   @@index([doctorProfileId, uses])
   @@map("doctor_quick_reply")
+}
+
+/// Plan D4: a short thank-you from a patient after a visit. One per visit.
+model ThankYouNote {
+  id              String    @id @default(cuid())
+  appointmentId   String    @unique
+  patientUserId   String
+  doctorProfileId String
+  body            String
+  /// The patient agrees it may show on the doctor's public profile.
+  publicOk        Boolean   @default(true)
+  /// Show "Asha R." rather than "A patient".
+  showName        Boolean   @default(true)
+  /// The doctor took it off the public profile.
+  hiddenAt        DateTime?
+  readAt          DateTime?
+  createdAt       DateTime  @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId, createdAt])
+  @@index([patientUserId])
+  @@map("thank_you_note")
 }
