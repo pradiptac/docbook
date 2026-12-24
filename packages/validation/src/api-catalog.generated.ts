@@ -4095,6 +4095,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/patient-tracking",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "For the consult screen: medicine adherence, health programmes and lab trends of the visit's patient."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/patients/{key}/vitals",
     "area": "Doctors",
     "access": "Signed-in session",
@@ -4173,6 +4184,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "Save my professional"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/programs",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Patients on your health programmes, those off target or not logging first."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/programs",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Start a programme (or update its targets) for the patient of a visit. Body: `appointmentId`, `kind` (diabetes | hypertension | weight | thyroid | pregnancy), `targets`, `logEveryDays`, `note`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/programs/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "End a programme. Its readings stay in the patient's record."
   },
   {
     "method": "GET",
@@ -4817,6 +4861,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Set the sites allowed to show the booking widget `{ domains }`."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/me/family-due",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "What's due for each person in the family: readings, vaccines, low medicines, today's doses."
+  },
+  {
     "method": "PATCH",
     "path": "/api/v1/me/feedback-inbox/{id}",
     "area": "Me (signed-in user)",
@@ -5083,6 +5136,33 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Doctor: partner labs and their tests to suggest from."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/me/lab-values",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Lab result trends for the patient, or a family member with `?member=`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/lab-values",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Add a result: `{ test, value, takenOn (YYYY-MM-DD), familyMemberId?, note? }`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/lab-values/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Remove one of your lab results."
+  },
+  {
     "method": "PATCH",
     "path": "/api/v1/me/locale",
     "area": "Me (signed-in user)",
@@ -5309,6 +5389,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Replace the doctor's profile details (every list is replaced; up to 5 FAQs)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/programs",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Health programmes your doctors set for you and your family, with progress."
   },
   {
     "method": "GET",

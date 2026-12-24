@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Clock, Pause, Pill, Play, Plus, SkipForward, Trash2, Undo2 } from "lucide-react";
+import { Check, Clock, Flame, Pause, Pill, Play, Plus, SkipForward, Trash2, Undo2 } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { HUE_TILE, type Hue } from "@/lib/hues";
@@ -39,7 +39,7 @@ type Slot = {
   time: string;
   status: "taken" | "skipped" | "due" | "upcoming" | "missed";
 };
-type Dashboard = { reminders: Reminder[]; today: Slot[]; adherence7d: number | null };
+type Dashboard = { reminders: Reminder[]; today: Slot[]; adherence7d: number | null; streakDays?: number };
 
 const PRESETS: { key: "presetMorning" | "presetTwice" | "presetThrice" | "presetNight"; times: string[] }[] = [
   { key: "presetMorning", times: ["08:00"] },
@@ -329,6 +329,12 @@ export function MedicineBoard() {
                 <span className="absolute text-sm font-semibold tabular-nums">{data.adherence7d}%</span>
               </span>
               <p className="text-xs text-muted-foreground">{t("engage.mAdherence")}</p>
+              {data.streakDays ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-hue-peach-soft px-2.5 py-0.5 text-xs font-medium text-hue-peach">
+                  <Flame className="size-3.5" aria-hidden />
+                  {data.streakDays} day streak
+                </span>
+              ) : null}
             </>
           )}
         </section>

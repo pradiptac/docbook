@@ -283,7 +283,7 @@ export async function medicineDashboard(
   db: PrismaClient,
   userId: string,
   now = new Date(),
-): Promise<{ reminders: ReminderDto[]; today: DoseSlot[]; adherence7d: number | null }> {
+): Promise<{ reminders: ReminderDto[]; today: DoseSlot[]; adherence7d: number | null; streakDays: number }> {
   const today = istDateString(now);
   const rows = await db.medicineReminder.findMany({
     where: { userId },
@@ -346,11 +346,127 @@ export async function medicineDashboard(
       } else scheduled += r.times.length;
     }
   }
+  const { streak } = await adherenceFor(db, rows, now, 30);
   return {
     reminders,
     today: slots,
     adherence7d: scheduled ? Math.min(100, Math.round((weekLogs / scheduled) * 100)) : null,
+    streakDays: streak,
   };
+}
+
+type AdherenceReminder = { id: string; startDate: Date; endDate: Date | null; times: string[]; active: boolean };
+
+/**
+ * Taken / scheduled over the last `days` IST days (today counts only slots
+ * already past) and the streak: days in a row, ending today or yesterday,
+ * with every scheduled dose taken.
+ */
+export function adherenceOver(
+  reminders: AdherenceReminder[],
+  logs: Array<{ reminderId: string; date: Date; status: string }>,
+  now: Date,
+  days: number,
+): { pct: number | null; streak: number } {
+  const minute = istMinuteOfDay(now);
+  const taken = new Map<string, number>();
+  for (const l of logs) {
+    if (l.status !== "taken") continue;
+    const k = `${l.reminderId}:${l.date.toISOString().slice(0, 10)}`;
+    taken.set(k, (taken.get(k) ?? 0) + 1);
+  }
+  const perDay: Array<{ scheduled: number; taken: number; today: boolean }> = [];
+  for (let i = 0; i > -days; i--) {
+    const day = istDateString(now, i);
+    let sched = 0;
+    let got = 0;
+    for (const r of reminders) {
+      const s = r.startDate.toISOString().slice(0, 10);
+      const e = r.endDate?.toISOString().slice(0, 10);
+      if (!r.active || s > day || (e && e < day)) continue;
+      const n =
+        i === 0
+          ? r.times.filter((t) => {
+              const [h, m] = t.split(":").map(Number) as [number, number];
+              return h * 60 + m <= minute;
+            }).length
+          : r.times.length;
+      sched += n;
+      got += Math.min(n, taken.get(`${r.id}:${day}`) ?? 0);
+    }
+    perDay.push({ scheduled: sched, taken: got, today: i === 0 });
+  }
+  const scheduled = perDay.reduce((a, d) => a + d.scheduled, 0);
+  const done = perDay.reduce((a, d) => a + d.taken, 0);
+  let streak = 0;
+  for (const d of perDay) {
+    if (d.today) {
+      if (d.scheduled > 0 && d.taken >= d.scheduled) streak += 1;
+      continue;
+    }
+    if (d.scheduled === 0 || d.taken < d.scheduled) break;
+    streak += 1;
+  }
+  return { pct: scheduled ? Math.min(100, Math.round((done / scheduled) * 100)) : null, streak };
+}
+
+/** Streak and adherence for one person's reminders (the patient or a family member). */
+async function adherenceFor(db: PrismaClient, reminders: AdherenceReminder[], now: Date, days: number) {
+  if (!reminders.length) return { pct: null, streak: 0 };
+  const logs = await db.medicineDoseLog.findMany({
+    where: { reminderId: { in: reminders.map((r) => r.id) }, date: { gte: dateOnly(istDateString(now, -(days - 1))) } },
+    select: { reminderId: true, date: true, status: true },
+  });
+  return adherenceOver(reminders, logs, now, days);
+}
+
+export type VisitAdherence = {
+  pct7: number | null;
+  pct30: number | null;
+  streak: number;
+  medicines: Array<{ name: string; pct30: number | null; active: boolean }>;
+};
+
+/** How the patient of a visit is taking the medicines this doctor prescribed (from reminder taps). */
+export async function adherenceForVisit(
+  db: PrismaClient,
+  doctorUserId: string,
+  appointmentId: string,
+  now = new Date(),
+): Promise<VisitAdherence | null> {
+  const appt = await db.appointment.findFirst({
+    where: { id: appointmentId, doctor: { userId: doctorUserId } },
+    select: { patientUserId: true, familyMemberId: true, doctorProfileId: true },
+  });
+  if (!appt) throw new AuthorizationError("NOT_FOUND", "Visit not found.", 404);
+  const reminders = await db.medicineReminder.findMany({
+    where: {
+      userId: appt.patientUserId,
+      familyMemberId: appt.familyMemberId,
+      prescriptionItemId: { not: null },
+      createdAt: { lte: now },
+    },
+    select: { id: true, startDate: true, endDate: true, times: true, active: true, medicineName: true, prescriptionItemId: true },
+  });
+  if (!reminders.length) return null;
+  const items = await db.prescriptionItem.findMany({
+    where: { id: { in: reminders.map((r) => r.prescriptionItemId!) }, prescription: { doctorProfileId: appt.doctorProfileId } },
+    select: { id: true },
+  });
+  const mine = reminders.filter((r) => items.some((i) => i.id === r.prescriptionItemId));
+  if (!mine.length) return null;
+  const [w, m] = await Promise.all([adherenceFor(db, mine, now, 7), adherenceFor(db, mine, now, 30)]);
+  // One line per medicine, even when a re-signed prescription made a second reminder.
+  const byName = new Map<string, typeof mine>();
+  for (const r of mine) byName.set(r.medicineName, [...(byName.get(r.medicineName) ?? []), r]);
+  const medicines = await Promise.all(
+    [...byName].map(async ([name, rs]) => ({
+      name,
+      pct30: (await adherenceFor(db, rs, now, 30)).pct,
+      active: rs.some((r) => r.active),
+    })),
+  );
+  return { pct7: w.pct, pct30: m.pct, streak: m.streak, medicines };
 }
 
 export async function logDose(
