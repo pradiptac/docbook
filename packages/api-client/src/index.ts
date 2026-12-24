@@ -34,10 +34,29 @@ export type DoctorSearchResult = {
     city: string;
     state: string;
   } | null;
+  /** Own chambers plus linked clinics. */
+  placeCount?: number;
   bio?: string | null;
   /** Shown only when 5 or more (null otherwise). */
   consultsDone?: number | null;
   responseMin?: number | null;
+};
+
+/** A place the doctor practises: own chamber or a linked clinic. */
+export type DoctorPlaceDto = {
+  kind: "chamber" | "clinic";
+  id: string;
+  name: string;
+  clinic: { name: string; slug: string } | null;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string;
+  pinCode: string;
+  mapsUrl: string | null;
+  hours: string | null;
+  feePaise: number | null;
+  bookable: boolean;
 };
 
 export type AppointmentDto = {
@@ -478,7 +497,7 @@ export function createApiClient(options: ApiClientOptions) {
     },
 
     async getDoctor(slug: string) {
-      return request<DoctorSearchResult & { bio?: string | null }>(
+      return request<DoctorSearchResult & { bio?: string | null; places?: DoctorPlaceDto[] }>(
         `/api/v1/doctors/${encodeURIComponent(slug)}`,
       );
     },
