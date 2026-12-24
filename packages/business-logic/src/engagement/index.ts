@@ -20,3 +20,5 @@ export * from "./announcements";
 export * from "./messages";
 export * from "./roster";
 export * from "./registry";
+export * from "./diary";
+export * from "./emergency-card";

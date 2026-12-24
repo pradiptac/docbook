@@ -24,6 +24,7 @@ import {
   isRecapSeason,
   reviewYear,
   syncCarePoints,
+  todayHealth,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
@@ -37,6 +38,7 @@ import { loadPlatformBranding } from "@/lib/platform-branding";
 import { FollowUpCards } from "@/components/engagement/follow-up-cards";
 import { FamilyDueCard } from "@/components/engagement/family-due-card";
 import { YearPointsStrip } from "@/components/engagement/year-points-strip";
+import { TodayHealthCard } from "@/components/engagement/today-health-card";
 import { MyDoctorsStrip } from "@/components/engagement/my-doctors-strip";
 import { QueuePosition } from "@/components/engagement/queue-position";
 import { HUE_TILE, hueAt } from "@/lib/hues";
@@ -65,11 +67,13 @@ async function PatientHomeContent() {
   const brand =
     (await loadPlatformBranding()).platformName?.trim() || "Docbook";
 
-  const [myDoctors, followUps, familyDueList, pointsCfg] = await Promise.all([
+  const isPatient = ctx.roles.includes("PATIENT");
+  const [myDoctors, followUps, familyDueList, pointsCfg, today] = await Promise.all([
     listMyDoctors(prisma, ctx.me.user.id, 10),
     listPatientFollowUps(prisma, ctx.me.user.id),
     familyDue(prisma, ctx.me.user.id).catch(() => []),
     getPointsConfig(prisma),
+    isPatient ? todayHealth(prisma, ctx.me.user.id).catch(() => null) : Promise.resolve(null),
   ]);
   const points = pointsCfg.enabled ? await syncCarePoints(prisma, ctx.me.user.id).then(() => pointsBalance(prisma, ctx.me.user.id)).catch(() => null) : null;
 
@@ -192,6 +196,7 @@ async function PatientHomeContent() {
         )}
       </section>
 
+      {today ? <TodayHealthCard data={today} /> : null}
       <YearPointsStrip year={reviewYear()} showYear={isRecapSeason()} points={points} redeemAt={pointsCfg.redeemPoints} />
       <FamilyDueCard people={familyDueList} />
 

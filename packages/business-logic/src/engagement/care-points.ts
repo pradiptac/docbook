@@ -32,6 +32,7 @@ export function pointsTable(perVisit: number) {
     review: Math.max(1, Math.round(perVisit / 2)),
     feedback: Math.max(1, Math.round(perVisit / 4)),
     reading: Math.max(1, Math.round(perVisit / 10)),
+    diary: Math.max(1, Math.round(perVisit / 10)),
     vaccine: Math.max(1, Math.round(perVisit / 2)),
     programme: Math.round(perVisit * 1.5),
   } as const;
@@ -44,6 +45,7 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
   review: "Reviewed a doctor",
   feedback: "Shared visit feedback",
   reading: "Logged a reading",
+  diary: "Kept your health diary",
   vaccine: "Vaccine recorded",
   programme: "Finished a health programme",
   redeemed: "Turned into a discount code",
@@ -51,6 +53,8 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
 
 /** Readings earn on at most this many days a month. */
 export const READING_DAYS_PER_MONTH = 10;
+/** Diary days earn on at most this many days a month (entries are today or yesterday only). */
+export const DIARY_DAYS_PER_MONTH = 10;
 const DAY = 86_400_000;
 const IST_MS = 330 * 60_000;
 const istDay = (d: Date) =>
@@ -212,11 +216,22 @@ export async function syncCarePoints(
   const earnedBefore = await db.carePointEntry.findMany({
     where: {
       userId,
-      reason: { in: ["reading", "vaccine"] },
+      reason: { in: ["reading", "vaccine", "diary"] },
       createdAt: { gte: since },
     },
     select: { reason: true, refId: true, createdAt: true },
   });
+  // Diary entries can only be written for today or yesterday, so their day is honest.
+  const diaryDays = await db.healthDiaryEntry.findMany({
+    where: { userId, date: { gte: new Date(since.getTime() + IST_MS) } },
+    select: { date: true },
+  });
+  for (const d of earningReadingDays(
+    diaryDays.map((e) => e.date.toISOString().slice(0, 10)),
+    DIARY_DAYS_PER_MONTH,
+    earnedBefore.filter((e) => e.reason === "diary").map((e) => e.refId),
+  ))
+    add("diary", d, new Date(`${d}T06:30:00Z`));
   const readingDaysEarned = earnedBefore
     .filter((e) => e.reason === "reading")
     .map((e) => e.refId);

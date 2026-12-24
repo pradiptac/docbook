@@ -1944,3 +1944,81 @@
   .db-mo .db-mo-split-l { transform: translateX(-17px) scale(0.78); }
   .db-mo .db-mo-split-r { transform: translateX(17px) scale(0.78); }
 }
+
+/* ---------------------------------------------------------------------------
+ * Colourful medical home (CMS pages): calm clinic pastels instead of one teal.
+ * Sections on the page canvas take turns in soft tints; cards and tiles in a
+ * list cycle through the care hues, so icon tiles, price pills and links each
+ * get their own colour. Inks are dark enough for text on white.
+ * ------------------------------------------------------------------------- */
+.cms-page main > section:not([class*="cms-bg-"]):nth-child(4n + 1) { background: #eef5fc; }
+.cms-page main > section:not([class*="cms-bg-"]):nth-child(4n + 2) { background: #f3f1fc; }
+.cms-page main > section:not([class*="cms-bg-"]):nth-child(4n + 3) { background: #fdf3ec; }
+.cms-page main > section:not([class*="cms-bg-"]):nth-child(4n + 4) { background: #eaf6f2; }
+
+.cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 1) {
+  --cms-accent: #0e7c74; --cms-accent-hover: #0a655e; --cms-accent-soft: #dcf1ec; --cms-accent-ink: #0b4f4a;
+}
+.cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 2) {
+  --cms-accent: #2563b8; --cms-accent-hover: #1d4f94; --cms-accent-soft: #e3edfb; --cms-accent-ink: #173f78;
+}
+.cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 3) {
+  --cms-accent: #6553c8; --cms-accent-hover: #5242a8; --cms-accent-soft: #ece9fb; --cms-accent-ink: #3f3290;
+}
+.cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 4) {
+  --cms-accent: #c2410c; --cms-accent-hover: #9a3412; --cms-accent-soft: #fdeadf; --cms-accent-ink: #7c2d12;
+}
+.cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 5) {
+  --cms-accent: #be185d; --cms-accent-hover: #9d174d; --cms-accent-soft: #fce7f0; --cms-accent-ink: #831843;
+}
+.cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 6) {
+  --cms-accent: #a16207; --cms-accent-hover: #854d0e; --cms-accent-soft: #fdf1d6; --cms-accent-ink: #713f12;
+}
+/* A thin coloured top edge on cards, in the card's own hue. */
+.cms-page main > section:not(:first-child) :is(ul, ol, .grid) > :is(a, li, div).cms-rounded,
+.cms-page main > section:not(:first-child) :is(ul, ol, .grid) > li > a.cms-rounded {
+  box-shadow: inset 0 3px 0 0 color-mix(in oklab, var(--cms-accent) 55%, transparent);
+}
+
+/* Hero: a soft wash in sky, mint, lavender and peach; floating line icons in colour. */
+.cms-page main > section:first-child.cms-bg-gradient {
+  background:
+    radial-gradient(55% 60% at 8% 12%, #e3edfb 0%, transparent 70%),
+    radial-gradient(45% 55% at 92% 18%, #ece9fb 0%, transparent 70%),
+    radial-gradient(50% 50% at 80% 95%, #fdeadf 0%, transparent 70%),
+    linear-gradient(180deg, #e8f4f0 0%, var(--cms-canvas) 85%);
+}
+.cms-page .cms-med-drift:nth-child(6n + 1) { color: #0e7c74; }
+.cms-page .cms-med-drift:nth-child(6n + 2) { color: #2563b8; }
+.cms-page .cms-med-drift:nth-child(6n + 3) { color: #6553c8; }
+.cms-page .cms-med-drift:nth-child(6n + 4) { color: #c2410c; }
+.cms-page .cms-med-drift:nth-child(6n + 5) { color: #be185d; }
+.cms-page .cms-med-drift:nth-child(6n + 6) { color: #a16207; }
+
+/* Dark theme: keep the hues, on dark surfaces. */
+[data-theme="docbook-dark"] .cms-page main > section:not([class*="cms-bg-"]) { background: #151c22; }
+[data-theme="docbook-dark"] .cms-page main > section:first-child.cms-bg-gradient {
+  background:
+    radial-gradient(55% 60% at 8% 12%, rgb(37 99 184 / .18) 0%, transparent 70%),
+    radial-gradient(45% 55% at 92% 18%, rgb(101 83 200 / .16) 0%, transparent 70%),
+    linear-gradient(180deg, #151c22 0%, var(--cms-canvas) 70%);
+}
+[data-theme="docbook-dark"] .cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 1) {
+  --cms-accent: #5fd0c1; --cms-accent-hover: #bfeee7; --cms-accent-soft: rgb(95 208 193 / .16); --cms-accent-ink: #bfeee7;
+}
+[data-theme="docbook-dark"] .cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 2) {
+  --cms-accent: #7fb0f0; --cms-accent-hover: #c4dafa; --cms-accent-soft: rgb(127 176 240 / .16); --cms-accent-ink: #c4dafa;
+}
+[data-theme="docbook-dark"] .cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 3) {
+  --cms-accent: #a99bf0; --cms-accent-hover: #d9d2fa; --cms-accent-soft: rgb(169 155 240 / .16); --cms-accent-ink: #d9d2fa;
+}
+[data-theme="docbook-dark"] .cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 4) {
+  --cms-accent: #f4a37a; --cms-accent-hover: #fbd9c7; --cms-accent-soft: rgb(244 163 122 / .16); --cms-accent-ink: #fbd9c7;
+}
+[data-theme="docbook-dark"] .cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 5) {
+  --cms-accent: #f08cb4; --cms-accent-hover: #f9cfe0; --cms-accent-soft: rgb(240 140 180 / .16); --cms-accent-ink: #f9cfe0;
+}
+[data-theme="docbook-dark"] .cms-page main > section:not(:first-child) :is(ul, ol, .grid, .cms-marquee) > :nth-child(6n + 6) {
+  --cms-accent: #e8c06a; --cms-accent-hover: #f6e3b8; --cms-accent-soft: rgb(232 192 106 / .16); --cms-accent-ink: #f6e3b8;
+}
+[data-theme="docbook-dark"] .cms-page .cms-med-drift { color: #7fb0f0; }

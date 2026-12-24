@@ -5256,6 +5256,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Safety checks for the draft prescription: allergies, the same medicine twice, two of one class, daily maximums, children's doses, pregnancy and breastfeeding. Body `{ items: RxLine[] }`."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/me/diary",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "The health diary: today, streak, this week's summary and the last 30 entries."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/diary",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Save today's or yesterday's entry: `{ date?, mood, energy?, sleepHours?, pain?, symptoms?, note? }`."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/diary/settings",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Share a summary of the diary with doctors you visit: `{ shared }`."
+  },
+  {
     "method": "PUT",
     "path": "/api/v1/me/digest",
     "area": "Me (signed-in user)",
@@ -5317,6 +5350,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Set the sites allowed to show the booking widget `{ domains }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/emergency-cards",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Emergency cards for you and each family member."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/emergency-cards",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Save one card: `{ familyMemberId?, bloodGroup?, conditions?, contacts?, notes?, enabled? }`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/emergency-cards/rotate",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Make a new QR link; the old one stops working: `{ familyMemberId? }`."
   },
   {
     "method": "GET",
@@ -5396,6 +5462,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Patient (or the doctor) dismisses a follow-up."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/goals",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Health goals with this week's progress and streak."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/goals",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Set a goal: `{ kind: weight|bp|sugar|diary, target, target2?, current? }`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/goals/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "End a goal (it stays in the list for a while as ended)."
   },
   {
     "method": "GET",
