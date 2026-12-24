@@ -2678,6 +2678,42 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Create my invite"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/attendance",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF"
+    ],
+    "summary": "Owner: everyone's roster shifts against check-ins for one day. Query: `date` (YYYY-MM-DD, default today IST)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/attendance/me",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF"
+    ],
+    "summary": "Your own check-in for today and your shifts."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/attendance/me",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF"
+    ],
+    "summary": "Check in or out for today. Body: `action` (\"in\" or \"out\")."
+  },
+  {
     "method": "PUT",
     "path": "/api/v1/clinics/me/branches",
     "area": "Clinics",
@@ -2709,6 +2745,66 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Save my branding"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/day-close",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF"
+    ],
+    "summary": "The day's money: visits, desk entries (cash, UPI, card), online payments and the close. Query: `date`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/day-close",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF"
+    ],
+    "summary": "Close the day. Body: `date`, `countedCashPaise`, `note` (needed when the count differs)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/day-close/reopen",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF"
+    ],
+    "summary": "Owner only: reopen a closed day so entries can be corrected. Body: `date`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/desk-payments",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF"
+    ],
+    "summary": "Record money taken at the desk today. Body: `appointmentId` or `label`, `amountPaise`, `method` (CASH, UPI, CARD)."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/clinics/me/desk-payments/{id}",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF"
+    ],
+    "summary": "Remove an entry made by mistake (kept on record as voided). Not allowed once the day is closed."
   },
   {
     "method": "POST",

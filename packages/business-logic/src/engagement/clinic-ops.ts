@@ -400,7 +400,35 @@ export async function submitFeedback(
       );
     }
   }
+  if (!a.feedback && score >= 9) await askForReview(db, userId, a.id, now);
   return { ok: true as const };
+}
+
+/**
+ * A happy patient (9 or 10) is asked once to leave a public review, unless
+ * they already reviewed this visit. Most happy patients never think to.
+ */
+async function askForReview(db: PrismaClient, userId: string, appointmentId: string, now: Date) {
+  const reviewed = await db.doctorReview.findUnique({ where: { appointmentId }, select: { id: true } });
+  if (reviewed) return;
+  const marked = await db.visitFeedback.updateMany({ where: { appointmentId, reviewAskedAt: null }, data: { reviewAskedAt: now } });
+  if (!marked.count) return;
+  const a = await db.appointment.findUnique({
+    where: { id: appointmentId },
+    select: { doctor: { select: { displayName: true, user: { select: { name: true } } } } },
+  });
+  const doctor = (a?.doctor.displayName ?? a?.doctor.user.name ?? "your doctor").replace(/^Dr\.?\s*/i, "");
+  await notifyUser(
+    db,
+    {
+      userId,
+      kind: "review",
+      title: "Glad your visit went well",
+      body: `Would you share a short review of Dr ${doctor}? It helps other patients choose.`,
+      href: "/patient/reviews",
+    },
+    { now },
+  );
 }
 
 export async function listFeedback(
@@ -449,9 +477,14 @@ export async function listFeedback(
       handledAt: f.handledAt?.toISOString() ?? null,
       handledNote: f.handledNote,
     }));
+  const asked = all.filter((f) => f.reviewAskedAt);
+  const reviewedAfterAsk = asked.length
+    ? await db.doctorReview.count({ where: { appointmentId: { in: asked.map((f) => f.appointmentId) } } })
+    : 0;
   return {
     nps: npsOf(all.map((f) => f.score)),
     open: all.filter((f) => f.score <= 6 && !f.handledAt).length,
+    reviewAsks: { asked: asked.length, reviewed: reviewedAfterAsk },
     items,
   };
 }

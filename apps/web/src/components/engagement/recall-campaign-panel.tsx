@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { CalendarCheck, Megaphone, Send } from "lucide-react";
 import type { RecallCampaignDto, RecallReason } from "@docbook/business-logic";
 import { formatDate } from "@/lib/format-ist";
+import { templatesForMonth } from "@/lib/seasonal-templates";
+
+// IST month, so a late-evening visit on the 31st still sees the right season.
+const TEMPLATES = templatesForMonth(new Date(Date.now() + 5.5 * 3_600_000).getUTCMonth() + 1);
 
 const REASON_LABEL: Record<RecallReason, string> = {
   follow_up: "Follow-up overdue",
@@ -143,6 +147,25 @@ export function RecallCampaignPanel({
             </select>
           </label>
         ) : null}
+        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+          Template
+          <select
+            className="uv-input h-9 w-auto text-sm"
+            value=""
+            onChange={(e) => {
+              const t = TEMPLATES.find((x) => x.key === e.target.value);
+              if (t) setMessage(t.text);
+            }}
+          >
+            <option value="">Pick a seasonal line</option>
+            {TEMPLATES.map((t) => (
+              <option key={t.key} value={t.key}>
+                {t.label}
+                {t.inSeason ? " · in season" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex min-w-60 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">
           Personal line (optional)
           <input

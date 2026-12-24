@@ -2697,6 +2697,8 @@ model VisitFeedback {
   comment         String?
   handledAt       DateTime?
   handledNote     String?
+  /// When a happy patient (9–10) was asked for a public review.
+  reviewAskedAt   DateTime?
   createdAt       DateTime  @default(now())
 
   appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
@@ -4146,4 +4148,72 @@ model SecondOpinion {
   @@index([doctorProfileId, status])
   @@index([status, dueAt])
   @@map("second_opinion")
+}
+
+/// A staff member's own check-in and check-out for a day at a clinic,
+/// compared with their roster shifts.
+model StaffAttendance {
+  id          String    @id @default(cuid())
+  clinicId    String
+  userId      String
+  /// IST calendar day.
+  date        DateTime  @db.Date
+  checkInAt   DateTime
+  checkOutAt  DateTime?
+  note        String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([clinicId, userId, date])
+  @@index([clinicId, date])
+  @@map("staff_attendance")
+}
+
+enum DeskPaymentMethod {
+  CASH
+  UPI
+  CARD
+}
+
+/// Money taken at the front desk for a visit (fee paid in hand).
+model DeskPayment {
+  id              String            @id @default(cuid())
+  clinicId        String
+  appointmentId   String?
+  /// Who paid, when it isn't a booked visit (walk-in without a booking).
+  label           String?
+  amountPaise     Int
+  method          DeskPaymentMethod
+  /// IST day it counts towards (the day close).
+  date            DateTime          @db.Date
+  collectedById   String
+  /// Set when removed by mistake; kept for the record.
+  voidedAt        DateTime?
+  voidedById      String?
+  createdAt       DateTime          @default(now())
+
+  @@index([clinicId, date])
+  @@index([appointmentId])
+  @@map("desk_payment")
+}
+
+/// End-of-day cash closing for a clinic: what the desk recorded, what was
+/// counted in the drawer, and the difference.
+model DayClose {
+  id                String   @id @default(cuid())
+  clinicId          String
+  date              DateTime @db.Date
+  cashPaise         Int
+  upiPaise          Int
+  cardPaise         Int
+  onlinePaise       Int
+  countedCashPaise  Int
+  /// countedCashPaise - cashPaise (negative = short).
+  differencePaise   Int
+  visits            Int
+  note              String?
+  closedById        String
+  closedAt          DateTime @default(now())
+
+  @@unique([clinicId, date])
+  @@map("day_close")
 }
