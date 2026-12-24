@@ -31,6 +31,7 @@ export async function PATCH(request: Request, context: Ctx) {
       authz.userId,
       id,
       parsed.data.delta,
+      parsed.data.reason,
     );
     return Response.json(item, {
       headers: { "cache-control": "private, no-store" },

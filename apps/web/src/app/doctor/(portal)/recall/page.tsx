@@ -12,6 +12,7 @@ import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RecallFilter, RecallList } from "@/components/engagement/recall-list";
+import { RecallCampaignPanel } from "@/components/engagement/recall-campaign-panel";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -39,6 +40,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {all.length ? <RecallCampaignPanel api="/api/v1/doctors/me" initialReason={reason}  /> : null}
       <RecallFilter
         base="/doctor/recall"
         current={reason}

@@ -47,6 +47,7 @@ import {
   Syringe,
   MessagesSquare,
   Megaphone,
+  CalendarCheck,
   CalendarClock,
   BookUser,
   MessageCircle,
@@ -124,6 +125,7 @@ const DOCTOR_NAV: NavGroup[] = [
       },
       { href: "/doctor/refills", label: "Refill requests", icon: Pill },
       { href: "/doctor/recall", label: "Recall list", icon: BellRing },
+      { href: "/doctor/slots", label: "Slots & no-shows", icon: CalendarCheck },
       { href: "/doctor/programs", label: "Health programmes", icon: ClipboardList },
       { href: "/doctor/referrals", label: "Referrals", icon: Waypoints },
       {
@@ -183,6 +185,7 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/patients", label: "Patients", icon: BookUser },
       { href: "/clinic/prescriptions", label: "Prescriptions", icon: FileText, ownerOnly: true },
       { href: "/clinic/recall", label: "Recall list", icon: BellRing, ownerOnly: true },
+      { href: "/clinic/slots", label: "Slots & no-shows", icon: CalendarCheck, ownerOnly: true },
       { href: "/clinic/roster", label: "Roster", icon: CalendarClock },
       { href: "/clinic/announcements", label: "Announcements", icon: Megaphone, ownerOnly: true },
       {

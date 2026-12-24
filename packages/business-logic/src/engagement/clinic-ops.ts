@@ -1,3 +1,5 @@
+import { reorderFor } from "../clinics/inventory";
+import { visitsAtRisk } from "./no-show";
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getMemberClinic, requireOwnedClinic } from "../clinics/service";
@@ -96,6 +98,12 @@ export async function frontDeskBoard(db: PrismaClient, userId: string, now = new
     else if (r.status === "COMPLETED") g.done += 1;
     else if (r.status === "NO_SHOW") g.noShow += 1;
   }
+  // No-show risk for visits still to come today (front desk can call ahead).
+  const risk = new Map(
+    (await visitsAtRisk(db, { clinicId: clinic.id }, now, Math.max(1, Math.ceil((end.getTime() - now.getTime()) / 3600_000))).catch(() => []))
+      .filter((v) => v.level !== "low")
+      .map((v) => [v.appointmentId, { level: v.level, why: v.reasons.join(" · ") }]),
+  );
   const row = (r: (typeof rows)[number]) => ({
     id: r.id,
     status: r.status,
@@ -108,6 +116,7 @@ export async function frontDeskBoard(db: PrismaClient, userId: string, now = new
     patientConfirmed: r.status === "CONFIRMED" && r.patientConfirmedAt != null,
     branch: r.clinicBranch?.name ?? null,
     late: r.status === "CONFIRMED" && r.startsAt.getTime() < now.getTime() - 15 * 60_000,
+    risk: risk.get(r.id) ?? null,
   });
   const doctors = [...byDoctor.values()]
     .map((g) => ({
@@ -475,8 +484,24 @@ export async function markFeedbackHandled(
 export async function inventoryAlerts(db: PrismaClient, clinicId: string, now = new Date()) {
   const items = await db.inventoryItem.findMany({ where: { clinicId }, orderBy: { name: "asc" } });
   const soon = now.getTime() + 30 * DAY;
+  const used = await db.inventoryMovement.groupBy({
+    by: ["itemId"],
+    where: { clinicId, reason: "used", createdAt: { gte: new Date(now.getTime() - 30 * DAY) } },
+    _sum: { delta: true },
+    _min: { createdAt: true },
+  });
+  const usedBy = new Map(used.map((u) => [u.itemId, u]));
+  const low = items.filter((i) => i.quantityOnHand <= i.reorderLevel);
   return {
-    low: items.filter((i) => i.quantityOnHand <= i.reorderLevel),
+    low,
+    // Above the reorder level but used fast enough to run out within 10 days.
+    runningOut: items.filter((i) => {
+      if (i.quantityOnHand <= i.reorderLevel) return false;
+      const u = usedBy.get(i.id);
+      if (!u) return false;
+      const plan = reorderFor(i, -(u._sum.delta ?? 0), Math.ceil((now.getTime() - (u._min.createdAt ?? now).getTime()) / DAY) || 30);
+      return plan?.daysLeft != null && plan.daysLeft <= 10;
+    }),
     expiring: items.filter((i) => i.expiryDate && i.expiryDate.getTime() <= soon && i.quantityOnHand > 0),
   };
 }

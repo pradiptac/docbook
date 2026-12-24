@@ -15,6 +15,7 @@ import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RecallFilter, RecallList } from "@/components/engagement/recall-list";
+import { RecallCampaignPanel } from "@/components/engagement/recall-campaign-panel";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -50,6 +51,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {all.length ? <RecallCampaignPanel api="/api/v1/clinics/me" initialReason={reason} doctors={[...new Map(all.map((r) => [r.doctorSlug, { slug: r.doctorSlug, name: r.doctorName }])).values()]} /> : null}
       <RecallFilter
         base="/clinic/recall"
         current={reason}

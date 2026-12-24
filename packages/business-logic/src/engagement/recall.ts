@@ -36,7 +36,7 @@ export type RecallRow = {
 
 const DAY = 86400_000;
 const LONG_COURSE_DAYS = 28;
-const REMIND_GAP_DAYS = 7;
+export const REMIND_GAP_DAYS = 7;
 const LIVE = [
   "HELD",
   "PENDING_CONFIRMATION",
@@ -261,7 +261,7 @@ export function recallCounts(
   return out;
 }
 
-const MESSAGE: Record<
+export const RECALL_MESSAGE: Record<
   RecallReason,
   (doctor: string, date: string) => { title: string; body: string }
 > = {
@@ -310,7 +310,7 @@ export async function sendRecallReminder(
     where: { id: appointmentId },
     select: { patientUserId: true, doctorProfileId: true },
   });
-  const msg = MESSAGE[top.reason](row.doctorName, top.date);
+  const msg = RECALL_MESSAGE[top.reason](row.doctorName, top.date);
   await notifyUser(
     db,
     {

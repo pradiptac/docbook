@@ -9,8 +9,12 @@ export const upsertInventoryItemSchema = z.object({
   expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
 });
 
+export const INVENTORY_MOVE_REASONS = ["used", "received", "count", "expired"] as const;
+
 export const adjustInventorySchema = z.object({
   delta: z.number().int().min(-1_000_000).max(1_000_000),
+  /** Why stock changed; defaults to used (down) or received (up). */
+  reason: z.enum(INVENTORY_MOVE_REASONS).optional(),
 });
 
 export const createLabOrderSchema = z.object({
