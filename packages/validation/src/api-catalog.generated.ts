@@ -2393,6 +2393,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/certificates/{id}/pdf",
+    "area": "Certificates",
+    "access": "Session or API key/OAuth",
+    "kind": "bearer",
+    "roles": [],
+    "summary": "Medical certificate as a PDF on the visit's letterhead. `?download=1` saves it."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics",
     "area": "Clinics",
     "access": "Public",
@@ -3153,6 +3162,30 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/recall",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Patients of the owner's clinic who should come back. Query: `reason`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/recall",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Send one patient a \"time to come back\" message. Body: `appointmentId`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/registry",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF, SUPER_ADMIN)",
@@ -3905,6 +3938,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Save my branding"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/certificates",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Certificates issued for one visit. Query: `appointmentId`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/certificates",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Issue a sick-leave or fitness certificate for a visit. Body: `appointmentId`, `kind` (SICK_LEAVE | FITNESS), `restFrom`, `restTo` or `fitFrom` (YYYY-MM-DD), `diagnosis`, `remarks`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/certificates/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Withdraw a certificate. Its QR code then shows it as withdrawn."
+  },
+  {
     "method": "PUT",
     "path": "/api/v1/doctors/me/consultation",
     "area": "Doctors",
@@ -4129,6 +4195,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "Answer a question (or edit your answer). Verified doctors in the question's speciality only."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/recall",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Patients who should come back: overdue follow-ups, not feeling better, medicines running out. Query: `reason`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/recall",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Send one patient a \"time to come back\" message with a booking link. Body: `appointmentId`."
   },
   {
     "method": "GET",

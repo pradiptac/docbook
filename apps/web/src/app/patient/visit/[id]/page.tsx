@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CalendarClock, ClipboardCheck, FileText, MapPin, Pill, Star } from "lucide-react";
+import { Award, CalendarClock, ClipboardCheck, FileText, MapPin, Pill, Star } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { currentVerifyCodes, visitSummary } from "@docbook/business-logic";
+import { currentVerifyCodes, listVisitCertificates, visitSummary } from "@docbook/business-logic";
 import { ShareRxButton } from "@/components/prescriptions/share-rx-button";
 import { rxVerifyUrl } from "@/lib/rx-pdf";
 import { getCurrentUserContext } from "@/lib/session";
@@ -17,7 +17,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { RemindMeButton } from "@/components/engagement/remind-me-button";
 import { FeelingCheck } from "@/components/engagement/feeling-check";
 import { VisitMessages } from "@/components/engagement/visit-messages";
-import { formatDateKey } from "@/lib/format-ist";
+import { formatDate, formatDateKey } from "@/lib/format-ist";
 
 const VITAL_LABELS: Record<string, string> = {
   bp: "BP",
@@ -48,6 +48,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
     : null;
   const visitCode = v?.prescription ? (await currentVerifyCodes(prisma, [v.prescription.id])).get(v.prescription.id) : undefined;
   const done = v.status === "COMPLETED";
+  const certificates = await listVisitCertificates(prisma, { userId: ctx.me.user.id }, v.id);
   const vitals = v.note?.vitals ? Object.entries(v.note.vitals).filter(([, val]) => val !== "" && val != null) : [];
 
   return (
@@ -181,6 +182,45 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
           <Link href={`/book/${v.doctor.slug}`} className="uv-btn-primary h-10">
             {t("engage.bookFollowUp")}
           </Link>
+        </section>
+      ) : null}
+
+      {certificates.length ? (
+        <section className="uv-panel flex flex-col gap-3 p-4">
+          <h2 className="inline-flex items-center gap-2 text-base font-semibold">
+            <Award className="size-4 text-hue-lavender" aria-hidden />
+            Certificates
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {certificates.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-hue-lavender-soft text-hue-lavender">
+                    <Award className="size-4" aria-hidden />
+                  </span>
+                  <div className="flex min-w-0 flex-col">
+                    <span className="text-sm font-medium">
+                      {c.title} <span className="font-normal text-muted-foreground tabular-nums">{c.certNumber}</span>
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {c.kind === "SICK_LEAVE" && c.restFrom && c.restTo
+                        ? `Rest ${formatDateKey(c.restFrom)} to ${formatDateKey(c.restTo)} · ${c.days} day${c.days === 1 ? "" : "s"}`
+                        : c.fitFrom
+                          ? `Fit to resume from ${formatDateKey(c.fitFrom)}`
+                          : ""}
+                      {c.revokedAt ? ` · Withdrawn ${formatDate(c.revokedAt)}` : ""}
+                    </span>
+                  </div>
+                </div>
+                {c.revokedAt ? null : (
+                  <a href={`/api/v1/certificates/${c.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-secondary h-9 text-sm">
+                    <FileText className="size-4" aria-hidden />
+                    PDF
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 

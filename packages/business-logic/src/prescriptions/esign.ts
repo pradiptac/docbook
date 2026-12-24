@@ -94,7 +94,7 @@ export function assertAllowedForModality(
 
 /* ---------------- helpers ---------------- */
 
-function newVerifyCode(): string {
+export function newVerifyCode(): string {
   // 10 characters from an unambiguous alphabet (no 0/O/1/I/L).
   const alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   const bytes = randomBytes(10);
@@ -312,6 +312,29 @@ export function buildSnapshot(row: RxRow): RxSnapshot {
       : null,
     notes: row.advice ? row.notes : null,
   };
+}
+
+/** Letterhead, doctor, patient and visit for any document printed for a visit (certificates). */
+export async function visitSnapshot(db: Db, appointmentId: string): Promise<RxSnapshot> {
+  const appt = await db.appointment.findUniqueOrThrow({
+    where: { id: appointmentId },
+    select: { ...rxInclude.appointment.select, doctor: rxInclude.doctor },
+  });
+  const { doctor, ...appointment } = appt;
+  return buildSnapshot({
+    rxNumber: null,
+    currentVersion: 0,
+    signedAt: null,
+    complaints: null,
+    diagnosis: null,
+    advice: null,
+    notes: null,
+    testsAdvised: null,
+    followUpDate: null,
+    items: [],
+    doctor,
+    appointment,
+  } as unknown as RxRow);
 }
 
 /**

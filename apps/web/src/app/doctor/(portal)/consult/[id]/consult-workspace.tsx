@@ -1,5 +1,6 @@
 "use client";
 
+import { CertificatePanel } from "@/components/prescriptions/certificate-panel";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -642,6 +643,8 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
             </div>
             <FollowUpPicker appointmentId={ws.id} current={ws.followUp?.dueDate ?? null} />
           </section>
+
+          <CertificatePanel appointmentId={ws.id} enabled={started} diagnosis={diagnosis} />
 
           <section className="uv-panel flex flex-col gap-3 p-4 print:border-0 print:p-0 print:shadow-none">
             <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
