@@ -25,3 +25,4 @@ export * from "./emergency-card";
 export * from "./caregivers";
 export * from "./visit-plain";
 export * from "./price-info";
+export * from "./doctor-tools";

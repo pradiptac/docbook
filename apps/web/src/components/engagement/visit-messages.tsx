@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MessagesSquare, Send } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 import { formatDate, formatDateTime } from "@/lib/format-ist";
+import { QuickReplyPicker } from "@/components/doctor-tools/quick-reply-picker";
 
 type Thread = {
   role: "patient" | "doctor";
@@ -135,6 +136,13 @@ export function VisitMessages({ appointmentId, labels = "patient" }: { appointme
               {isDoctor ? "Send" : t("engage.msgSend")}
             </button>
           </div>
+          {isDoctor ? (
+            <QuickReplyPicker
+              patientName={thread.patientName}
+              doctorName={thread.doctorName}
+              onPick={(r) => setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n${r}` : r))}
+            />
+          ) : null}
           {!isDoctor ? (
             <span className="text-[11px] text-muted-foreground">
               {t("engage.msgOpenUntil", {

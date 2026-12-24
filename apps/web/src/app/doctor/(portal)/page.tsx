@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
+  doctorMorningBrief,
   doctorStrength,
   getDoctorByUserId,
   listDoctorAssociationInbox,
@@ -16,6 +17,7 @@ import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PageHeader } from "@/components/ui/page-header";
+import { MorningBriefCard } from "@/components/doctor-tools/morning-brief-card";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { UpcomingBookingsPanel } from "@/components/appointments/upcoming-bookings-panel";
 import { loadUpcomingBookings } from "@/lib/upcoming-bookings";
@@ -66,7 +68,7 @@ async function Content() {
 
   const date = todayIstDateString();
   const now = new Date();
-  const [queueRaw, associationInbox, strength, confirmedAhead, upcoming] = await Promise.all([
+  const [queueRaw, associationInbox, strength, confirmedAhead, upcoming, brief] = await Promise.all([
     listDoctorDayQueue(prisma, ctx.me.user.id, { date }),
     listDoctorAssociationInbox(prisma, ctx.me.user.id).catch(() => []),
     doctorStrength(prisma, doctor.id).catch(() => null),
@@ -82,6 +84,8 @@ async function Content() {
       })
       .catch(() => 0),
     loadUpcomingBookings(prisma, { doctorProfileId: doctor.id }, { todayIst: date }).catch(() => ({ days: [], total: 0, shown: 0 })),
+    // Plan D3: today at a glance (only for the doctor's own account).
+    ctx.roles.includes("DOCTOR") ? doctorMorningBrief(prisma, ctx.me.user.id, now).catch(() => null) : Promise.resolve(null),
   ]);
   const queue = queueRaw.map(toQueueAppointmentDto);
   const kpi = summarizeQueue(queue);
@@ -168,6 +172,12 @@ async function Content() {
         <KpiCard label="No-shows" value={kpi.noShow} tone="rose" icon={<UserX aria-hidden />} />
         <KpiCard label="Confirmed by patient" value={confirmedAhead} hint="Next 36 hours" tone="mint" icon={<CalendarCheck aria-hidden />} />
       </section>
+
+      {brief ? (
+        <div className="uv-fade-up-delay">
+          <MorningBriefCard brief={brief} />
+        </div>
+      ) : null}
 
       {associationInbox.length > 0 ? (
         <div className="uv-fade-up-delay">

@@ -73,7 +73,8 @@ async function Content({ day }: { day: "today" | "tomorrow" }) {
           {briefs.map((b) => (
             <li
               key={b.appointmentId}
-              className="uv-panel flex flex-col gap-3 p-4"
+              id={b.appointmentId}
+              className="uv-panel flex scroll-mt-24 flex-col gap-3 p-4 target:ring-2 target:ring-hue-amber"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex flex-wrap items-center gap-2">

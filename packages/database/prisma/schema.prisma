@@ -406,6 +406,10 @@ model DoctorProfile {
   @@index([landingTemplateId])
   @@map("doctor_profile")
   secondOpinions SecondOpinion[]
+  /// Plan D3: the 7 am "your day" notice. On unless the doctor turns it off.
+  morningBrief         Boolean   @default(true)
+  /// IST date (YYYY-MM-DD) of the last morning notice, so it goes once a day.
+  morningBriefDate     String?
 }
 
 model Speciality {
@@ -4333,4 +4337,20 @@ model VisitQuestion {
   @@index([userId, doctorProfileId, doneAt])
   @@index([doctorProfileId, doneAt])
   @@map("visit_question")
+}
+
+/// Plan D3: a doctor's saved replies for patient messages.
+/// {patient} and {doctor} are filled in when the reply is used.
+model DoctorQuickReply {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  title           String
+  body            String
+  uses            Int      @default(0)
+  lastUsedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([doctorProfileId, uses])
+  @@map("doctor_quick_reply")
 }
