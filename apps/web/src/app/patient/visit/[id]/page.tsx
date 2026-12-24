@@ -16,6 +16,7 @@ import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { RemindMeButton } from "@/components/engagement/remind-me-button";
 import { FeelingCheck } from "@/components/engagement/feeling-check";
+import { ThankYouCard } from "@/components/thanks/thank-you-card";
 import { VisitMessages } from "@/components/engagement/visit-messages";
 import { formatDate, formatDateKey } from "@/lib/format-ist";
 import { PlainSummaryCard } from "@/components/engagement/plain-summary-card";
@@ -239,7 +240,16 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
       {v.status === "CANCELLED" || v.status === "EXPIRED" ? null : (
         <VisitQuestions appointmentId={v.id} doctorName={v.doctor.name} upcoming={!done} />
       )}
-      {done ? <FeelingCheck appointmentId={v.id} initial={v.feeling} /> : null}
+      {done ? (
+        <FeelingCheck
+          appointmentId={v.id}
+          initial={v.feeling}
+          initialNote={v.feelingNote}
+          doctorSlug={v.doctor.slug}
+          doctorName={v.doctor.name}
+        />
+      ) : null}
+      {done ? <ThankYouCard appointmentId={v.id} doctorName={v.doctor.name} /> : null}
       {done ? <VisitMessages appointmentId={v.id} /> : null}
 
       {done && !v.reviewed ? (

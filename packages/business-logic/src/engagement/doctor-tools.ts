@@ -5,6 +5,7 @@ import { dateOnly, istDateString, istMinuteOfDay } from "./dates";
 import { notifyUser } from "./inbox";
 import { adherenceOver } from "./medicines";
 import { visitsAtRisk } from "./no-show";
+import { openWorseCount } from "./outcomes";
 import { prepForDay } from "./previsit";
 
 const DAY = 86_400_000;
@@ -199,7 +200,7 @@ export type MorningBrief = {
     reasons: string[];
   }>;
   inbox: Array<{
-    key: "messages" | "refills" | "opinions" | "reviews";
+    key: "worse" | "messages" | "refills" | "opinions" | "reviews";
     count: number;
     label: string;
     href: string;
@@ -225,7 +226,7 @@ export async function doctorMorningBrief(
   const from = new Date(`${date}T00:00:00+05:30`);
   const to = new Date(from.getTime() + DAY);
 
-  const [visits, prep, risk, unread, refills, opinions, reviews] =
+  const [visits, prep, risk, unread, refills, opinions, reviews, worse] =
     await Promise.all([
       db.appointment.findMany({
         where: {
@@ -266,6 +267,7 @@ export async function doctorMorningBrief(
           createdAt: { gte: new Date(now.getTime() - 14 * DAY) },
         },
       }),
+      openWorseCount(db, d.id, now),
     ]);
 
   // First visit with this doctor: no earlier completed visit for the same person.
@@ -310,6 +312,14 @@ export async function doctorMorningBrief(
   }
 
   const inbox: MorningBrief["inbox"] = [];
+  // Plan D4: patients who said they feel worse after a visit come first.
+  if (worse)
+    inbox.push({
+      key: "worse",
+      count: worse,
+      label: worse === 1 ? "patient not feeling better" : "patients not feeling better",
+      href: "/doctor/outcomes#needs-look",
+    });
   if (unread)
     inbox.push({
       key: "messages",

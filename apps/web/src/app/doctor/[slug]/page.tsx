@@ -15,6 +15,7 @@ import {
   DOCTOR_TEMPLATE_SLUG,
   getPublicDoctorBySlug,
   listDoctorReviews,
+  publicThankYous,
   resolveLandingTemplate,
   toReviewDto,
   activeRunningLate,
@@ -51,6 +52,7 @@ import {
   bookButtonClass,
 } from "@/components/profile/profile-parts";
 import { ReportReviewButton } from "./report-review-button";
+import { PublicThankYous } from "@/components/thanks/public-thank-yous";
 import { PromoGallery } from "./promo-gallery";
 
 type Props = {
@@ -125,6 +127,7 @@ async function Content({ params, searchParams }: Props) {
     listDoctorPlaces(prisma, doctor.id).catch(() => [] as DoctorPlace[]),
   ]);
   const opinion = doctor.isDemo ? null : await doctorOpinionOffer(prisma, doctor.id).catch(() => null);
+  const thanks = doctor.isDemo ? null : await publicThankYous(prisma, doctor.id).catch(() => null);
   const ctx = await getCurrentUserContext();
   const isOwner = Boolean(
     ctx?.me.user.id && doctor.userId === ctx.me.user.id,
@@ -411,6 +414,8 @@ async function Content({ params, searchParams }: Props) {
               />
             </ProfileSection>
           ) : null}
+
+          {thanks ? <PublicThankYous count={thanks.count} notes={thanks.notes} /> : null}
 
           <ProfileFaq faqs={extras.faqs} />
 

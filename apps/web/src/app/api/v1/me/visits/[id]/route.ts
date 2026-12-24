@@ -18,6 +18,6 @@ export async function POST(request: Request, context: Ctx) {
   const { id } = await context.params;
   return meRoute(async (userId) => {
     const b = await readJson(request);
-    return answerFeeling(prisma, userId, id, String(b.feeling ?? ""));
+    return answerFeeling(prisma, userId, id, String(b.feeling ?? ""), typeof b.note === "string" ? b.note : null);
   });
 }

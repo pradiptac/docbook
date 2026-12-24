@@ -160,6 +160,7 @@ export async function visitSummary(db: PrismaClient, userId: string, appointment
     followUp: followUp ? { dueDate: followUp.dueDate.toISOString().slice(0, 10), note: followUp.note } : null,
     reviewed: Boolean(appt.review),
     feeling: appt.feelingResponse,
+    feelingNote: appt.feelingNote,
   };
 }
 
@@ -170,6 +171,7 @@ export async function answerFeeling(
   userId: string,
   appointmentId: string,
   feeling: string,
+  note?: string | null,
 ): Promise<{ ok: true }> {
   if (!FEELINGS.includes(feeling as (typeof FEELINGS)[number])) {
     throw new AuthorizationError("VALIDATION_ERROR", "Choose better, same or worse.", 400);
@@ -179,19 +181,31 @@ export async function answerFeeling(
     include: { doctor: { select: { userId: true } }, patient: { select: { name: true } }, familyMember: { select: { fullName: true } } },
   });
   if (!appt) throw new AuthorizationError("NOT_FOUND", "Visit not found.", 404);
-  const firstAnswer = !appt.feelingResponse;
+  // Plan D4: alert the doctor whenever the answer turns to "worse", not only the first time.
+  const turnedWorse = feeling === "worse" && appt.feelingResponse !== "worse";
+  const cleanNote = feeling === "worse" ? (note ?? "").trim().slice(0, 300) || null : null;
+  const noteChanged = feeling === "worse" && cleanNote !== null && cleanNote !== appt.feelingNote;
   await db.appointment.update({
     where: { id: appt.id },
-    data: { feelingResponse: feeling, feelingAnsweredAt: new Date() },
+    data: {
+      feelingResponse: feeling,
+      feelingAnsweredAt: new Date(),
+      // Keep an earlier note when the patient only taps "worse" again.
+      feelingNote: feeling === "worse" ? (cleanNote ?? appt.feelingNote) : null,
+      // A new "worse" (or a new note) goes back on the doctor's list.
+      ...(turnedWorse || noteChanged ? { feelingSeenAt: null } : {}),
+    },
   });
-  if (feeling === "worse" && firstAnswer) {
+  if (turnedWorse || noteChanged) {
     const who = appt.familyMember?.fullName ?? appt.patient.name;
     await notifyUser(db, {
       userId: appt.doctor.userId,
       kind: "health",
       title: `${who} is not feeling better`,
-      body: "They answered the after-visit check-in. You may want to suggest a follow-up.",
-      href: `/doctor/consult/${appt.id}`,
+      body: cleanNote
+        ? `After the visit they wrote: "${cleanNote.slice(0, 160)}"`
+        : "They answered the after-visit check-in. You may want to suggest a follow-up.",
+      href: "/doctor/outcomes#needs-look",
     });
   }
   return { ok: true };
