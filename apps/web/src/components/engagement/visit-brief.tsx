@@ -18,6 +18,7 @@ import {
   Waypoints,
   Baby,
   NotebookPen,
+  MessageCircleQuestion,
 } from "lucide-react";
 import type { BriefKey, BriefPoint, VisitBrief } from "@docbook/business-logic";
 
@@ -36,6 +37,7 @@ const ICON: Record<BriefKey, typeof Pill> = {
   records: FileText,
   vitals: HeartPulse,
   diary: NotebookPen,
+  questions: MessageCircleQuestion,
 };
 
 const TONE: Record<BriefPoint["tone"], string> = {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Award, CalendarClock, ClipboardCheck, FileText, MapPin, Pill, Star } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { currentVerifyCodes, listVisitCertificates, visitSummary } from "@docbook/business-logic";
+import { currentVerifyCodes, listVisitCertificates, plainVisitSummary, visitSummary } from "@docbook/business-logic";
 import { ShareRxButton } from "@/components/prescriptions/share-rx-button";
 import { rxVerifyUrl } from "@/lib/rx-pdf";
 import { getCurrentUserContext } from "@/lib/session";
@@ -18,6 +18,8 @@ import { RemindMeButton } from "@/components/engagement/remind-me-button";
 import { FeelingCheck } from "@/components/engagement/feeling-check";
 import { VisitMessages } from "@/components/engagement/visit-messages";
 import { formatDate, formatDateKey } from "@/lib/format-ist";
+import { PlainSummaryCard } from "@/components/engagement/plain-summary-card";
+import { VisitQuestions } from "@/components/engagement/visit-questions";
 
 const VITAL_LABELS: Record<string, string> = {
   bp: "BP",
@@ -49,6 +51,14 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
   const visitCode = v?.prescription ? (await currentVerifyCodes(prisma, [v.prescription.id])).get(v.prescription.id) : undefined;
   const done = v.status === "COMPLETED";
   const certificates = await listVisitCertificates(prisma, { userId: ctx.me.user.id }, v.id);
+  const plain = done
+    ? plainVisitSummary({
+        note: v.note,
+        items: v.prescription?.items ?? [],
+        prescriptionNotes: v.prescription?.notes ?? null,
+        followUp: v.followUp,
+      })
+    : null;
   const vitals = v.note?.vitals ? Object.entries(v.note.vitals).filter(([, val]) => val !== "" && val != null) : [];
 
   return (
@@ -85,6 +95,8 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
           </Link>
         </div>
       ) : null}
+
+      {plain ? <PlainSummaryCard summary={plain} /> : null}
 
       {v.note && (v.note.chiefComplaint || v.note.assessment || v.note.plan || vitals.length) ? (
         <section className="uv-panel flex flex-col gap-3 p-4">
@@ -224,6 +236,9 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
         </section>
       ) : null}
 
+      {v.status === "CANCELLED" || v.status === "EXPIRED" ? null : (
+        <VisitQuestions appointmentId={v.id} doctorName={v.doctor.name} upcoming={!done} />
+      )}
       {done ? <FeelingCheck appointmentId={v.id} initial={v.feeling} /> : null}
       {done ? <VisitMessages appointmentId={v.id} /> : null}
 

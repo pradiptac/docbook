@@ -7,6 +7,7 @@ import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import { ShieldCheck } from "lucide-react";
 import {
+  bookingPriceInfo,
   findPolicyAcceptedByDoctor,
   getPublicDoctorBySlug,
   listDoctorBookingContexts,
@@ -29,6 +30,7 @@ type Props = {
     waitlistId?: string;
     src?: string;
     ref?: string;
+    for?: string;
   }>;
 };
 
@@ -64,6 +66,7 @@ async function Content({ params, searchParams }: Props) {
       : query.modality === "HOME_VISIT"
         ? "HOME_VISIT"
         : "IN_PERSON";
+  const priceInfo = await bookingPriceInfo(prisma, contexts.doctor.id, contexts, ctx?.me.user.id ?? null).catch(() => null);
   const acceptedPolicy =
     ctx && profile
       ? await findPolicyAcceptedByDoctor(prisma, ctx.me.user.id, profile.id).catch(() => null)
@@ -110,6 +113,8 @@ async function Content({ params, searchParams }: Props) {
       initialModality={modality}
       fromWaitlist={query.from === "waitlist"}
       waitlistId={query.waitlistId ?? null}
+      priceInfo={priceInfo}
+      initialForLinkId={query.for && /^[a-z0-9]{10,40}$/.test(query.for) ? query.for : null}
       channel={query.src === "embed" ? { channel: "embed", ref: query.ref?.toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 253) || null } : null}
     />
     </>

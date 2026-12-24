@@ -18,6 +18,7 @@ import {
 } from "@/lib/format-ist";
 import { RatingInline } from "@/components/profile/profile-parts";
 import { OffersBox, type OfferChoice } from "@/components/offers/offers-box";
+import { PriceBreakdown, type PriceInfo } from "@/components/booking/price-breakdown";
 
 const NO_OFFER: OfferChoice = { couponCode: null, useCredit: false, payablePaise: null };
 
@@ -77,6 +78,9 @@ type FamilyMember = {
   fullName: string;
   relationship: string;
 };
+
+/** Someone this account helps as a caregiver (they agreed). */
+type CaringFor = { id: string; name: string; relationLabel: string; status: string };
 
 type DoctorSummary = {
   specialities: string | null;
@@ -153,6 +157,8 @@ export function BookClient({
   fromWaitlist = false,
   waitlistId = null,
   channel = null,
+  priceInfo = null,
+  initialForLinkId = null,
 }: {
   slug: string;
   doctorName: string;
@@ -171,12 +177,19 @@ export function BookClient({
   waitlistId?: string | null;
   /** Came from a doctor's or clinic's booking widget on their own site. */
   channel?: { channel: "embed"; ref: string | null } | null;
+  /** Fee rules, refunds and insurance hint for the price card. */
+  priceInfo?: PriceInfo | null;
+  /** Caregiver link to book for (from "Book for them"). */
+  initialForLinkId?: string | null;
 }) {
   const router = useRouter();
   const payments = usePaymentsAvailable();
-  const defaultContextKey = initialAssociationId
+  // A link can name a place the doctor no longer books at; fall back to the
+  // first open one instead of waiting forever for slots that never load.
+  const defaultContextKey =
+    initialAssociationId && contexts.associations.some((a) => a.id === initialAssociationId)
     ? `assoc:${initialAssociationId}`
-    : initialLocationId
+    : initialLocationId && contexts.locations.some((l) => l.id === initialLocationId)
       ? `loc:${initialLocationId}`
       : contexts.locations[0]
         ? `loc:${contexts.locations[0].id}`
@@ -192,6 +205,10 @@ export function BookClient({
   const [hold, setHold] = useState<AppointmentDto | null>(null);
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
   const [familyMemberId, setFamilyMemberId] = useState<string>("");
+  const [caring, setCaring] = useState<CaringFor[]>([]);
+  // "care:<linkId>" in the patient picker books for someone this account helps.
+  const careLinkId = familyMemberId.startsWith("care:") ? familyMemberId.slice(5) : null;
+  const careFor = careLinkId ? (caring.find((c) => c.id === careLinkId) ?? null) : null;
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [payChoice, setPayChoice] = useState<"online" | "in_hand">("online");
@@ -275,6 +292,13 @@ export function BookClient({
     setFamilyMembers(rows);
     setFamilyMemberId(rows.find((m) => m.relationship === "SELF")?.id ?? rows[0]?.id ?? "");
     setFamilyLoaded(true);
+    const care = await fetch("/api/v1/me/caregivers").catch(() => null);
+    if (care?.ok) {
+      const body = (await care.json()) as { caringFor?: CaringFor[] };
+      const active = (body.caringFor ?? []).filter((c) => c.status === "ACTIVE");
+      setCaring(active);
+      if (initialForLinkId && active.some((c) => c.id === initialForLinkId)) setFamilyMemberId(`care:${initialForLinkId}`);
+    }
   }
 
   function markEmpty(dateKey: string, empty: boolean) {
@@ -438,6 +462,7 @@ export function BookClient({
   const payMode = availability?.paymentMode ?? "IN_HAND";
   // What this booking will do about the fee (gateway down → pay in hand).
   const payOnline =
+    !careLinkId &&
     needsPayment && !paymentsDown && (payMode === "ONLINE" || (payMode === "ONLINE_OR_IN_HAND" && payChoice === "online"));
   const inHandLabel =
     modality === "TELEMEDICINE" ? "Pay the doctor directly" : isHomeVisit ? "Pay the doctor at the visit" : "Pay at the clinic";
@@ -456,6 +481,33 @@ export function BookClient({
     setError(null);
     try {
       await ensureFamily();
+      if (careLinkId) {
+        // A caregiver's booking is held and confirmed in one step for the
+        // person they help; the fee is paid at the visit.
+        const res = await fetch(`/api/v1/me/caring/${encodeURIComponent(careLinkId)}/book`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            doctorSlug: slug,
+            startsAt: selectedSlot.startsAt,
+            practiceLocationId: selectedContext.practiceLocationId ?? undefined,
+            associationId: selectedContext.associationId ?? undefined,
+            modality,
+            ...(isHomeVisit ? { visitAddress: visitAddress.trim(), visitPincode } : {}),
+            idempotencyKey: crypto.randomUUID(),
+          }),
+        });
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
+        if (!res.ok) {
+          setError(body?.message ?? "Could not book this slot.");
+          void loadSlots(date, selectedSlot.startsAt);
+          return;
+        }
+        trackEvent("book_done", { slug, paid: false });
+        router.push(`/patient/caring/${encodeURIComponent(careLinkId)}?booked=1`);
+        router.refresh();
+        return;
+      }
       const idempotencyKey =
         waitlistId && selectedSlot.startsAt
           ? `wl_${waitlistId}_${selectedSlot.startsAt}`
@@ -672,6 +724,16 @@ export function BookClient({
               Waitlist offer: this slot opened after a cancellation. Book soon.
             </p>
           ) : null}
+          {priceInfo ? (
+            <PriceBreakdown
+              feePaise={feePaise}
+              payOnline={payOnline}
+              inHandLabel={inHandLabel}
+              info={priceInfo}
+              contextKey={contextKey}
+              forName={careFor?.name ?? null}
+            />
+          ) : null}
           {isAuthed && payOnline && selectedSlot && feePaise ? (
             <OffersBox
               compact
@@ -682,7 +744,7 @@ export function BookClient({
         </aside>
 
         <section className="uv-fade-up-delay flex min-w-0 flex-col gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
-          {offersTelemedicine || homeVisit || contextCount > 1 || (isAuthed && familyMembers.length > 1) ? (
+          {offersTelemedicine || homeVisit || contextCount > 1 || (isAuthed && (familyMembers.length > 1 || caring.length > 0)) ? (
             <div className="flex flex-col gap-4">
               {offersTelemedicine || homeVisit ? (
                 <fieldset className="flex flex-col gap-2">
@@ -785,7 +847,7 @@ export function BookClient({
                   </select>
                 </label>
               ) : null}
-              {isAuthed && familyMembers.length > 1 ? (
+              {isAuthed && (familyMembers.length > 1 || caring.length > 0) ? (
                 <label className="flex max-w-xl flex-col gap-2 text-sm font-semibold text-foreground">
                   Patient
                   <select
@@ -798,7 +860,21 @@ export function BookClient({
                         {m.fullName} ({m.relationship.toLowerCase()})
                       </option>
                     ))}
+                    {caring.length ? (
+                      <optgroup label="People you help">
+                        {caring.map((c) => (
+                          <option key={c.id} value={`care:${c.id}`}>
+                            {c.name} (you help them)
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
                   </select>
+                  {careFor ? (
+                    <span className="text-xs font-normal text-muted-foreground">
+                      Booked on {careFor.name}&apos;s account. They get a notice, and the fee is paid at the visit.
+                    </span>
+                  ) : null}
                 </label>
               ) : null}
             </div>
@@ -959,7 +1035,7 @@ export function BookClient({
             ) : null}
           </div>
 
-          {needsPayment && !paymentsDown && payMode === "ONLINE_OR_IN_HAND" ? (
+          {careLinkId ? null : needsPayment && !paymentsDown && payMode === "ONLINE_OR_IN_HAND" ? (
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-semibold text-foreground">How would you like to pay?</legend>
               <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">

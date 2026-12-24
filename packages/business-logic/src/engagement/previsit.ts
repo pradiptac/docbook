@@ -4,6 +4,7 @@ import { formatIstDate } from "../utils/date-format";
 import { istDateString } from "./dates";
 import { labTrendsForVisit } from "./lab-values";
 import { diaryForVisit } from "./diary";
+import { questionsForVisit } from "./visit-plain";
 import { adherenceForVisit } from "./medicines";
 import { programsForVisit } from "./programs";
 import { referralIntoVisit } from "./referrals";
@@ -28,7 +29,8 @@ export type BriefKey =
   | "lab"
   | "records"
   | "vitals"
-  | "diary";
+  | "diary"
+  | "questions";
 
 export type BriefPoint = {
   key: BriefKey;
@@ -327,6 +329,19 @@ export async function visitBrief(
         text: `Home readings: ${v.join(", ")}`,
       });
   }
+
+  // Questions the patient noted down for this doctor after an earlier visit.
+  const questions = await questionsForVisit(db, {
+    patientUserId: appt.patientUserId,
+    doctorProfileId: appt.doctorProfileId,
+    familyMemberId: appt.familyMemberId,
+  });
+  if (questions.length)
+    points.push({
+      key: "questions",
+      tone: "info",
+      text: `Wants to ask: ${questions.slice(0, 5).map((q) => `"${q}"`).join("; ")}${questions.length > 5 ? ` and ${questions.length - 5} more` : ""}`,
+    });
 
   // Warnings first, then the rest in the order above.
   const order = { warn: 0, info: 1, good: 2 } as const;
