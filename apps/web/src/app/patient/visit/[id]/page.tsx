@@ -6,6 +6,9 @@ import { prisma } from "@docbook/database";
 import { visitSummary } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
+import { patientRxInstruction } from "@docbook/validation";
+import { patientRxLocale } from "@/lib/rx-language";
+import { RxLanguagePicker } from "@/components/prescriptions/rx-language-picker";
 import { fmtDateTime } from "@/lib/status";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -28,8 +31,11 @@ function fmtDay(iso: string) {
   return `${weekday}, ${formatDateKey(iso)}`;
 }
 
-async function Content({ params }: { params: Promise<{ id: string }> }) {
+type SP = Promise<Record<string, string | string[] | undefined>>;
+
+async function Content({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
+  const rxLang = await patientRxLocale((await searchParams).rxlang);
   const { t } = await getTranslator();
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect(`/login?next=/patient/visit/${id}`);
@@ -132,13 +138,19 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
               <RemindMeButton prescriptionId={v.prescription.id} initiallyOn={v.remindersOn} />
             </div>
           </div>
+          <RxLanguagePicker value={rxLang} />
           <ul className="divide-y divide-border rounded-xl border border-border">
             {v.prescription.items.map((i) => (
               <li key={i.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
                 <span className="font-medium">{i.medicineName}</span>
                 <span className="text-xs text-muted-foreground">
-                  {[i.dosage, i.frequency, i.duration, i.instructions].filter(Boolean).join(" · ")}
+                  {[i.dosage, i.frequency, i.timing, i.duration, i.instructions].filter(Boolean).join(" · ")}
                 </span>
+                {patientRxInstruction(i, rxLang) ? (
+                  <span lang={rxLang} className="w-full text-sm font-medium text-hue-teal">
+                    {patientRxInstruction(i, rxLang)}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -186,11 +198,11 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function VisitSummaryPage({ params }: { params: Promise<{ id: string }> }) {
+export default function VisitSummaryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   return (
     <PageShell width="md" chrome="app">
       <Suspense fallback={<p className="text-muted-foreground">…</p>}>
-        <Content params={params} />
+        <Content params={params} searchParams={searchParams} />
       </Suspense>
     </PageShell>
   );

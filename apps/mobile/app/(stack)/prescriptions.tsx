@@ -4,7 +4,9 @@ import { router } from "expo-router";
 import { Button, ErrorText, LinkButton, Muted, Notice, Panel, Screen, StateView } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatIst } from "@/lib/format";
-import { colors } from "@/lib/theme";
+import { patientRxInstruction } from "@docbook/validation";
+import { useLocale } from "@/lib/i18n/locale";
+import { colors, hues } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 import { webScreenHref } from "@/lib/web-session";
 import { useWorkspace } from "@/lib/workspace";
@@ -19,6 +21,7 @@ export default function PrescriptionsScreen() {
   const [error, setError] = useState<string | null>(null);
   const rows = list.data?.results ?? [];
   const asDoctor = workspace === "doctor";
+  const { locale } = useLocale();
 
   async function remind(id: string) {
     setBusy(id);
@@ -65,9 +68,14 @@ export default function PrescriptionsScreen() {
                 <View key={i.id} style={{ gap: 2 }}>
                   <Text style={{ color: colors.ink, fontWeight: "600" }}>{i.medicineName}</Text>
                   <Text style={{ color: colors.muted, fontSize: 13 }}>
-                    {[i.dosage, i.frequency, i.duration].filter(Boolean).join(" · ")}
+                    {[i.dosage, i.frequency, i.timing, i.duration].filter(Boolean).join(" · ")}
                     {i.instructions ? ` · ${i.instructions}` : ""}
                   </Text>
+                  {!asDoctor && patientRxInstruction(i, locale) ? (
+                    <Text style={{ color: hues.teal.ink, fontSize: 14, fontWeight: "600" }}>
+                      {patientRxInstruction(i, locale)}
+                    </Text>
+                  ) : null}
                 </View>
               ))}
               {rx.notes ? <Muted>{rx.notes}</Muted> : null}

@@ -3963,6 +3963,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/intake",
+    "area": "Doctors",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Today's open visits with the vitals and reason for visit recorded so far."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/intake/{appointmentId}",
+    "area": "Doctors",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Record the reason for the visit and vitals before the doctor sees the patient. Only these two fields: diagnosis and the prescription stay the doctor's."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/oauth-clients",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -4914,6 +4932,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "Update my locale"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/medicine-search",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Medicine suggestions for the prescription writer (three letters or more): the doctor's usual medicines first, then the starter list."
   },
   {
     "method": "GET",

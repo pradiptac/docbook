@@ -21,6 +21,7 @@ export * from "./cms";
 export * from "./abdm";
 export * from "./assistant";
 export * from "./prescription";
+export * from "./rx-language";
 export * from "./consult";
 export * from "./offers";
 export * from "./labs";
