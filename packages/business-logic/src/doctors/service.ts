@@ -17,6 +17,7 @@ import { getObjectStore } from "../storage/object-store";
 import { ensureFreeSubscription } from "../subscriptions/service";
 import { slugifyDoctorName, withSlugSuffix } from "./slug";
 import { rememberOldSlug } from "../profiles/public-slug";
+import { assertNoHoursClash } from "../schedules/clashes";
 
 const doctorInclude = {
   department: true,
@@ -407,6 +408,7 @@ export async function saveWeeklyHours(
   assertEditable(doctor.verificationStatus);
   const problems = weeklyHoursProblems(slots);
   if (problems.length) throw new AuthorizationError("INVALID_AVAILABILITY", problems[0]!, 400);
+  await assertNoHoursClash(db, doctor.id, slots, { ownChamber: true });
   const sorted = [...slots].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
   await db.doctorProfile.update({ where: { id: doctor.id }, data: { weeklyAvailability: sorted } });
   return sorted;
@@ -432,6 +434,8 @@ export async function saveAvailability(
       );
     }
   }
+
+  await assertNoHoursClash(db, doctor.id, input.weeklyAvailability, { ownChamber: true });
 
   return db.doctorProfile.update({
     where: { id: doctor.id },

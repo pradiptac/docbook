@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getOwnedClinic, requireOwnedClinic } from "../clinics/service";
 import { getDoctorByUserId, weeklyHoursProblems } from "../doctors/service";
+import { assertNoHoursClash } from "./clashes";
 
 type WeeklySlot = { day: number; start: string; end: string };
 
@@ -327,6 +328,18 @@ export async function upsertClinicDoctorSchedule(
   const problems = weeklyHoursProblems(input.weeklyAvailability);
   if (problems.length) {
     throw new AuthorizationError("INVALID_AVAILABILITY", problems[0]!, 400);
+  }
+
+  // A doctor can't be at two places at once: refuse hours that overlap their
+  // own chamber or another clinic. Inactive schedules don't take bookings.
+  if (input.isActive !== false) {
+    const assoc = await db.clinicDoctorAssociation.findUnique({
+      where: { id: associationId },
+      select: { doctorProfileId: true },
+    });
+    if (assoc) {
+      await assertNoHoursClash(db, assoc.doctorProfileId, input.weeklyAvailability, { associationId });
+    }
   }
 
   const data = {

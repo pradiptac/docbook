@@ -78,8 +78,8 @@ async function Content({ params }: Props) {
           <>
             {others.length ? (
               <p className="rounded-xl bg-hue-sky-soft px-3 py-2 text-sm text-hue-sky">
-                The doctor&apos;s own chamber hours appear in the preview so you can avoid clashes. Only the doctor can
-                change those.
+                The doctor&apos;s own chamber hours appear in the preview. Hours that overlap them, or the doctor&apos;s
+                hours at another clinic, can&apos;t be saved. Only the doctor can change their own hours.
               </p>
             ) : null}
             <WeeklyHoursEditor

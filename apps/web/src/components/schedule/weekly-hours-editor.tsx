@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CopyCheck, Plus, Trash2 } from "lucide-react";
+import { CopyCheck, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { WeeklyScheduleView, type ScheduleSeries, type ScheduleSlot } from "./weekly-schedule-view";
@@ -76,7 +76,7 @@ export function WeeklyHoursEditor({
   const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
   const [saved, setSaved] = useState(() => JSON.stringify(toSlots(toDraft(initial))));
   const [pending, setPending] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; clash?: boolean } | null>(null);
 
   const [slotLen, setSlotLen] = useState(slotMinutes ?? 0);
   const [savedLen, setSavedLen] = useState(slotMinutes ?? 0);
@@ -108,9 +108,9 @@ export function WeeklyHoursEditor({
             : { weeklyAvailability: slots, slotDurationMin: slotLen, isActive: true },
         ),
       });
-      const body = (await res.json().catch(() => null)) as { message?: string; weeklyAvailability?: ScheduleSlot[] } | null;
+      const body = (await res.json().catch(() => null)) as { code?: string; message?: string; weeklyAvailability?: ScheduleSlot[] } | null;
       if (!res.ok) {
-        setMsg({ ok: false, text: body?.message ?? "Could not save your hours." });
+        setMsg({ ok: false, text: body?.message ?? "Could not save your hours.", clash: body?.code === "HOURS_CLASH" });
         return;
       }
       const next = toDraft(body?.weeklyAvailability ?? slots);
@@ -248,10 +248,24 @@ export function WeeklyHoursEditor({
         })}
       </ul>
 
-      {clashes.length ? (
+      {clashes.length && !msg?.clash ? (
         <p role="note" className="rounded-xl bg-hue-amber-soft px-3 py-2 text-sm text-hue-amber">
-          Overlaps with {clinicSeries.map((c) => c.label).join(", ")} on {clashes.join(", ")}. Saving is still allowed.
+          Overlaps with {clinicSeries.map((c) => c.label).join(", ")} on {clashes.join(", ")}. A doctor can’t be in two places at once, so change these times before saving.
         </p>
+      ) : null}
+      {msg?.clash ? (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-hue-amber/30 bg-hue-amber-soft p-3 text-sm"
+        >
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-background/70 text-hue-amber">
+            <TriangleAlert className="size-4" aria-hidden />
+          </span>
+          <span className="flex flex-col gap-0.5">
+            <span className="font-medium text-foreground">Not saved: these hours clash with another place</span>
+            <span className="text-muted-foreground">{msg.text}</span>
+          </span>
+        </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <button
@@ -263,7 +277,7 @@ export function WeeklyHoursEditor({
           {pending ? "Saving…" : "Save hours"}
         </button>
         {slots.length === 0 ? <span className="text-sm text-muted-foreground">Open at least one day.</span> : null}
-        {msg ? (
+        {msg && !msg.clash ? (
           <span role="status" className={cn("text-sm", msg.ok ? "text-success" : "text-destructive")}>
             {msg.text}
           </span>
