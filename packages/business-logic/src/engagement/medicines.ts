@@ -34,6 +34,8 @@ export function timesFromFrequency(frequency: string): string[] {
   if (/\b(bd|bid|twice|two times|2 times)\b/.test(f)) return ["09:00", "21:00"];
   if (/\b(hs|bedtime|at night|night)\b/.test(f)) return ["21:30"];
   if (/\b(sos|as needed|when required|prn)\b/.test(f)) return [];
+  // Reminders are daily; a weekly dose would ring every day, so leave it out.
+  if (/\b(once a week|weekly|per week|a week)\b/.test(f)) return [];
   return ["09:00"];
 }
 
@@ -147,6 +149,89 @@ export async function remindersFromPrescription(
     created += 1;
   }
   return { created, skipped };
+}
+
+/**
+ * Keep the patient's medicine reminders in step with a signed prescription:
+ * new lines get a reminder, changed lines update theirs (matched by line or
+ * by medicine name from the previous version), dropped lines stop.
+ * Called after every signing, so reminders turn on without the patient asking.
+ */
+export async function syncPrescriptionReminders(
+  db: PrismaClient,
+  prescriptionId: string,
+  previousItems: { id: string; medicineName: string }[] = [],
+  now = new Date(),
+): Promise<{ created: number; updated: number; stopped: number }> {
+  const rx = await db.prescription.findUnique({
+    where: { id: prescriptionId },
+    include: { items: { orderBy: { sortOrder: "asc" } }, appointment: { select: { familyMemberId: true } } },
+  });
+  if (!rx) return { created: 0, updated: 0, stopped: 0 };
+  const userId = rx.patientUserId;
+  const ids = [...new Set([...previousItems.map((i) => i.id), ...rx.items.map((i) => i.id)])];
+  const existing = ids.length
+    ? await db.medicineReminder.findMany({ where: { userId, prescriptionItemId: { in: ids } } })
+    : [];
+  const prevName = new Map(previousItems.map((i) => [i.id, i.medicineName.trim().toLowerCase()]));
+  const used = new Set<string>();
+  const today = istDateString(now);
+  let created = 0;
+  let updated = 0;
+  let stopped = 0;
+  for (const item of rx.items) {
+    const name = item.medicineName.trim().toLowerCase();
+    const match =
+      existing.find((r) => !used.has(r.id) && r.prescriptionItemId === item.id) ??
+      existing.find((r) => !used.has(r.id) && prevName.get(r.prescriptionItemId ?? "") === name);
+    const times = timesFromFrequency(item.frequency);
+    const days = daysFromDuration(item.duration);
+    if (match) used.add(match.id);
+    if (!times.length) {
+      if (match?.active) {
+        await db.medicineReminder.update({ where: { id: match.id }, data: { active: false, prescriptionItemId: item.id } });
+        stopped += 1;
+      }
+      continue;
+    }
+    if (match) {
+      const start = match.startDate.toISOString().slice(0, 10);
+      await db.medicineReminder.update({
+        where: { id: match.id },
+        data: {
+          prescriptionItemId: item.id,
+          medicineName: item.medicineName,
+          dosage: item.dosage || null,
+          instructions: item.instructions || null,
+          times,
+          endDate: days ? dateOnly(istDateString(new Date(`${start}T06:30:00Z`), days - 1)) : null,
+          active: true,
+        },
+      });
+      updated += 1;
+    } else {
+      await db.medicineReminder.create({
+        data: {
+          userId,
+          familyMemberId: rx.appointment.familyMemberId,
+          prescriptionItemId: item.id,
+          medicineName: item.medicineName,
+          dosage: item.dosage || null,
+          instructions: item.instructions || null,
+          times,
+          startDate: dateOnly(today),
+          endDate: days ? dateOnly(istDateString(now, days - 1)) : null,
+        },
+      });
+      created += 1;
+    }
+  }
+  for (const r of existing) {
+    if (used.has(r.id) || !r.active) continue;
+    await db.medicineReminder.update({ where: { id: r.id }, data: { active: false } });
+    stopped += 1;
+  }
+  return { created, updated, stopped };
 }
 
 export async function addReminder(

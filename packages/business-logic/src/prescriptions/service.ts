@@ -8,6 +8,7 @@ import { checkConsultSafety } from "./safety";
 const prescriptionInclude = {
   items: { orderBy: { sortOrder: "asc" as const } },
   doctor: { select: { id: true, displayName: true, slug: true } },
+  versions: { where: { replacedAt: null }, select: { verifyCode: true }, take: 1 },
   appointment: {
     select: {
       id: true,
@@ -125,6 +126,8 @@ export async function createPrescription(
     return created;
   });
 
+  const { syncPrescriptionReminders } = await import("../engagement/medicines");
+  await syncPrescriptionReminders(db, row.id).catch(() => null);
   const { emitPartnerEvent } = await import("../webhooks/service");
   await emitPartnerEvent(db, {
     event: "prescription.issued",
@@ -209,6 +212,8 @@ export function toPrescriptionDto(
     version: row.currentVersion,
     signedAt: row.signedAt?.toISOString() ?? null,
     pdfUrl: `/api/v1/prescriptions/${row.id}/pdf`,
+    /** Public page that shows the medicines; what the patient shares with a pharmacy. */
+    verifyPath: row.versions?.[0]?.verifyCode ? `/rx/${row.versions[0].verifyCode}` : null,
     createdAt: row.createdAt.toISOString(),
     doctor: row.doctor,
     appointment: {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import {
+  currentVerifyCodes,
   listPatientPrescriptions,
   requireRoles,
   toPrescriptionDto,
@@ -10,6 +11,8 @@ import {
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { RemindMeButton } from "@/components/engagement/remind-me-button";
+import { ShareRxButton } from "@/components/prescriptions/share-rx-button";
+import { rxVerifyUrl } from "@/lib/rx-pdf";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fmtDateTime } from "@/lib/status";
@@ -38,6 +41,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
     select: { prescriptionItemId: true },
   });
   const itemIds = new Set(reminded.map((r) => r.prescriptionItemId));
+  const codes = await currentVerifyCodes(prisma, rows.map((p) => p.id));
   const withReminders = new Set(rows.filter((p) => p.items.some((i) => itemIds.has(i.id))).map((p) => p.id));
 
   return (
@@ -123,6 +127,14 @@ async function Content({ searchParams }: { searchParams: SP }) {
                   <FileText className="size-4" aria-hidden />
                   {p.rxNumber ? "Prescription PDF" : "Printable copy"}
                 </a>
+                {codes.get(p.id) ? (
+                  <ShareRxButton
+                    prescriptionId={p.id}
+                    rxNumber={p.rxNumber ?? null}
+                    verifyUrl={rxVerifyUrl(codes.get(p.id)!)}
+                    doctorName={p.doctor.displayName ?? p.doctor.slug}
+                  />
+                ) : null}
                 {p.appointmentId ? (
                   <Link href={`/patient/visit/${p.appointmentId}`} className="uv-btn-ghost h-9 text-sm">
                     Visit summary

@@ -456,6 +456,7 @@ export type RxVerification = {
     strength: string;
     frequency: string;
     duration: string;
+    quantity: string | null;
   }>;
 };
 
@@ -509,6 +510,7 @@ export async function verifyPrescription(
       strength: i.strength,
       frequency: i.frequency,
       duration: i.duration,
+      quantity: i.quantity ?? null,
     })),
   };
 }
@@ -750,4 +752,14 @@ export async function doctorLetterheadSample(
     },
     loc?.name ?? null,
   );
+}
+
+/** The verify code of each prescription's current signed version. */
+export async function currentVerifyCodes(db: Db, prescriptionIds: string[]): Promise<Map<string, string>> {
+  if (!prescriptionIds.length) return new Map();
+  const rows = await db.prescriptionVersion.findMany({
+    where: { prescriptionId: { in: prescriptionIds }, replacedAt: null },
+    select: { prescriptionId: true, verifyCode: true },
+  });
+  return new Map(rows.map((r) => [r.prescriptionId, r.verifyCode]));
 }

@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CalendarClock, ClipboardCheck, FileText, MapPin, Pill, Star } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { visitSummary } from "@docbook/business-logic";
+import { currentVerifyCodes, visitSummary } from "@docbook/business-logic";
+import { ShareRxButton } from "@/components/prescriptions/share-rx-button";
+import { rxVerifyUrl } from "@/lib/rx-pdf";
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { patientRxInstruction } from "@docbook/validation";
@@ -41,6 +43,10 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
   if (!ctx) redirect(`/login?next=/patient/visit/${id}`);
   const v = await visitSummary(prisma, ctx.me.user.id, id).catch(() => null);
   if (!v) notFound();
+  const rxMeta = v?.prescription
+    ? await prisma.prescription.findUnique({ where: { id: v.prescription.id }, select: { rxNumber: true } })
+    : null;
+  const visitCode = v?.prescription ? (await currentVerifyCodes(prisma, [v.prescription.id])).get(v.prescription.id) : undefined;
   const done = v.status === "COMPLETED";
   const vitals = v.note?.vitals ? Object.entries(v.note.vitals).filter(([, val]) => val !== "" && val != null) : [];
 
@@ -136,6 +142,14 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
                 PDF
               </a>
               <RemindMeButton prescriptionId={v.prescription.id} initiallyOn={v.remindersOn} />
+              {visitCode ? (
+                <ShareRxButton
+                  prescriptionId={v.prescription.id}
+                  rxNumber={rxMeta?.rxNumber ?? null}
+                  verifyUrl={rxVerifyUrl(visitCode)}
+                  doctorName={v.doctor.name}
+                />
+              ) : null}
             </div>
           </div>
           <RxLanguagePicker value={rxLang} />

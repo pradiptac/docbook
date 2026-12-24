@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { refillSlip } from "@docbook/business-logic";
+import { rxVerifyUrl } from "@/lib/rx-pdf";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { PrintButton } from "@/components/print/print-button";
@@ -64,7 +65,11 @@ async function Slip({ params }: { params: Promise<{ id: string }> }) {
           {slip.instructions ? <Row label="Instructions" value={slip.instructions} /> : null}
           <Row label="Doctor" value={slip.doctorName} />
           <Row label="Registration no." value={reg || null} />
-          <Row label="Original prescription" value={fmt(slip.prescribedOn)} />
+          <Row
+            label="Original prescription"
+            value={[slip.rxNumber, fmt(slip.prescribedOn)].filter(Boolean).join(" · ") || null}
+          />
+          {slip.verifyCode ? <Row label="Verify at" value={rxVerifyUrl(slip.verifyCode)} /> : null}
           <Row label="Approved on" value={fmt(slip.approvedOn)} />
           {slip.doctorNote ? <Row label="Doctor's note" value={slip.doctorNote} /> : null}
         </dl>

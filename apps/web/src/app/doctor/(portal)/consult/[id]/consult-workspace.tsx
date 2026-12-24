@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   CircleAlert,
   ClipboardList,
+  MessageCircle,
   Download,
   FileText,
   History,
@@ -49,6 +50,7 @@ type RxState = {
   diagnosis?: string;
   testsAdvised?: string;
   rxNumber?: string | null;
+  verifyCode?: string | null;
   version?: number;
   signedAt?: string | null;
   items: RxLine[];
@@ -128,6 +130,14 @@ const fmtTime = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(
     new Date(iso),
   );
+
+/** "+91 98300 12345" → "919830012345" for a wa.me link; null if not an Indian mobile. */
+function waPhone(phone: string | null) {
+  const d = (phone ?? "").replace(/\D/g, "");
+  if (d.length === 10) return `91${d}`;
+  if (d.length === 12 && d.startsWith("91")) return d;
+  return null;
+}
 
 async function errorText(res: Response | null, fallback: string) {
   const j = (await res?.json().catch(() => null)) as { message?: string } | null;
@@ -288,7 +298,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
       }
     }
     if (!res?.ok) return setError(await errorText(res, "Could not sign the prescription."));
-    const j = (await res.json()) as { id: string; rxNumber: string; version: number };
+    const j = (await res.json()) as { id: string; rxNumber: string; version: number; verifyCode: string };
     setWs((w) => ({
       ...w,
       prescription: {
@@ -298,6 +308,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
         testsAdvised: tests,
         items: lines,
         rxNumber: j.rxNumber,
+        verifyCode: j.verifyCode,
         version: j.version,
         signedAt: new Date().toISOString(),
       },
@@ -887,6 +898,21 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                     <Download className="size-4" aria-hidden />
                     Download
                   </a>
+                  {ws.prescription.verifyCode && waPhone(ws.patient.phone) ? (
+                    <button
+                      type="button"
+                      className="uv-btn-ghost h-10"
+                      onClick={() => {
+                        const rx = ws.prescription;
+                        if (!rx?.verifyCode) return;
+                        const msg = `Your prescription ${rx.rxNumber ?? ""} is ready. See your medicines and show this at the pharmacy: ${window.location.origin}/rx/${rx.verifyCode}`;
+                        window.open(`https://wa.me/${waPhone(ws.patient.phone)}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+                      }}
+                    >
+                      <MessageCircle className="size-4 text-hue-mint" aria-hidden />
+                      WhatsApp patient
+                    </button>
+                  ) : null}
                 </>
               ) : null}
             </div>

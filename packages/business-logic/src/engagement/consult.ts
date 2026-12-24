@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { notifyUser } from "./inbox";
+import { syncPrescriptionReminders } from "./medicines";
 import { suggestRxQuantity } from "@docbook/validation";
 import { rxExtras, type RxLine } from "./rx-templates";
 import { checkConsultSafety } from "../prescriptions/safety";
@@ -129,6 +130,13 @@ export async function loadConsultWorkspace(db: PrismaClient, doctorUserId: strin
           testsAdvised: appt.prescription.testsAdvised ?? "",
           followUpDate: appt.prescription.followUpDate?.toISOString().slice(0, 10) ?? null,
           rxNumber: appt.prescription.rxNumber,
+          verifyCode:
+            (
+              await db.prescriptionVersion.findFirst({
+                where: { prescriptionId: appt.prescription.id, replacedAt: null },
+                select: { verifyCode: true },
+              })
+            )?.verifyCode ?? null,
           version: appt.prescription.currentVersion,
           signedAt: appt.prescription.signedAt?.toISOString() ?? null,
           items: appt.prescription.items.map((i) => ({
@@ -253,6 +261,12 @@ export async function savePrescriptionFromWorkspace(
     followUpDate,
   };
   const isNew = !appt.prescription;
+  const previousItems = appt.prescription
+    ? await db.prescriptionItem.findMany({
+        where: { prescriptionId: appt.prescription.id },
+        select: { id: true, medicineName: true },
+      })
+    : [];
   const rx = await db.$transaction(async (tx) => {
     if (appt.prescription) {
       await tx.prescriptionItem.deleteMany({ where: { prescriptionId: appt.prescription.id } });
@@ -294,13 +308,17 @@ export async function savePrescriptionFromWorkspace(
       },
     })
     .catch(() => undefined);
+  const reminders = await syncPrescriptionReminders(db, rx.id, previousItems).catch(() => null);
+  const set = reminders ? reminders.created + reminders.updated : 0;
   await notifyUser(db, {
     userId: appt.patientUserId,
     kind: "health",
     title: isNew
       ? `Prescription from ${doctor.displayName?.trim() || doctor.user.name}`
       : `Prescription updated by ${doctor.displayName?.trim() || doctor.user.name}`,
-    body: `${items.length} medicine${items.length === 1 ? "" : "s"}. Turn on reminders so you never miss a dose.`,
+    body: `${items.length} medicine${items.length === 1 ? "" : "s"}. ${
+      set ? `Reminders are on for ${set}; change times in Medicines.` : "Open it to see how to take each one."
+    }`,
     href: `/patient/visit/${appt.id}`,
   });
   return {

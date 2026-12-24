@@ -5776,6 +5776,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/prescriptions/{id}/fhir",
+    "area": "Prescriptions",
+    "access": "Session or API key/OAuth",
+    "kind": "bearer",
+    "roles": [],
+    "summary": "The signed prescription as a FHIR R4 PrescriptionRecord bundle (ABDM / ABHA format), with the PDF inside. `?download=1` saves it as a file."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/prescriptions/{id}/pdf",
     "area": "Prescriptions",
     "access": "Session or API key/OAuth",
