@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { RefreshControl, ScrollView, Share, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Button, ErrorText, LinkButton, Muted, Notice, Panel, Screen, StateView } from "@/components/ui";
 import { api } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/config";
 import { formatIst } from "@/lib/format";
 import { patientRxInstruction } from "@docbook/validation";
 import { useLocale } from "@/lib/i18n/locale";
@@ -85,6 +86,18 @@ export default function PrescriptionsScreen() {
                 ) : (
                   <>
                     <Button label="Remind me" variant="ghost" compact loading={busy === rx.id} onPress={() => void remind(rx.id)} />
+                    {rx.verifyPath ? (
+                      <Button
+                        label="Share"
+                        variant="ghost"
+                        compact
+                        onPress={() =>
+                          void Share.share({
+                            message: `Prescription ${rx.rxNumber ?? ""} from ${rx.doctor?.displayName ?? "my doctor"}. See the medicines and check it is genuine: ${API_BASE_URL}${rx.verifyPath}`.replace(/\s+/g, " "),
+                          })
+                        }
+                      />
+                    ) : null}
                     <LinkButton label="Visit details" onPress={() => router.push(`/visit/${rx.appointmentId}`)} />
                   </>
                 )}

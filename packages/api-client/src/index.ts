@@ -1603,6 +1603,8 @@ export type PrescriptionDto = {
   followUpDate?: string | null;
   /** e.g. RX-2026-000123, set once signed. */
   rxNumber?: string | null;
+  /** "/rx/<code>": public verify page to share with a pharmacy. */
+  verifyPath?: string | null;
   version?: number;
   signedAt?: string | null;
   /** Signed PDF on the clinic's or doctor's letterhead (needs the signed-in session). */

@@ -3,7 +3,7 @@
     "name": "DoctorX",
     "slug": "docbook",
     "scheme": "docbook",
-    "version": "0.12.1",
+    "version": "0.12.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "in.docbook.app",
-      "versionCode": 15,
+      "versionCode": 16,
       "adaptiveIcon": {
         "backgroundColor": "#0f766e",
         "foregroundImage": "./assets/android-icon-foreground.png",

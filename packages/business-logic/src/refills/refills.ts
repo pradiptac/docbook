@@ -227,6 +227,8 @@ export async function refillSlip(db: PrismaClient, userId: string, id: string) {
           prescription: {
             select: {
               createdAt: true,
+              rxNumber: true,
+              versions: { where: { replacedAt: null }, select: { verifyCode: true }, take: 1 },
               doctor: {
                 select: {
                   displayName: true,
@@ -261,6 +263,8 @@ export async function refillSlip(db: PrismaClient, userId: string, id: string) {
     registrationNumber: doctor?.registrationNumber ?? null,
     registrationCouncil: doctor?.registrationCouncil ?? null,
     prescribedOn: item?.prescription.createdAt.toISOString() ?? null,
+    rxNumber: item?.prescription.rxNumber ?? null,
+    verifyCode: item?.prescription.versions[0]?.verifyCode ?? null,
     approvedOn: (req.respondedAt ?? req.updatedAt).toISOString(),
     doctorNote: req.doctorNote,
   };

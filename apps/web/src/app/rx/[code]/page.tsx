@@ -23,6 +23,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** "Dolo 650" already says 650 mg. */
+function nameHasStrength(name: string, strength: string) {
+  const n = /\d+(\.\d+)?/.exec(strength)?.[0];
+  return Boolean(n && new RegExp(`\\b${n}\\b`).test(name));
+}
+
 async function Content({ params }: Props) {
   await connection();
   const { code } = await params;
@@ -128,9 +134,17 @@ async function Content({ params }: Props) {
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-hue-peach-soft text-hue-peach">
                 <Pill className="size-4" aria-hidden />
               </span>
-              <div className="flex min-w-0 flex-col">
-                <span className="font-medium">
-                  {it.medicineName} {it.strength}
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="flex flex-wrap items-baseline justify-between gap-x-3 font-medium">
+                  <span>
+                    {it.medicineName}
+                    {it.strength && !nameHasStrength(it.medicineName, it.strength) ? ` ${it.strength}` : ""}
+                  </span>
+                  {it.quantity ? (
+                    <span className="text-sm font-medium text-hue-teal tabular-nums">
+                      Give {it.quantity}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="text-sm text-muted-foreground">
                   {[it.genericName, it.frequency, it.duration]

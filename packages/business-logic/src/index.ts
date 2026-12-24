@@ -114,6 +114,7 @@ export * from "./prescriptions/signature";
 export * from "./prescriptions/medicines";
 export * from "./prescriptions/intake";
 export * from "./prescriptions/safety";
+export * from "./prescriptions/fhir";
 export * from "./reviews/service";
 export * from "./waitlist/service";
 export * from "./lobby/service";
