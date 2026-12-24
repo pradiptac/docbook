@@ -85,6 +85,8 @@ export function OpinionAsk({
     const j = await r?.json().catch(() => null);
     if (!r?.ok) {
       setBusy(false);
+      // A new attempt needs a new key once the old request has expired.
+      if (j?.code === "OPINION_EXPIRED") keyRef.current = null;
       return setErr(j?.message ?? "Could not send. Try again.");
     }
     router.push(`/pay/${j.paymentId}`);

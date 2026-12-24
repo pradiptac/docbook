@@ -2,6 +2,7 @@ import { reorderFor } from "../clinics/inventory";
 import { visitsAtRisk } from "./no-show";
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
+import { assertClinicPermission } from "../clinics/permissions";
 import { getMemberClinic, requireOwnedClinic } from "../clinics/service";
 import { transitionQueueAppointment } from "../appointments/queue";
 import { istDateString, istDayRange } from "./dates";
@@ -149,6 +150,7 @@ export async function frontDeskBoard(db: PrismaClient, userId: string, now = new
  */
 export async function callNextToken(db: PrismaClient, userId: string, doctorProfileId: string, now = new Date()) {
   const clinic = await memberClinic(db, userId);
+  await assertClinicPermission(db, userId, clinic.id, "queue:manage");
   const { start, end } = istDayRange(istDateString(now));
   const today = await db.appointment.findMany({
     where: {

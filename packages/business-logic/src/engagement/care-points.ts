@@ -87,15 +87,55 @@ export async function getPointsConfig(db: PrismaClient): Promise<PointsConfig> {
 export function earningReadingDays(
   days: string[],
   perMonth = READING_DAYS_PER_MONTH,
+  /** Days that already earned; they count toward each month's cap. */
+  alreadyEarned: string[] = [],
 ): string[] {
   const byMonth = new Map<string, number>();
+  const earned = new Set(alreadyEarned);
+  for (const d of earned)
+    byMonth.set(d.slice(0, 7), (byMonth.get(d.slice(0, 7)) ?? 0) + 1);
   const out: string[] = [];
   for (const d of [...new Set(days)].sort()) {
+    if (earned.has(d)) continue;
     const m = d.slice(0, 7);
     const n = byMonth.get(m) ?? 0;
     if (n >= perMonth) continue;
     byMonth.set(m, n + 1);
     out.push(d);
+  }
+  return out;
+}
+
+/** A vaccine earns only if it was logged within this many days of the dose. */
+export const VACCINE_LOG_WINDOW_DAYS = 14;
+/** At most this many vaccine awards per IST calendar year (per account). */
+export const VACCINE_AWARDS_PER_YEAR = 6;
+
+/**
+ * Pure: which vaccine doses earn. Patients mark doses themselves, so only
+ * doses logged close to when they were given count, with a yearly cap.
+ */
+export function earningVaccines(
+  doses: Array<{ id: string; givenOn: Date; loggedAt: Date }>,
+  earned: Array<{ refId: string; at: Date }>,
+  perYear = VACCINE_AWARDS_PER_YEAR,
+): Array<{ id: string; givenOn: Date }> {
+  const year = (d: Date) => new Date(d.getTime() + IST_MS).getUTCFullYear();
+  const done = new Set(earned.map((e) => e.refId));
+  const byYear = new Map<number, number>();
+  for (const e of earned)
+    byYear.set(year(e.at), (byYear.get(year(e.at)) ?? 0) + 1);
+  const out: Array<{ id: string; givenOn: Date }> = [];
+  for (const d of [...doses].sort(
+    (a, b) => a.givenOn.getTime() - b.givenOn.getTime(),
+  )) {
+    if (done.has(d.id)) continue;
+    const lag = d.loggedAt.getTime() - d.givenOn.getTime();
+    if (lag < -DAY || lag > VACCINE_LOG_WINDOW_DAYS * DAY) continue;
+    const y = year(d.givenOn);
+    if ((byYear.get(y) ?? 0) >= perYear) continue;
+    byYear.set(y, (byYear.get(y) ?? 0) + 1);
+    out.push({ id: d.id, givenOn: d.givenOn });
   }
   return out;
 }
@@ -131,17 +171,22 @@ export async function syncCarePoints(
         where: { patientUserId: userId, createdAt: { gte: since } },
         select: { id: true, createdAt: true },
       }),
+      // By the day it was logged: the reading's own date is typed by the patient.
       db.vitalReading.findMany({
         where: {
           ownerUserId: userId,
           recordedByUserId: null,
-          takenAt: { gte: since, lte: now },
+          createdAt: { gte: since, lte: now },
         },
-        select: { takenAt: true },
+        select: { createdAt: true },
       }),
       db.vaccineDose.findMany({
-        where: { userId, givenOn: { gte: since, lte: now } },
-        select: { id: true, givenOn: true },
+        // givenOn is a calendar day (UTC midnight), so bound it by days too.
+        where: {
+          userId,
+          givenOn: { gte: new Date(since.getTime() + IST_MS), lte: now },
+        },
+        select: { id: true, givenOn: true, updatedAt: true },
       }),
       db.healthProgram.findMany({
         where: { patientUserId: userId, endedAt: { gte: since, lte: now } },
@@ -164,9 +209,34 @@ export async function syncCarePoints(
   }
   for (const r of reviews) add("review", r.id, r.createdAt);
   for (const f of feedback) add("feedback", f.id, f.createdAt);
-  for (const d of earningReadingDays(readings.map((r) => istDay(r.takenAt))))
+  const earnedBefore = await db.carePointEntry.findMany({
+    where: {
+      userId,
+      reason: { in: ["reading", "vaccine"] },
+      createdAt: { gte: since },
+    },
+    select: { reason: true, refId: true, createdAt: true },
+  });
+  const readingDaysEarned = earnedBefore
+    .filter((e) => e.reason === "reading")
+    .map((e) => e.refId);
+  for (const d of earningReadingDays(
+    readings.map((r) => istDay(r.createdAt)),
+    READING_DAYS_PER_MONTH,
+    readingDaysEarned,
+  ))
     add("reading", d, new Date(`${d}T06:30:00Z`));
-  for (const v of vaccines) add("vaccine", v.id, v.givenOn!);
+  for (const v of earningVaccines(
+    vaccines.map((x) => ({
+      id: x.id,
+      givenOn: x.givenOn!,
+      loggedAt: x.updatedAt,
+    })),
+    earnedBefore
+      .filter((e) => e.reason === "vaccine")
+      .map((e) => ({ refId: e.refId, at: e.createdAt })),
+  ))
+    add("vaccine", v.id, v.givenOn);
   // A programme counts once it ran at least 4 weeks.
   for (const p of programmes)
     if (p.endedAt!.getTime() - p.startDate.getTime() >= 28 * DAY)

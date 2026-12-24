@@ -130,6 +130,13 @@ async function assertClinicBranchActor(
       403,
     );
   }
+  if (membership.role !== "OWNER" && !membership.permissions.includes("queue:manage")) {
+    throw new AuthorizationError(
+      "FORBIDDEN",
+      "Missing clinic permission: queue:manage",
+      403,
+    );
+  }
   return { branch, membership };
 }
 

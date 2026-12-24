@@ -105,9 +105,14 @@ export async function checkIn(
   });
   if (existing)
     fail("ALREADY_CHECKED_IN", "You already checked in today.", 409);
-  await db.staffAttendance.create({
-    data: { clinicId: clinic.id, userId, date, checkInAt: now },
-  });
+  try {
+    await db.staffAttendance.create({
+      data: { clinicId: clinic.id, userId, date, checkInAt: now },
+    });
+  } catch {
+    // Two taps at once: the second hits the one-per-day unique index.
+    fail("ALREADY_CHECKED_IN", "You already checked in today.", 409);
+  }
   return myAttendance(db, userId, now);
 }
 
@@ -122,7 +127,15 @@ export async function checkOut(
     where: { clinicId: clinic.id, userId, date, checkOutAt: null },
     data: { checkOutAt: now },
   });
-  if (!done.count) fail("NOT_CHECKED_IN", "Check in first.", 409);
+  if (!done.count) {
+    const row = await db.staffAttendance.findUnique({
+      where: { clinicId_userId_date: { clinicId: clinic.id, userId, date } },
+      select: { checkOutAt: true },
+    });
+    if (row?.checkOutAt)
+      fail("ALREADY_CHECKED_OUT", "You already checked out today.", 409);
+    fail("NOT_CHECKED_IN", "Check in first.", 409);
+  }
   return myAttendance(db, userId, now);
 }
 
@@ -218,6 +231,25 @@ export async function attendanceDay(
 const METHODS = ["CASH", "UPI", "CARD"] as const;
 type Method = (typeof METHODS)[number];
 
+/**
+ * Run `fn` holding the clinic's lock for one IST day, so a desk entry, a void,
+ * a close or a reopen never interleaves with another one for the same day.
+ */
+async function dayLocked<T>(
+  db: PrismaClient,
+  clinicId: string,
+  date: string,
+  fn: (tx: PrismaClient) => Promise<T>,
+): Promise<T> {
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`dayclose:${clinicId}:${date}`}))`;
+      return fn(tx as unknown as PrismaClient);
+    },
+    { timeout: 20_000 },
+  );
+}
+
 async function assertOpen(db: PrismaClient, clinicId: string, date: string) {
   const closed = await db.dayClose.findUnique({
     where: { clinicId_date: { clinicId, date: asDate(date) } },
@@ -251,7 +283,6 @@ export async function recordDeskPayment(
   if (!METHODS.includes(method))
     fail("VALIDATION_ERROR", "Choose cash, UPI or card.", 400);
   const today = istDateString(now);
-  await assertOpen(db, clinic.id, today);
   let appointmentId: string | null = null;
   let label: string | null =
     typeof input.label === "string"
@@ -275,17 +306,20 @@ export async function recordDeskPayment(
   } else if (!label) {
     fail("VALIDATION_ERROR", "Pick a visit or write who paid.", 400);
   }
-  const row = await db.deskPayment.create({
-    data: {
-      clinicId: clinic.id,
-      appointmentId,
-      label,
-      amountPaise: amount,
-      method,
-      date: asDate(today),
-      collectedById: userId,
-      createdAt: now,
-    },
+  const row = await dayLocked(db, clinic.id, today, async (tx) => {
+    await assertOpen(tx, clinic.id, today);
+    return tx.deskPayment.create({
+      data: {
+        clinicId: clinic.id,
+        appointmentId,
+        label,
+        amountPaise: amount,
+        method,
+        date: asDate(today),
+        collectedById: userId,
+        createdAt: now,
+      },
+    });
   });
   await db.auditLog.create({
     data: {
@@ -310,10 +344,14 @@ export async function voidDeskPayment(
   const row = await db.deskPayment.findUnique({ where: { id } });
   if (!row || row.clinicId !== clinic.id || row.voidedAt)
     fail("NOT_FOUND", "Entry not found.", 404);
-  await assertOpen(db, clinic.id, row.date.toISOString().slice(0, 10));
-  await db.deskPayment.update({
-    where: { id },
-    data: { voidedAt: now, voidedById: userId },
+  const day = row.date.toISOString().slice(0, 10);
+  await dayLocked(db, clinic.id, day, async (tx) => {
+    await assertOpen(tx, clinic.id, day);
+    const done = await tx.deskPayment.updateMany({
+      where: { id, voidedAt: null },
+      data: { voidedAt: now, voidedById: userId },
+    });
+    if (!done.count) fail("NOT_FOUND", "Entry not found.", 404);
   });
   await db.auditLog.create({
     data: {
@@ -497,17 +535,18 @@ export async function closeDay(
     typeof input.note === "string"
       ? input.note.trim().slice(0, 300) || null
       : null;
-  const view = await cashDay(db, userId, date, now);
-  if (view.close) fail("DAY_CLOSED", "This day is already closed.", 409);
-  const difference = counted - view.totals.cashPaise;
-  if (difference !== 0 && !note)
-    fail(
-      "VALIDATION_ERROR",
-      "The count doesn't match. Add a note explaining the difference.",
-      400,
-    );
-  try {
-    await db.dayClose.create({
+  // Totals and the close are taken under the day lock, so no entry slips in between.
+  const difference = await dayLocked(db, clinic.id, date, async (tx) => {
+    const view = await cashDay(tx, userId, date, now);
+    if (view.close) fail("DAY_CLOSED", "This day is already closed.", 409);
+    const difference = counted - view.totals.cashPaise;
+    if (difference !== 0 && !note)
+      fail(
+        "VALIDATION_ERROR",
+        "The count doesn't match. Add a note explaining the difference.",
+        400,
+      );
+    await tx.dayClose.create({
       data: {
         clinicId: clinic.id,
         date: asDate(date),
@@ -523,9 +562,8 @@ export async function closeDay(
         closedAt: now,
       },
     });
-  } catch {
-    fail("DAY_CLOSED", "This day is already closed.", 409);
-  }
+    return difference;
+  });
   await db.auditLog.create({
     data: {
       actorId: userId,
@@ -548,9 +586,12 @@ export async function reopenDay(
   if (!isOwner)
     fail("FORBIDDEN", "Only the clinic owner can reopen a day.", 403);
   if (!isoDay(input.date)) fail("VALIDATION_ERROR", "Choose a day.", 400);
-  const gone = await db.dayClose.deleteMany({
-    where: { clinicId: clinic.id, date: asDate(input.date) },
-  });
+  const day = input.date;
+  const gone = await dayLocked(db, clinic.id, day, (tx) =>
+    tx.dayClose.deleteMany({
+      where: { clinicId: clinic.id, date: asDate(day) },
+    }),
+  );
   if (!gone.count) fail("NOT_FOUND", "That day isn't closed.", 404);
   await db.auditLog.create({
     data: {

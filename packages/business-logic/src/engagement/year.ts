@@ -47,6 +47,18 @@ export function isRecapSeason(now = new Date()): boolean {
   return m === 11 || m === 0;
 }
 
+/**
+ * Bounds for @db.Date columns: those hold the IST calendar day at UTC midnight,
+ * so comparing them with IST instants (yearRange) moves 31 December into the
+ * next year.
+ */
+export function yearDayRange(year: number) {
+  return {
+    gte: new Date(Date.UTC(year, 0, 1)),
+    lt: new Date(Date.UTC(year + 1, 0, 1)),
+  };
+}
+
 export function yearRange(year: number) {
   return {
     start: new Date(Date.UTC(year, 0, 1) - IST_MS),
@@ -152,15 +164,17 @@ export async function patientYear(
       where: { ownerUserId: userId, takenAt: range },
       select: { takenAt: true },
     }),
-    db.labValue.count({ where: { ownerUserId: userId, takenOn: range } }),
-    db.vaccineDose.count({ where: { userId, givenOn: range } }),
+    db.labValue.count({
+      where: { ownerUserId: userId, takenOn: yearDayRange(year) },
+    }),
+    db.vaccineDose.count({ where: { userId, givenOn: yearDayRange(year) } }),
     db.prescription.count({
       where: { patientUserId: userId, createdAt: range },
     }),
     db.healthProgram.count({
       where: {
         patientUserId: userId,
-        startDate: { lt: end },
+        startDate: { lt: yearDayRange(year).lt },
         OR: [{ endedAt: null }, { endedAt: { gte: start } }],
       },
     }),
@@ -297,7 +311,9 @@ export async function doctorYear(
       where: { toDoctorProfileId: doctorProfileId, createdAt: range },
     }),
     db.prescription.count({ where: { doctorProfileId, createdAt: range } }),
-    db.healthProgram.count({ where: { doctorProfileId, startDate: range } }),
+    db.healthProgram.count({
+      where: { doctorProfileId, startDate: yearDayRange(year) },
+    }),
   ]);
   const key = (v: { patientUserId: string; familyMemberId: string | null }) =>
     `${v.patientUserId}:${v.familyMemberId ?? ""}`;
@@ -467,15 +483,26 @@ export async function sendYearInReview(db: PrismaClient, now = new Date()) {
       clinicBranch: { select: { clinicId: true } },
       association: { select: { clinicId: true } },
     },
-    take: 20_000,
+    // One row per patient–doctor–place, so every person is reached, not just the first 20 000 visits.
+    distinct: [
+      "patientUserId",
+      "doctorProfileId",
+      "clinicBranchId",
+      "associationId",
+    ],
   });
+  // Keyed by person and recap: someone who is both a patient and a doctor gets both.
   const targets = new Map<
     string,
-    { href: string; title: string; body: string }
+    { userId: string; href: string; title: string; body: string }
   >();
+  const put = (
+    userId: string,
+    t: { href: string; title: string; body: string },
+  ) => targets.set(`${userId} ${t.href}`, { userId, ...t });
   const clinicIds = new Set<string>();
   for (const v of visits) {
-    targets.set(v.patientUserId, {
+    put(v.patientUserId, {
       href: `/patient/year?y=${year}`,
       title: `Your ${year} in health`,
       body: "Your visits, readings and care points this year, and one thing to plan for next year.",
@@ -484,7 +511,7 @@ export async function sendYearInReview(db: PrismaClient, now = new Date()) {
     if (cid) clinicIds.add(cid);
   }
   for (const v of visits) {
-    targets.set(v.doctor.userId, {
+    put(v.doctor.userId, {
       href: `/doctor/year?y=${year}`,
       title: `Your ${year} in practice`,
       body: "Patients helped, ratings, referrals and your busiest month.",
@@ -496,7 +523,7 @@ export async function sendYearInReview(db: PrismaClient, now = new Date()) {
       select: { userId: true },
     });
     for (const o of owners) {
-      targets.set(o.userId, {
+      put(o.userId, {
         href: `/clinic/year?y=${year}`,
         title: `Your clinic's ${year}`,
         body: "Visits, no-shows avoided, recall bookings and more.",
@@ -504,7 +531,7 @@ export async function sendYearInReview(db: PrismaClient, now = new Date()) {
     }
   }
   let sent = 0;
-  for (const [userId, t] of targets) {
+  for (const { userId, ...t } of targets.values()) {
     if (sent >= 500) break;
     const done = await db.inAppNotification.findFirst({
       where: { userId, href: t.href },

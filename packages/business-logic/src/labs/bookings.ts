@@ -535,7 +535,8 @@ export async function cancelMyLabBooking(db: PrismaClient, userId: string, id: s
 /* ---------------- Lab staff ---------------- */
 
 async function loadForLab(db: PrismaClient, userId: string, id: string) {
-  const lab = await requireLabStaff(db, userId);
+  // Moving, cancelling (with refund) and reporting orders is queue work.
+  const lab = await requireLabStaff(db, userId, "queue:manage");
   const row = await loadBooking(db, id);
   if (!row) fail("NOT_FOUND", "Order not found.", 404);
   if (row.clinicId !== lab.id) fail("FORBIDDEN", "This order belongs to another lab.", 403);

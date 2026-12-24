@@ -33,9 +33,9 @@ export async function bookForPatient(db: PrismaClient, actorUserId: string, inpu
     if (!actingAs) {
       const member = await db.clinicMembership.findUnique({
         where: { clinicId_userId: { clinicId: association.clinicId, userId: actorUserId } },
-        select: { id: true },
+        select: { role: true, permissions: true },
       });
-      if (member) actingAs = "clinic";
+      if (member && (member.role === "OWNER" || member.permissions.includes("queue:manage"))) actingAs = "clinic";
     }
   } else if (input.practiceLocationId) {
     const location = await db.doctorPracticeLocation.findFirst({

@@ -47,8 +47,10 @@ export type AuthedPrincipal = {
  * (default deny), so a key never reaches admin, settings, billing or the
  * key creator's own patient data.
  */
+// GET /appointments/{id}, /payments/{id} and /invoices* are not here: they look
+// records up as the signed-in person (patient or payer), so for a key they
+// would only ever return the key creator's own records.
 const MACHINE_ROUTES: Array<{ method: string; pattern: RegExp; scope: string }> = [
-  { method: "GET", pattern: /^\/api\/v1\/appointments\/(?!me$)[^/]+$/, scope: "appointments:read" },
   { method: "GET", pattern: /^\/api\/v1\/clinics\/me\/appointments$/, scope: "appointments:read" },
   { method: "GET", pattern: /^\/api\/v1\/doctors\/me\/appointments$/, scope: "appointments:read" },
   { method: "GET", pattern: /^\/api\/v1\/clinics\/me\/opd-context$/, scope: "appointments:read" },
@@ -60,10 +62,6 @@ const MACHINE_ROUTES: Array<{ method: string; pattern: RegExp; scope: string }> 
   { method: "POST", pattern: /^\/api\/v1\/appointments\/[^/]+\/cancel$/, scope: "appointments:write" },
   { method: "POST", pattern: /^\/api\/v1\/appointments\/[^/]+\/queue$/, scope: "queue:write" },
   { method: "POST", pattern: /^\/api\/v1\/appointments\/walk-ins$/, scope: "queue:write" },
-  { method: "GET", pattern: /^\/api\/v1\/payments\/[^/]+$/, scope: "payments:read" },
-  { method: "GET", pattern: /^\/api\/v1\/invoices$/, scope: "payments:read" },
-  { method: "GET", pattern: /^\/api\/v1\/invoices\/[^/]+$/, scope: "payments:read" },
-  { method: "GET", pattern: /^\/api\/v1\/invoices\/[^/]+\/pdf$/, scope: "payments:read" },
 ];
 
 /** Scope a machine principal needs for `"METHOD /path"`, or null when the route is session-only. */
