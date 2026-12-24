@@ -2,6 +2,9 @@
 
 import { CertificatePanel } from "@/components/prescriptions/certificate-panel";
 import { HealthTrackingPanel } from "@/components/engagement/health-tracking-panel";
+import { DictateButton, DictateLanguage, joinText } from "@/components/consult/dictate";
+import { VisitBriefPanel } from "@/components/engagement/visit-brief";
+import { ReferralPanel } from "@/components/engagement/referral-panel";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -447,6 +450,8 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
         </p>
       ) : null}
 
+      <VisitBriefPanel appointmentId={ws.id} />
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] print:block">
         {/* Left: context */}
         <aside className="flex flex-col gap-3 print:hidden">
@@ -588,7 +593,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
         {/* Right: notes + Rx */}
         <div className="flex flex-col gap-4">
           <section className="uv-panel flex flex-col gap-3 p-4 print:hidden">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
                 Clinical notes
                 {ws.note?.byAssistant ? (
@@ -598,6 +603,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                   </span>
                 ) : null}
               </h2>
+              <DictateLanguage className="ml-auto" />
               <button type="button" className="uv-btn-secondary h-9" disabled={busy === "note"} onClick={() => void saveNote()}>
                 {busy === "note" ? "Saving…" : "Save notes"}
               </button>
@@ -626,12 +632,20 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
               ).map(([k, label]) => (
                 <label key={k} className="flex flex-col gap-1 text-xs font-medium">
                   {label}
-                  <textarea
-                    rows={2}
-                    className="uv-input min-h-16 py-2 text-sm"
-                    value={note[k]}
-                    onChange={(e) => setNote((n) => ({ ...n, [k]: e.target.value }))}
-                  />
+                  <span className="relative">
+                    <textarea
+                      rows={2}
+                      aria-label={label}
+                      className="uv-input min-h-16 w-full py-2 pr-10 text-sm"
+                      value={note[k]}
+                      onChange={(e) => setNote((n) => ({ ...n, [k]: e.target.value }))}
+                    />
+                    <DictateButton
+                      className="absolute right-1.5 bottom-2.5"
+                      label={label}
+                      onText={(w) => setNote((n) => ({ ...n, [k]: joinText(n[k], w) }))}
+                    />
+                  </span>
                 </label>
               ))}
             </div>
@@ -646,6 +660,8 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
           </section>
 
           <HealthTrackingPanel appointmentId={ws.id} enabled={started} />
+
+          <ReferralPanel appointmentId={ws.id} enabled={started || ws.status === "CHECKED_IN"} />
 
           <CertificatePanel appointmentId={ws.id} enabled={started} diagnosis={diagnosis} />
 
@@ -730,12 +746,16 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
 
             <label className="flex flex-col gap-1 text-xs font-medium print:hidden">
               Diagnosis
-              <input
-                className="uv-input h-9 text-sm"
-                value={diagnosis}
-                placeholder="Provisional diagnosis, printed on the prescription"
-                onChange={(e) => setDiagnosis(e.target.value)}
-              />
+              <span className="relative">
+                <input
+                  aria-label="Diagnosis"
+                  className="uv-input h-9 w-full pr-10 text-sm"
+                  value={diagnosis}
+                  placeholder="Provisional diagnosis, printed on the prescription"
+                  onChange={(e) => setDiagnosis(e.target.value)}
+                />
+                <DictateButton className="absolute right-1 top-1" label="diagnosis" onText={(w) => setDiagnosis((d) => joinText(d, w))} />
+              </span>
             </label>
 
             <ol className="flex flex-col gap-2">
@@ -840,12 +860,18 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
 
             <label className="flex flex-col gap-1 text-xs font-medium">
               Tests advised
-              <textarea rows={2} className="uv-input min-h-14 py-2 text-sm" placeholder="One per line, e.g. CBC" value={tests} onChange={(e) => setTests(e.target.value)} />
+              <span className="relative">
+                <textarea rows={2} aria-label="Tests advised" className="uv-input min-h-14 w-full py-2 pr-10 text-sm" placeholder="One per line, e.g. CBC" value={tests} onChange={(e) => setTests(e.target.value)} />
+                <DictateButton className="absolute right-1.5 bottom-2.5 print:hidden" label="tests advised" onText={(w) => setTests((t) => (t.trim() ? `${t.replace(/\s+$/, "")}\n${w.trim()}` : w.trim()))} />
+              </span>
             </label>
 
             <label className="flex flex-col gap-1 text-xs font-medium">
               Advice
-              <textarea rows={3} className="uv-input min-h-20 py-2 text-sm" value={rxNotes} onChange={(e) => setRxNotes(e.target.value)} />
+              <span className="relative">
+                <textarea rows={3} aria-label="Advice" className="uv-input min-h-20 w-full py-2 pr-10 text-sm" value={rxNotes} onChange={(e) => setRxNotes(e.target.value)} />
+                <DictateButton className="absolute right-1.5 bottom-2.5 print:hidden" label="advice" onText={(w) => setRxNotes((t) => joinText(t, w))} />
+              </span>
             </label>
             {advice.length ? (
               <div className="flex flex-wrap gap-1.5 print:hidden">

@@ -4166,6 +4166,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/prep",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Pre-visit briefs for every visit today or tomorrow (`?day=today|tomorrow`)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/prescription-report",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -4261,6 +4272,61 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "Send one patient a \"time to come back\" message with a booking link. Body: `appointmentId`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/referral-doctors",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Doctors you can refer to, by name or speciality (`?q=`, at least 2 letters)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/referrals",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Referrals you received (open first) and sent."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/referrals",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Refer the patient of one of your visits to another doctor. Body: `appointmentId`, `toDoctorProfileId`, `reason`, `note?`, `urgency` (routine | soon | urgent), `shareSummary` (default true)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/referrals/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Reply to a referral you received: `{ action: \"accept\" | \"decline\", note? }` (a note is required to decline)."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/referrals/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Withdraw a referral you sent that hasn't been booked."
   },
   {
     "method": "GET",
@@ -4386,6 +4452,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/visit-brief",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Pre-visit brief for one of your visits (`?appointmentId=`)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/webhooks",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -4455,6 +4532,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Test my webhook"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/week",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Your last 7 days against the 7 before, what needs you, and what's booked ahead."
   },
   {
     "method": "GET",
@@ -5456,6 +5544,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "A new patient enters a friend's invite code: `{ code }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/referrals",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Referrals your doctors made for you and your family, with booking status."
   },
   {
     "method": "POST",
