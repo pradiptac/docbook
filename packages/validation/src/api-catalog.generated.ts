@@ -4224,6 +4224,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/handouts",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Built-in leaflets (English and Hindi) and the ones you wrote."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/handouts",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Write a leaflet. Body: `title`, `bodyEn`, optional `titleHi`, `bodyHi`, `tags` (array or comma list). Bodies: \"## \" starts a heading, \"- \" a bullet; other lines are paragraphs."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/doctors/me/handouts/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Replace a leaflet you wrote (same body as POST). Leaflets already given keep their old text."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/handouts/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Delete my handout"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/instant-consults",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -5083,6 +5127,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "Pre-visit brief for one of your visits (`?appointmentId=`)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/visit-handouts",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Leaflets given at one visit, all you can give, and suggestions. Query: `appointmentId`, optional `text` (the diagnosis you are typing)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/visit-handouts",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Give a leaflet. Body: `appointmentId`, `key` (\"builtin:<key>\" or \"custom:<id>\"), optional `text`. The patient is notified."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/visit-handouts/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Take back a leaflet given by mistake."
   },
   {
     "method": "GET",
@@ -5957,6 +6034,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "PATIENT"
     ],
     "summary": "End a goal (it stays in the list for a while as ended)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/handouts",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Leaflets your doctors gave you and your family, newest first. Optional query: `appointmentId`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/handouts/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "One leaflet as blocks (`en`, and `hi` when there is a Hindi version). Opening it marks it read."
   },
   {
     "method": "GET",

@@ -24,6 +24,8 @@ import { alreadyHaveAtHome, type AlreadyHave } from "@docbook/business-logic";
 import { Archive } from "lucide-react";
 import { PlainSummaryCard } from "@/components/engagement/plain-summary-card";
 import { VisitQuestions } from "@/components/engagement/visit-questions";
+import { HandoutList } from "@/components/handouts/handout-list";
+import { listPatientHandouts } from "@docbook/business-logic";
 
 const VITAL_LABELS: Record<string, string> = {
   bp: "BP",
@@ -75,6 +77,8 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
     ? await alreadyHaveAtHome(prisma, ctx.me.user.id, v.prescription.items.map((i) => i.medicineName)).catch(() => ({}))
     : {};
   const certificates = await listVisitCertificates(prisma, { userId: ctx.me.user.id }, v.id);
+  // Plan F3: leaflets the doctor gave at this visit.
+  const { handouts } = await listPatientHandouts(prisma, ctx.me.user.id, v.id);
   const plain = done
     ? plainVisitSummary({
         note: v.note,
@@ -129,6 +133,15 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
       ) : null}
 
       {plain ? <PlainSummaryCard summary={plain} /> : null}
+
+      {handouts.length ? (
+        <section className="flex flex-col gap-2" aria-labelledby="visit-handouts-h">
+          <h2 id="visit-handouts-h" className="text-base font-semibold">
+            Leaflets from {v.doctor.name}
+          </h2>
+          <HandoutList items={handouts} compact />
+        </section>
+      ) : null}
 
       {v.note && (v.note.chiefComplaint || v.note.assessment || v.note.plan || vitals.length) ? (
         <section className="uv-panel flex flex-col gap-3 p-4">
