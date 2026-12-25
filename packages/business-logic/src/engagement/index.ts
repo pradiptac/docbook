@@ -28,6 +28,7 @@ export * from "./challenges";
 export * from "./moments";
 export * from "./your-week";
 export * from "./health-checks";
+export * from "./voice-notes";
 export * from "./handouts";
 export * from "./announcements";
 export * from "./messages";

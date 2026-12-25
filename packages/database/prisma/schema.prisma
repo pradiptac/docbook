@@ -1342,6 +1342,7 @@ model Appointment {
   instantConsult   InstantConsult?
   /// Plan F3: leaflets the doctor gave at this visit.
   handouts         VisitHandout[]
+  voiceNote        VisitVoiceNote?
 
   @@index([doctorProfileId, startsAt])
   @@index([patientUserId, startsAt])
@@ -4861,4 +4862,21 @@ model HealthCheck {
   @@index([userId, kind, createdAt])
   @@index([remindAt])
   @@map("health_check")
+}
+
+/// Plan G3: a short voice message from the doctor for the patient, played on the visit page.
+model VisitVoiceNote {
+  id            String      @id @default(cuid())
+  appointmentId String      @unique
+  authorUserId  String
+  objectKey     String
+  contentType   String
+  sizeBytes     Int
+  durationSec   Int
+  /// First time the patient played it.
+  heardAt       DateTime?
+  createdAt     DateTime    @default(now())
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("visit_voice_note")
 }

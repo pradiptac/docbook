@@ -738,6 +738,9 @@ export type MessageTree = {
     hcBmi: string;
     hcLatest: string;
     hcDue: string;
+    vmTitle: string;
+    vmHint: string;
+    vmNew: string;
     wkWchallenge: string;
     wkWdoses: string;
     wkWdiary7: string;
@@ -2410,6 +2413,9 @@ export const en: MessageTree = {
     hcBmi: "BMI {value}",
     hcLatest: "Latest {value} on {date}",
     hcDue: "Due",
+    vmTitle: "Voice message from {name}",
+    vmHint: "Recorded for you at your visit. Play it as often as you like",
+    vmNew: "New",
     wkWchallenge: "You finished {count} health challenge(s).",
     wkWdoses: "You took every dose this week.",
     wkWdiary7: "You kept your health diary every day.",
