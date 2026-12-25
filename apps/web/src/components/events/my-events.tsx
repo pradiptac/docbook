@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
+  Award,
   CalendarDays,
   CalendarPlus,
   CheckCircle2,
@@ -19,6 +20,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { HUE_TILE } from "@/lib/hues";
 import { cn } from "@/lib/utils";
 import { CampReadingPanel } from "./camp-reading";
+import { EventAfterPanel } from "./event-after-panel";
 import { Chip, KIND_HUE, KindTile, feeLabel } from "./event-bits";
 
 /** Plan K1: the patient's places at camps and classes, grouped by event. */
@@ -81,12 +83,13 @@ export function MyEvents({
   const card = (list: MyEventSignupView[], isPast: boolean) => {
     const e = list[0]!.event;
     const cancelled = e.status === "cancelled";
+    const after = list.find((s) => s.after)?.after ?? null;
     return (
       <li
         key={e.slug}
         className={cn(
           "flex flex-col gap-3 rounded-3xl border border-border bg-card p-5",
-          isPast && "opacity-80",
+          isPast && !after && "opacity-80",
         )}
       >
         <div className="flex items-start gap-3">
@@ -205,9 +208,26 @@ export function MyEvents({
                   hostPath={e.hostPath}
                 />
               ) : null}
+              {s.certificate ? (
+                <Link
+                  href={`/patient/events/certificate/${encodeURIComponent(s.id)}`}
+                  className="inline-flex w-fit items-center gap-1.5 rounded-full bg-hue-amber-soft px-3 py-1 text-sm font-medium text-hue-amber hover:opacity-90"
+                >
+                  <Award className="size-4" aria-hidden />
+                  Certificate for {s.attendeeName}
+                </Link>
+              ) : null}
             </li>
           ))}
         </ul>
+        {after ? (
+          <EventAfterPanel
+            slug={e.slug}
+            title={e.title}
+            hostName={e.hostName}
+            after={after}
+          />
+        ) : null}
         {!isPast && !cancelled ? (
           <div className="flex flex-wrap gap-2">
             <a

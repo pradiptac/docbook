@@ -128,6 +128,13 @@ export function sessionToday(
   sessions: EventSession[],
   now: Date,
 ): EventSession | null {
+  // A session running now counts even if it began before midnight.
+  const running = sessions.find(
+    (s) =>
+      new Date(s.startsAt).getTime() <= now.getTime() &&
+      now.getTime() <= new Date(s.endsAt).getTime(),
+  );
+  if (running) return running;
   const today = istDay(now);
   return sessions.find((s) => istDay(new Date(s.startsAt)) === today) ?? null;
 }

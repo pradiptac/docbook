@@ -5006,7 +5006,13 @@ model HealthEvent {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  signups HealthEventSignup[]
+  signups        HealthEventSignup[]
+  /// Plan K3: thank-you note sent to everyone who came, with leaflet copies.
+  thankYouNote   String?
+  thankYouSentAt DateTime?
+  /// [{ key, title, titleHi, bodyEn, bodyHi }] copied when the thank-you was sent.
+  leaflets       Json                  @default("[]")
+  feedback       HealthEventFeedback[]
 
   @@index([status, startsAt])
   @@index([citySlug, startsAt])
@@ -5051,11 +5057,30 @@ model HealthEventSignup {
   @@map("health_event_signup")
 }
 
+/// Plan K3: how a camp, talk or class went, from people who came (one per account per event).
+model HealthEventFeedback {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  rating    Int
+  /// Would you recommend it to a friend?
+  recommend Boolean?
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event HealthEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@map("health_event_feedback")
+}
+
 /// Plan K2: readings taken at a camp (one set per person, editable on the day).
 model HealthEventReading {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   eventId       String
-  signupId      String   @unique
+  signupId      String    @unique
   systolic      Int?
   diastolic     Int?
   sugar         Int?
@@ -5066,15 +5091,19 @@ model HealthEventReading {
   bmi           Float?
   note          String?
   /// [{ kind: bp|sugar|bmi, level, label }] for readings outside the usual range.
-  flags         Json     @default("[]")
+  flags         Json      @default("[]")
   /// The person agreed at the desk to save these to their Docbook health record.
-  consent       Boolean  @default(false)
+  consent       Boolean   @default(false)
   /// VitalReading rows written to the health record (replaced when the readings change).
-  vitalIds      String[] @default([])
+  vitalIds      String[]  @default([])
+  /// Plan K3 call-back list: to_call | called | no_answer | booked | not_needed
+  callStatus    String?
+  callNote      String?
+  callUpdatedAt DateTime?
   takenByUserId String
   takenByName   String
-  takenAt       DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  takenAt       DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   signup HealthEventSignup @relation(fields: [signupId], references: [id], onDelete: Cascade)
 
