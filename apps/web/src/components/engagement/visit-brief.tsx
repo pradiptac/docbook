@@ -20,6 +20,7 @@ import {
   NotebookPen,
   MessageCircleQuestion,
   Gauge,
+  Bandage,
 } from "lucide-react";
 import type { BriefKey, BriefPoint, VisitBrief } from "@docbook/business-logic";
 
@@ -39,6 +40,7 @@ const ICON: Record<BriefKey, typeof Pill> = {
   vitals: HeartPulse,
   diary: NotebookPen,
   checks: Gauge,
+  procedure: Bandage,
   questions: MessageCircleQuestion,
 };
 
@@ -67,9 +69,18 @@ export function BriefPoints({
             >
               <Icon className="size-3.5" aria-hidden />
             </span>
-            <span className={p.tone === "warn" ? "font-medium" : ""}>
-              {p.text}
-            </span>
+            {p.href ? (
+              <a
+                href={p.href}
+                className={`underline decoration-dotted underline-offset-2 hover:text-hue-teal ${p.tone === "warn" ? "font-medium" : ""}`}
+              >
+                {p.text}
+              </a>
+            ) : (
+              <span className={p.tone === "warn" ? "font-medium" : ""}>
+                {p.text}
+              </span>
+            )}
           </li>
         );
       })}

@@ -32,6 +32,7 @@ export * from "./voice-notes";
 export * from "./procedure-library";
 export * from "./procedures";
 export * from "./procedure-recovery";
+export * from "./procedure-board";
 export * from "./handouts";
 export * from "./announcements";
 export * from "./messages";

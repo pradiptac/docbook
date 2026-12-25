@@ -1,10 +1,18 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { doctorProcedures, requireRoles } from "@docbook/business-logic";
+import {
+  doctorProcedureBoard,
+  doctorProcedures,
+  requireRoles,
+} from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { DoctorProcedures } from "@/components/procedures/doctor-procedures";
+import {
+  ProcedureCalendar,
+  ProcedureOutcomesPanel,
+} from "@/components/procedures/procedure-overview";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -14,8 +22,17 @@ async function Content() {
   } catch {
     redirect("/forbidden");
   }
-  const data = await doctorProcedures(prisma, ctx.me.user.id);
-  return <DoctorProcedures initial={data.plans} templates={data.templates} />;
+  const [data, board] = await Promise.all([
+    doctorProcedures(prisma, ctx.me.user.id),
+    doctorProcedureBoard(prisma, ctx.me.user.id),
+  ]);
+  return (
+    <div className="flex flex-col gap-4">
+      <ProcedureCalendar items={board.upcoming} linkPlans />
+      <DoctorProcedures initial={data.plans} templates={data.templates} />
+      <ProcedureOutcomesPanel o={board.outcomes} />
+    </div>
+  );
 }
 
 export default function DoctorProceduresPage() {
@@ -23,7 +40,7 @@ export default function DoctorProceduresPage() {
     <>
       <PageHeader
         title="Procedures"
-        description="Procedures you have planned, with how far each patient has got with getting ready and whether they have read the information sheet."
+        description="Your procedure calendar, patients getting ready and recovering at home, and how recovery has gone."
       />
       <Suspense
         fallback={<div className="h-48 animate-pulse rounded-2xl bg-muted" />}
