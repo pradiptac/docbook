@@ -6,9 +6,11 @@ import {
   FAMILY_RELATIONSHIPS,
   type FamilyMemberDto,
   type FamilyRelationship,
+  type ChildSex,
 } from "@docbook/api-client";
 import {
   Button,
+  ChipRow,
   ErrorText,
   Field,
   Muted,
@@ -28,17 +30,24 @@ const RELATIONSHIP_LABELS: Record<string, string> = {
   OTHER: "Other",
 };
 
-/** Auto-insert dashes so "20150304" reads as "2015-03-04". */
+/** Auto-insert slashes so "04032015" reads as "04/03/2015" (dd/mm/yyyy). */
 function maskDob(input: string) {
   const digits = input.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 4) return digits;
-  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
-  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }
 
-function dobError(value: string): string | null {
-  if (!value) return null;
-  if (!isValidYmd(value)) return "Enter date of birth as YYYY-MM-DD.";
+/** "04/03/2015" → "2015-03-04" for the API; "" when empty. */
+function dobYmd(value: string) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : value;
+}
+
+function dobError(display: string): string | null {
+  if (!display) return null;
+  const value = dobYmd(display);
+  if (!isValidYmd(value)) return "Enter date of birth as dd/mm/yyyy.";
   if (value > istIsoDate()) return "Date of birth can't be in the future.";
   if (value < "1900-01-01") return "Check the year of birth.";
   return null;
@@ -48,6 +57,7 @@ export default function FamilyScreen() {
   const [rows, setRows] = useState<FamilyMemberDto[]>([]);
   const [fullName, setFullName] = useState("");
   const [relationship, setRelationship] = useState<FamilyRelationship>("CHILD");
+  const [sex, setSex] = useState<ChildSex | null>(null);
   const [dob, setDob] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,10 +96,12 @@ export default function FamilyScreen() {
       await api.createFamilyMember({
         fullName: fullName.trim(),
         relationship,
-        ...(dob ? { dateOfBirth: dob } : {}),
+        ...(dob ? { dateOfBirth: dobYmd(dob) } : {}),
+        ...(relationship === "CHILD" && sex ? { sex } : {}),
       });
       setFullName("");
       setDob("");
+      setSex(null);
       await load();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Could not add member.");
@@ -149,14 +161,29 @@ export default function FamilyScreen() {
           Date of birth (optional)
         </Text>
         <Field
-          placeholder="YYYY-MM-DD"
+          placeholder="dd/mm/yyyy"
           value={dob}
           onChangeText={(v) => setDob(maskDob(v))}
           keyboardType="number-pad"
           maxLength={10}
         />
         {dobProblem ? <ErrorText>{dobProblem}</ErrorText> : null}
-        <Muted>Used for age-based reminders such as vaccines.</Muted>
+        {relationship === "CHILD" ? (
+          <>
+            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "600" }}>
+              Girl or boy (for growth charts)
+            </Text>
+            <ChipRow
+              options={[
+                { value: "female" as const, label: "Girl" },
+                { value: "male" as const, label: "Boy" },
+              ]}
+              value={sex}
+              onChange={setSex}
+            />
+          </>
+        ) : null}
+        <Muted>Used for age-based reminders such as vaccines, and a child&apos;s growth and milestones.</Muted>
         <Button
           label="Add member"
           onPress={() => void add()}

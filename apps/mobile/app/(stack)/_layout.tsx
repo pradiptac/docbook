@@ -52,6 +52,11 @@ const TITLES: Record<string, string> = {
   "thank-you-notes": "Thank-you notes",
   "quick-replies": "Quick replies",
   refer: "Refer and earn",
+  "child-health": "Child health",
+  pregnancy: "Pregnancy",
+  periods: "Period tracker",
+  handouts: "Leaflets",
+  "handout/[id]": "Leaflet",
   web: "DoctorX",
 };
 
