@@ -38,6 +38,7 @@ import { RxSafetyPanel, type SafetyState } from "@/components/prescriptions/rx-s
 import { RX_FORMS, RX_TIMINGS, restrictedForOnline, suggestRxQuantity } from "@docbook/validation";
 import { NoteTemplateBar } from "@/components/doctor-tools/note-template-bar";
 import { HandoutPanel } from "@/components/handouts/handout-panel";
+import { VoiceMessagePanel } from "@/components/consult/voice-message-panel";
 
 type RxLine = {
   medicineName: string;
@@ -675,6 +676,8 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
           <CertificatePanel appointmentId={ws.id} enabled={started} diagnosis={diagnosis} />
 
           <HandoutPanel appointmentId={ws.id} enabled={started} diagnosis={diagnosis} />
+
+          <VoiceMessagePanel appointmentId={ws.id} enabled={started} />
 
           <section className="uv-panel flex flex-col gap-3 p-4 print:border-0 print:p-0 print:shadow-none">
             <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">

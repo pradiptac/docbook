@@ -5253,6 +5253,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/visit-voice",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan G3: the voice message for the patient on this visit (`?appointmentId=`)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/visit-voice",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Record or replace it: multipart `file` (webm, ogg, m4a, mp3 or wav, up to 5 MB and 2 minutes) and `durationSec`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/visit-voice",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Take the voice message back."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/webhooks",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -7410,6 +7443,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Delete my visit question"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/me/visit-voice/{id}/heard",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan G3: the patient played the doctor's voice message (the doctor sees \"heard\")."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/me/visits/{id}",
     "area": "Me (signed-in user)",
@@ -8127,6 +8171,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "Public page-view beacon for doctor and clinic pages (counts only, no personal data)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/visits/{id}/voice",
+    "area": "Visits",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Plan G3: the doctor's voice message audio, for the visit's patient or doctor only."
   },
   {
     "method": "GET",

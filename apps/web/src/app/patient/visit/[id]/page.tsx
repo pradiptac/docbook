@@ -26,7 +26,8 @@ import { PlainSummaryCard } from "@/components/engagement/plain-summary-card";
 import { VisitQuestions } from "@/components/engagement/visit-questions";
 import { HandoutList } from "@/components/handouts/handout-list";
 import { ReadAloud } from "@/components/accessibility/read-aloud";
-import { listPatientHandouts } from "@docbook/business-logic";
+import { listPatientHandouts, patientVisitVoice } from "@docbook/business-logic";
+import { VoiceMessageCard } from "@/components/handouts/voice-message-card";
 import { QueuePosition } from "@/components/engagement/queue-position";
 import { todayIstDateString } from "@docbook/business-logic";
 
@@ -82,6 +83,8 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
   const certificates = await listVisitCertificates(prisma, { userId: ctx.me.user.id }, v.id);
   // Plan F3: leaflets the doctor gave at this visit.
   const { handouts } = await listPatientHandouts(prisma, ctx.me.user.id, v.id);
+  // Plan G3: the doctor's voice message.
+  const voice = await patientVisitVoice(prisma, ctx.me.user.id, v.id);
   const plain = done
     ? plainVisitSummary({
         note: v.note,
@@ -141,6 +144,8 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
       ) : null}
 
       {plain ? <PlainSummaryCard summary={plain} listenLabel={t("engage.raSummary")} /> : null}
+
+      {voice ? <VoiceMessageCard appointmentId={v.id} doctorName={v.doctor.name} voice={voice} /> : null}
 
       {handouts.length ? (
         <section className="flex flex-col gap-2" aria-labelledby="visit-handouts-h">
