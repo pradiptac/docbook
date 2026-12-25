@@ -4575,6 +4575,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/patients/{key}/life-stage",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "`{ pregnancy, cycle }` for a patient you have seen: the active pregnancy the family follows, and her cycle summary only if she chose to share it. Either can be `null`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/patients/{key}/progress",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -5663,6 +5674,51 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/cycle",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Your periods, averages and predictions. Private to you."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/me/cycle",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ shareWithDoctors: boolean }`"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/cycle/periods",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ startOn, endOn?, flow?, symptoms?: string[], note? }`"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/me/cycle/periods/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Send only what changed (for example `{ endOn }` when the period ends)."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/cycle/periods/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Delete my period"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/diary",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (PATIENT)",
@@ -6481,6 +6537,51 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Turn points into a personal one-time discount code (valid 90 days)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/pregnancy",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Pregnancies you follow, and who you can start one for."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/pregnancy",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ member?: \"self\" | familyMemberId, lmpDate?: \"yyyy-mm-dd\", dueDate?: \"yyyy-mm-dd\" }` (one of the dates)."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/me/pregnancy/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ dueDate }` when a scan moves it, or `{ outcome: \"born\" | \"ended\" }` to close it."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/pregnancy/{id}/items",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ itemKey, done: boolean }` for a check-up, scan, test or vaccine."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/pregnancy/{id}/kicks",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "One kick-count session: `{ kicks, minutes }`."
   },
   {
     "method": "GET",

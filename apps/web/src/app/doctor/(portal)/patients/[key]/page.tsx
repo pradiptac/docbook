@@ -19,8 +19,9 @@ import {
   Video,
 } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { doctorChildHealth, getMyPatient, getPatientBook, listCareVitals, patientProgress, type MyPatientDetail } from "@docbook/business-logic";
+import { doctorChildHealth, doctorCycle, doctorPregnancy, getMyPatient, getPatientBook, listCareVitals, patientProgress, type MyPatientDetail } from "@docbook/business-logic";
 import { ChildHealthBoard } from "@/components/child/child-health-board";
+import { DoctorLifeStage } from "@/components/life-stage/doctor-life-stage";
 import { PatientProgressPanel } from "@/components/doctor-tools/patient-progress-panel";
 import { PatientBookCard } from "@/components/doctor-tools/patient-book-card";
 import { requireActingDoctorPage } from "@/lib/acting-doctor";
@@ -131,6 +132,9 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
   const book = clinical ? await getPatientBook(prisma, acting.doctorUserId, key).catch(() => null) : null;
   // Plan F1: growth chart, milestones and vaccines when the patient is a child.
   const child = clinical ? await doctorChildHealth(prisma, acting.doctorUserId, key).catch(() => null) : null;
+  // Plan F2: an active pregnancy the family follows, and her cycle if she shares it.
+  const pregnancy = clinical ? await doctorPregnancy(prisma, acting.doctorUserId, key).catch(() => null) : null;
+  const cycle = clinical ? await doctorCycle(prisma, acting.doctorUserId, key).catch(() => null) : null;
 
   const who = [
     p.relationship && p.relationship !== "SELF" ? RELATION[p.relationship] : null,
@@ -207,6 +211,8 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
           <ChildHealthBoard initial={child} mode="doctor" patientKey={key} />
         </section>
       ) : null}
+
+      <DoctorLifeStage pregnancy={pregnancy} cycle={cycle} />
 
       {progress ? <PatientProgressPanel progress={progress} /> : null}
 

@@ -2823,6 +2823,89 @@ model MilestoneCheck {
   @@map("milestone_check")
 }
 
+/// Plan F2: a pregnancy followed week by week, for the account holder
+/// (familyMemberId null) or a family member they manage.
+model Pregnancy {
+  id             String    @id @default(cuid())
+  ownerUserId    String
+  familyMemberId String?
+  /// First day of the last period; the due date is 280 days later.
+  lmpDate        DateTime  @db.Date
+  dueDate        DateTime  @db.Date
+  /// "active" | "ended"
+  status         String    @default("active")
+  /// "born" | "ended" once status is "ended".
+  outcome        String?
+  endedAt        DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  checks PregnancyCheck[]
+  kicks  KickCount[]
+
+  @@index([ownerUserId, status])
+  @@index([status, dueDate])
+  @@map("pregnancy")
+}
+
+/// A check-up, scan, test or vaccine from the pregnancy schedule (Plan F2).
+model PregnancyCheck {
+  id          String    @id @default(cuid())
+  pregnancyId String
+  itemKey     String
+  doneOn      DateTime? @db.Date
+  remindedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  pregnancy Pregnancy @relation(fields: [pregnancyId], references: [id], onDelete: Cascade)
+
+  @@unique([pregnancyId, itemKey])
+  @@map("pregnancy_check")
+}
+
+/// One kick-counting session (Plan F2): how long it took to feel the kicks.
+model KickCount {
+  id          String   @id @default(cuid())
+  pregnancyId String
+  startedAt   DateTime
+  minutes     Int
+  kicks       Int
+  createdAt   DateTime @default(now())
+
+  pregnancy Pregnancy @relation(fields: [pregnancyId], references: [id], onDelete: Cascade)
+
+  @@index([pregnancyId, startedAt])
+  @@map("kick_count")
+}
+
+/// A period, logged by the account holder for herself (Plan F2). Private
+/// unless she turns on sharing in CycleSettings.
+model PeriodLog {
+  id          String    @id @default(cuid())
+  ownerUserId String
+  startOn     DateTime  @db.Date
+  endOn       DateTime? @db.Date
+  /// "light" | "medium" | "heavy"
+  flow        String?
+  symptoms    String[]  @default([])
+  note        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([ownerUserId, startOn])
+  @@map("period_log")
+}
+
+/// Cycle tracker settings (Plan F2).
+model CycleSettings {
+  ownerUserId      String   @id
+  /// Doctors she has a visit with can see the cycle summary.
+  shareWithDoctors Boolean  @default(false)
+  updatedAt        DateTime @updatedAt
+
+  @@map("cycle_settings")
+}
+
 /// Staff roster (C6).
 model StaffShift {
   id        String   @id @default(cuid())

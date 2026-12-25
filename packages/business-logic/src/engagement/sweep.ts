@@ -12,6 +12,7 @@ import { sendDoctorMorningBriefs } from "./doctor-tools";
 import { sendLowStockNudges } from "../refills/refills";
 import { sendVisitNudges } from "./visits";
 import { sendVaccineReminders } from "./vaccines";
+import { sendPregnancyReminders } from "./pregnancy";
 import { sendDoctorWeekly, sendFeedbackRequests, sendInventoryAlerts, sendOwnerSummaries } from "./digests";
 import { runNewsletterStep } from "../community/newsletter";
 import { sendWellnessReminders } from "../wellness/reminders";
@@ -57,6 +58,8 @@ export async function runEngagementSweep(
     ["ownerSummaries", async (d, n) => sendOwnerSummaries(d, n)],
     ["doctorWeekly", async (d, n) => sendDoctorWeekly(d, n)],
     ["vaccines", async (d, n) => sendVaccineReminders(d, n)],
+    // Plan F2: a pregnancy check-up, scan, test or vaccine window opens (each once).
+    ["pregnancy", async (d, n) => sendPregnancyReminders(d, n)],
     // Monthly patient digest and queued newsletter sends (batched).
     ["newsletter", async (d, n) => runNewsletterStep(d, n)],
     // Phase C: water / movement / checkup reminders and the monthly reach report.
