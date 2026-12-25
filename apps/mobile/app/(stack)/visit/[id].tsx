@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, RefreshControl, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import {
@@ -39,6 +39,30 @@ import { colors } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 import { canJoinVideo, joinVideoVisit } from "@/lib/video";
 import { AtHomeHint, FeelingPanel, PlainPanel, QuestionsPanel, ThanksPanel } from "@/components/visit-extras";
+import { HandoutRows } from "@/components/handouts";
+import type { HandoutItem } from "@docbook/api-client";
+
+/** Plan F3: leaflets the doctor gave at this visit (hidden when there are none). */
+function VisitLeaflets({ appointmentId }: { appointmentId: string }) {
+  const [items, setItems] = useState<HandoutItem[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    api
+      .myHandouts(appointmentId)
+      .then((r) => live && setItems(r.handouts))
+      .catch(() => live && setItems([]));
+    return () => {
+      live = false;
+    };
+  }, [appointmentId]);
+  if (!items?.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <SectionTitle>Leaflets from your doctor</SectionTitle>
+      <HandoutRows items={items} compact />
+    </View>
+  );
+}
 
 const CHANGEABLE = new Set(["HELD", "PENDING_CONFIRMATION", "CONFIRMED"]);
 const CHECK_IN_OPEN = new Set(["HELD", "CONFIRMED", "CHECKED_IN"]);
@@ -286,6 +310,7 @@ export default function VisitScreen() {
 
             {/* After the visit */}
             {summary && appt.status === "COMPLETED" ? <AfterVisit summary={summary} reload={load.reload} /> : null}
+            {appt.status === "COMPLETED" ? <VisitLeaflets appointmentId={appt.id} /> : null}
 
             <RowGroup title="More">
               {appt.status === "COMPLETED" ? (

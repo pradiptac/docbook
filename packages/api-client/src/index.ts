@@ -699,6 +699,8 @@ export function createApiClient(options: ApiClientOptions) {
       relationship: FamilyRelationship;
       /** YYYY-MM-DD */
       dateOfBirth?: string;
+      /** Plan F1: for children's growth charts. */
+      sex?: ChildSex;
     }) {
       return request<FamilyMemberDto>("/api/v1/patients/me/family", {
         method: "POST",
@@ -1679,6 +1681,92 @@ export function createApiClient(options: ApiClientOptions) {
     /** Public page for a share token. */
     shareLinkUrl(kind: "health" | "medicines", token: string) {
       return `${baseUrl}/share/${kind}/${enc(token)}`;
+    },
+
+    /* ---- Plan F: care for every stage of life ---- */
+
+    /** Children under 18 with a date of birth, and members who still need one. */
+    async listChildren() {
+      return request<ChildList>("/api/v1/me/children");
+    },
+
+    async childHealth(id: string) {
+      return request<ChildHealth>(`/api/v1/me/children/${enc(id)}`);
+    },
+
+    async setChildSex(id: string, sex: ChildSex) {
+      return request<ChildHealth>(`/api/v1/me/children/${enc(id)}`, json("PATCH", { sex }));
+    },
+
+    /** A home reading. `measuredOn` is YYYY-MM-DD; give at least one of the values. */
+    async addGrowthMeasurement(
+      id: string,
+      input: { measuredOn: string; weightKg?: number | null; heightCm?: number | null; headCm?: number | null },
+    ) {
+      return request<ChildHealth>(`/api/v1/me/children/${enc(id)}/growth`, json("POST", input));
+    },
+
+    async deleteGrowthMeasurement(id: string, measurementId: string) {
+      return request<ChildHealth>(`/api/v1/me/children/${enc(id)}/growth/${enc(measurementId)}`, json("DELETE"));
+    },
+
+    async setMilestone(id: string, milestoneKey: string, checked: boolean) {
+      return request<ChildHealth>(`/api/v1/me/children/${enc(id)}/milestones`, json("PUT", { milestoneKey, checked }));
+    },
+
+    /** Pregnancies the account follows, and who one can be started for. */
+    async pregnancies() {
+      return request<PregnancyList>("/api/v1/me/pregnancy");
+    },
+
+    /** From the last period (`lmpDate`) or the due date (`dueDate`), YYYY-MM-DD. `member` is "self" or a family member id. */
+    async startPregnancy(input: { member?: string; lmpDate?: string; dueDate?: string }) {
+      return request<PregnancyList>("/api/v1/me/pregnancy", json("POST", input));
+    },
+
+    async updatePregnancy(id: string, input: { dueDate: string } | { outcome: "born" | "ended" }) {
+      return request<PregnancyList>(`/api/v1/me/pregnancy/${enc(id)}`, json("PATCH", input));
+    },
+
+    async setPregnancyItem(id: string, itemKey: string, done: boolean) {
+      return request<PregnancyList>(`/api/v1/me/pregnancy/${enc(id)}/items`, json("PUT", { itemKey, done }));
+    },
+
+    async addKickCount(id: string, input: { kicks: number; minutes: number }) {
+      return request<PregnancyList>(`/api/v1/me/pregnancy/${enc(id)}/kicks`, json("POST", input));
+    },
+
+    /** Own periods, averages and predictions (private unless shared). */
+    async cycle() {
+      return request<CycleView>("/api/v1/me/cycle");
+    },
+
+    async setCycleSharing(shareWithDoctors: boolean) {
+      return request<CycleView>("/api/v1/me/cycle", json("PATCH", { shareWithDoctors }));
+    },
+
+    async logPeriod(input: { startOn: string; endOn?: string | null; flow?: string | null; symptoms?: string[]; note?: string | null }) {
+      return request<CycleView>("/api/v1/me/cycle/periods", json("POST", input));
+    },
+
+    async editPeriod(id: string, input: { startOn?: string; endOn?: string | null; flow?: string | null; symptoms?: string[]; note?: string | null }) {
+      return request<CycleView>(`/api/v1/me/cycle/periods/${enc(id)}`, json("PATCH", input));
+    },
+
+    async removePeriod(id: string) {
+      return request<CycleView>(`/api/v1/me/cycle/periods/${enc(id)}`, json("DELETE"));
+    },
+
+    /** Leaflets doctors gave at the account's visits (self and family). */
+    async myHandouts(appointmentId?: string) {
+      return request<{ handouts: HandoutItem[] }>(
+        `/api/v1/me/handouts${appointmentId ? `?appointmentId=${enc(appointmentId)}` : ""}`,
+      );
+    },
+
+    /** One leaflet as blocks; the first open marks it read. */
+    async handout(id: string) {
+      return request<HandoutDetail>(`/api/v1/me/handouts/${enc(id)}`);
     },
 
     async doctorOutcomes(days: 30 | 90 | 180 = 90) {
@@ -2814,4 +2902,150 @@ export type ShareLinkItem = {
   viewCount: number;
   lastViewedAt: string | null;
   state: "active" | "expired" | "revoked";
+};
+
+/* ---- Plan F: care for every stage of life ---- */
+
+export type ChildSex = "female" | "male";
+export type GrowthMeasure = "weight" | "height" | "head";
+
+export type ChildList = {
+  children: Array<{ key: string; name: string; age: string; sex: ChildSex | null }>;
+  needDob: Array<{ key: string; name: string }>;
+};
+
+export type GrowthPoint = { on: string; months: number; value: number; z: number; percentile: number; source: string };
+
+export type GrowthSeries = {
+  available: boolean;
+  window: [number, number] | null;
+  curves: Array<{ p: number; points: [number, number][] }>;
+  points: GrowthPoint[];
+  latest: { on: string; value: number; percentile: number | null } | null;
+  flags: Array<{ tone: "watch" | "info"; text: string }>;
+};
+
+export type MilestoneDomain = "social" | "talk" | "move" | "think";
+
+export type ChildHealth = {
+  key: string;
+  name: string;
+  dob: string;
+  age: string;
+  ageMonths: number;
+  sex: ChildSex | null;
+  measurements: Array<{
+    id: string;
+    measuredOn: string;
+    weightKg: number | null;
+    heightCm: number | null;
+    headCm: number | null;
+    /** "home" (parent) or "doctor". */
+    source: string;
+  }>;
+  growth: Record<GrowthMeasure, GrowthSeries>;
+  milestones: Array<{
+    key: string;
+    months: number;
+    domain: MilestoneDomain;
+    label: string;
+    checkedOn: string | null;
+    state: "done" | "not_yet" | "now" | "later";
+  }>;
+  vaccines: VaccineSubject;
+  summary: { growthWatch: number; milestonesNotYet: number; vaccinesOverdue: number; vaccinesDue: number };
+};
+
+export type PregnancyItemKind = "visit" | "test" | "scan" | "vaccine" | "plan" | "habit";
+
+export type Pregnancy = {
+  id: string;
+  familyMemberId: string | null;
+  name: string | null;
+  lmpDate: string;
+  dueDate: string;
+  week: number;
+  day: number;
+  trimester: 1 | 2 | 3;
+  daysLeft: number;
+  progress: number;
+  babySize: string | null;
+  items: Array<{
+    key: string;
+    label: string;
+    hint: string;
+    kind: PregnancyItemKind;
+    fromWeek: number;
+    toWeek: number;
+    fromDate: string;
+    toDate: string;
+    doneOn: string | null;
+    state: "done" | "now" | "missed" | "later" | "habit";
+  }>;
+  kicks: Array<{ id: string; startedAt: string; minutes: number; kicks: number; needsDoctor: boolean }>;
+  kickCounterOpen: boolean;
+  counts: { done: number; now: number; missed: number; total: number };
+  warningSigns: string[];
+};
+
+export type PregnancyList = { pregnancies: Pregnancy[]; people: Array<{ key: string; name: string }> };
+
+export type CycleSummary = {
+  cycleDays: number;
+  periodDays: number;
+  cyclesCounted: number;
+  reliable: boolean;
+  lastStart: string | null;
+  cycleDay: number | null;
+  nextStart: string | null;
+  lateDays: number;
+  upcoming: string[];
+  fertileWindow: { from: string; to: string; ovulation: string } | null;
+  notes: string[];
+  shortest: number | null;
+  longest: number | null;
+};
+
+export type CycleView = {
+  summary: CycleSummary;
+  logs: Array<{
+    id: string;
+    startOn: string;
+    endOn: string | null;
+    days: number | null;
+    flow: string | null;
+    symptoms: string[];
+    note: string | null;
+  }>;
+  shareWithDoctors: boolean;
+  flows: string[];
+  symptoms: string[];
+};
+
+export type HandoutItem = {
+  id: string;
+  key: string;
+  title: string;
+  titleHi: string | null;
+  hasHindi: boolean;
+  readAt: string | null;
+  createdAt: string;
+  appointmentId: string;
+  visitOn: string;
+  doctorName: string;
+  forName: string | null;
+};
+
+export type HandoutBlock = { kind: "h" | "li" | "p"; text: string };
+
+export type HandoutDetail = {
+  id: string;
+  title: string;
+  titleHi: string | null;
+  en: HandoutBlock[];
+  hi: HandoutBlock[] | null;
+  appointmentId: string;
+  visitOn: string;
+  doctorName: string;
+  forName: string | null;
 };
