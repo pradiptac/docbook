@@ -12,6 +12,7 @@ import { useLoad } from "@/lib/use-load";
 import { useT } from "@/lib/i18n/locale";
 import { GuestHome } from "@/components/guest-home";
 import { SimpleHome } from "@/components/simple-home";
+import { DailyTipCard, MomentsCard, WeekCard } from "@/components/habits";
 import { useSimpleMode } from "@/lib/simple-mode";
 import { useSession } from "@/lib/session";
 import { WORKSPACE_HOME, useWorkspace } from "@/lib/workspace";
@@ -143,6 +144,10 @@ export default function HomeScreen() {
       {due.map((f) => (
         <FollowUpCard key={f.id} followUp={f} />
       ))}
+
+      <WeekCard />
+      <MomentsCard />
+      <DailyTipCard />
 
       <Pressable
         onPress={() => router.push("/consult")}

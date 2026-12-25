@@ -966,6 +966,52 @@ export function createApiClient(options: ApiClientOptions) {
       return request<SimpleModeState>("/api/v1/me/simple-mode", json("PUT", { on }));
     },
 
+    /* ---- Plan I: daily tip, quiz, challenges, moments, check-ups, your week ---- */
+    async getDailyTip(lang = "en") {
+      return request<DailyTipView>(`/api/v1/me/daily-tip?lang=${enc(lang)}`);
+    },
+    async markTipHelpful(tipId: string, helpful: boolean | null) {
+      return request<{ helpful: boolean | null }>("/api/v1/me/daily-tip/helpful", json("POST", { tipId, helpful }));
+    },
+    async answerQuiz(tipId: string, choice: boolean, lang = "en") {
+      return request<QuizAnswerResult>("/api/v1/me/daily-tip/quiz", json("POST", { tipId, choice, lang }));
+    },
+    async getChallenges(lang = "en") {
+      return request<ChallengesView>(`/api/v1/me/challenges?lang=${enc(lang)}`);
+    },
+    async startChallenge(input: { templateKey: string; days: number; startDate?: string }) {
+      return request<{ id: string; joinCode: string | null }>("/api/v1/me/challenges", json("POST", input));
+    },
+    async joinChallenge(input: { code?: string; challengeId?: string }) {
+      return request<{ id: string }>("/api/v1/me/challenges/join", json("POST", input));
+    },
+    async challengeCheckIn(id: string, input: { day?: "today" | "yesterday"; undo?: boolean } = {}) {
+      return request<ChallengeCheckInResult>(`/api/v1/me/challenges/${enc(id)}/checkin`, json("POST", input));
+    },
+    async cheerChallengeMember(id: string, toUserId: string) {
+      return request<{ cheered: true }>(`/api/v1/me/challenges/${enc(id)}/cheer`, json("POST", { toUserId }));
+    },
+    async leaveChallenge(id: string) {
+      return request<{ left: true }>(`/api/v1/me/challenges/${enc(id)}/leave`, json("POST", {}));
+    },
+    async getMoments(lang = "en") {
+      return request<{ moments: MomentView[] }>(`/api/v1/me/moments?lang=${enc(lang)}`);
+    },
+    async dismissMoment(key: string) {
+      return request<unknown>("/api/v1/me/moments/dismiss", json("POST", { key }));
+    },
+    async getCheckups(lang = "en") {
+      return request<CheckupsView>(`/api/v1/me/checkups?lang=${enc(lang)}`);
+    },
+    async markCheckup(subjectKey: string, itemKey: string, done: boolean) {
+      return request<{ done: boolean }>("/api/v1/me/checkups", json("POST", { subjectKey, itemKey, done }));
+    },
+    async getMyWeek(which: "auto" | "this" | "last" = "auto") {
+      return request<MyWeekView>(`/api/v1/me/week${which === "auto" ? "" : `?which=${which}`}`);
+    },
+    async closeWeekCard(start: string) {
+      return request<unknown>("/api/v1/me/week/close", json("POST", { start }));
+    },
     async getSimpleHome() {
       return request<SimpleHomeView>("/api/v1/me/simple-home");
     },
@@ -3113,4 +3159,171 @@ export type DoseChartView = {
   rxNumber: string | null;
   rows: DoseChartRowView[];
   gridDays: number;
+};
+
+/* ---- Plan I: healthy habits ---- */
+export type TipTopicKey =
+  | "heart" | "sugar" | "food" | "water" | "move" | "sleep" | "mind"
+  | "child" | "pregnancy" | "elder" | "season" | "medicine" | "hygiene" | "general";
+
+export type DailyTipView = {
+  tip: {
+    id: string;
+    title: string;
+    body: string;
+    topic: TipTopicKey;
+    lang: "en" | "hi";
+    from: string | null;
+    helpful: boolean | null;
+  } | null;
+  quiz: {
+    id: string;
+    statement: string;
+    topic: TipTopicKey;
+    lang: "en" | "hi";
+    points: number;
+    answered: null | { choice: boolean; correct: boolean; explanation: string };
+  } | null;
+};
+
+export type QuizAnswerResult = { correct: boolean; answer: boolean; explanation: string; points: number };
+
+export type ChallengeDotState = "done" | "missed" | "today" | "open" | "future";
+
+export type ChallengeCardView = {
+  id: string;
+  templateKey: string;
+  topic: TipTopicKey;
+  title: string;
+  action: string;
+  days: number;
+  startDate: string;
+  endDate: string;
+  kind: "family" | "clinic";
+  from: string | null;
+  joinCode: string | null;
+  started: boolean;
+  ended: boolean;
+  me: {
+    done: number;
+    need: number;
+    len: number;
+    streak: number;
+    finished: boolean;
+    dots: { day: string; state: ChallengeDotState }[];
+    canYesterday: boolean;
+    joinedOn: string;
+  };
+  members: {
+    userId: string;
+    name: string;
+    done: number;
+    streak: number;
+    finished: boolean;
+    isMe: boolean;
+    cheered: boolean;
+  }[];
+  rank: { rank: number; of: number } | null;
+  cheersToday: number;
+};
+
+export type ChallengesView = {
+  active: ChallengeCardView[];
+  past: ChallengeCardView[];
+  clinicOpen: {
+    id: string;
+    templateKey: string;
+    topic: TipTopicKey;
+    title: string;
+    action: string;
+    days: number;
+    startDate: string;
+    endDate: string;
+    from: string | null;
+    members: number;
+  }[];
+  templates: { key: string; topic: TipTopicKey; title: string; action: string; days: number[]; suggested: boolean }[];
+  badges: { key: "first" | "streak7" | "finisher" | "champion21" | "team" | "cheer"; earned: boolean }[];
+  points: number;
+  canStart: boolean;
+  max: number;
+};
+
+export type ChallengeCheckInResult = {
+  done: number;
+  need: number;
+  streak: number;
+  finished: boolean;
+  justFinished: boolean;
+  points: number;
+};
+
+export type MomentView = {
+  key: string;
+  kind: "birthday" | "familyBirthday" | "anniversary" | "alert" | "checkups";
+  topic: TipTopicKey | "birthday" | "anniversary";
+  level: "info" | "watch";
+  title: string;
+  body: string;
+  lang: "en" | "hi";
+  href: string | null;
+  points?: number;
+};
+
+export type CheckupRowView = {
+  key: string;
+  topic: TipTopicKey;
+  title: string;
+  why: string;
+  everyYears: number;
+  lastYear: number | null;
+  doneThisYear: boolean;
+  dueYear: number;
+  search: string;
+};
+
+export type CheckupsView = {
+  year: number;
+  lang: "en" | "hi";
+  people: {
+    subjectKey: string;
+    name: string;
+    self: boolean;
+    age: number | null;
+    needsDetails: boolean;
+    items: CheckupRowView[];
+  }[];
+  dueNow: number;
+};
+
+export type WeekStatsView = {
+  diaryDays: number;
+  dosesTaken: number;
+  dosesPlanned: number;
+  challengeDays: number;
+  challengesFinished: number;
+  quizAnswered: boolean;
+  tipsRead: number;
+  points: number;
+  visits: number;
+  checkupsDone: number;
+};
+
+export type WeekNoteView = { key: string; text: string; href: string | null; count?: number; last?: number };
+
+export type MyWeekView = {
+  name: string;
+  start: string;
+  end: string;
+  through: string;
+  current: boolean;
+  stats: WeekStatsView;
+  last: WeekStatsView;
+  win: WeekNoteView | null;
+  next: WeekNoteView;
+  nextVisit: { id: string; at: string; doctor: string } | null;
+  activeChallenges: number;
+  checkupsDue: number;
+  closed: boolean;
+  homeCard: boolean;
 };
