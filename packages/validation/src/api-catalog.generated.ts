@@ -4813,6 +4813,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "The doctor's own prescription report. Query: `days` (7, 30 or 90)."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/procedures",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan J1: your planned procedures (upcoming and the last 30 days) and the starting library. `?appointmentId=` narrows to one visit."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/procedures",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan a procedure from a visit: `{ appointmentId, templateKey, title, titleHi?, scheduledAt, place?, costMin?, costMax?, steps[], infoEn, infoHi?, send? }`. Drafts stay hidden from the patient until `send: true`."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/procedures/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan J1: edit a planned procedure (same body as creating it). Changing the information sheet asks the patient to confirm it again."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/procedures/{id}/status",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan J1: mark a procedure `{ status: \"done\" | \"cancelled\" }`. The patient is told about a cancellation."
+  },
+  {
     "method": "PUT",
     "path": "/api/v1/doctors/me/professional",
     "area": "Doctors",
@@ -6998,6 +7042,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "One kick-count session: `{ kicks, minutes }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/procedures",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan J1: procedures your doctor has planned for you or your family, with the preparation list and information sheet. `?lang=hi` for Hindi."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/procedures/{id}/acknowledge",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan J1: \"I have read and understood\" the procedure's information sheet."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/procedures/{id}/check",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan J1: tick off a preparation step, or untick it: `{ stepId, done }`."
   },
   {
     "method": "GET",

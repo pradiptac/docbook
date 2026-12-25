@@ -10,6 +10,7 @@ export const RESERVED_DOCTOR_SLUGS = new Set([
   "referrals",
   "prep",
   "quick-replies",
+  "procedures",
   "handouts",
   "tips",
   "challenges",

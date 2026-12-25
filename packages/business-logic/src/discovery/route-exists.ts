@@ -38,7 +38,7 @@ export const STATIC_SIBLINGS: Record<string, readonly string[]> = {
   doctor: [
     "account", "analytics", "announcements", "api-keys", "appointments", "assistants", "articles", "associations", "booking-widget",
     "consult", "earnings", "feedback", "handouts", "insights", "instant", "messages", "oauth-clients", "opinions", "outcomes", "patients",
-    "prep", "prescriptions", "programs", "questions", "queue", "quick-replies", "reach", "recall", "referrals", "refills", "report-reviews", "reviews", "schedule-exceptions", "settings", "share", "slots",
+    "prep", "prescriptions", "procedures", "programs", "questions", "queue", "quick-replies", "reach", "recall", "referrals", "refills", "report-reviews", "reviews", "schedule-exceptions", "settings", "share", "slots",
     "subscription", "telemedicine", "thank-you-notes", "tips", "challenges", "webhooks", "week", "year",
   ],
   clinic: [
