@@ -176,6 +176,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/quick-replies", label: "Quick replies", icon: Zap },
       { href: "/doctor/handouts", label: "Patient leaflets", icon: BookOpenText },
       { href: "/doctor/procedures", label: "Procedures", icon: CalendarClock },
+      { href: "/doctor/events", label: "Camps and classes", icon: CalendarHeart },
       { href: "/doctor/questions", label: "Open questions", labelKey: "qa.dTitle", icon: MessageCircleQuestion },
       { href: "/doctor/articles", label: "My articles", labelKey: "articles.dTitle", icon: NotebookPen },
       { href: "/doctor/announcements", label: "Announcements", icon: Megaphone },
@@ -223,6 +224,7 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/prescriptions", label: "Prescriptions", icon: FileText, ownerOnly: true },
       { href: "/clinic/recall", label: "Recall list", icon: BellRing, ownerOnly: true },
       { href: "/clinic/procedures", label: "Procedures", icon: CalendarClock, ownerOnly: true },
+      { href: "/clinic/events", label: "Camps and classes", icon: CalendarHeart, ownerOnly: true },
       { href: "/clinic/slots", label: "Slots & no-shows", icon: CalendarCheck, ownerOnly: true },
       { href: "/clinic/year", label: "Year in review", icon: Sparkles, ownerOnly: true },
       { href: "/clinic/roster", label: "Roster", icon: CalendarClock },
@@ -381,6 +383,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/checkups", label: "Yearly check-ups", icon: CalendarCheckIcon },
       { href: "/patient/checks", label: "Health checks", icon: GaugeIcon },
       { href: "/patient/procedures", label: "My procedures", labelKey: "engage.prTitle", icon: CalendarClock },
+      { href: "/patient/events", label: "My events", labelKey: "engage.evTitle", icon: CalendarHeart },
       { href: "/patient/week", label: "Your week", icon: CalendarRange },
       { href: "/patient/emergency", label: "Emergency card", icon: ShieldPlus },
       {

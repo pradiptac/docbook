@@ -2903,6 +2903,66 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/events",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K1: your clinic's health camps, talks and class series (upcoming and the last 60 days), with the form's choices."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/events",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Create an event as a draft: `{ kind, topic, title, summary, details, audience?, language?, venue, city, mapUrl?, clinicBranchId?, sessions[{ startsAt, endsAt, topic? }], seats, feeInr }`. Times carry an offset (India time is +05:30)."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/clinics/me/events/{id}",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K1: edit an event (same body as create). Seats cannot drop below places taken; people booked are told when the time or place changes."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/events/{id}/signups",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K1: who has booked: places in booking order, then the waitlist, then cancellations."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/events/{id}/status",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K1: `{ action: \"publish\" }` shows a draft to patients; `{ action: \"cancel\", note? }` cancels it and tells everyone booked."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/front-desk",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF, SUPER_ADMIN)",
@@ -4326,6 +4386,61 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/events",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K1: your health camps, talks and class series (upcoming and the last 60 days), with the form's choices."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/events",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Create an event as a draft: `{ kind, topic, title, summary, details, audience?, language?, venue, city, mapUrl?, clinicBranchId?, sessions[{ startsAt, endsAt, topic? }], seats, feeInr }`. Times carry an offset (India time is +05:30)."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/doctors/me/events/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K1: edit an event (same body as create). Seats cannot drop below places taken; people booked are told when the time or place changes."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/events/{id}/signups",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K1: who has booked: places in booking order, then the waitlist, then cancellations."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/events/{id}/status",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K1: `{ action: \"publish\" }` shows a draft to patients; `{ action: \"cancel\", note? }` cancels it and tells everyone booked."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/handouts",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -5467,6 +5582,44 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/events",
+    "area": "Events",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public (Plan K1): upcoming health camps, talks and classes, soonest first. Filter by `city` (slug), `kind` (camp, talk, class) or `topic`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/events/{slug}",
+    "area": "Events",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public (Plan K1): one event. Signed in, also lists you and your family with any places booked."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/events/{slug}/calendar",
+    "area": "Events",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Public (Plan K1): \"Add to calendar\" for an event, one entry per session."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/events/{slug}/signup",
+    "area": "Events",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan K1: book a place `{ who: \"self\" | familyMemberId }`. With no seats left you join the waitlist. Limited per account; the per-IP cap is loose because many phones share one mobile network address."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/health",
     "area": "Health",
     "access": "Public",
@@ -6244,6 +6397,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "PATIENT"
     ],
     "summary": "Make a new QR link; the old one stops working: `{ familyMemberId? }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/events",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan K1: your places at health camps and classes, and waitlist places with your number in line."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/events/signups/{id}/cancel",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan K1: give up a place or leave the waitlist. The next person waiting gets the place."
   },
   {
     "method": "GET",

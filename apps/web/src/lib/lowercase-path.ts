@@ -4,7 +4,7 @@ import { STATIC_SIBLINGS } from "@docbook/business-logic/route-exists";
 const LOWERCASE_SECTIONS = new Set([
   "doctor", "clinic", "doctors", "india", "cities", "specialities", "pages", "questions", "health",
   "lab-tests", "health-checkups", "find-by-problem", "search", "book", "for-doctors", "for-clinics",
-  "how-it-works", "newsletter",
+  "how-it-works", "newsletter", "events",
 ]);
 
 /**

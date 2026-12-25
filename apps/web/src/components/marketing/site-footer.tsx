@@ -40,6 +40,7 @@ const COLUMNS: Array<{
     title: "home.footerHelp",
     links: [
       { href: "/questions", label: "qa.navLabel" },
+      { href: "/events", label: "engage.evNav" },
       { href: "/health", label: "articles.navLabel" },
       { href: "/how-it-works", label: "discover.howItWorks" },
       { href: "/support", label: "home.supportLink" },

@@ -27,7 +27,9 @@ export type PublicRoute =
   | { kind: "embedClinic"; slug: string }
   | { kind: "cityHub"; state: string; city: string }
   | { kind: "citySpeciality"; city: string; speciality: string }
-  | { kind: "lobby"; clinic: string; branch: string };
+  | { kind: "lobby"; clinic: string; branch: string }
+  | { kind: "event"; slug: string }
+  | { kind: "eventCity"; city: string };
 
 /**
  * Static routes that sit next to a dynamic segment (Next picks them first).
@@ -38,12 +40,12 @@ export const STATIC_SIBLINGS: Record<string, readonly string[]> = {
   doctor: [
     "account", "analytics", "announcements", "api-keys", "appointments", "assistants", "articles", "associations", "booking-widget",
     "consult", "earnings", "feedback", "handouts", "insights", "instant", "messages", "oauth-clients", "opinions", "outcomes", "patients",
-    "prep", "prescriptions", "procedures", "programs", "questions", "queue", "quick-replies", "reach", "recall", "referrals", "refills", "report-reviews", "reviews", "schedule-exceptions", "settings", "share", "slots",
+    "events", "prep", "prescriptions", "procedures", "programs", "questions", "queue", "quick-replies", "reach", "recall", "referrals", "refills", "report-reviews", "reviews", "schedule-exceptions", "settings", "share", "slots",
     "subscription", "telemedicine", "thank-you-notes", "tips", "challenges", "webhooks", "week", "year",
   ],
   clinic: [
     "account", "analytics", "announcements", "api-keys", "appointments", "associations", "booking-widget", "feedback",
-    "attendance", "day-close", "front-desk", "insights", "inventory", "lab-orders", "lab-tests", "oauth-clients", "opd-counters",
+    "attendance", "day-close", "events", "front-desk", "insights", "inventory", "lab-orders", "lab-tests", "oauth-clients", "opd-counters",
     "patients", "payouts", "prescriptions", "procedures", "recall", "reviews", "roster", "settings", "share", "slots", "staff", "subscription", "telemedicine",
     "tips", "challenges", "webhooks", "year",
   ],
@@ -52,6 +54,7 @@ export const STATIC_SIBLINGS: Record<string, readonly string[]> = {
   questions: ["ask"],
   health: ["write-for-us"],
   "lab-tests": ["cart"],
+  events: ["in"],
 };
 
 function decode(part: string): string | null {
@@ -63,7 +66,8 @@ function decode(part: string): string | null {
   }
 }
 
-const ONE = /^\/(doctor|clinic|book|pages|questions|health|lab-tests|specialities)\/([^/]+)\/?$/;
+const ONE = /^\/(doctor|clinic|book|pages|questions|health|lab-tests|specialities|events)\/([^/]+)\/?$/;
+const EVENT_CITY = /^\/events\/in\/([^/]+)\/?$/;
 const TWO = /^\/(doctors|india|lobby)\/([^/]+)\/([^/]+)\/?$/;
 const EMBED = /^\/embed\/book\/([^/]+)\/?$/;
 
@@ -76,6 +80,7 @@ const ONE_KIND = {
   health: "article",
   "lab-tests": "labTest",
   specialities: "speciality",
+  events: "event",
 } as const;
 
 /** The existence check a public path needs, or null when none applies. */
@@ -89,6 +94,11 @@ export function publicRouteFor(pathname: string, search?: URLSearchParams | null
     if (STATIC_SIBLINGS[section]?.includes(m[2]!)) return null;
     const slug = decode(m[2]!);
     return slug ? { kind: ONE_KIND[section], slug } : null;
+  }
+  m = EVENT_CITY.exec(pathname);
+  if (m) {
+    const city = decode(m[1]!);
+    return city ? { kind: "eventCity", city } : null;
   }
   m = TWO.exec(pathname);
   if (m) {
@@ -209,6 +219,20 @@ export async function publicRouteExists(db: PrismaClient, route: PublicRoute, no
             verificationStatus: "APPROVED",
             branches: { some: { slug: route.branch, isActive: true } },
           },
+          select: { id: true },
+        }),
+      );
+    case "event":
+      return found(
+        await db.healthEvent.findFirst({
+          where: { slug: route.slug, status: { in: ["published", "cancelled"] }, publishedAt: { not: null } },
+          select: { id: true },
+        }),
+      );
+    case "eventCity":
+      return found(
+        await db.healthEvent.findFirst({
+          where: { citySlug: route.city.toLowerCase(), status: "published", startsAt: { gt: new Date() } },
           select: { id: true },
         }),
       );
