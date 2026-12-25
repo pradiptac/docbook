@@ -4913,13 +4913,53 @@ model ProcedurePlan {
   /// When the patient tapped "I have read and understood"; cleared if the sheet changes.
   acknowledgedAt  DateTime?
   acknowledgedBy  String?
+  /// Plan J2: days of daily recovery check-ins after the procedure (0 = none).
+  recoveryDays    Int       @default(0)
+  /// Plan J2: days after the procedure for the review / stitch removal visit.
+  reviewAfterDays Int?
+  /// review | stitches | dressing | results
+  reviewKind      String?
+  /// Plan J2: what is normal on which days: [{ id, fromDay, toDay, text, textHi? }]
+  expect          Json?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  patient User @relation("ProcedurePatient", fields: [patientUserId], references: [id], onDelete: Cascade)
+  patient  User               @relation("ProcedurePatient", fields: [patientUserId], references: [id], onDelete: Cascade)
+  checkins ProcedureCheckin[]
 
   @@index([patientUserId, scheduledAt])
   @@index([doctorProfileId, scheduledAt])
   @@index([status, scheduledAt])
   @@map("procedure_plan")
+}
+
+/// Plan J2: one day's recovery check-in after a procedure.
+model ProcedureCheckin {
+  id        String    @id @default(cuid())
+  planId    String
+  /// Days after the procedure (0 = the day itself), IST.
+  day       Int
+  /// 0 to 10
+  pain      Int
+  fever     Boolean
+  /// none | some | heavy
+  bleeding  String
+  /// none | same | worse
+  swelling  String
+  note      String?
+  photoKey  String?
+  photoType String?
+  warn      Boolean   @default(false)
+  /// fever | bleeding | swelling | pain_high | pain_rising
+  reasons   String[]  @default([])
+  /// When the doctor was alerted about this day's warning signs.
+  alertedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  plan ProcedurePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, day])
+  @@index([warn, createdAt])
+  @@map("procedure_checkin")
 }

@@ -16,6 +16,7 @@ import type { MyProceduresView } from "@docbook/business-logic";
 import { HUE_TILE } from "@/lib/hues";
 import { cn } from "@/lib/utils";
 import { STEP_KIND } from "./procedure-editor";
+import { RecoveryCard } from "./recovery-card";
 
 type Plan = MyProceduresView["upcoming"][number];
 
@@ -298,7 +299,7 @@ function PlanCard({ initial, lang }: { initial: Plan; lang: "en" | "hi" }) {
   );
 }
 
-/** Plan J1: the patient's procedures with the getting-ready list and the information sheet. */
+/** Plan J1/J2: the patient's procedures (recovery first) with the getting-ready list and the information sheet. */
 export function ProceduresBoard({
   data,
   empty,
@@ -307,7 +308,7 @@ export function ProceduresBoard({
   empty: string;
 }) {
   const c = COPY[data.lang];
-  if (!data.upcoming.length && !data.past.length)
+  if (!data.upcoming.length && !data.recovery.length && !data.past.length)
     return (
       <div className="uv-panel flex items-start gap-3 p-5 text-sm text-muted-foreground">
         <CalendarClock
@@ -319,6 +320,9 @@ export function ProceduresBoard({
     );
   return (
     <div className="flex flex-col gap-4">
+      {data.recovery.map((p) => (
+        <RecoveryCard key={p.id} plan={p} lang={data.lang} />
+      ))}
       {data.upcoming.map((p) => (
         <PlanCard key={p.id} initial={p} lang={data.lang} />
       ))}

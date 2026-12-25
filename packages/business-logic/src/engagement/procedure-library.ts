@@ -23,13 +23,33 @@ export type ProcedureStep = {
   remind: boolean;
 };
 
-export type ProcedureTemplate = {
+/** Plan J2: what is normal on which days after the procedure. Day 0 is the day of the procedure. */
+export type RecoveryNote = {
+  id: string;
+  fromDay: number;
+  toDay: number;
+  text: string;
+  textHi?: string | null;
+};
+
+export type ReviewKind = "review" | "stitches" | "dressing" | "results";
+
+type BaseTemplate = {
   key: string;
   title: string;
   titleHi: string;
   steps: ProcedureStep[];
   infoEn: string;
   infoHi: string;
+};
+
+export type ProcedureTemplate = BaseTemplate & {
+  /** Days of daily recovery check-ins after the procedure (0 = none). */
+  recoveryDays: number;
+  /** Days after the procedure for a review, stitch removal or dressing change (null = none). */
+  reviewAfterDays: number | null;
+  reviewKind: ReviewKind | null;
+  expect: RecoveryNote[];
 };
 
 const MED: ProcedureStep = {
@@ -78,7 +98,7 @@ const FAST_DRINK: ProcedureStep = {
   remind: true,
 };
 
-export const PROCEDURE_LIBRARY: ProcedureTemplate[] = [
+const BASE: BaseTemplate[] = [
   {
     key: "cataract",
     title: "Cataract surgery",
@@ -255,6 +275,137 @@ export const PROCEDURE_LIBRARY: ProcedureTemplate[] = [
     infoHi: "",
   },
 ];
+
+const RECOVERY: Record<
+  string,
+  Omit<ProcedureTemplate, keyof BaseTemplate>
+> = {
+  cataract: {
+    recoveryDays: 7,
+    reviewAfterDays: 1,
+    reviewKind: "review",
+    expect: [
+      {
+        id: "e1",
+        fromDay: 0,
+        toDay: 1,
+        text: "Your vision may be blurry and the eye may feel gritty or watery. This is normal.",
+        textHi: "नज़र धुंधली हो सकती है और आँख में किरकिराहट या पानी आ सकता है। यह सामान्य है।",
+      },
+      {
+        id: "e2",
+        fromDay: 2,
+        toDay: 7,
+        text: "Vision usually gets clearer day by day. Keep using the eye drops, wear the shield at night and do not rub the eye.",
+        textHi: "नज़र आम तौर पर दिन-ब-दिन साफ़ होती जाती है। आई ड्रॉप डालते रहें, रात में शील्ड लगाएँ और आँख न मलें।",
+      },
+    ],
+  },
+  endoscopy: {
+    recoveryDays: 2,
+    reviewAfterDays: null,
+    reviewKind: null,
+    expect: [
+      {
+        id: "e1",
+        fromDay: 0,
+        toDay: 2,
+        text: "A sore throat and some bloating are common and usually pass within a day.",
+        textHi: "गले में खराश और पेट फूलना आम है और आम तौर पर एक दिन में ठीक हो जाता है।",
+      },
+    ],
+  },
+  colonoscopy: {
+    recoveryDays: 2,
+    reviewAfterDays: null,
+    reviewKind: null,
+    expect: [
+      {
+        id: "e1",
+        fromDay: 0,
+        toDay: 2,
+        text: "Bloating and passing wind are common for a few hours. A small streak of blood is possible if a polyp was removed.",
+        textHi: "कुछ घंटे पेट फूलना और गैस निकलना आम है। अगर पॉलिप निकाला गया हो तो मल में थोड़ा ख़ून दिख सकता है।",
+      },
+    ],
+  },
+  minor_surgery: {
+    recoveryDays: 7,
+    reviewAfterDays: 7,
+    reviewKind: "stitches",
+    expect: [
+      {
+        id: "e1",
+        fromDay: 0,
+        toDay: 2,
+        text: "Some pain and mild swelling around the wound are normal. Keep the dressing clean and dry.",
+        textHi: "घाव के आसपास थोड़ा दर्द और हल्की सूजन सामान्य है। पट्टी को साफ़ और सूखा रखें।",
+      },
+      {
+        id: "e2",
+        fromDay: 3,
+        toDay: 7,
+        text: "Pain and swelling should get less each day. The wound may itch as it heals.",
+        textHi: "दर्द और सूजन हर दिन कम होनी चाहिए। भरते समय घाव में खुजली हो सकती है।",
+      },
+    ],
+  },
+  tooth_extraction: {
+    recoveryDays: 3,
+    reviewAfterDays: null,
+    reviewKind: null,
+    expect: [
+      {
+        id: "e1",
+        fromDay: 0,
+        toDay: 1,
+        text: "Some oozing of blood and swelling of the cheek are normal. A cold pack on the cheek helps.",
+        textHi: "थोड़ा ख़ून रिसना और गाल में सूजन सामान्य है। गाल पर ठंडी सिकाई से आराम मिलता है।",
+      },
+      {
+        id: "e2",
+        fromDay: 2,
+        toDay: 3,
+        text: "Swelling is often worst on day 2 or 3 and then settles. Eat soft food and rinse gently with warm salt water.",
+        textHi: "सूजन अक्सर दूसरे या तीसरे दिन सबसे ज़्यादा होती है और फिर कम हो जाती है। नरम खाना खाएँ और गुनगुने नमक के पानी से हल्के से कुल्ला करें।",
+      },
+    ],
+  },
+  iud: {
+    recoveryDays: 3,
+    reviewAfterDays: 42,
+    reviewKind: "review",
+    expect: [
+      {
+        id: "e1",
+        fromDay: 0,
+        toDay: 3,
+        text: "Cramps and light spotting are common for a few days. A painkiller your doctor advised and a hot water bag help.",
+        textHi: "कुछ दिन ऐंठन और हल्का ख़ून आना आम है। डॉक्टर की बताई दर्द की दवा और गरम पानी की थैली से आराम मिलता है।",
+      },
+    ],
+  },
+  biopsy: {
+    recoveryDays: 3,
+    reviewAfterDays: 7,
+    reviewKind: "results",
+    expect: [
+      {
+        id: "e1",
+        fromDay: 0,
+        toDay: 3,
+        text: "The spot may be sore or bruised for a few days. Keep it clean and dry.",
+        textHi: "कुछ दिन वह जगह दुख सकती है या नीली पड़ सकती है। उसे साफ़ और सूखा रखें।",
+      },
+    ],
+  },
+  custom: { recoveryDays: 3, reviewAfterDays: null, reviewKind: null, expect: [] },
+};
+
+export const PROCEDURE_LIBRARY: ProcedureTemplate[] = BASE.map((t) => ({
+  ...t,
+  ...(RECOVERY[t.key] ?? RECOVERY.custom!),
+}));
 
 export function procedureTemplate(key: string): ProcedureTemplate | undefined {
   return PROCEDURE_LIBRARY.find((t) => t.key === key);

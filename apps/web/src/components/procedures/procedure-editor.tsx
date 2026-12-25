@@ -10,6 +10,7 @@ import {
   Eye,
   FileText,
   GlassWater,
+  HeartPulse,
   ListChecks,
   MapPin,
   Pill,
@@ -25,6 +26,8 @@ import type {
   ProcedureStep,
   ProcedureStepKind,
   ProcedureTemplate,
+  RecoveryNote,
+  ReviewKind,
 } from "@docbook/business-logic";
 import { DateField } from "@/components/forms/date-field";
 import { HUE_TILE, type Hue } from "@/lib/hues";
@@ -66,7 +69,18 @@ type Draft = {
   steps: ProcedureStep[];
   infoEn: string;
   infoHi: string;
+  recoveryDays: string;
+  reviewAfterDays: string;
+  reviewKind: ReviewKind;
+  expect: RecoveryNote[];
 };
+
+const REVIEW_KINDS: { key: ReviewKind; label: string }[] = [
+  { key: "review", label: "Review visit" },
+  { key: "stitches", label: "Stitch removal" },
+  { key: "dressing", label: "Dressing change" },
+  { key: "results", label: "Results visit" },
+];
 
 function fromTemplate(t: ProcedureTemplate | undefined, keep?: Draft): Draft {
   return {
@@ -81,6 +95,10 @@ function fromTemplate(t: ProcedureTemplate | undefined, keep?: Draft): Draft {
     steps: (t?.steps ?? []).map((s) => ({ ...s })),
     infoEn: t?.infoEn ?? "",
     infoHi: t?.infoHi ?? "",
+    recoveryDays: String(t?.recoveryDays ?? 0),
+    reviewAfterDays: t?.reviewAfterDays ? String(t.reviewAfterDays) : "",
+    reviewKind: t?.reviewKind ?? "review",
+    expect: (t?.expect ?? []).map((e) => ({ ...e })),
   };
 }
 
@@ -98,6 +116,10 @@ function fromPlan(p: ProcedurePlanDoctorView): Draft {
     steps: p.steps.map((s) => ({ ...s })),
     infoEn: p.infoEn,
     infoHi: p.infoHi ?? "",
+    recoveryDays: String(p.recoveryDays),
+    reviewAfterDays: p.reviewAfterDays ? String(p.reviewAfterDays) : "",
+    reviewKind: (p.reviewKind as ReviewKind | null) ?? "review",
+    expect: p.expect.map((e) => ({ ...e })),
   };
 }
 
@@ -123,6 +145,11 @@ export function ProcedureEditor({
   const [error, setError] = useState<string | null>(null);
   const sent = !!plan?.sentAt;
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
+  const setExpect = (i: number, patch: Partial<RecoveryNote>) =>
+    setD((x) => ({
+      ...x,
+      expect: x.expect.map((e, j) => (j === i ? { ...e, ...patch } : e)),
+    }));
   const setStep = (i: number, patch: Partial<ProcedureStep>) =>
     setD((x) => ({
       ...x,
@@ -145,6 +172,10 @@ export function ProcedureEditor({
         steps: d.steps,
         infoEn: d.infoEn,
         infoHi: d.infoHi,
+        recoveryDays: d.recoveryDays || 0,
+        reviewAfterDays: d.reviewAfterDays || null,
+        reviewKind: d.reviewKind,
+        expect: d.expect,
         send,
       };
       const r = await fetch(
@@ -401,6 +432,166 @@ export function ProcedureEditor({
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
+          <HeartPulse className="size-4 text-hue-rose" aria-hidden />
+          <h3 className="text-sm font-semibold">Recovery at home</h3>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          The patient answers a short check-in each day (pain, fever, bleeding,
+          swelling, optional photo). Fever, heavy bleeding, worsening swelling,
+          severe or rising pain tell them to call the clinic and alert you.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Daily check-ins for (days)
+            <input
+              type="number"
+              min={0}
+              max={30}
+              className="uv-input h-10 tabular-nums"
+              value={d.recoveryDays}
+              onChange={(e) =>
+                set({ recoveryDays: e.target.value.replace(/\D/g, "") })
+              }
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Follow-up after (days)
+            <input
+              type="number"
+              min={0}
+              max={90}
+              placeholder="None"
+              className="uv-input h-10 tabular-nums"
+              value={d.reviewAfterDays}
+              onChange={(e) =>
+                set({ reviewAfterDays: e.target.value.replace(/\D/g, "") })
+              }
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            Follow-up for
+            <select
+              className="uv-input h-10"
+              value={d.reviewKind}
+              disabled={!d.reviewAfterDays || d.reviewAfterDays === "0"}
+              onChange={(e) =>
+                set({ reviewKind: e.target.value as ReviewKind })
+              }
+            >
+              {REVIEW_KINDS.map((k) => (
+                <option key={k.key} value={k.key}>
+                  {k.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="text-xs font-medium">What is normal, day by day</p>
+        <ol className="flex flex-col gap-2">
+          {d.expect.map((e, i) => (
+            <li
+              key={`${e.id}-${i}`}
+              className="flex flex-col gap-2 rounded-xl bg-muted/40 p-3"
+            >
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                Day
+                <input
+                  type="number"
+                  min={0}
+                  max={90}
+                  className="uv-input h-8 w-16 text-xs tabular-nums"
+                  value={e.fromDay}
+                  aria-label={`Note ${i + 1} from day`}
+                  onChange={(ev) =>
+                    setExpect(i, {
+                      fromDay: Math.max(
+                        0,
+                        Math.min(90, Number(ev.target.value) || 0),
+                      ),
+                    })
+                  }
+                />
+                to
+                <input
+                  type="number"
+                  min={0}
+                  max={90}
+                  className="uv-input h-8 w-16 text-xs tabular-nums"
+                  value={e.toDay}
+                  aria-label={`Note ${i + 1} to day`}
+                  onChange={(ev) =>
+                    setExpect(i, {
+                      toDay: Math.max(
+                        0,
+                        Math.min(90, Number(ev.target.value) || 0),
+                      ),
+                    })
+                  }
+                />
+                <span className="text-muted-foreground">
+                  (day 0 is the day of the procedure)
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({ expect: d.expect.filter((_, j) => j !== i) })
+                  }
+                  className="ms-auto grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-hue-rose-soft hover:text-hue-rose"
+                  aria-label={`Remove note ${i + 1}`}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </div>
+              <textarea
+                className="uv-input field-sizing-content min-h-10 resize-none py-2 text-sm"
+                rows={2}
+                maxLength={400}
+                value={e.text}
+                aria-label={`Note ${i + 1}`}
+                onChange={(ev) => setExpect(i, { text: ev.target.value })}
+              />
+              {hindi ? (
+                <textarea
+                  className="uv-input field-sizing-content min-h-10 resize-none py-2 text-sm"
+                  rows={2}
+                  lang="hi"
+                  value={e.textHi ?? ""}
+                  placeholder="Hindi (optional; English is shown if empty)"
+                  aria-label={`Note ${i + 1} in Hindi`}
+                  onChange={(ev) => setExpect(i, { textHi: ev.target.value })}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ol>
+        <button
+          type="button"
+          onClick={() => {
+            const last = d.expect[d.expect.length - 1];
+            const from = last ? last.toDay + 1 : 0;
+            set({
+              expect: [
+                ...d.expect,
+                {
+                  id: `n${Date.now().toString(36)}`,
+                  fromDay: from,
+                  toDay: from,
+                  text: "",
+                  textHi: null,
+                },
+              ],
+            });
+          }}
+          disabled={d.expect.length >= 10}
+          className="uv-btn-secondary inline-flex h-9 w-fit items-center gap-1.5 text-xs"
+        >
+          <Plus className="size-3.5" aria-hidden />
+          Add a note
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
           <FileText className="size-4 text-hue-lavender" aria-hidden />
           <h3 className="text-sm font-semibold">Information sheet</h3>
         </div>
@@ -526,7 +717,10 @@ export function PlanRow({
   const total = p.steps.length;
   const open = p.status === "planned";
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-muted/40 p-3">
+    <div
+      id={p.id}
+      className="flex scroll-mt-24 flex-col gap-2 rounded-xl bg-muted/40 p-3"
+    >
       <div className="flex items-start gap-3">
         <span
           className={cn(
@@ -565,6 +759,7 @@ export function PlanRow({
           ) : null}
         </div>
       </div>
+      {p.recovery ? <RecoveryStrip r={p.recovery} /> : null}
       {open && (onEdit || onStatus) ? (
         <div className="ms-13 flex flex-wrap gap-2">
           {onEdit ? (
@@ -627,5 +822,126 @@ export function useStatusChange(
       else setError(j?.message ?? "Could not change the procedure.");
     },
     [replace, setError],
+  );
+}
+
+const LEVEL: Record<string, string> = {
+  none: "None",
+  some: "A little",
+  heavy: "A lot",
+  same: "Same or less",
+  worse: "Getting worse",
+};
+
+function painHue(pain: number, warn: boolean): Hue {
+  if (warn) return "rose";
+  return pain <= 3 ? "mint" : pain <= 6 ? "amber" : "peach";
+}
+
+/** Plan J2: the patient's recovery check-ins, newest warning signs first in mind. */
+function RecoveryStrip({
+  r,
+}: {
+  r: NonNullable<ProcedurePlanDoctorView["recovery"]>;
+}) {
+  const [open, setOpen] = useState(r.warnings > 0);
+  return (
+    <div className="ms-13 flex flex-col gap-2 rounded-xl border border-border bg-background p-3">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <HeartPulse className="size-4 text-hue-rose" aria-hidden />
+        <span className="font-semibold">Recovery</span>
+        <span className="text-muted-foreground tabular-nums">
+          {r.day == null
+            ? `${r.days} days of check-ins after the procedure`
+            : r.active
+              ? `Day ${r.day} of ${r.days}`
+              : `Check-ins ended (${r.checkins.length} of ${r.days + 1} days)`}
+        </span>
+        {r.warnings ? (
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 font-medium",
+              HUE_TILE.rose,
+            )}
+          >
+            {r.warnings} day{r.warnings === 1 ? "" : "s"} with warning signs
+          </span>
+        ) : null}
+        {r.checkins.length ? (
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            className="ms-auto text-xs font-medium text-hue-teal hover:underline"
+            aria-expanded={open}
+          >
+            {open ? "Hide check-ins" : "Show check-ins"}
+          </button>
+        ) : null}
+      </div>
+      {r.checkins.length ? (
+        <div className="flex flex-wrap gap-1.5" aria-label="Pain by day">
+          {r.checkins.map((c) => (
+            <span
+              key={c.id}
+              title={`Day ${c.day}: pain ${c.pain}/10${c.warn ? `, ${c.reasons.join(", ")}` : ""}`}
+              className={cn(
+                "inline-flex flex-col items-center rounded-lg px-2 py-1 text-[11px] leading-tight tabular-nums",
+                HUE_TILE[painHue(c.pain, c.warn)],
+              )}
+            >
+              <span>Day {c.day}</span>
+              <span className="font-semibold">{c.pain}/10</span>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">No check-ins yet.</p>
+      )}
+      {open ? (
+        <ul className="flex flex-col gap-2">
+          {[...r.checkins].reverse().map((c) => (
+            <li
+              key={c.id}
+              className={cn(
+                "flex items-start gap-3 rounded-lg p-2 text-xs",
+                c.warn ? "bg-hue-rose-soft/60" : "bg-muted/50",
+              )}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold tabular-nums">
+                  Day {c.day} · {c.date} · pain {c.pain}/10
+                </p>
+                <p className="text-muted-foreground">
+                  Fever: {c.fever ? "yes" : "no"} · Bleeding:{" "}
+                  {LEVEL[c.bleeding] ?? c.bleeding} · Swelling or redness:{" "}
+                  {LEVEL[c.swelling] ?? c.swelling}
+                </p>
+                {c.warn ? (
+                  <p className="font-medium text-hue-rose">
+                    {c.reasons.join(", ")}
+                  </p>
+                ) : null}
+                {c.note ? <p className="mt-1">&ldquo;{c.note}&rdquo;</p> : null}
+              </div>
+              {c.photoUrl ? (
+                <a
+                  href={c.photoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={c.photoUrl}
+                    alt={`Wound photo, day ${c.day}`}
+                    className="size-16 rounded-lg object-cover"
+                  />
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
