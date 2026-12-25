@@ -48,6 +48,7 @@ import {
   Smile,
   Syringe,
   Baby,
+  BookOpenText,
   CalendarHeart,
   Droplet,
   MessagesSquare,
@@ -156,6 +157,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/feedback", label: "Feedback", icon: Smile },
       { href: "/doctor/messages", label: "Messages", icon: MessagesSquare },
       { href: "/doctor/quick-replies", label: "Quick replies", icon: Zap },
+      { href: "/doctor/handouts", label: "Patient leaflets", icon: BookOpenText },
       { href: "/doctor/questions", label: "Open questions", labelKey: "qa.dTitle", icon: MessageCircleQuestion },
       { href: "/doctor/articles", label: "My articles", labelKey: "articles.dTitle", icon: NotebookPen },
       { href: "/doctor/announcements", label: "Announcements", icon: Megaphone },
@@ -381,6 +383,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/children", label: "Child health", icon: Baby },
       { href: "/patient/pregnancy", label: "Pregnancy", icon: CalendarHeart },
       { href: "/patient/cycle", label: "Period tracker", icon: Droplet },
+      { href: "/patient/handouts", label: "Leaflets", icon: BookOpenText },
       {
         href: "/patient/vaccines",
         label: "Vaccines",

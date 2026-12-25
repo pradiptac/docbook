@@ -416,6 +416,8 @@ model DoctorProfile {
   morningBriefDate     String?
   /// Plan D4: show patients' thank-you notes on the public profile (off unless turned on).
   showThankYous        Boolean   @default(false)
+  /// Plan F3: leaflets this doctor wrote.
+  handouts             Handout[]
 }
 
 model Speciality {
@@ -1338,6 +1340,9 @@ model Appointment {
   @@index([practiceLocationId])
   @@index([associationId])
   @@index([familyMemberId])
+  /// Plan F3: leaflets the doctor gave at this visit.
+  handouts             VisitHandout[]
+
   @@index([clinicBranchId, queueDate])
   @@index([doctorProfileId, queueDate])
   @@index([opdCounterId, queueDate])
@@ -2904,6 +2909,43 @@ model CycleSettings {
   updatedAt        DateTime @updatedAt
 
   @@map("cycle_settings")
+}
+
+/// Plan F3: a leaflet a doctor wrote. Built-in leaflets live in code.
+/// Bodies use a light format: "## " heading lines, "- " bullet lines, other lines are paragraphs.
+model Handout {
+  id              String        @id @default(cuid())
+  doctorProfileId String
+  title           String
+  titleHi         String?
+  bodyEn          String
+  bodyHi          String?
+  tags            String[]      @default([])
+  uses            Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  doctor          DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId])
+  @@map("handout")
+}
+
+/// Plan F3: a copy of a leaflet given at a visit, so later edits don't change what the patient got.
+model VisitHandout {
+  id            String      @id @default(cuid())
+  appointmentId String
+  /// "builtin:<key>" or "custom:<handout id>".
+  handoutKey    String
+  title         String
+  titleHi       String?
+  bodyEn        String
+  bodyHi        String?
+  readAt        DateTime?
+  createdAt     DateTime    @default(now())
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId, handoutKey])
+  @@map("visit_handout")
 }
 
 /// Staff roster (C6).
