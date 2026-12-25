@@ -76,11 +76,11 @@ model User {
   labBookings             LabBooking[]
   labSuggestions          LabSuggestion[]
   wellnessReminder        WellnessReminder?
+  secondOpinions          SecondOpinion[]           @relation("SecondOpinionPatient")
 
   @@unique([email])
   @@unique([phone])
   @@map("user")
-  secondOpinions SecondOpinion[] @relation("SecondOpinionPatient")
 }
 
 model UserDevice {
@@ -381,8 +381,8 @@ model DoctorProfile {
   usageEvents          UsageEvent[]
   appointments         Appointment[]
   prescriptions        Prescription[]
-  referralsSent        DoctorReferral[]          @relation("ReferralFrom")
-  referralsReceived    DoctorReferral[]          @relation("ReferralTo")
+  referralsSent        DoctorReferral[]            @relation("ReferralFrom")
+  referralsReceived    DoctorReferral[]            @relation("ReferralTo")
   reviews              DoctorReview[]
   waitlistEntries      AppointmentWaitlist[]
   scheduleExceptions   ScheduleException[]
@@ -407,21 +407,21 @@ model DoctorProfile {
   listingStats         ListingStatDay[]
   assistants           DoctorAssistant[]
   assistantInvitations DoctorAssistantInvitation[]
+  secondOpinions       SecondOpinion[]
+  /// Plan D3: the 7 am "your day" notice. On unless the doctor turns it off.
+  morningBrief         Boolean                     @default(true)
+  /// IST date (YYYY-MM-DD) of the last morning notice, so it goes once a day.
+  morningBriefDate     String?
+  /// Plan D4: show patients' thank-you notes on the public profile (off unless turned on).
+  showThankYous        Boolean                     @default(false)
+  /// Plan F3: leaflets this doctor wrote.
+  handouts             Handout[]
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
   @@index([departmentId])
   @@index([landingTemplateId])
   @@map("doctor_profile")
-  secondOpinions SecondOpinion[]
-  /// Plan D3: the 7 am "your day" notice. On unless the doctor turns it off.
-  morningBrief         Boolean   @default(true)
-  /// IST date (YYYY-MM-DD) of the last morning notice, so it goes once a day.
-  morningBriefDate     String?
-  /// Plan D4: show patients' thank-you notes on the public profile (off unless turned on).
-  showThankYous        Boolean   @default(false)
-  /// Plan F3: leaflets this doctor wrote.
-  handouts             Handout[]
 }
 
 model Speciality {
@@ -1339,6 +1339,8 @@ model Appointment {
   clinicReview     ClinicReview?
   abdmCareContext  AbdmCareContext?
   instantConsult   InstantConsult?
+  /// Plan F3: leaflets the doctor gave at this visit.
+  handouts         VisitHandout[]
 
   @@index([doctorProfileId, startsAt])
   @@index([patientUserId, startsAt])
@@ -1346,9 +1348,6 @@ model Appointment {
   @@index([practiceLocationId])
   @@index([associationId])
   @@index([familyMemberId])
-  /// Plan F3: leaflets the doctor gave at this visit.
-  handouts             VisitHandout[]
-
   @@index([clinicBranchId, queueDate])
   @@index([doctorProfileId, queueDate])
   @@index([opdCounterId, queueDate])
@@ -1358,8 +1357,8 @@ model Appointment {
 
 /// Lightweight Rx after a visit — not a full EMR.
 model Prescription {
-  id              String   @id @default(cuid())
-  appointmentId   String   @unique
+  id              String    @id @default(cuid())
+  appointmentId   String    @unique
   doctorProfileId String
   patientUserId   String
   notes           String?
@@ -1381,12 +1380,12 @@ model Prescription {
   /// The template applied, when startedFrom = template.
   templateId      String?
   signedAt        DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  appointment Appointment        @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
-  doctor      DoctorProfile      @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
-  patient     User               @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  appointment Appointment           @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  doctor      DoctorProfile         @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  patient     User                  @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
   items       PrescriptionItem[]
   versions    PrescriptionVersion[]
 
@@ -4344,15 +4343,15 @@ model SecondOpinion {
 /// A staff member's own check-in and check-out for a day at a clinic,
 /// compared with their roster shifts.
 model StaffAttendance {
-  id          String    @id @default(cuid())
-  clinicId    String
-  userId      String
+  id         String    @id @default(cuid())
+  clinicId   String
+  userId     String
   /// IST calendar day.
-  date        DateTime  @db.Date
-  checkInAt   DateTime
-  checkOutAt  DateTime?
-  note        String?
-  createdAt   DateTime  @default(now())
+  date       DateTime  @db.Date
+  checkInAt  DateTime
+  checkOutAt DateTime?
+  note       String?
+  createdAt  DateTime  @default(now())
 
   @@unique([clinicId, userId, date])
   @@index([clinicId, date])
@@ -4367,20 +4366,20 @@ enum DeskPaymentMethod {
 
 /// Money taken at the front desk for a visit (fee paid in hand).
 model DeskPayment {
-  id              String            @id @default(cuid())
-  clinicId        String
-  appointmentId   String?
+  id            String            @id @default(cuid())
+  clinicId      String
+  appointmentId String?
   /// Who paid, when it isn't a booked visit (walk-in without a booking).
-  label           String?
-  amountPaise     Int
-  method          DeskPaymentMethod
+  label         String?
+  amountPaise   Int
+  method        DeskPaymentMethod
   /// IST day it counts towards (the day close).
-  date            DateTime          @db.Date
-  collectedById   String
+  date          DateTime          @db.Date
+  collectedById String
   /// Set when removed by mistake; kept for the record.
-  voidedAt        DateTime?
-  voidedById      String?
-  createdAt       DateTime          @default(now())
+  voidedAt      DateTime?
+  voidedById    String?
+  createdAt     DateTime          @default(now())
 
   @@index([clinicId, date])
   @@index([appointmentId])
@@ -4390,20 +4389,20 @@ model DeskPayment {
 /// End-of-day cash closing for a clinic: what the desk recorded, what was
 /// counted in the drawer, and the difference.
 model DayClose {
-  id                String   @id @default(cuid())
-  clinicId          String
-  date              DateTime @db.Date
-  cashPaise         Int
-  upiPaise          Int
-  cardPaise         Int
-  onlinePaise       Int
-  countedCashPaise  Int
+  id               String   @id @default(cuid())
+  clinicId         String
+  date             DateTime @db.Date
+  cashPaise        Int
+  upiPaise         Int
+  cardPaise        Int
+  onlinePaise      Int
+  countedCashPaise Int
   /// countedCashPaise - cashPaise (negative = short).
-  differencePaise   Int
-  visits            Int
-  note              String?
-  closedById        String
-  closedAt          DateTime @default(now())
+  differencePaise  Int
+  visits           Int
+  note             String?
+  closedById       String
+  closedAt         DateTime @default(now())
 
   @@unique([clinicId, date])
   @@map("day_close")
@@ -4527,14 +4526,14 @@ model VisitQuestion {
 /// Plan D3: a doctor's saved replies for patient messages.
 /// {patient} and {doctor} are filled in when the reply is used.
 model DoctorQuickReply {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   doctorProfileId String
   title           String
   body            String
-  uses            Int      @default(0)
+  uses            Int       @default(0)
   lastUsedAt      DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@index([doctorProfileId, uses])
   @@map("doctor_quick_reply")
@@ -4628,21 +4627,81 @@ model VisitNoteTemplate {
 
 /// Plan E3: medicines a household keeps at home, with expiry dates.
 model HomeMedicine {
-  id                String    @id @default(cuid())
-  userId            String
-  name              String
-  strength          String?
+  id               String    @id @default(cuid())
+  userId           String
+  name             String
+  strength         String?
   /// tablet | capsule | syrup | drops | cream | inhaler | injection | other
-  form              String?
-  quantity          String?
+  form             String?
+  quantity         String?
   /// First day it may no longer be used (strips show month/year: stored as the 1st of the next month).
-  expiresOn         DateTime? @db.Date
-  note              String?
-  expiryNotifiedAt  DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  expiresOn        DateTime? @db.Date
+  note             String?
+  expiryNotifiedAt DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@index([userId])
   @@index([expiresOn])
   @@map("home_medicine")
+}
+
+/// Plan I1: a short daily health tip or a weekly true-or-false quiz. Library
+/// rows have no doctor or clinic; a doctor or clinic can pin their own for
+/// patients who have visited them.
+model HealthTip {
+  id              String          @id @default(cuid())
+  /// Built-in library key, so the starter library is added once.
+  key             String?         @unique
+  /// "tip" | "quiz"
+  kind            String          @default("tip")
+  /// Tip title, or the quiz statement to judge true or false.
+  title           String
+  titleHi         String?
+  /// Tip text, or the quiz explanation shown after answering.
+  body            String
+  bodyHi          String?
+  /// Quiz only: whether the statement is true.
+  answer          Boolean?
+  /// heart | sugar | food | water | move | sleep | mind | child | pregnancy | elder | season | medicine | hygiene | general
+  topic           String          @default("general")
+  /// Who it suits (child, pregnancy, older, hypertension, diabetes, thyroid, weight, women, men); empty = everyone.
+  audience        String[]
+  /// IST months 1 to 12 when it applies; empty = all year.
+  months          Int[]
+  active          Boolean         @default(true)
+  doctorProfileId String?
+  clinicId        String?
+  pinFrom         DateTime?       @db.Date
+  pinUntil        DateTime?       @db.Date
+  createdByUserId String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  views           HealthTipView[]
+
+  @@index([kind, active])
+  @@index([doctorProfileId])
+  @@index([clinicId])
+  @@map("health_tip")
+}
+
+/// One patient seeing one tip (shown, marked helpful) or answering one quiz.
+model HealthTipView {
+  id         String    @id @default(cuid())
+  userId     String
+  tipId      String
+  /// IST day it was first shown, yyyy-mm-dd.
+  day        String
+  helpful    Boolean?
+  /// Quiz only.
+  choice     Boolean?
+  correct    Boolean?
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+  tip        HealthTip @relation(fields: [tipId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tipId])
+  @@index([tipId])
+  @@index([userId, day])
+  @@map("health_tip_view")
 }

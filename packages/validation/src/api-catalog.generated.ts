@@ -1948,6 +1948,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/tips",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan I1: the tip and quiz library with how often each was shown, marked helpful and answered."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/tips",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Add a tip or quiz: `{ kind, title, body, titleHi?, bodyHi?, answer?, topic, audience[], months[], active? }`"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/tips/{id}",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan I1: edit a library tip or quiz, or send only `{ active }` to switch it on or off."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/users",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -5820,6 +5853,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/daily-tip",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I1: today's health tip and this week's quiz (`?lang=hi` for Hindi where written). Showing them records them as seen."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/daily-tip/helpful",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I1: \"Was this helpful?\" on a tip you were shown. `{ tipId, helpful: boolean | null }`"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/daily-tip/quiz",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I1: answer this week's quiz. `{ tipId, choice: boolean, lang? }`; answering earns care points once."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/diary",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (PATIENT)",
@@ -7013,6 +7079,42 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "One person's health timeline. `?member=self|<familyMemberId>&months=24` (own family only)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/tips",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Plan I1: tips a doctor (`?scope=doctor`) or clinic (`?scope=clinic`) pinned for patients who have visited, with how often they were shown."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/tips",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ scope, title, body, titleHi?, bodyHi?, topic?, pinFrom?, pinUntil? }` (dates yyyy-mm-dd; up to 90 days)"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/me/tips/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Plan I1: edit a pinned tip, or send only `{ scope, active }` to switch it on or off."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/tips/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Remove a pinned tip (`?scope=clinic` for a clinic tip)."
   },
   {
     "method": "GET",

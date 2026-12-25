@@ -22,6 +22,8 @@ export * from "./child-health";
 export * from "./pregnancy";
 export * from "./cycle";
 export * from "./handout-library";
+export * from "./tip-library";
+export * from "./daily-tips";
 export * from "./handouts";
 export * from "./announcements";
 export * from "./messages";

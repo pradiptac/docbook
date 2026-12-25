@@ -614,6 +614,19 @@ export type MessageTree = {
     sLarger: string;
     sForParent: string;
     sForParentHint: string;
+    tipTitle: string;
+    tipFrom: string;
+    tipHelpful: string;
+    tipNotHelpful: string;
+    tipThanks: string;
+    quizTitle: string;
+    quizAsk: string;
+    quizTrue: string;
+    quizFalse: string;
+    quizRight: string;
+    quizWrong: string;
+    quizPoints: string;
+    quizNext: string;
     dcTitle: string;
     dcOpen: string;
     dcMorning: string;
@@ -2148,6 +2161,19 @@ export const en: MessageTree = {
     sLarger: "Extra large",
     sForParent: "Simple mode for {name}",
     sForParentHint: "Bigger text and four big buttons on their Home page. We'll tell them.",
+    tipTitle: "Today's tip",
+    tipFrom: "From {name}",
+    tipHelpful: "Helpful",
+    tipNotHelpful: "Not for me",
+    tipThanks: "Thanks for telling us",
+    quizTitle: "Quick quiz",
+    quizAsk: "True or false?",
+    quizTrue: "True",
+    quizFalse: "False",
+    quizRight: "That's right",
+    quizWrong: "Not quite",
+    quizPoints: "+{count} care points",
+    quizNext: "A new quiz every Monday",
     dcTitle: "How to take your medicines",
     dcOpen: "Dose chart",
     dcMorning: "Morning",

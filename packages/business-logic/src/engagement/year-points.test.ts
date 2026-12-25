@@ -51,6 +51,7 @@ describe("care points", () => {
       diary: 2,
       vaccine: 10,
       programme: 30,
+      quiz: 5,
     });
     expect(pointsTable(1).reading).toBe(1);
   });

@@ -1,6 +1,7 @@
 /** Portal route segments that must never become a public clinic slug. */
 export const RESERVED_CLINIC_SLUGS = new Set([
   "settings",
+  "tips",
   "appointments",
   "analytics",
   "api-keys",
