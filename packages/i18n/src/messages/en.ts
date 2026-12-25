@@ -614,6 +614,28 @@ export type MessageTree = {
     sLarger: string;
     sForParent: string;
     sForParentHint: string;
+    dcTitle: string;
+    dcOpen: string;
+    dcMorning: string;
+    dcAfternoon: string;
+    dcEvening: string;
+    dcNight: string;
+    dcWhenNeeded: string;
+    dcWeekly: string;
+    dcTick: string;
+    dcDays: string;
+    dcOngoing: string;
+    dcFrom: string;
+    dcPrint: string;
+    dcBack: string;
+    raListen: string;
+    raPause: string;
+    raResume: string;
+    raStop: string;
+    raSlower: string;
+    raNoVoice: string;
+    raSummary: string;
+    raMeds: string;
     visitSummary: string;
     visitNotDone: string;
     visitNotes: string;
@@ -2123,6 +2145,28 @@ export const en: MessageTree = {
     sLarger: "Extra large",
     sForParent: "Simple mode for {name}",
     sForParentHint: "Bigger text and four big buttons on their Home page. We'll tell them.",
+    dcTitle: "How to take your medicines",
+    dcOpen: "Dose chart",
+    dcMorning: "Morning",
+    dcAfternoon: "Afternoon",
+    dcEvening: "Evening",
+    dcNight: "Night",
+    dcWhenNeeded: "Only when needed",
+    dcWeekly: "Once a week",
+    dcTick: "Tick a box each time you take a dose.",
+    dcDays: "{count} days",
+    dcOngoing: "Until your doctor says stop",
+    dcFrom: "From {doctor} · visit on {date}",
+    dcPrint: "Print chart",
+    dcBack: "Back",
+    raListen: "Listen",
+    raPause: "Pause",
+    raResume: "Resume",
+    raStop: "Stop",
+    raSlower: "Slower",
+    raNoVoice: "This device may not have a voice for this language.",
+    raSummary: "Listen to the summary",
+    raMeds: "Listen to your medicines",
     visitSummary: "Visit summary",
     visitNotDone: "This visit hasn't happened yet. Fill in the check-in so your doctor is ready for you.",
     visitNotes: "Doctor's notes",

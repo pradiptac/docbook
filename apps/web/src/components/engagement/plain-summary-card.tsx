@@ -5,14 +5,18 @@ import {
   Stethoscope,
 } from "lucide-react";
 import type { PlainSummary } from "@docbook/business-logic";
+import { ReadAloud } from "@/components/accessibility/read-aloud";
 
 /** "In short": why you came, what the doctor found, what to do, when to get help. */
 export function PlainSummaryCard({
   summary,
   compact = false,
+  listenLabel,
 }: {
   summary: PlainSummary;
   compact?: boolean;
+  /** Plan H2: show a Listen button with this label (the summary is in English). */
+  listenLabel?: string;
 }) {
   if (summary.empty) return null;
   const rows = [
@@ -43,6 +47,17 @@ export function PlainSummaryCard({
           In short
         </h2>
       )}
+      {listenLabel ? (
+        <ReadAloud
+          lang="en"
+          label={listenLabel}
+          text={[
+            ...rows.map((r) => `${r.label}: ${r.text}`),
+            ...(summary.todo.length ? ["What to do:", ...summary.todo.map((x) => x.replace(/^•\s*/, ""))] : []),
+            summary.watchFor ?? "",
+          ]}
+        />
+      ) : null}
       {rows.map((r) => (
         <div key={r.label} className="flex items-start gap-3">
           <span

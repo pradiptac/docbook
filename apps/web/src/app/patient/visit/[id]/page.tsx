@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Award, CalendarClock,
+import { Award, CalendarCheck2, CalendarClock,
   CalendarPlus, ClipboardCheck, FileText, MapPin, Pill, Star } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { currentVerifyCodes, listVisitCertificates, plainVisitSummary, visitSummary } from "@docbook/business-logic";
@@ -25,6 +25,7 @@ import { Archive } from "lucide-react";
 import { PlainSummaryCard } from "@/components/engagement/plain-summary-card";
 import { VisitQuestions } from "@/components/engagement/visit-questions";
 import { HandoutList } from "@/components/handouts/handout-list";
+import { ReadAloud } from "@/components/accessibility/read-aloud";
 import { listPatientHandouts } from "@docbook/business-logic";
 import { QueuePosition } from "@/components/engagement/queue-position";
 import { todayIstDateString } from "@docbook/business-logic";
@@ -139,7 +140,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
         </div>
       ) : null}
 
-      {plain ? <PlainSummaryCard summary={plain} /> : null}
+      {plain ? <PlainSummaryCard summary={plain} listenLabel={t("engage.raSummary")} /> : null}
 
       {handouts.length ? (
         <section className="flex flex-col gap-2" aria-labelledby="visit-handouts-h">
@@ -206,6 +207,10 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
                 <FileText className="size-4" aria-hidden />
                 PDF
               </a>
+              <Link href={`/dose-chart/${v.prescription.id}`} className="uv-btn-secondary h-9 text-sm">
+                <CalendarCheck2 className="size-4 text-hue-peach" aria-hidden />
+                {t("engage.dcOpen")}
+              </Link>
               <RemindMeButton prescriptionId={v.prescription.id} initiallyOn={v.remindersOn} />
               {visitCode ? (
                 <ShareRxButton
@@ -218,6 +223,15 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
             </div>
           </div>
           <RxLanguagePicker value={rxLang} />
+          {/* Plan H2: medicines read aloud in the chosen prescription language. */}
+          <ReadAloud
+            lang={rxLang}
+            label={t("engage.raMeds")}
+            text={v.prescription.items.map(
+              (i) =>
+                `${i.medicineName}. ${patientRxInstruction(i, rxLang) ?? [i.dosage, i.frequency, i.timing, i.duration].filter(Boolean).join(", ")}${i.instructions ? `. ${i.instructions}` : ""}.`,
+            )}
+          />
           <ul className="divide-y divide-border rounded-xl border border-border">
             {v.prescription.items.map((i) => (
               <li key={i.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
