@@ -17,6 +17,8 @@ import {
   StateView,
   ToggleRow,
 } from "@/components/ui";
+import { router } from "expo-router";
+import { TileHeading } from "@/components/visit-extras";
 import { api } from "@/lib/api";
 import { minuteLabel } from "@/lib/format";
 import { colors } from "@/lib/theme";
@@ -148,6 +150,16 @@ export default function MedicinesScreen() {
             </Panel>
           ))}
         </StateView>
+        {/* Plan E3: what is kept at home, and a link to the current list. */}
+        <Panel style={{ gap: 6 }}>
+          <TileHeading
+            icon="archive-outline"
+            hue="peach"
+            title="Medicine cabinet at home"
+            hint="Track expiry dates, see what you already have, and share your medicine list."
+          />
+          <LinkButton label="Open the cabinet" onPress={() => router.push("/cabinet")} />
+        </Panel>
       </ScrollView>
     </Screen>
   );

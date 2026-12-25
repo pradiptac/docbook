@@ -1,5 +1,5 @@
 import { prisma } from "@docbook/database";
-import { answerFeeling, queuePosition, visitSummary } from "@docbook/business-logic";
+import { alreadyHaveAtHome, answerFeeling, queuePosition, visitSummary } from "@docbook/business-logic";
 import { meRoute, readJson } from "@/lib/me-route";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -8,9 +8,14 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function GET(request: Request, context: Ctx) {
   const { id } = await context.params;
   const queueOnly = new URL(request.url).searchParams.get("queue") === "1";
-  return meRoute(async (userId) =>
-    queueOnly ? { queue: await queuePosition(prisma, userId, id) } : visitSummary(prisma, userId, id),
-  );
+  return meRoute(async (userId) => {
+    if (queueOnly) return { queue: await queuePosition(prisma, userId, id) };
+    const summary = await visitSummary(prisma, userId, id);
+    // Plan E3: prescribed medicines the household already keeps at home (for the app).
+    const names = summary.prescription?.items.map((i) => i.medicineName) ?? [];
+    const atHome = names.length ? await alreadyHaveAtHome(prisma, userId, names).catch(() => ({})) : {};
+    return { ...summary, atHome };
+  });
 }
 
 /** After-visit check-in: `{ feeling: "better" | "same" | "worse" }`. */

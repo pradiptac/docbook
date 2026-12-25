@@ -3,6 +3,7 @@ import { Linking, Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type {
+  AtHomeMatch,
   PlainVisitSummary,
   ThankYouNote,
   VisitQuestion,
@@ -497,5 +498,33 @@ export function ThanksPanel({
         </>
       )}
     </Panel>
+  );
+}
+
+function ddmmyyyy(key: string) {
+  const [y, m, d] = key.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/** Plan E3: the prescribed medicine is already in the home cabinet. */
+export function AtHomeHint({ home }: { home: AtHomeMatch }) {
+  const expired = home.status === "expired";
+  const until = home.usableUntil ? ddmmyyyy(home.usableUntil) : null;
+  const hue: Hue = expired ? "rose" : "lavender";
+  return (
+    <Pressable
+      onPress={() => router.push("/cabinet")}
+      accessibilityRole="link"
+      style={{ flexDirection: "row", gap: 6, alignItems: "flex-start", backgroundColor: hues[hue].soft, borderRadius: 8, padding: 8 }}
+    >
+      <Ionicons name="archive-outline" size={14} color={hues[hue].ink} style={{ marginTop: 1 }} />
+      <Text style={{ flex: 1, color: hues[hue].ink, fontSize: 13, fontWeight: "600" }}>
+        {expired
+          ? `The ${home.name} at home expired on ${until}. Buy fresh and throw the old one away.`
+          : `You may already have this at home: ${home.name}${home.quantity ? ` (${home.quantity})` : ""}${
+              until ? `, use by ${until}` : ""
+            }. Check before buying.`}
+      </Text>
+    </Pressable>
   );
 }

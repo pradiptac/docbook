@@ -17,7 +17,9 @@ const NATIVE: Array<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/patient\/prescriptions/, () => "/prescriptions"],
   [/^\/patient\/invoices/, () => "/invoices"],
   [/^\/patient\/reviews/, () => "/reviews"],
+  [/^\/patient\/medicines#cabinet/, () => "/cabinet"],
   [/^\/patient\/medicines/, () => "/medicines"],
+  [/^\/patient\/health#doctor-reviews/, () => "/report-reviews"],
   [/^\/patient\/health/, () => "/health"],
   [/^\/patient\/vaccines/, () => "/vaccines"],
   [/^\/patient\/family/, () => "/family"],
@@ -45,6 +47,7 @@ const NATIVE: Array<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/doctor\/outcomes/, () => "/outcomes"],
   [/^\/doctor\/thank-you-notes/, () => "/thank-you-notes"],
   [/^\/doctor\/quick-replies/, () => "/quick-replies"],
+  [/^\/doctor\/report-reviews/, () => "/doctor-reports"],
   [/^\/doctor\/prescriptions/, () => "/prescriptions"],
   [/^\/doctor\/?$/, () => "/(app)/doctor-home"],
   [/^\/clinic\/front-desk/, () => "/(app)/front-desk"],
@@ -63,8 +66,15 @@ export function openDocbookHref(href: string | null | undefined, title = "Doctor
     void WebBrowser.openBrowserAsync(href);
     return;
   }
+  // Keep the #section so links like /patient/medicines#cabinet can open their own screen.
+  let hash = "";
+  try {
+    hash = new URL(href, API_BASE_URL).hash;
+  } catch {
+    hash = "";
+  }
   for (const [re, to] of NATIVE) {
-    const m = re.exec(path);
+    const m = re.exec(path + hash) ?? re.exec(path);
     if (m) {
       router.push(to(m));
       return;
