@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { CalendarCheck, CalendarClock } from "lucide-react";
+import { CalendarCheck, CalendarClock, HeartPulse } from "lucide-react";
 import type {
   ProcedurePlanDoctorView,
   ProcedureTemplate,
@@ -25,9 +25,16 @@ export function DoctorProcedures({
     [],
   );
   const changeStatus = useStatusChange(replace, setError);
-  const upcoming = plans.filter((p) => p.status === "planned");
+  const inRecovery = (p: ProcedurePlanDoctorView) =>
+    p.status !== "cancelled" && !!p.recovery?.active;
+  const recovering = plans
+    .filter(inRecovery)
+    .sort((a, b) => (b.recovery?.warnings ?? 0) - (a.recovery?.warnings ?? 0));
+  const upcoming = plans.filter(
+    (p) => p.status === "planned" && !inRecovery(p),
+  );
   const recent = plans
-    .filter((p) => p.status !== "planned")
+    .filter((p) => p.status !== "planned" && !inRecovery(p))
     .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt));
 
   const row = (p: ProcedurePlanDoctorView) =>
@@ -58,6 +65,15 @@ export function DoctorProcedures({
         <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
+      ) : null}
+      {recovering.length ? (
+        <section className="uv-panel flex flex-col gap-3 p-4">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <HeartPulse className="size-4 text-hue-rose" aria-hidden />
+            In recovery
+          </h2>
+          {recovering.map(row)}
+        </section>
       ) : null}
       <section className="uv-panel flex flex-col gap-3 p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">

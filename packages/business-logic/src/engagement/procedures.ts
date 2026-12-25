@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import type { RecoveryNote as RecoveryNoteT } from "./procedure-library";
 import { AuthorizationError } from "../authz/permissions";
 import { istWallToUtc, utcToIstParts } from "../appointments/time";
 import { notifyUser } from "./inbox";
@@ -8,6 +9,13 @@ import {
   type ProcedureStep,
   type ProcedureStepKind,
 } from "./procedure-library";
+import {
+  checkinsFor,
+  clinicPhone,
+  cleanRecovery,
+  doctorRecovery,
+  recoveryView,
+} from "./procedure-recovery";
 
 /**
  * Plan J1: getting a patient ready for a procedure. The doctor plans it from a
@@ -145,6 +153,10 @@ type PlanRow = {
   infoHi: string | null;
   sentAt: Date | null;
   acknowledgedAt: Date | null;
+  recoveryDays: number;
+  reviewAfterDays: number | null;
+  reviewKind: string | null;
+  expect: unknown;
   createdAt: Date;
 };
 
@@ -206,6 +218,7 @@ function doctorView(
   p: PlanRow,
   patientName: string,
   forName: string | null,
+  checkins: Awaited<ReturnType<typeof checkinsFor>>,
   now: Date,
 ) {
   const steps = readSteps(p.steps);
@@ -231,6 +244,11 @@ function doctorView(
     patientName,
     forName,
     past: p.scheduledAt.getTime() < now.getTime(),
+    recoveryDays: p.recoveryDays,
+    reviewAfterDays: p.reviewAfterDays,
+    reviewKind: p.reviewKind,
+    expect: Array.isArray(p.expect) ? (p.expect as RecoveryNoteT[]) : [],
+    recovery: doctorRecovery(p, checkins, now),
   };
 }
 
@@ -246,11 +264,16 @@ async function doctorViews(db: PrismaClient, rows: PlanRow[], now: Date) {
     db,
     rows.map((r) => r.familyMemberId),
   );
+  const checkins = await checkinsFor(
+    db,
+    rows.map((r) => r.id),
+  );
   return rows.map((r) =>
     doctorView(
       r,
       names.get(r.patientUserId) ?? "Patient",
       r.familyMemberId ? (members.get(r.familyMemberId) ?? null) : null,
+      checkins,
       now,
     ),
   );
@@ -264,6 +287,10 @@ const templatesView = () =>
     steps: t.steps,
     infoEn: t.infoEn,
     infoHi: t.infoHi,
+    recoveryDays: t.recoveryDays,
+    reviewAfterDays: t.reviewAfterDays,
+    reviewKind: t.reviewKind,
+    expect: t.expect,
   }));
 
 /** The doctor's procedures: upcoming and the last 30 days (`appointmentId` narrows to one visit), plus the library. */
@@ -303,6 +330,11 @@ export async function doctorProcedures(
           OR: [
             { scheduledAt: { gte: new Date(now.getTime() - 30 * 24 * HOUR) } },
             { status: "planned" },
+            {
+              status: { not: "cancelled" },
+              scheduledAt: { gte: new Date(now.getTime() - 95 * 24 * HOUR) },
+              reviewAfterDays: { not: null },
+            },
           ],
         },
     orderBy: { scheduledAt: "asc" },
@@ -365,6 +397,7 @@ function cleanInput(input: PlanInput, templateKey: string, now: Date, prevAt?: D
     steps: cleanSteps(input.steps, templateKey),
     infoEn,
     infoHi: infoHi?.slice(0, 6000) ?? null,
+    ...cleanRecovery(input, templateKey),
   };
 }
 
@@ -518,18 +551,39 @@ export async function myProcedures(
     where: {
       patientUserId: userId,
       sentAt: { not: null },
-      scheduledAt: { gte: new Date(now.getTime() - 30 * 24 * HOUR) },
+      OR: [
+        { scheduledAt: { gte: new Date(now.getTime() - 30 * 24 * HOUR) } },
+        {
+          status: { not: "cancelled" },
+          scheduledAt: { gte: new Date(now.getTime() - 95 * 24 * HOUR) },
+          reviewAfterDays: { not: null },
+        },
+      ],
     },
     orderBy: { scheduledAt: "asc" },
     take: 50,
   })) as PlanRow[];
   const docs = await db.doctorProfile.findMany({
     where: { userId: { in: [...new Set(rows.map((r) => r.doctorUserId))] } },
-    select: { userId: true, displayName: true, user: { select: { name: true } } },
+    select: {
+      userId: true,
+      slug: true,
+      displayName: true,
+      user: { select: { name: true } },
+    },
   });
   const docName = new Map(
     docs.map((d) => [d.userId, d.displayName || d.user.name]),
   );
+  const docSlug = new Map(docs.map((d) => [d.userId, d.slug]));
+  const checkins = await checkinsFor(
+    db,
+    rows.map((r) => r.id),
+  );
+  const phones = new Map<string, string | null>();
+  for (const r of rows)
+    if (r.appointmentId && !phones.has(r.appointmentId) && r.scheduledAt <= now)
+      phones.set(r.appointmentId, await clinicPhone(db, r.appointmentId));
   const members = await memberNames(
     db,
     rows.map((r) => r.familyMemberId),
@@ -560,13 +614,19 @@ export async function myProcedures(
       next: next ? { text: next.text, atLabel: next.atLabel } : null,
       info: (lang === "hi" && p.infoHi) || p.infoEn,
       acknowledgedAt: p.acknowledgedAt?.toISOString() ?? null,
+      recovery: recoveryView(p, checkins, lang, now),
+      phone: p.appointmentId ? (phones.get(p.appointmentId) ?? null) : null,
+      bookHref: docSlug.has(p.doctorUserId)
+        ? `/book/${docSlug.get(p.doctorUserId)}`
+        : null,
     };
   };
   const all = rows.map(view);
   return {
     lang,
     upcoming: all.filter((p) => p.upcoming),
-    past: all.filter((p) => !p.upcoming).reverse(),
+    recovery: all.filter((p) => !p.upcoming && p.recovery),
+    past: all.filter((p) => !p.upcoming && !p.recovery).reverse(),
   };
 }
 

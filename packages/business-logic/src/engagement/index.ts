@@ -31,6 +31,7 @@ export * from "./health-checks";
 export * from "./voice-notes";
 export * from "./procedure-library";
 export * from "./procedures";
+export * from "./procedure-recovery";
 export * from "./handouts";
 export * from "./announcements";
 export * from "./messages";

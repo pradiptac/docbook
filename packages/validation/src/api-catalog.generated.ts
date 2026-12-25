@@ -7077,6 +7077,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Plan J1: tick off a preparation step, or untick it: `{ stepId, done }`."
   },
   {
+    "method": "POST",
+    "path": "/api/v1/me/procedures/{id}/checkin",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan J2: today's recovery check-in, or a change to it: `{ pain: 0-10, fever: boolean, bleeding: \"none\" | \"some\" | \"heavy\", swelling: \"none\" | \"same\" | \"worse\", note? }`. Warning signs alert the doctor and return the clinic's phone. `?lang=hi` for Hindi labels."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/procedures/{id}/photo",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan J2: a wound photo for today's check-in: multipart `file` (JPG, PNG or WebP up to 5 MB). Save the check-in first."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/me/profile-details",
     "area": "Me (signed-in user)",
@@ -8025,6 +8047,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "List or read requests"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/procedure-checkins/{id}/photo",
+    "area": "Procedure checkins",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Plan J2: a recovery check-in photo, for the patient or the doctor who planned the procedure."
   },
   {
     "method": "POST",
