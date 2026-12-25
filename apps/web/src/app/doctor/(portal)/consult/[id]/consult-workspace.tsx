@@ -36,6 +36,7 @@ import { formatDate, formatDateKey, formatIstDateTime } from "@/lib/format-ist";
 import { MedicineInput } from "@/components/prescriptions/medicine-input";
 import { RxSafetyPanel, type SafetyState } from "@/components/prescriptions/rx-safety-panel";
 import { RX_FORMS, RX_TIMINGS, restrictedForOnline, suggestRxQuantity } from "@docbook/validation";
+import { NoteTemplateBar } from "@/components/doctor-tools/note-template-bar";
 
 type RxLine = {
   medicineName: string;
@@ -621,6 +622,13 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
                 </label>
               ))}
             </div>
+            <NoteTemplateBar
+              note={note}
+              onApply={(next) => {
+                setNote((n) => ({ ...n, ...next }));
+                if (!diagnosis.trim() && next.assessment.trim()) setDiagnosis(next.assessment);
+              }}
+            />
             <div className="grid gap-2 sm:grid-cols-2">
               {(
                 [

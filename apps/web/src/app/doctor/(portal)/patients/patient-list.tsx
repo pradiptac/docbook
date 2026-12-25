@@ -6,6 +6,7 @@ import { BellRing, CalendarClock, Check, ChevronRight, History, Phone } from "lu
 import type { MyPatient } from "@docbook/business-logic";
 import { EntityAvatar } from "@/components/admin/people-ui";
 import { formatDate, formatIstDateTime } from "@/lib/format-ist";
+import { tagTone } from "@/lib/tag-tone";
 
 const STATE: Record<MyPatient["state"], { label: string; cls: string }> = {
   upcoming: { label: "Upcoming visit", cls: "bg-hue-lavender-soft text-hue-lavender" },
@@ -72,6 +73,15 @@ export function PatientList({ patients, canRemind = true }: { patients: MyPatien
                   </span>
                   {p.followUpDue ? <span>Follow-up {day(p.followUpDue)}</span> : null}
                 </span>
+                {p.tags.length ? (
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {p.tags.map((t) => (
+                      <span key={t} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tagTone(t)}`}>
+                        {t}
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
               </span>
             </Link>
             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}>{s.label}</span>

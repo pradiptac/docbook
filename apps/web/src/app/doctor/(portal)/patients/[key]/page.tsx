@@ -19,8 +19,9 @@ import {
   Video,
 } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getMyPatient, listCareVitals, patientProgress, type MyPatientDetail } from "@docbook/business-logic";
+import { getMyPatient, getPatientBook, listCareVitals, patientProgress, type MyPatientDetail } from "@docbook/business-logic";
 import { PatientProgressPanel } from "@/components/doctor-tools/patient-progress-panel";
+import { PatientBookCard } from "@/components/doctor-tools/patient-book-card";
 import { requireActingDoctorPage } from "@/lib/acting-doctor";
 import { formatDateKey, formatIstDateTime } from "@/lib/format-ist";
 import { CareVitalsPanel } from "@/components/clinical/care-vitals-panel";
@@ -125,6 +126,8 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
   const vitals = await listCareVitals(prisma, acting.actorUserId, "doctor", key).catch(() => []);
   // Progress over time is clinical: the doctor sees it, assistants do not.
   const progress = clinical ? await patientProgress(prisma, acting.doctorUserId, key).catch(() => null) : null;
+  // Plan E2: the doctor's private tags and note.
+  const book = clinical ? await getPatientBook(prisma, acting.doctorUserId, key).catch(() => null) : null;
 
   const who = [
     p.relationship && p.relationship !== "SELF" ? RELATION[p.relationship] : null,
@@ -190,6 +193,8 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
           </div>
         ) : null}
       </header>
+
+      {book ? <PatientBookCard patientKey={key} initial={book} /> : null}
 
       {progress ? <PatientProgressPanel progress={progress} /> : null}
 

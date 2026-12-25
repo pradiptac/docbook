@@ -2751,9 +2751,11 @@ model Announcement {
   title           String
   body            String
   href            String?
-  /// all | recent | branch
+  /// all | recent | branch | tag
   audience        String
   branchId        String?
+  /// Plan E2: the doctor's patient tag this went to (audience "tag").
+  tag             String?
   months          Int?
   recipients      Int      @default(0)
   createdAt       DateTime @default(now())
@@ -4415,4 +4417,40 @@ model ReportReview {
   @@index([patientUserId, createdAt])
   @@index([healthRecordId])
   @@map("report_review")
+}
+
+/// Plan E2: the doctor's own words about a patient. Only that doctor sees the
+/// note; tags also show (read-only) to the doctor's assistants.
+model DoctorPatientNote {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  patientUserId   String
+  familyMemberId  String?
+  /// patientUserId:familyMemberId (empty after the colon for the account holder).
+  patientKey      String
+  /// Lower-case labels, e.g. "diabetic", "needs hindi". At most 8.
+  tags            String[] @default([])
+  note            String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([doctorProfileId, patientKey])
+  @@index([doctorProfileId])
+  @@map("doctor_patient_note")
+}
+
+/// Plan E2: a doctor's visit-note template for a common complaint.
+model VisitNoteTemplate {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  title           String
+  chiefComplaint  String?
+  examination     String?
+  assessment      String?
+  plan            String?
+  uses            Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([doctorProfileId])
+  @@map("visit_note_template")
 }

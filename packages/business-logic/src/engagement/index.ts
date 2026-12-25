@@ -29,3 +29,4 @@ export * from "./doctor-tools";
 export * from "./outcomes";
 export * from "./report-reviews";
 export * from "./calendar";
+export * from "./patient-book";

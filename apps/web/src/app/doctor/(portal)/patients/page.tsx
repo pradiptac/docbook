@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Search } from "lucide-react";
+import { Megaphone, Search, Tags, X } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listMyPatients } from "@docbook/business-logic";
 import { requireActingDoctorPage } from "@/lib/acting-doctor";
 import { PageHeader } from "@/components/ui/page-header";
 import { PatientList } from "./patient-list";
+import { tagTone } from "@/lib/tag-tone";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -17,18 +18,20 @@ const FILTERS = [
 ] as const;
 type FilterKey = (typeof FILTERS)[number]["key"];
 
-async function Content({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string }> }) {
+async function Content({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; tag?: string }> }) {
   const sp = await searchParams;
   const acting = await requireActingDoctorPage("/doctor/patients", "patients");
   const filter: FilterKey = FILTERS.some((f) => f.key === sp.filter) ? (sp.filter as FilterKey) : "all";
   const q = (sp.q ?? "").slice(0, 80);
-  const data = await listMyPatients(prisma, acting.doctorUserId, { q, filter }).catch(() => null);
+  const tag = sp.tag?.trim().toLowerCase().slice(0, 24) || null;
+  const data = await listMyPatients(prisma, acting.doctorUserId, { q, filter, tag }).catch(() => null);
   if (!data) redirect("/register/doctor");
 
-  const href = (f: FilterKey) => {
+  const href = (f: FilterKey, t: string | null = tag) => {
     const p = new URLSearchParams();
     if (f !== "all") p.set("filter", f);
     if (q) p.set("q", q);
+    if (t) p.set("tag", t);
     const s = p.toString();
     return s ? `/doctor/patients?${s}` : "/doctor/patients";
   };
@@ -38,6 +41,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ q?: string; f
       <div className="flex flex-wrap items-center gap-2">
         <form action="/doctor/patients" className="relative w-full sm:w-72">
           {filter !== "all" ? <input type="hidden" name="filter" value={filter} /> : null}
+          {tag ? <input type="hidden" name="tag" value={tag} /> : null}
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
             name="q"
@@ -63,12 +67,43 @@ async function Content({ searchParams }: { searchParams: Promise<{ q?: string; f
           ))}
         </nav>
       </div>
+      {data.tags.length ? (
+        <nav className="flex flex-wrap items-center gap-1.5" aria-label="Filter by your tags">
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <Tags className="size-3.5" aria-hidden />
+            Your tags
+          </span>
+          {data.tags.map((t) => (
+            <Link
+              key={t.tag}
+              href={href(filter, tag === t.tag ? null : t.tag)}
+              aria-current={tag === t.tag ? "page" : undefined}
+              className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium ${tagTone(t.tag)} ${
+                tag === t.tag ? "ring-2 ring-current ring-offset-1 ring-offset-background" : "opacity-90 hover:opacity-100"
+              }`}
+            >
+              {t.tag}
+              <span className="tabular-nums opacity-70">{t.count}</span>
+              {tag === t.tag ? <X className="size-3" aria-hidden /> : null}
+            </Link>
+          ))}
+          {tag && acting.as === "doctor" ? (
+            <Link
+              href={`/doctor/announcements?tag=${encodeURIComponent(tag)}`}
+              className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-brand/40 px-3 text-xs font-medium text-brand hover:bg-brand-soft"
+            >
+              <Megaphone className="size-3.5" aria-hidden />
+              Message patients tagged “{tag}”
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
       <PatientList patients={data.patients} canRemind={acting.as === "doctor"} />
     </div>
   );
 }
 
-export default function DoctorPatientsPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string }> }) {
+export default function DoctorPatientsPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; tag?: string }> }) {
   return (
     <>
       <PageHeader

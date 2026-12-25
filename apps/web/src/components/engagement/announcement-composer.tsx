@@ -12,6 +12,7 @@ type Overview = {
   limit: number;
   audiences: { all: number; recent6: number; recent12: number };
   branches: { id: string; name: string; count: number }[];
+  tags?: { tag: string; count: number }[];
   history: {
     id: string;
     title: string;
@@ -20,6 +21,7 @@ type Overview = {
     audience: string;
     months: number | null;
     branch: string | null;
+    tag?: string | null;
     recipients: number;
     createdAt: string;
   }[];
@@ -27,15 +29,28 @@ type Overview = {
 
 const when = (iso: string) => formatDate(iso);
 
-export function AnnouncementComposer({ scope, data }: { scope: "clinic" | "doctor"; data: Overview }) {
+export function AnnouncementComposer({
+  scope,
+  data,
+  initialAudience,
+}: {
+  scope: "clinic" | "doctor";
+  data: Overview;
+  /** e.g. "tag:diabetic" from the patient list. */
+  initialAudience?: string;
+}) {
   const router = useRouter();
   const options = [
     { value: "all", label: `Everyone who has visited (${data.audiences.all})`, count: data.audiences.all },
     { value: "recent:6", label: `Seen in the last 6 months (${data.audiences.recent6})`, count: data.audiences.recent6 },
     { value: "recent:12", label: `Seen in the last 12 months (${data.audiences.recent12})`, count: data.audiences.recent12 },
     ...data.branches.map((b) => ({ value: `branch:${b.id}`, label: `${b.name} patients (${b.count})`, count: b.count })),
+    // Plan E2: patients the doctor tagged, e.g. "diabetic".
+    ...(data.tags ?? []).map((t) => ({ value: `tag:${t.tag}`, label: `Tagged “${t.tag}” (${t.count})`, count: t.count })),
   ];
-  const [audience, setAudience] = useState(options[0]!.value);
+  const [audience, setAudience] = useState(
+    initialAudience && options.some((o) => o.value === initialAudience) ? initialAudience : options[0]!.value,
+  );
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [href, setHref] = useState("");
@@ -65,6 +80,7 @@ export function AnnouncementComposer({ scope, data }: { scope: "clinic" | "docto
         audience: kind,
         months: kind === "recent" ? Number(arg) : null,
         branchId: kind === "branch" ? arg : null,
+        tag: kind === "tag" ? audience.slice(4) : null,
       }),
     }).catch(() => null);
     const out = res ? await res.json().catch(() => ({})) : {};
@@ -172,7 +188,7 @@ export function AnnouncementComposer({ scope, data }: { scope: "clinic" | "docto
                 <span className="line-clamp-2 text-xs text-muted-foreground">{h.body}</span>
                 <span className="text-[11px] text-muted-foreground">
                   {when(h.createdAt)} · {h.recipients} patients ·{" "}
-                  {h.audience === "branch" ? h.branch : h.audience === "recent" ? `last ${h.months} months` : "everyone"}
+                  {h.audience === "tag" ? `tagged “${h.tag}”` : h.audience === "branch" ? h.branch : h.audience === "recent" ? `last ${h.months} months` : "everyone"}
                 </span>
               </li>
             ))}

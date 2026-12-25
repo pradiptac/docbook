@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { tagsByPatientKey } from "./patient-book";
 import { appLink } from "./whatsapp";
 import { AuthorizationError } from "../authz/permissions";
 import { dateOnly, istDateString } from "./dates";
@@ -381,6 +382,8 @@ export type MyPatient = {
   lastRecallAt: string | null;
   /** False while a reminder sent in the last 14 days is still fresh, or before a first completed visit. */
   canRecall: boolean;
+  /** Plan E2: the doctor's own tags for this patient. */
+  tags: string[];
 };
 
 export type MyPatientFilter = "all" | "upcoming" | "due" | "overdue" | "lapsed";
@@ -393,9 +396,13 @@ export const patientKeyOf = (patientUserId: string, familyMemberId: string | nul
 export async function listMyPatients(
   db: PrismaClient,
   userId: string,
-  options: { q?: string; filter?: MyPatientFilter } = {},
+  options: { q?: string; filter?: MyPatientFilter; tag?: string | null } = {},
   now = new Date(),
-): Promise<{ patients: MyPatient[]; counts: Record<MyPatientFilter, number> }> {
+): Promise<{
+  patients: MyPatient[];
+  counts: Record<MyPatientFilter, number>;
+  tags: { tag: string; count: number }[];
+}> {
   const d = await doctorFor(db, userId);
   const select = {
     patientUserId: true,
@@ -404,7 +411,7 @@ export async function listMyPatients(
     patient: { select: { name: true, phone: true } },
     familyMember: { select: { fullName: true } },
   } as const;
-  const [rows, upcoming, followUps, recalls] = await Promise.all([
+  const [rows, upcoming, followUps, recalls, tagMap] = await Promise.all([
     db.appointment.findMany({
       where: { doctorProfileId: d.id, status: "COMPLETED" },
       orderBy: { startsAt: "desc" },
@@ -431,6 +438,7 @@ export async function listMyPatients(
       orderBy: { createdAt: "desc" },
       select: { userId: true, createdAt: true },
     }),
+    tagsByPatientKey(db, d.id),
   ]);
   const map = new Map<string, MyPatient>();
   const ensure = (r: (typeof rows)[number]) => {
@@ -450,6 +458,7 @@ export async function listMyPatients(
         state: "active",
         lastRecallAt: null,
         canRecall: true,
+        tags: tagMap.get(key) ?? [],
       };
       map.set(key, p);
     }
@@ -488,8 +497,14 @@ export async function listMyPatients(
     overdue: list.filter((p) => p.state === "overdue").length,
     lapsed: list.filter((p) => p.state === "lapsed").length,
   };
+  const tagCounts = new Map<string, number>();
+  for (const p of list) for (const t of p.tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
   const q = options.q?.trim().toLowerCase();
-  if (q) list = list.filter((p) => p.name.toLowerCase().includes(q) || (p.phone ?? "").includes(q));
+  if (q)
+    list = list.filter(
+      (p) => p.name.toLowerCase().includes(q) || (p.phone ?? "").includes(q) || p.tags.some((t) => t.includes(q)),
+    );
+  if (options.tag) list = list.filter((p) => p.tags.includes(options.tag!));
   if (options.filter && options.filter !== "all") list = list.filter((p) => p.state === options.filter);
   const rank = { upcoming: 0, overdue: 1, due: 2, lapsed: 3, active: 4 } as const;
   list.sort(
@@ -498,7 +513,13 @@ export async function listMyPatients(
       (x.state === "upcoming" ? (x.nextVisit ?? "").localeCompare(y.nextVisit ?? "") : 0) ||
       (y.lastVisit ?? "").localeCompare(x.lastVisit ?? ""),
   );
-  return { patients: list.slice(0, 500), counts };
+  return {
+    patients: list.slice(0, 500),
+    counts,
+    tags: [...tagCounts.entries()]
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)),
+  };
 }
 
 /**

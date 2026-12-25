@@ -4319,6 +4319,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/note-templates",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Your visit-note templates (most used first) and ready-made ones you have not added."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/note-templates",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "`{ title, chiefComplaint?, examination?, assessment?, plan? }`"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/note-templates/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Delete my note template"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/note-templates/{id}/use",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Count a use, so your most used templates come first."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/oauth-clients",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -4473,6 +4517,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "For the consult screen: medicine adherence, health programmes and lab trends of the visit's patient."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/patients/{key}/book",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Your private tags and note for this patient. Only you see them."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/patients/{key}/book",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "`{ tags?: string[], note?: string }` (send only what changed)."
   },
   {
     "method": "GET",
@@ -5295,7 +5361,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "CLINIC_OWNER",
       "SUPER_ADMIN"
     ],
-    "summary": "`{ scope, title, body, href?, audience: all|recent|branch, months?, branchId? }`"
+    "summary": "`{ scope, title, body, href?, audience: all|recent|branch|tag, months?, branchId?, tag? }`"
   },
   {
     "method": "GET",
