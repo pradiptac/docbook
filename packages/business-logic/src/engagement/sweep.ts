@@ -6,6 +6,7 @@ import type { PrismaClient } from "@docbook/database";
 import { sendDueAppointmentReminders } from "../notifications/reminders";
 import { sendDueFollowUpReminders } from "./follow-ups";
 import { sendMedicineReminders } from "./medicines";
+import { sendCabinetExpiryAlerts } from "./home-cabinet";
 import { sendCaregiverDoseAlerts } from "./caregivers";
 import { sendDoctorMorningBriefs } from "./doctor-tools";
 import { sendLowStockNudges } from "../refills/refills";
@@ -42,6 +43,8 @@ export async function runEngagementSweep(
     ["appointments", async (d, n) => sendDueAppointmentReminders(d, n)],
     ["followUps", async (d, n) => sendDueFollowUpReminders(d, n)],
     ["medicines", async (d, n) => sendMedicineReminders(d, n)],
+    // Plan E3: medicines at home that expire within 30 days (once per expiry date).
+    ["cabinetExpiry", async (d, n) => sendCabinetExpiryAlerts(d, n)],
     // Plan D2: once a day, tell caregivers who asked about doses a parent missed.
     ["caregiverDoses", async (d, n) => sendCaregiverDoseAlerts(d, n)],
     // Plan D3: the doctor's 7 am "your day" notice.

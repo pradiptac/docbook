@@ -46,8 +46,13 @@ export function shareLinkState(link: { expiresAt: Date; revokedAt: Date | null }
   return "active";
 }
 
+/** What a link shows: the records summary, or only current medicines and allergies (Plan E3). */
+export const SHARE_LINK_KINDS = ["health", "medicines"] as const;
+export type ShareLinkKind = (typeof SHARE_LINK_KINDS)[number];
+
 export type ShareLinkDto = {
   id: string;
+  kind: ShareLinkKind;
   personKey: string;
   personName: string;
   label: string | null;
@@ -73,6 +78,7 @@ export async function listShareLinks(db: PrismaClient, userId: string, now = new
     const p = personName(people, r.familyMemberId);
     return {
       id: r.id,
+      kind: (r.kind === "medicines" ? "medicines" : "health") as ShareLinkKind,
       personKey: p.key,
       personName: p.name,
       label: r.label,
@@ -89,12 +95,16 @@ export async function listShareLinks(db: PrismaClient, userId: string, now = new
 export async function createShareLink(
   db: PrismaClient,
   userId: string,
-  input: { member?: string | null; expiry: string; label?: string | null },
+  input: { member?: string | null; expiry: string; label?: string | null; kind?: string | null },
   now = new Date(),
 ): Promise<{ link: ShareLinkDto; token: string }> {
   const spec = SHARE_LINK_EXPIRY[input.expiry as ShareLinkExpiry];
   if (!spec) throw new AuthorizationError("VALIDATION_ERROR", "Pick how long the link should work.", 400);
   const label = input.label?.trim() || null;
+  const kind: ShareLinkKind = input.kind === "medicines" ? "medicines" : "health";
+  if (input.kind && !(SHARE_LINK_KINDS as readonly string[]).includes(input.kind)) {
+    throw new AuthorizationError("VALIDATION_ERROR", "Unknown kind of link.", 400);
+  }
   if (label && label.length > SHARE_LABEL_MAX) {
     throw new AuthorizationError("VALIDATION_ERROR", `Keep the label under ${SHARE_LABEL_MAX} characters.`, 400);
   }
@@ -113,6 +123,7 @@ export async function createShareLink(
       userId,
       familyMemberId: person.key === "self" ? null : person.key,
       tokenHash: hashToken(token),
+      kind,
       label,
       expiresAt: new Date(now.getTime() + spec.hours * HOUR),
     },
@@ -121,6 +132,7 @@ export async function createShareLink(
     token,
     link: {
       id: row.id,
+      kind,
       personKey: person.key,
       personName: person.name,
       label: row.label,
@@ -143,10 +155,11 @@ export async function revokeShareLink(db: PrismaClient, userId: string, id: stri
  * Public view of a share link. Null when the token is unknown, revoked or
  * expired. Counts the view. Shows only the one person the link was made for.
  */
-export async function openShareLink(db: PrismaClient, token: string, now = new Date()) {
+async function openActiveLink(db: PrismaClient, token: string, kind: ShareLinkKind, now: Date) {
   if (!isShareTokenShape(token)) return null;
   const link = await db.healthShareLink.findUnique({ where: { tokenHash: hashToken(token) } });
-  if (!link || shareLinkState(link, now) !== "active") return null;
+  // A medicines-only link never opens the fuller records summary (and the other way round).
+  if (!link || link.kind !== kind || shareLinkState(link, now) !== "active") return null;
   const people = await listTimelinePeople(db, link.userId);
   const person = link.familyMemberId
     ? people.find((p) => p.key === link.familyMemberId || p.selfMemberId === link.familyMemberId)
@@ -157,6 +170,45 @@ export async function openShareLink(db: PrismaClient, token: string, now = new D
     where: { id: link.id },
     data: { viewCount: { increment: 1 }, lastViewedAt: now },
   });
+  return { link, person };
+}
+
+/**
+ * Plan E3: the public medicine list. Current medicines and allergies for the
+ * one person the link was made for, nothing else.
+ */
+export async function openMedicineShareLink(db: PrismaClient, token: string, now = new Date()) {
+  const opened = await openActiveLink(db, token, "medicines", now);
+  if (!opened) return null;
+  const { link, person } = opened;
+  const familyMemberId = person.key === "self" ? null : person.key;
+  const [medicines, owner, profile] = await Promise.all([
+    personActiveMedicines(db, link.userId, person, now),
+    db.user.findUnique({ where: { id: link.userId }, select: { name: true } }),
+    db.patientHealthProfile.findUnique({
+      where: { subjectKey: `${link.userId}:${familyMemberId ?? "self"}` },
+      select: { allergies: true, updatedAt: true },
+    }),
+  ]);
+  return {
+    sharedBy: (owner?.name ?? "").trim().split(/\s+/)[0] || "A patient",
+    expiresAt: link.expiresAt.toISOString(),
+    label: link.label,
+    person: { name: person.name, relationship: person.relationship, age: ageFromDob(person.dateOfBirth, now) },
+    allergies: profile?.allergies ?? [],
+    // Two reminders for the same medicine and dose (e.g. from two prescriptions) show once.
+    medicines: medicines.filter(
+      (m, i, all) =>
+        all.findIndex((x) => x.medicineName.toLowerCase() === m.medicineName.toLowerCase() && x.dosage === m.dosage) === i,
+    ),
+    asOf: now.toISOString(),
+  };
+}
+
+export async function openShareLink(db: PrismaClient, token: string, now = new Date()) {
+  const opened = await openActiveLink(db, token, "health", now);
+  if (!opened) return null;
+  const { link, person } = opened;
   const [timeline, medicines, owner] = await Promise.all([
     personTimeline(db, link.userId, person, { months: 24, now, includeLinks: false }),
     personActiveMedicines(db, link.userId, person, now),

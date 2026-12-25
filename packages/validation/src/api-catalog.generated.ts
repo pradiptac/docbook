@@ -6076,6 +6076,51 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/medicine-cabinet",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Medicines kept at home, expired and expiring first."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/medicine-cabinet",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ name, strength?, form?, quantity?, expiresOn?: \"yyyy-mm\" | \"yyyy-mm-dd\", note? }`"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/me/medicine-cabinet/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Send only the fields that changed."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/medicine-cabinet/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Delete my medicine cabinet"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/medicine-cabinet/expired",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Remove every expired medicine at once, after throwing them out."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/medicine-search",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -6604,7 +6649,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "`{ member: \"self\" | <familyMemberId>, expiry: \"24h\" | \"3d\" | \"7d\" | \"30d\", label? }`. Returns the link and its token once; only a hash of the token is stored."
+    "summary": "`{ member: \"self\" | <familyMemberId>, expiry: \"24h\" | \"3d\" | \"7d\" | \"30d\", label?, kind?: \"health\" | \"medicines\" }`. Returns the link and its token once; only a hash of the token is stored."
   },
   {
     "method": "DELETE",
