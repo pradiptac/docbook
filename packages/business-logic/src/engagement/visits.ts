@@ -3,6 +3,7 @@ import { AuthorizationError } from "../authz/permissions";
 import { istDateString, istDayRange } from "./dates";
 import { addInboxItem, notifyUser } from "./inbox";
 import { plainVisitSummary } from "./visit-plain";
+import { patientLiveQueue, type LiveQueueVisit } from "./live-queue";
 
 export type IntakeInput = {
   symptoms?: string | null;
@@ -68,39 +69,25 @@ export async function saveIntake(db: PrismaClient, userId: string, appointmentId
   return row;
 }
 
-/** "You are 3rd, about 20 min" for a patient's visit today. */
+/**
+ * "You are 3rd, about 20 min" for a patient's visit today. Plan G1: worked
+ * out from the doctor's live queue (see live-queue.ts); the first three
+ * fields keep their old meaning for existing screens.
+ */
 export async function queuePosition(
   db: PrismaClient,
   userId: string,
   appointmentId: string,
   now = new Date(),
-): Promise<{ ahead: number; etaMin: number; runningLateMin: number | null } | null> {
-  const appt = await db.appointment.findFirst({
-    where: { id: appointmentId, patientUserId: userId, status: { in: ["CONFIRMED", "CHECKED_IN"] } },
-    include: {
-      doctor: { select: { id: true, appointmentDurationMin: true, runningLateMin: true, runningLateUntil: true } },
-    },
-  });
-  if (!appt) return null;
-  const today = istDateString(now);
-  if (istDateString(appt.startsAt) !== today) return null;
-  const { start } = istDayRange(today);
-  const ahead = await db.appointment.count({
-    where: {
-      doctorProfileId: appt.doctorProfileId,
-      id: { not: appt.id },
-      startsAt: { gte: start, lt: appt.startsAt },
-      status: { in: ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"] },
-    },
-  });
-  const late =
-    appt.doctor.runningLateMin && appt.doctor.runningLateUntil && appt.doctor.runningLateUntil > now
-      ? appt.doctor.runningLateMin
-      : null;
-  const slot = appt.doctor.appointmentDurationMin ?? 15;
-  const byClock = Math.max(0, Math.round((appt.startsAt.getTime() - now.getTime()) / 60000));
-  const byQueue = ahead * Math.min(slot, 20);
-  return { ahead, etaMin: Math.max(byClock, byQueue) + (late ?? 0), runningLateMin: late };
+): Promise<
+  | ({ ahead: number; etaMin: number; runningLateMin: number | null } & Omit<LiveQueueVisit, "ahead" | "late">)
+  | null
+> {
+  const { visits } = await patientLiveQueue(db, userId, now, appointmentId);
+  const v = visits[0];
+  if (!v) return null;
+  const { late, ...rest } = v;
+  return { ...rest, etaMin: v.waitMinutes, runningLateMin: late?.minutes ?? null };
 }
 
 /* ---------- After the visit (P8) ---------- */

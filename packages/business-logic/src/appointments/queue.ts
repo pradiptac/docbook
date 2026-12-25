@@ -816,6 +816,9 @@ export async function transitionQueueAppointment(
   await emitAppointmentEvent(db, "appointment.queue_updated", result, {
     action,
   }).catch(() => undefined);
+  // Plan G1: tell the next patients their turn is close (once per visit).
+  const { notifyQueueNear } = await import("../engagement/live-queue");
+  await notifyQueueNear(db, result.doctorProfileId).catch(() => undefined);
   if (action === "complete") {
     // A friend's first completed paid visit earns both sides their referral credit.
     const { maybeRewardReferral } = await import("../offers/referrals");

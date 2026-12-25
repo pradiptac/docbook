@@ -18,6 +18,7 @@ import { DateField } from "@/components/forms/date-field";
 import { BookForPatient, type BookingPlace } from "@/components/appointments/book-for-patient";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { DoctorDayBar } from "@/components/engagement/doctor-day-bar";
+import { WaitStatsStrip } from "@/components/visits/wait-stats";
 import { AffectedVisitsPanel } from "@/components/visits/affected-visits-panel";
 import {
   QueueBoard,
@@ -131,6 +132,8 @@ async function Content({
       </form>
 
       {assistant ? null : <DoctorDayBar runningLate={activeRunningLate(doctor)} />}
+
+      <WaitStatsStrip scope={{ doctorProfileId: doctor.id }} />
 
       <AffectedVisitsPanel visits={affected} />
 

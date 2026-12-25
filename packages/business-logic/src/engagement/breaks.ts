@@ -67,7 +67,7 @@ const doctorSelect = {
  * The doctor whose break is being changed, and who is changing it: the doctor
  * (no id needed), a member of a clinic the doctor works with, or an admin.
  */
-async function doctorForBreak(db: PrismaClient, actorUserId: string, doctorProfileId?: string | null) {
+export async function doctorForBreak(db: PrismaClient, actorUserId: string, doctorProfileId?: string | null) {
   const doctor = doctorProfileId
     ? await db.doctorProfile.findUnique({ where: { id: doctorProfileId }, select: doctorSelect })
     : await db.doctorProfile.findUnique({ where: { userId: actorUserId }, select: doctorSelect });

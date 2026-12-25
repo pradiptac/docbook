@@ -583,6 +583,13 @@ export type MessageTree = {
     qAhead: string;
     qEta: string;
     qLate: string;
+    qWithDoctor: string;
+    qCheckIn: string;
+    qMissed: string;
+    qBreak: string;
+    qBreakOpen: string;
+    qServing: string;
+    qAround: string;
     visitSummary: string;
     visitNotDone: string;
     visitNotes: string;
@@ -2061,6 +2068,13 @@ export const en: MessageTree = {
     qAhead: "{count} ahead of you",
     qEta: "about {min} min",
     qLate: "doctor running {min} min late",
+    qWithDoctor: "With the doctor now",
+    qCheckIn: "Check in at the desk when you arrive",
+    qMissed: "Your time has passed. Check in at the desk to join the line",
+    qBreak: "doctor stepped away, back around {time}",
+    qBreakOpen: "doctor stepped away for a short while",
+    qServing: "now seeing #{token}",
+    qAround: "around {time}",
     visitSummary: "Visit summary",
     visitNotDone: "This visit hasn't happened yet. Fill in the check-in so your doctor is ready for you.",
     visitNotes: "Doctor's notes",

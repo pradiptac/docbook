@@ -4,6 +4,7 @@ export * from "./saved-doctors";
 export * from "./follow-ups";
 export * from "./doctor-day";
 export * from "./breaks";
+export * from "./live-queue";
 export * from "./review-replies";
 export * from "./sweep";
 export * from "./health-record";

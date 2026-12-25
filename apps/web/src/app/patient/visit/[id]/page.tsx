@@ -26,6 +26,8 @@ import { PlainSummaryCard } from "@/components/engagement/plain-summary-card";
 import { VisitQuestions } from "@/components/engagement/visit-questions";
 import { HandoutList } from "@/components/handouts/handout-list";
 import { listPatientHandouts } from "@docbook/business-logic";
+import { QueuePosition } from "@/components/engagement/queue-position";
+import { todayIstDateString } from "@docbook/business-logic";
 
 const VITAL_LABELS: Record<string, string> = {
   bp: "BP",
@@ -114,6 +116,11 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
           {v.patientName ? <span>{t("engage.forName", { name: v.patientName })}</span> : null}
         </p>
       </header>
+
+      {/* Plan G1: live place in the queue on the day of the visit. */}
+      {["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"].includes(v.status) && todayIstDateString(new Date(v.startsAt)) === todayIstDateString() ? (
+        <QueuePosition appointmentId={v.id} variant="card" />
+      ) : null}
 
       {!done ? (
         <div className="uv-panel flex flex-wrap items-center justify-between gap-3 p-4">
