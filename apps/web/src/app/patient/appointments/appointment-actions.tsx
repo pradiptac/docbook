@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useDialogKeys } from "@/lib/hooks/use-dialog-keys";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CheckCircle2, Info, X, XCircle } from "lucide-react";
+import { CalendarClock,
+  CalendarPlus, CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { SlotPicker } from "@/components/visits/slot-picker";
 import { formatIstDateTime } from "@/lib/format-ist";
@@ -186,6 +187,16 @@ export function AppointmentActions({
             <CalendarClock className="size-4" aria-hidden />{" "}
             {t("engage.vcReschedule")}
           </button>
+        ) : null}
+        {["CONFIRMED", "PENDING_CONFIRMATION", "CHECKED_IN"].includes(status) ? (
+          <a
+            href={`/api/v1/me/visits/${appointmentId}/calendar`}
+            download
+            className="uv-btn-secondary h-9 gap-1.5 text-sm"
+          >
+            <CalendarPlus className="size-4 text-hue-sky" aria-hidden /> Add to
+            calendar
+          </a>
         ) : null}
         {o?.canCancel ? (
           <button

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Award, CalendarClock, ClipboardCheck, FileText, MapPin, Pill, Star } from "lucide-react";
+import { Award, CalendarClock,
+  CalendarPlus, ClipboardCheck, FileText, MapPin, Pill, Star } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { currentVerifyCodes, listVisitCertificates, plainVisitSummary, visitSummary } from "@docbook/business-logic";
 import { ShareRxButton } from "@/components/prescriptions/share-rx-button";
@@ -91,9 +92,17 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
       {!done ? (
         <div className="uv-panel flex flex-wrap items-center justify-between gap-3 p-4">
           <p className="text-sm text-muted-foreground">{t("engage.visitNotDone")}</p>
-          <Link href={`/patient/check-in/${v.id}`} className="uv-btn-primary h-10">
-            {t("engage.ciOpen")}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {["CONFIRMED", "PENDING_CONFIRMATION", "CHECKED_IN"].includes(v.status) ? (
+              <a href={`/api/v1/me/visits/${v.id}/calendar`} className="uv-btn-secondary h-10" download>
+                <CalendarPlus className="size-4 text-hue-sky" aria-hidden />
+                Add to calendar
+              </a>
+            ) : null}
+            <Link href={`/patient/check-in/${v.id}`} className="uv-btn-primary h-10">
+              {t("engage.ciOpen")}
+            </Link>
+          </div>
         </div>
       ) : null}
 

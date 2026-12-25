@@ -4810,6 +4810,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/report-reviews",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Reports patients sent for a look: waiting (oldest first), then recently answered."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/report-reviews/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Answer: `{ verdict: normal | discuss | change_medicine | repeat_test, reply? }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/rx-sample",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -6074,6 +6096,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "`{ body }`"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/me/messages/{id}/photos",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Multipart `file` (JPG, PNG or WebP up to 10 MB) and optional `caption`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/messages/{id}/photos/{messageId}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The photo, for the visit's patient or doctor only."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/me/messages/settings",
     "area": "Me (signed-in user)",
@@ -6364,6 +6404,42 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/report-reviews",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Patient: reports sent to doctors, and the doctors you can ask."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/report-reviews",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Send a report to a doctor you have seen: `{ recordId, doctorProfileId, question? }`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/report-reviews/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Take back a request the doctor has not answered yet."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/report-reviews/seen",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Mark the doctors' answers as read."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/reviews",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -6563,6 +6639,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "After-visit check-in: `{ feeling: \"better\" | \"same\" | \"worse\" }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/visits/{id}/calendar",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "\"Add to calendar\": an .ics file for an upcoming visit (opens in the phone's calendar)."
   },
   {
     "method": "GET",

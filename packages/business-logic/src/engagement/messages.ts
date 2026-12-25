@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
+import { recordStoreForKey, recordStoreForUpload } from "../storage/record-store";
+import { RECORD_MAX_BYTES, sniffRecordMime } from "./health-record";
 import { notifyUser } from "./inbox";
 import { appLink } from "./whatsapp";
 
@@ -123,6 +125,8 @@ export async function getVisitThread(db: PrismaClient, userId: string, appointme
       body: m.body,
       at: m.createdAt.toISOString(),
       read: Boolean(m.readAt),
+      // Plan E1: a photo sent with (or instead of) the text.
+      photoUrl: m.objectKey ? `/api/v1/me/messages/${a.id}/photos/${m.id}` : null,
     })),
   };
 }
@@ -138,18 +142,80 @@ export async function postVisitMessage(
   if (!body) throw new AuthorizationError("VALIDATION_ERROR", "Write a message first.", 400);
   const thread = await getVisitThread(db, userId, appointmentId, now);
   if (!thread.canWrite) {
-    const msg: Record<string, string> = {
-      off: "This doctor doesn't take messages.",
-      not_completed: "You can write after your visit.",
-      closed: "Messages for this visit are closed.",
-      limit: "You've reached the message limit for this visit. Please book a follow-up.",
-      waiting: "Please wait for the doctor to reply.",
-      no_question: "There is no question to answer.",
-    };
-    throw new AuthorizationError("FORBIDDEN", msg[thread.reason ?? "closed"] ?? "You can't write here.", 403);
+    throw new AuthorizationError("FORBIDDEN", WRITE_BLOCKED[thread.reason ?? "closed"] ?? "You can't write here.", 403);
   }
   const fromDoctor = thread.role === "doctor";
   await db.visitMessage.create({ data: { appointmentId, senderUserId: userId, fromDoctor, body } });
+  await notifyThreadOtherSide(db, userId, appointmentId, thread, body, now);
+  return getVisitThread(db, userId, appointmentId, now);
+}
+
+const WRITE_BLOCKED: Record<string, string> = {
+  off: "This doctor doesn't take messages.",
+  not_completed: "You can write after your visit.",
+  closed: "Messages for this visit are closed.",
+  limit: "You've reached the message limit for this visit. Please book a follow-up.",
+  waiting: "Please wait for the doctor to reply.",
+  no_question: "There is no question to answer.",
+};
+
+/**
+ * Plan E1: a photo (rash, wound, swelling …) in the after-visit thread. Counts as one
+ * message toward the patient's limit. Images only, checked by their bytes; up to 10 MB.
+ */
+export async function postVisitPhoto(
+  db: PrismaClient,
+  userId: string,
+  appointmentId: string,
+  file: { body: Buffer; fileName: string },
+  captionIn?: string | null,
+  now = new Date(),
+) {
+  const thread = await getVisitThread(db, userId, appointmentId, now);
+  if (!thread.canWrite)
+    throw new AuthorizationError("FORBIDDEN", WRITE_BLOCKED[thread.reason ?? "closed"] ?? "You can't write here.", 403);
+  if (file.body.byteLength > RECORD_MAX_BYTES) throw new AuthorizationError("FILE_TOO_LARGE", "Photos can be up to 10 MB.", 413);
+  const contentType = sniffRecordMime(file.body);
+  if (!contentType.startsWith("image/"))
+    throw new AuthorizationError("UNSUPPORTED_FILE", "Send a photo (JPG, PNG or WebP). Reports go in your health record.", 415);
+  const { store, folder } = await recordStoreForUpload(db, "other");
+  const fileName = file.fileName.replace(/[^\w.\- ]+/g, "_").slice(-80) || "photo";
+  const stored = await store.put({ folder: `${folder}/visits/${appointmentId}`, fileName, contentType, body: file.body });
+  const body = captionIn?.trim().slice(0, 1000) ?? "";
+  const fromDoctor = thread.role === "doctor";
+  await db.visitMessage.create({
+    data: {
+      appointmentId,
+      senderUserId: userId,
+      fromDoctor,
+      body,
+      objectKey: stored.objectKey,
+      contentType,
+      sizeBytes: stored.sizeBytes,
+    },
+  });
+  await notifyThreadOtherSide(db, userId, appointmentId, thread, body ? `Photo: ${body}` : "Sent a photo", now);
+  return getVisitThread(db, userId, appointmentId, now);
+}
+
+/** The photo itself, for the visit's patient or doctor only. */
+export async function readVisitPhoto(db: PrismaClient, userId: string, appointmentId: string, messageId: string) {
+  await loadVisit(db, userId, appointmentId);
+  const m = await db.visitMessage.findFirst({ where: { id: messageId, appointmentId } });
+  if (!m?.objectKey) throw new AuthorizationError("NOT_FOUND", "Photo not found.", 404);
+  const body = await (await recordStoreForKey(db, m.objectKey)).get(m.objectKey);
+  return { body, contentType: m.contentType ?? "image/jpeg" };
+}
+
+async function notifyThreadOtherSide(
+  db: PrismaClient,
+  userId: string,
+  appointmentId: string,
+  thread: { role: "patient" | "doctor"; doctorName: string; patientName: string },
+  body: string,
+  now: Date,
+) {
+  const fromDoctor = thread.role === "doctor";
   const { a } = await loadVisit(db, userId, appointmentId);
   if (fromDoctor) {
     await notifyUser(
@@ -176,7 +242,6 @@ export async function postVisitMessage(
       { now },
     );
   }
-  return getVisitThread(db, userId, appointmentId, now);
 }
 
 export async function listDoctorThreads(db: PrismaClient, userId: string) {
@@ -189,7 +254,7 @@ export async function listDoctorThreads(db: PrismaClient, userId: string) {
       startsAt: true,
       patient: { select: { name: true } },
       familyMember: { select: { fullName: true } },
-      messages: { orderBy: { createdAt: "desc" }, take: 1, select: { body: true, fromDoctor: true, createdAt: true } },
+      messages: { orderBy: { createdAt: "desc" }, take: 1, select: { body: true, objectKey: true, fromDoctor: true, createdAt: true } },
       _count: { select: { messages: { where: { fromDoctor: false, readAt: null } } } },
     },
     take: 200,
@@ -200,7 +265,7 @@ export async function listDoctorThreads(db: PrismaClient, userId: string) {
       patient: v.familyMember?.fullName ?? v.patient.name,
       visitAt: v.startsAt.toISOString(),
       last: v.messages[0]
-        ? { body: v.messages[0].body.slice(0, 120), fromDoctor: v.messages[0].fromDoctor, at: v.messages[0].createdAt.toISOString() }
+        ? { body: (v.messages[0].body || (v.messages[0].objectKey ? "Photo" : "")).slice(0, 120), fromDoctor: v.messages[0].fromDoctor, at: v.messages[0].createdAt.toISOString() }
         : null,
       unread: v._count.messages,
     }))

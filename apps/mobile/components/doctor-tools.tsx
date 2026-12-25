@@ -19,6 +19,7 @@ const INBOX: Record<
 > = {
   worse: { icon: "sad-outline", hue: "rose" },
   messages: { icon: "chatbubbles-outline", hue: "sky" },
+  reports: { icon: "document-attach-outline", hue: "teal" },
   refills: { icon: "repeat-outline", hue: "mint" },
   opinions: { icon: "document-text-outline", hue: "lavender" },
   reviews: { icon: "star-outline", hue: "amber" },

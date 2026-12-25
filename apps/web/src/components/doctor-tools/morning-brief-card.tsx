@@ -11,6 +11,7 @@ import {
   TriangleAlert,
   UserPlus,
   Video,
+  FileSearch,
 } from "lucide-react";
 import type { MorningBrief } from "@docbook/business-logic";
 import { MorningBriefToggle } from "./morning-brief-toggle";
@@ -26,6 +27,7 @@ const clock = (iso: string) =>
 const INBOX = {
   worse: { icon: Frown, tone: "bg-hue-rose-soft text-hue-rose" },
   messages: { icon: MessageSquareText, tone: "bg-hue-sky-soft text-hue-sky" },
+  reports: { icon: FileSearch, tone: "bg-hue-teal-soft text-hue-teal" },
   refills: { icon: Pill, tone: "bg-hue-mint-soft text-hue-mint" },
   opinions: {
     icon: ClipboardCheck,

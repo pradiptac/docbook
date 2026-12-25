@@ -200,7 +200,7 @@ export type MorningBrief = {
     reasons: string[];
   }>;
   inbox: Array<{
-    key: "worse" | "messages" | "refills" | "opinions" | "reviews";
+    key: "worse" | "messages" | "reports" | "refills" | "opinions" | "reviews";
     count: number;
     label: string;
     href: string;
@@ -226,7 +226,7 @@ export async function doctorMorningBrief(
   const from = new Date(`${date}T00:00:00+05:30`);
   const to = new Date(from.getTime() + DAY);
 
-  const [visits, prep, risk, unread, refills, opinions, reviews, worse] =
+  const [visits, prep, risk, unread, refills, opinions, reviews, worse, reports] =
     await Promise.all([
       db.appointment.findMany({
         where: {
@@ -268,6 +268,7 @@ export async function doctorMorningBrief(
         },
       }),
       openWorseCount(db, d.id, now),
+      db.reportReview.count({ where: { doctorProfileId: d.id, status: "requested" } }),
     ]);
 
   // First visit with this doctor: no earlier completed visit for the same person.
@@ -326,6 +327,14 @@ export async function doctorMorningBrief(
       count: unread,
       label: unread === 1 ? "message to answer" : "messages to answer",
       href: "/doctor/messages",
+    });
+  // Plan E1: reports patients sent for a look.
+  if (reports)
+    inbox.push({
+      key: "reports",
+      count: reports,
+      label: reports === 1 ? "report to look at" : "reports to look at",
+      href: "/doctor/report-reviews",
     });
   if (refills)
     inbox.push({

@@ -20,6 +20,7 @@ import { istDateKey, formatDate, formatDateKey } from "@/lib/format-ist";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DateField } from "@/components/forms/date-field";
 import { ReportValuesButton } from "@/components/engagement/report-values";
+import { AskDoctorButton } from "@/components/engagement/report-reviews";
 
 type RecordRow = {
   id: string;
@@ -434,6 +435,7 @@ function Files({
                     {r.kind === "lab_report" && r.contentType === "application/pdf" ? (
                       <ReportValuesButton recordId={r.id} onSaved={onChange} />
                     ) : null}
+                    {r.kind !== "bill" ? <AskDoctorButton recordId={r.id} recordTitle={r.title} /> : null}
                   </div>
                 </div>
                 <button

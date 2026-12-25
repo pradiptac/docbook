@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { HealthRecordBoard } from "@/components/engagement/health-record-board";
 import { HealthFactsCard } from "@/components/prescriptions/health-facts-card";
 import { LabValuesBoard } from "@/components/engagement/lab-values-board";
+import { DoctorReviewsPanel } from "@/components/engagement/report-reviews";
 
 async function Content() {
   const { t } = await getTranslator();
@@ -30,6 +31,7 @@ async function Content() {
     <>
       <PageHeader className="uv-fade-up" title={t("engage.healthRecord")} description={t("engage.healthRecordHint")} />
       {ctx.roles.includes("PATIENT") ? <HealthFactsCard /> : null}
+      {ctx.roles.includes("PATIENT") ? <DoctorReviewsPanel /> : null}
       <HealthRecordBoard family={family} />
       <LabValuesBoard family={family} />
     </>

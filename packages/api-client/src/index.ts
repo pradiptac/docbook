@@ -2587,7 +2587,7 @@ export type MorningBrief = {
   firstAt: string | null;
   lastAt: string | null;
   attention: Array<{ appointmentId: string; at: string; patient: string; reasons: string[] }>;
-  inbox: Array<{ key: "worse" | "messages" | "refills" | "opinions" | "reviews"; count: number; label: string; href: string }>;
+  inbox: Array<{ key: "worse" | "messages" | "reports" | "refills" | "opinions" | "reviews"; count: number; label: string; href: string }>;
 };
 
 export type QuickReply = { id: string; title: string; body: string; uses: number };
