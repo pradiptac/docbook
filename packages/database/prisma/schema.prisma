@@ -5017,27 +5017,67 @@ model HealthEvent {
 
 /// Plan K1: a place booked at a health event, for the patient or a family member.
 model HealthEventSignup {
-  id             String    @id @default(cuid())
-  eventId        String
-  userId         String
-  familyMemberId String?
-  /// "self" or the family member id (one place per person per event).
-  who            String
-  attendeeName   String
-  phone          String?
+  id                 String    @id @default(cuid())
+  eventId            String
+  /// Null for a walk-in added at the desk without a Docbook account.
+  userId             String?
+  familyMemberId     String?
+  /// "self", the family member id (one place per person per event), or "walkin:<random>".
+  who                String
+  attendeeName       String
+  phone              String?
   /// confirmed | waitlist | cancelled
-  status         String
+  status             String
   /// Short code shown as a QR at the door.
-  code           String    @unique
-  cancelledAt    DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  code               String    @unique
+  cancelledAt        DateTime?
+  /// Plan K2: added at the desk on the day.
+  walkIn             Boolean   @default(false)
+  /// Plan K2: age given at the desk (walk-ins), for the readings.
+  age                Int?
+  /// Plan K2: first check-in, and the session ids attended.
+  checkedInAt        DateTime?
+  attendedSessionIds String[]  @default([])
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  event HealthEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event   HealthEvent         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user    User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reading HealthEventReading?
 
   @@unique([eventId, userId, who])
   @@index([eventId, status, createdAt])
   @@index([userId])
   @@map("health_event_signup")
+}
+
+/// Plan K2: readings taken at a camp (one set per person, editable on the day).
+model HealthEventReading {
+  id            String   @id @default(cuid())
+  eventId       String
+  signupId      String   @unique
+  systolic      Int?
+  diastolic     Int?
+  sugar         Int?
+  /// fasting | after_meal | random
+  sugarContext  String?
+  heightCm      Float?
+  weightKg      Float?
+  bmi           Float?
+  note          String?
+  /// [{ kind: bp|sugar|bmi, level, label }] for readings outside the usual range.
+  flags         Json     @default("[]")
+  /// The person agreed at the desk to save these to their Docbook health record.
+  consent       Boolean  @default(false)
+  /// VitalReading rows written to the health record (replaced when the readings change).
+  vitalIds      String[] @default([])
+  takenByUserId String
+  takenByName   String
+  takenAt       DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  signup HealthEventSignup @relation(fields: [signupId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@map("health_event_reading")
 }

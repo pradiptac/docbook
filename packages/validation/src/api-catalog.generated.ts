@@ -2938,6 +2938,42 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Plan K1: edit an event (same body as create). Seats cannot drop below places taken; people booked are told when the time or place changes."
   },
   {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/events/{id}/check-in",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K2: check someone in for today's session: `{ code }` (typed or scanned) or `{ signupId }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/events/{id}/desk",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K2: the camp desk: everyone booked, who has come today, and their readings."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/clinics/me/events/{id}/readings/{signupId}",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K2: save or correct a person's camp readings `{ systolic, diastolic, sugar, sugarContext, heightCm, weightKg, note, consent }`. With `consent` the readings also go on the person's Docbook health record."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/clinics/me/events/{id}/signups",
     "area": "Clinics",
@@ -2960,6 +2996,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Plan K1: `{ action: \"publish\" }` shows a draft to patients; `{ action: \"cancel\", note? }` cancels it and tells everyone booked."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/events/{id}/walk-ins",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K2: add someone who came without booking `{ name, phone?, age? }`; they are checked in for today."
   },
   {
     "method": "GET",
@@ -4418,6 +4466,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Plan K1: edit an event (same body as create). Seats cannot drop below places taken; people booked are told when the time or place changes."
   },
   {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/events/{id}/check-in",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K2: check someone in for today's session: `{ code }` (typed or scanned) or `{ signupId }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/events/{id}/desk",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K2: the camp desk: everyone booked, who has come today, and their readings."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/events/{id}/readings/{signupId}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K2: save or correct a person's camp readings `{ systolic, diastolic, sugar, sugarContext, heightCm, weightKg, note, consent }`. With `consent` the readings also go on the person's Docbook health record."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/doctors/me/events/{id}/signups",
     "area": "Doctors",
@@ -4438,6 +4519,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "Plan K1: `{ action: \"publish\" }` shows a draft to patients; `{ action: \"cancel\", note? }` cancels it and tells everyone booked."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/events/{id}/walk-ins",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K2: add someone who came without booking `{ name, phone?, age? }`; they are checked in for today."
   },
   {
     "method": "GET",

@@ -6,6 +6,7 @@ import {
   CalendarPlus,
   ChevronDown,
   ChevronUp,
+  ClipboardCheck,
   ExternalLink,
   Megaphone,
   Pencil,
@@ -341,7 +342,9 @@ function Editor({
               <DateField
                 value={s.date}
                 onChange={(date) => setSession(i, { date })}
-                aria-label={d.kind === "class" ? `Session ${i + 1} date` : "Date"}
+                aria-label={
+                  d.kind === "class" ? `Session ${i + 1} date` : "Date"
+                }
               />
             </label>
             <label className={label}>
@@ -740,6 +743,15 @@ function EventRow({
             <ChevronDown className="size-4" aria-hidden />
           )}
         </button>
+        {e.status === "published" ? (
+          <Link
+            href={`${apiBase.includes("/doctors/") ? "/doctor" : "/clinic"}/events/${encodeURIComponent(e.id)}/desk`}
+            className="flex h-9 items-center gap-2 rounded-xl bg-hue-mint-soft px-3 text-sm font-semibold text-hue-mint hover:opacity-90"
+          >
+            <ClipboardCheck className="size-4" aria-hidden />
+            Camp desk
+          </Link>
+        ) : null}
         {e.status !== "draft" ? (
           <Link
             href={e.publicPath}

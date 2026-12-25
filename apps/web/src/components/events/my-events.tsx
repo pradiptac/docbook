@@ -10,12 +10,15 @@ import {
   Info,
   MapPin,
   Navigation,
+  QrCode,
   Search,
+  UserCheck,
 } from "lucide-react";
 import type { MyEventSignupView } from "@docbook/business-logic";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { HUE_TILE } from "@/lib/hues";
 import { cn } from "@/lib/utils";
+import { CampReadingPanel } from "./camp-reading";
 import { Chip, KIND_HUE, KindTile, feeLabel } from "./event-bits";
 
 /** Plan K1: the patient's places at camps and classes, grouped by event. */
@@ -23,11 +26,15 @@ export function MyEvents({
   initialUpcoming,
   past,
   empty,
+  qr = {},
 }: {
   initialUpcoming: MyEventSignupView[];
   past: MyEventSignupView[];
   empty: string;
+  /** Plan K2: QR code (SVG) of each booking code, by booking id. */
+  qr?: Record<string, string>;
 }) {
+  const [showQr, setShowQr] = useState<string | null>(null);
   const [upcoming, setUpcoming] = useState(initialUpcoming);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -127,33 +134,76 @@ export function MyEvents({
         ) : null}
         <ul className="flex flex-col gap-2">
           {list.map((s) => (
-            <li
-              key={s.id}
-              className="flex flex-wrap items-center gap-2 rounded-2xl bg-muted/50 px-3 py-2"
-            >
-              <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
-                {s.attendeeName}
-              </span>
-              {s.status === "confirmed" ? (
-                <Chip hue="mint" className="whitespace-nowrap">
-                  <CheckCircle2 className="size-3.5" aria-hidden />
-                  Booked · code {s.code}
-                </Chip>
-              ) : (
-                <Chip hue="amber">
-                  <Hourglass className="size-3.5" aria-hidden />
-                  Waitlist{s.position ? ` · number ${s.position}` : ""}
-                </Chip>
-              )}
-              {!isPast && !cancelled && !e.started ? (
-                <button
-                  type="button"
-                  disabled={busy === s.id}
-                  onClick={() => void giveUp(s)}
-                  className="rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-card hover:text-foreground disabled:opacity-50"
-                >
-                  {s.status === "confirmed" ? "Give up" : "Leave"}
-                </button>
+            <li key={s.id} className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-muted/50 px-3 py-2">
+                <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
+                  {s.attendeeName}
+                </span>
+                {s.checkedIn ? (
+                  <Chip hue="teal" className="whitespace-nowrap">
+                    <UserCheck className="size-3.5" aria-hidden />
+                    Came
+                  </Chip>
+                ) : s.status === "confirmed" ? (
+                  <Chip hue="mint" className="whitespace-nowrap">
+                    <CheckCircle2 className="size-3.5" aria-hidden />
+                    Booked · code {s.code}
+                  </Chip>
+                ) : (
+                  <Chip hue="amber">
+                    <Hourglass className="size-3.5" aria-hidden />
+                    Waitlist{s.position ? ` · number ${s.position}` : ""}
+                  </Chip>
+                )}
+                {!isPast && !cancelled && !e.started ? (
+                  <button
+                    type="button"
+                    disabled={busy === s.id}
+                    onClick={() => void giveUp(s)}
+                    className="rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-card hover:text-foreground disabled:opacity-50"
+                  >
+                    {s.status === "confirmed" ? "Give up" : "Leave"}
+                  </button>
+                ) : null}
+                {qr[s.id] && !isPast && !cancelled && !s.checkedIn ? (
+                  <button
+                    type="button"
+                    aria-expanded={showQr === s.id}
+                    onClick={() => setShowQr((x) => (x === s.id ? null : s.id))}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-brand hover:bg-card"
+                  >
+                    <QrCode className="size-3.5" aria-hidden />
+                    {showQr === s.id ? "Hide QR" : "Show at the desk"}
+                  </button>
+                ) : null}
+              </div>
+              {showQr === s.id && qr[s.id] ? (
+                <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-3">
+                  <span
+                    className="block size-32 shrink-0 [&>svg]:size-full"
+                    role="img"
+                    aria-label={`QR code for booking ${s.code}`}
+                    dangerouslySetInnerHTML={{ __html: qr[s.id]! }}
+                  />
+                  <div className="flex flex-col gap-1">
+                    <span className="text-sm text-muted-foreground">
+                      Show this at the desk, or say the code:
+                    </span>
+                    <span className="font-mono text-2xl font-semibold tracking-widest text-foreground">
+                      {s.code}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {s.attendeeName}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+              {s.reading ? (
+                <CampReadingPanel
+                  r={s.reading}
+                  hostName={e.hostName}
+                  hostPath={e.hostPath}
+                />
               ) : null}
             </li>
           ))}
