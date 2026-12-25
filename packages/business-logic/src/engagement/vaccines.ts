@@ -90,33 +90,40 @@ export async function listVaccinePlans(db: PrismaClient, userId: string, now = n
   const children = members.filter((m) => m.dateOfBirth && now.getTime() - m.dateOfBirth.getTime() < MAX_AGE_DAYS * DAY);
   const needDob = members.filter((m) => !m.dateOfBirth && (m.relationship === "CHILD" || m.relationship === "OTHER"));
   return {
-    subjects: children.map((m) => {
-      const dob = m.dateOfBirth!;
-      const items = VACCINE_SCHEDULE.map((v) => {
-        const dueOn = new Date(dob.getTime() + v.ageDays * DAY);
-        const row = byKey.get(`${m.id}:${v.key}`);
-        const givenOn = row?.givenOn ?? null;
-        return {
-          key: v.key,
-          label: v.label,
-          group: v.group,
-          dueOn: dueOn.toISOString().slice(0, 10),
-          givenOn: givenOn ? givenOn.toISOString().slice(0, 10) : null,
-          note: row?.note ?? null,
-          state: vaccineState(dueOn, givenOn, now),
-        };
-      });
-      const count = (s: VaccineState) => items.filter((i) => i.state === s).length;
-      return {
-        key: m.id,
-        name: m.fullName,
-        dob: dob.toISOString().slice(0, 10),
-        age: ageLabel(dob, now),
-        items,
-        counts: { given: count("given"), overdue: count("overdue"), due: count("due"), upcoming: count("upcoming") },
-      };
-    }),
+    subjects: children.map((m) => vaccineSubject(m, byKey, now)),
     needDob: needDob.map((m) => ({ key: m.id, name: m.fullName })),
+  };
+}
+
+/** One child's vaccine plan; `byKey` maps `${memberId}:${vaccineKey}` to the saved dose. */
+export function vaccineSubject(
+  m: { id: string; fullName: string; dateOfBirth: Date | null },
+  byKey: Map<string, { givenOn: Date | null; note: string | null }>,
+  now: Date,
+) {
+  const dob = m.dateOfBirth!;
+  const items = VACCINE_SCHEDULE.map((v) => {
+    const dueOn = new Date(dob.getTime() + v.ageDays * DAY);
+    const row = byKey.get(`${m.id}:${v.key}`);
+    const givenOn = row?.givenOn ?? null;
+    return {
+      key: v.key,
+      label: v.label,
+      group: v.group,
+      dueOn: dueOn.toISOString().slice(0, 10),
+      givenOn: givenOn ? givenOn.toISOString().slice(0, 10) : null,
+      note: row?.note ?? null,
+      state: vaccineState(dueOn, givenOn, now),
+    };
+  });
+  const count = (s: VaccineState) => items.filter((i) => i.state === s).length;
+  return {
+    key: m.id,
+    name: m.fullName,
+    dob: dob.toISOString().slice(0, 10),
+    age: ageLabel(dob, now),
+    items,
+    counts: { given: count("given"), overdue: count("overdue"), due: count("due"), upcoming: count("upcoming") },
   };
 }
 

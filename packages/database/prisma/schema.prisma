@@ -207,12 +207,16 @@ model PatientFamilyMember {
   fullName         String
   relationship     FamilyRelationship
   dateOfBirth      DateTime?          @db.Date
+  /// "female" | "male"; picks the WHO growth curves (Plan F1).
+  sex              String?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
-  patientProfile  PatientProfile   @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
-  appointments    Appointment[]
-  instantConsults InstantConsult[]
+  patientProfile     PatientProfile      @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  appointments       Appointment[]
+  instantConsults    InstantConsult[]
+  growthMeasurements GrowthMeasurement[]
+  milestoneChecks    MilestoneCheck[]
 
   @@index([patientProfileId])
   /// Partial unique for SELF is enforced in SQL migration
@@ -2783,6 +2787,40 @@ model VaccineDose {
   @@unique([userId, subjectKey, vaccineKey])
   @@index([userId])
   @@map("vaccine_dose")
+}
+
+/// A child's weight, height or head size on one day, from home or a visit (Plan F1).
+model GrowthMeasurement {
+  id             String   @id @default(cuid())
+  familyMemberId String
+  measuredOn     DateTime @db.Date
+  weightKg       Float?
+  heightCm       Float?
+  headCm         Float?
+  /// "home" (parent) or "doctor" (recorded at a visit).
+  source         String   @default("home")
+  recordedById   String
+  note           String?
+  createdAt      DateTime @default(now())
+
+  familyMember PatientFamilyMember @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+
+  @@index([familyMemberId, measuredOn])
+  @@map("growth_measurement")
+}
+
+/// A developmental milestone a parent has ticked for a child (Plan F1).
+model MilestoneCheck {
+  id             String   @id @default(cuid())
+  familyMemberId String
+  milestoneKey   String
+  checkedOn      DateTime @db.Date
+  createdAt      DateTime @default(now())
+
+  familyMember PatientFamilyMember @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+
+  @@unique([familyMemberId, milestoneKey])
+  @@map("milestone_check")
 }
 
 /// Staff roster (C6).

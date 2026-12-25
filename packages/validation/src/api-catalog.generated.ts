@@ -4542,6 +4542,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/patients/{key}/growth",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "`{ child }`: a child patient's growth chart, milestones and vaccines, or `null` for adults."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/patients/{key}/growth",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Record a measurement taken at the visit. Same body as the parent's form."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/doctors/me/patients/{key}/growth/{mid}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Removes a reading you recorded."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/patients/{key}/progress",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -5531,6 +5564,60 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Pre-visit form: symptoms, sinceWhen, allergies, currentMedicines, notes."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/children",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Your children (under 18 with a date of birth) and who still needs one."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/children/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Growth chart, milestones and vaccines for one child."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/me/children/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ sex: \"female\" | \"male\" }`, which picks the WHO growth curves."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/children/{id}/growth",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ measuredOn?: \"yyyy-mm-dd\", weightKg?, heightCm?, headCm?, note? }`: at least one measurement."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/children/{id}/growth/{mid}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Removes a reading you added at home."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/children/{id}/milestones",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ milestoneKey, checked: boolean }`"
   },
   {
     "method": "GET",
