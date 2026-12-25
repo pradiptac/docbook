@@ -48,6 +48,8 @@ import {
   Smile,
   Syringe,
   Baby,
+  CalendarHeart,
+  Droplet,
   MessagesSquare,
   Megaphone,
   CalendarCheck,
@@ -377,6 +379,8 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/points", label: "Care points", icon: Gift },
       { href: "/patient/year", label: "Year in review", icon: Sparkles },
       { href: "/patient/children", label: "Child health", icon: Baby },
+      { href: "/patient/pregnancy", label: "Pregnancy", icon: CalendarHeart },
+      { href: "/patient/cycle", label: "Period tracker", icon: Droplet },
       {
         href: "/patient/vaccines",
         label: "Vaccines",
