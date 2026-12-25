@@ -40,6 +40,7 @@ import { useErrorHandler, useLoad } from "@/lib/use-load";
 import { canJoinVideo, joinVideoVisit } from "@/lib/video";
 import { AtHomeHint, FeelingPanel, PlainPanel, QuestionsPanel, ThanksPanel } from "@/components/visit-extras";
 import { HandoutRows } from "@/components/handouts";
+import { VisitVoiceMessage } from "@/components/voice-message";
 import { ReadAloud } from "@/components/read-aloud";
 import { patientRxInstruction } from "@docbook/validation";
 import { useLocale } from "@/lib/i18n/locale";
@@ -313,6 +314,7 @@ export default function VisitScreen() {
 
             {/* After the visit */}
             {summary && appt.status === "COMPLETED" ? <AfterVisit summary={summary} reload={load.reload} /> : null}
+            <VisitVoiceMessage appointmentId={appt.id} doctorName={doctorName} />
             {appt.status === "COMPLETED" ? <VisitLeaflets appointmentId={appt.id} /> : null}
 
             <RowGroup title="More">

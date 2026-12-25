@@ -50,6 +50,7 @@ const TITLES: Record<string, string> = {
   week: "Your week",
   challenges: "Health challenges",
   checkups: "Yearly check-ups",
+  checks: "Health checks",
   "emergency-card": "Emergency card",
   outcomes: "Patient outcomes",
   "thank-you-notes": "Thank-you notes",

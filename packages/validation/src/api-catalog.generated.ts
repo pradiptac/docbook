@@ -7443,6 +7443,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Delete my visit question"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/me/visit-voice/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan G3: the doctor's voice message on this visit (`voice: null` when there is none); the audio is at `/api/v1/visits/{id}/voice`."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/me/visit-voice/{id}/heard",
     "area": "Me (signed-in user)",
