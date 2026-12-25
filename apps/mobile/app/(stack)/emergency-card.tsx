@@ -18,13 +18,14 @@ import { formatIstDate } from "@/lib/format";
 import { openWebPage } from "@/lib/routes";
 import { colors, hues } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
+import { SavedCopyNote } from "@/components/offline";
 
 /** Patient: what a paramedic needs, with a link anyone can open. Editing and the QR code stay on the web page. */
 export default function EmergencyCardScreen() {
   const data = useLoad<{ people: EmergencyPerson[] }>(
     () => api.getEmergencyCards(),
     [],
-    { fallback: "Could not load your emergency card." },
+    { fallback: "Could not load your emergency card.", offlineKey: "emergency-card" },
   );
 
   return (
@@ -36,6 +37,7 @@ export default function EmergencyCardScreen() {
         What a paramedic or a stranger needs to help: blood group, allergies,
         conditions, medicines and who to call.
       </Muted>
+      <SavedCopyNote savedAt={data.savedAt} />
       <StateView
         loading={data.loading}
         error={data.error}

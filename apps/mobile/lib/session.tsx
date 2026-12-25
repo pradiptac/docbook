@@ -15,6 +15,8 @@ import { ApiClientError } from "@docbook/api-client";
 import { api } from "./api";
 import { authClient } from "./auth-client";
 import { registerForPushNotifications, unregisterPushToken } from "./push";
+import { clearOffline, setOfflineScope } from "./offline-store";
+import { resetOutbox, useOutboxSync } from "./outbox";
 import {
   clearSessionCookieJar,
   readCachedMe,
@@ -66,8 +68,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const dropSession = useCallback(async () => {
     setMe(null);
     setOffline(false);
+    // Plan H3: saved copies and unsent changes belong to this account only.
+    setOfflineScope(null);
+    resetOutbox();
+    await clearOffline();
     await clearSessionCookieJar().catch(() => null);
   }, []);
+
+  // Saved copies and the offline queue follow the signed-in account.
+  const userId = me?.user.id ?? null;
+  useEffect(() => {
+    setOfflineScope(userId);
+    resetOutbox();
+  }, [userId]);
+  useOutboxSync(Boolean(userId) && !offline);
 
   /**
    * Check the stored session against the server.

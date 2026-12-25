@@ -36,7 +36,8 @@ export function CmsSlider({
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduced(mq.matches);
+    // Plan H3: no auto-advance on data saver or a 2G connection either.
+    const sync = () => setReduced(mq.matches || document.documentElement.dataset.lite === "1");
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);

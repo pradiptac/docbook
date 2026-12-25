@@ -956,7 +956,8 @@ export function createApiClient(options: ApiClientOptions) {
       }>("/api/v1/me/medicines");
     },
 
-    async logDose(input: { reminderId: string; slot: string; status: "taken" | "skipped" | "undo" }) {
+    /** `at`: when the dose was marked, for one sent later from the offline queue. */
+    async logDose(input: { reminderId: string; slot: string; status: "taken" | "skipped" | "undo"; at?: string }) {
       return request<unknown>("/api/v1/me/medicines/dose", { method: "POST", body: JSON.stringify(input) });
     },
 

@@ -26,6 +26,7 @@ import {
 import { api } from "@/lib/api";
 import { colors, hues, type Hue } from "@/lib/theme";
 import { useErrorHandler } from "@/lib/use-load";
+import { sendOrQueue } from "@/lib/outbox";
 
 const FEELINGS = [
   { value: "better", label: "Better" },
@@ -88,7 +89,8 @@ export function FeelingPanel({
     setValue(f);
     setError(null);
     try {
-      await api.answerFeeling(summary.id, f);
+      // Plan H3: with no signal the answer waits on the phone and sends later.
+      await sendOrQueue({ kind: "feeling", visitId: summary.id, feeling: f }, "How you're feeling");
     } catch (err) {
       setError(handle(err, "Could not save."));
     }

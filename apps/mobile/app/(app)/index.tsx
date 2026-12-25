@@ -42,6 +42,7 @@ export default function HomeScreen() {
   const visits = useLoad(() => api.listMyAppointments(), [], {
     fallback: "Could not load your visits.",
     enabled,
+    offlineKey: "my-visits",
   });
   const followUps = useLoad(
     () => api.listFollowUps().then((r) => r.followUps as FollowUp[]).catch(() => [] as FollowUp[]),

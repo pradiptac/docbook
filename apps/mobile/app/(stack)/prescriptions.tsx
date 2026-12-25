@@ -9,6 +9,7 @@ import { patientRxInstruction } from "@docbook/validation";
 import { useLocale } from "@/lib/i18n/locale";
 import { colors, hues } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
+import { SavedCopyNote } from "@/components/offline";
 import { webScreenHref } from "@/lib/web-session";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -16,7 +17,10 @@ import { useWorkspace } from "@/lib/workspace";
 export default function PrescriptionsScreen() {
   const { workspace } = useWorkspace();
   const handle = useErrorHandler();
-  const list = useLoad(() => api.listPrescriptions(), [], { fallback: "Could not load prescriptions." });
+  const list = useLoad(() => api.listPrescriptions(), [workspace], {
+    fallback: "Could not load prescriptions.",
+    offlineKey: `prescriptions-${workspace}`,
+  });
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +54,7 @@ export default function PrescriptionsScreen() {
         refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} />}
         contentContainerStyle={{ gap: 10, paddingBottom: 40 }}
       >
+        <SavedCopyNote savedAt={list.savedAt} />
         <StateView
           loading={list.loading}
           error={list.error}

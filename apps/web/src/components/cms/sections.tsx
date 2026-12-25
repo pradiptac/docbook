@@ -1,4 +1,5 @@
 import { HUE_TILE, hueFor } from "@/lib/hues";
+import { BgVideo } from "./bg-video";
 import { Suspense, cache, type ComponentType, type ReactNode } from "react";
 import { SPOT_FOR_SPECIALITY } from "@/components/illustrations/medical-spots";
 import { connection } from "next/server";
@@ -315,16 +316,7 @@ function Hero({ s, ctx }: { s: Section; ctx: RenderCtx }) {
     return (
       <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden bg-[#0f2e2c]" bleed>
         {src.endsWith(".mp4") || src.endsWith(".webm") ? (
-          <video
-            aria-hidden
-            className="absolute inset-0 -z-20 size-full object-cover motion-reduce:hidden"
-            src={src}
-            poster={poster?.url}
-            autoPlay
-            muted
-            loop
-            playsInline
-          />
+          <BgVideo className="absolute inset-0 -z-20 size-full object-cover" src={src} poster={poster?.url} />
         ) : poster ? (
           <CmsImg img={poster} priority className="absolute inset-0 -z-20 size-full object-cover" />
         ) : null}

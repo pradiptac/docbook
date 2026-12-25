@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { ApiClientError } from "@docbook/api-client";
 import { useSession } from "./session";
+import { readOffline, saveOffline } from "./offline-store";
 
 /** Readable message for an API or network failure. */
 export function errorMessage(err: unknown, fallback: string) {
@@ -42,6 +43,8 @@ export type LoadState<T> = {
   /** `silent` refreshes without a spinner (used by polling). */
   reload: (opts?: { silent?: boolean }) => Promise<void>;
   setData: (next: T | null | ((prev: T | null) => T | null)) => void;
+  /** Plan H3: set while the screen shows the copy saved on the phone (ISO time it was saved). */
+  savedAt: string | null;
 };
 
 /**
@@ -51,9 +54,17 @@ export type LoadState<T> = {
 export function useLoad<T>(
   fn: () => Promise<T>,
   deps: unknown[],
-  options: { fallback?: string; enabled?: boolean; pollMs?: number } = {},
+  options: {
+    fallback?: string;
+    enabled?: boolean;
+    pollMs?: number;
+    /** Plan H3: keep the last result on the phone under this name and show it when there is no signal. */
+    offlineKey?: string;
+  } = {},
 ): LoadState<T> {
-  const { fallback = "Could not load this. Check your connection.", enabled = true, pollMs } = options;
+  const { fallback = "Could not load this. Check your connection.", enabled = true, pollMs, offlineKey } = options;
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const showingSaved = useRef(false);
   const handle = useErrorHandler();
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(enabled);
@@ -89,16 +100,32 @@ export function useLoad<T>(
       setLoading(true);
     }
     if (!opts.silent) setError(null);
+    // Nothing on screen yet: show the saved copy straight away, then refresh it.
+    if (offlineKey && !hasData.current) {
+      const saved = await readOffline<T>(offlineKey);
+      if (saved && live.current && mine === seq.current && !hasData.current) {
+        hasData.current = true;
+        loadedKey.current = key;
+        showingSaved.current = true;
+        setData(saved.data);
+        setSavedAt(saved.savedAt);
+        setLoading(false);
+      }
+    }
     try {
       const next = await fnRef.current();
       if (!live.current || mine !== seq.current) return;
       hasData.current = true;
       loadedKey.current = key;
+      showingSaved.current = false;
+      setSavedAt(null);
       setError(null);
       setData(next);
+      if (offlineKey) void saveOffline(offlineKey, next);
     } catch (err) {
-      // A failed background refresh keeps what is already on screen.
-      const keep = opts.silent && hasData.current && loadedKey.current === key;
+      // A failed background refresh keeps what is already on screen, and so
+      // does any failure while the saved copy is shown (it says how old it is).
+      const keep = (opts.silent || showingSaved.current) && hasData.current && loadedKey.current === key;
       if (live.current && mine === seq.current && !keep) setError(handle(err, fallback));
     } finally {
       if (live.current && mine === seq.current) {
@@ -106,7 +133,7 @@ export function useLoad<T>(
         setRefreshing(false);
       }
     }
-  }, [enabled, fallback, handle, key]);
+  }, [enabled, fallback, handle, key, offlineKey]);
 
   useFocusEffect(
     useCallback(() => {
@@ -118,5 +145,5 @@ export function useLoad<T>(
     }, [reload, pollMs]),
   );
 
-  return { data, loading, refreshing, error, reload, setData };
+  return { data, loading, refreshing, error, reload, setData, savedAt };
 }

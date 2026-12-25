@@ -18,6 +18,7 @@ import {
   statusTone,
 } from "@/components/ui";
 import { api } from "@/lib/api";
+import { SavedCopyNote } from "@/components/offline";
 import { formatIst, formatIstTime, rupees, statusLabel } from "@/lib/format";
 import {
   appointmentNeedsPayment,
@@ -46,7 +47,7 @@ function AppointmentsScreenSigned() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const handle = useErrorHandler();
-  const visits = useLoad(() => api.listMyAppointments(), [], { fallback: "Could not load your visits." });
+  const visits = useLoad(() => api.listMyAppointments(), [], { fallback: "Could not load your visits.", offlineKey: "my-visits" });
 
   useEffect(() => {
     if (typeof notice === "string" && NOTICES[notice]) {
@@ -113,6 +114,7 @@ function AppointmentsScreenSigned() {
         refreshControl={<RefreshControl refreshing={visits.refreshing} onRefresh={() => void visits.reload()} />}
         contentContainerStyle={{ gap: 10, paddingBottom: 40 }}
       >
+        <SavedCopyNote savedAt={visits.savedAt} />
         <StateView
           loading={visits.loading}
           error={visits.error}
