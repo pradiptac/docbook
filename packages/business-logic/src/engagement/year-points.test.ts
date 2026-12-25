@@ -53,6 +53,7 @@ describe("care points", () => {
       programme: 30,
       quiz: 5,
       challenge: 20,
+      birthday: 10,
     });
     expect(pointsTable(1).reading).toBe(1);
   });

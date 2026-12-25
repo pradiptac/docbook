@@ -12,6 +12,7 @@ import { getTranslator } from "@/lib/i18n/server-t";
 import { fmtDateTime } from "@/lib/status";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
+import { MomentsCard } from "@/components/engagement/moments-card";
 import { DailyTipCard } from "@/components/engagement/daily-tip-card";
 import { QueuePosition } from "@/components/engagement/queue-position";
 
@@ -172,6 +173,7 @@ export async function SimpleHome({
       {today ? <QueuePosition appointmentId={today.id} variant="card" /> : null}
 
       {/* Plan I1: today's tip only (no quiz) in bigger text. */}
+      <MomentsCard compact />
       <DailyTipCard compact />
 
       <Link

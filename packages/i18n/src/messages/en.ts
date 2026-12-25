@@ -665,6 +665,26 @@ export type MessageTree = {
     chBCheer: string;
     chFull: string;
     chPast: string;
+    mTitle: string;
+    mClose: string;
+    mOpen: string;
+    mPoints: string;
+    ckTitle: string;
+    ckHint: string;
+    ckDue: string;
+    ckDone: string;
+    ckNext: string;
+    ckMark: string;
+    ckUndo: string;
+    ckFind: string;
+    ckEvery: string;
+    ckYearly: string;
+    ckAge: string;
+    ckNeedDob: string;
+    ckNeedSex: string;
+    ckAddDetails: string;
+    ckAllDone: string;
+    ckYou: string;
     dcTitle: string;
     dcOpen: string;
     dcMorning: string;
@@ -2250,6 +2270,26 @@ export const en: MessageTree = {
     chBCheer: "Cheerleader",
     chFull: "You're in {count} challenges, the most at a time.",
     chPast: "Finished challenges",
+    mTitle: "For you",
+    mClose: "Close",
+    mOpen: "Open",
+    mPoints: "+{count} care points",
+    ckTitle: "Yearly check-ups",
+    ckHint: "Check-ups that suit each person by age, as a guide. Your doctor may suggest others.",
+    ckDue: "Due this year",
+    ckDone: "Done this year",
+    ckNext: "Next due {year}",
+    ckMark: "Mark done",
+    ckUndo: "Undo",
+    ckFind: "Find a doctor",
+    ckEvery: "Every {count} years",
+    ckYearly: "Every year",
+    ckAge: "Age {count}",
+    ckNeedDob: "Add a date of birth to see check-ups.",
+    ckNeedSex: "Add sex to also see check-ups for women or men.",
+    ckAddDetails: "Add in health record",
+    ckAllDone: "All done for this year",
+    ckYou: "You",
     dcTitle: "How to take your medicines",
     dcOpen: "Dose chart",
     dcMorning: "Morning",

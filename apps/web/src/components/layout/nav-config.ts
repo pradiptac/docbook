@@ -2,6 +2,7 @@ import type { MessageKey } from "@docbook/i18n";
 import {
   Lightbulb,
   Trophy as TrophyIcon,
+  CalendarCheck as CalendarCheckIcon,
   MessageSquareText,
   Banknote,
   CalendarRange,
@@ -373,6 +374,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/diary", label: "Health diary", icon: NotebookPen },
       { href: "/patient/goals", label: "Health goals", icon: Target },
       { href: "/patient/challenges", label: "Health challenges", icon: TrophyIcon },
+      { href: "/patient/checkups", label: "Yearly check-ups", icon: CalendarCheckIcon },
       { href: "/patient/emergency", label: "Emergency card", icon: ShieldPlus },
       {
         href: "/patient/lab-tests",
@@ -521,6 +523,11 @@ const ADMIN_NAV: NavGroup[] = [
         href: "/admin/tips",
         label: "Tips & quizzes",
         icon: Lightbulb,
+      },
+      {
+        href: "/admin/health-alerts",
+        label: "Health alerts",
+        icon: BellRing,
       },
     ],
   },

@@ -1057,6 +1057,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/health-alerts",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan I3: seasonal and local health alerts, with how many were sent and closed."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/health-alerts",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Add an alert: `{ title, body, titleHi?, bodyHi?, level: info|watch, topic, cities[], months[], startsOn?, endsOn? }`. A watch alert is also sent once, by the daily notices, to patients who visited in those cities."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/health-alerts/{id}",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan I3: edit an alert, or send only `{ active }` to switch it on or off."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/health-concerns",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -5778,6 +5811,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/checkups",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I3: yearly check-ups for everyone in the account, by age and sex (`?lang=hi`)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/checkups",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Tick a check-up done this year: `{ subjectKey, itemKey, done? }` (`done: false` unticks)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/children",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -6641,6 +6696,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "`{ enabled?, windowDays?, hours? }`"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/moments",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I3: birthday, \"one year with Dr X\", seasonal and local alerts and check-ups due, for Home (`?lang=hi`)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/moments/dismiss",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I3: close a Home moment: `{ key }`."
   },
   {
     "method": "GET",
