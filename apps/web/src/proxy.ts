@@ -275,6 +275,8 @@ export const config = {
     "/book/:slug",
     "/pages/:slug",
     "/questions/:slug",
+    "/events/:slug",
+    "/events/in/:city",
     "/health/:slug",
     "/lab-tests",
     "/lab-tests/:slug",

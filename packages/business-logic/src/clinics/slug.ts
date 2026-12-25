@@ -17,6 +17,7 @@ export const RESERVED_CLINIC_SLUGS = new Set([
   "prescriptions",
   "recall",
   "procedures",
+  "events",
   "slots",
   "year",
   "attendance",

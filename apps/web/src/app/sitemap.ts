@@ -20,6 +20,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const base = siteUrl();
 
+  // Plan K1: upcoming published health camps, talks and classes.
+  const events = await prisma.healthEvent
+    .findMany({
+      where: { status: "published", startsAt: { gt: new Date() } },
+      select: { slug: true, citySlug: true, updatedAt: true },
+      take: 2000,
+    })
+    .catch(() => []);
   const [doctors, clinics, cmsPages, seoPages, directory, questions, articles, labs] = await Promise.all([
     prisma.doctorProfile.findMany({
       where: { verificationStatus: "APPROVED", isDemo: false },
@@ -65,6 +73,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/specialities`, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}/how-it-works`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/questions`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${base}/events`, changeFrequency: "daily", priority: 0.6 },
+    ...[...new Set(events.map((e) => e.citySlug))].map((c) => ({
+      url: `${base}/events/in/${c}`,
+      changeFrequency: "daily" as const,
+      priority: 0.5,
+    })),
+    ...events.map((e) => ({
+      url: `${base}/events/${e.slug}`,
+      lastModified: e.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
+    })),
     { url: `${base}/health`, changeFrequency: "daily", priority: 0.7 },
     { url: `${base}/health/write-for-us`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${base}/support`, changeFrequency: "monthly", priority: 0.3 },

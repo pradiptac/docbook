@@ -744,6 +744,10 @@ export type MessageTree = {
     prTitle: string;
     prIntro: string;
     prEmpty: string;
+    evTitle: string;
+    evIntro: string;
+    evEmpty: string;
+    evNav: string;
     wkWchallenge: string;
     wkWdoses: string;
     wkWdiary7: string;
@@ -2422,6 +2426,10 @@ export const en: MessageTree = {
     prTitle: "My procedures",
     prIntro: "Your doctor's plan to get ready: what to do and when, and what to expect.",
     prEmpty: "No procedures planned. When your doctor plans one, the steps to get ready will show here.",
+    evTitle: "My events",
+    evIntro: "Health camps, talks and classes you have booked, and waitlist places.",
+    evEmpty: "No events booked yet. Find a free health camp or class near you.",
+    evNav: "Health camps and classes",
     wkWchallenge: "You finished {count} health challenge(s).",
     wkWdoses: "You took every dose this week.",
     wkWdiary7: "You kept your health diary every day.",

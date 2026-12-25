@@ -79,6 +79,7 @@ model User {
   secondOpinions          SecondOpinion[]           @relation("SecondOpinionPatient")
   healthChecks            HealthCheck[]
   procedurePlans          ProcedurePlan[]           @relation("ProcedurePatient")
+  healthEventSignups      HealthEventSignup[]
 
   @@unique([email])
   @@unique([phone])
@@ -4962,4 +4963,81 @@ model ProcedureCheckin {
   @@unique([planId, day])
   @@index([warn, createdAt])
   @@map("procedure_checkin")
+}
+
+/// Plan K1: a health camp, talk or class series run by a doctor or a clinic.
+model HealthEvent {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  /// doctor | clinic
+  hostKind        String
+  doctorProfileId String?
+  clinicId        String?
+  clinicBranchId  String?
+  createdByUserId String
+  /// camp | talk | class
+  kind            String
+  /// Topic key (general, diabetes, heart, pregnancy, child, eyes, dental, bones, women, mind, skin, other).
+  topic           String    @default("general")
+  title           String
+  /// One line shown on cards.
+  summary         String
+  details         String
+  /// Who it is for, e.g. "Expecting mothers and a partner".
+  audience        String?
+  language        String?
+  venue           String
+  city            String
+  citySlug        String
+  mapUrl          String?
+  /// Sessions: [{ id, startsAt, endsAt, topic? }] (one for a camp or talk, several for a class series).
+  sessions        Json
+  /// First session start and last session end.
+  startsAt        DateTime
+  endsAt          DateTime
+  seats           Int
+  /// Rupees, paid at the venue; 0 is free.
+  feeInr          Int       @default(0)
+  /// draft | published | cancelled
+  status          String    @default("draft")
+  publishedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelNote      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  signups HealthEventSignup[]
+
+  @@index([status, startsAt])
+  @@index([citySlug, startsAt])
+  @@index([doctorProfileId, startsAt])
+  @@index([clinicId, startsAt])
+  @@map("health_event")
+}
+
+/// Plan K1: a place booked at a health event, for the patient or a family member.
+model HealthEventSignup {
+  id             String    @id @default(cuid())
+  eventId        String
+  userId         String
+  familyMemberId String?
+  /// "self" or the family member id (one place per person per event).
+  who            String
+  attendeeName   String
+  phone          String?
+  /// confirmed | waitlist | cancelled
+  status         String
+  /// Short code shown as a QR at the door.
+  code           String    @unique
+  cancelledAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  event HealthEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId, who])
+  @@index([eventId, status, createdAt])
+  @@index([userId])
+  @@map("health_event_signup")
 }
