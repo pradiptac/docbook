@@ -33,6 +33,7 @@ export * from "./procedure-library";
 export * from "./procedures";
 export * from "./health-events";
 export * from "./camp-day";
+export * from "./camp-after";
 export * from "./procedure-recovery";
 export * from "./procedure-board";
 export * from "./handouts";

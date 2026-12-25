@@ -2938,6 +2938,30 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Plan K1: edit an event (same body as create). Seats cannot drop below places taken; people booked are told when the time or place changes."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/clinics/me/events/{id}/call-back",
+    "area": "Clinics",
+    "access": "Session or API key/OAuth (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K3: download the call-back list (people with readings outside the usual range) as a CSV file."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/clinics/me/events/{id}/call-back/{signupId}",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K3: mark how a call-back went `{ status: \"to_call\" | \"called\" | \"no_answer\" | \"booked\" | \"not_needed\", note? }`."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/clinics/me/events/{id}/check-in",
     "area": "Clinics",
@@ -2975,6 +2999,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/events/{id}/results",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K3: how the event went: attendance, readings, feedback, the call-back list and the thank-you."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/events/{id}/signups",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
@@ -2996,6 +3032,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Plan K1: `{ action: \"publish\" }` shows a draft to patients; `{ action: \"cancel\", note? }` cancels it and tells everyone booked."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/clinics/me/events/{id}/thank-you",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan K3: send a thank-you `{ note, leaflets: [\"builtin:<key>\" | \"custom:<id>\"] }` to everyone who came. Once per event."
   },
   {
     "method": "POST",
@@ -4466,6 +4514,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Plan K1: edit an event (same body as create). Seats cannot drop below places taken; people booked are told when the time or place changes."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/events/{id}/call-back",
+    "area": "Doctors",
+    "access": "Session or API key/OAuth (DOCTOR)",
+    "kind": "bearer",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K3: download the call-back list (people with readings outside the usual range) as a CSV file."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/events/{id}/call-back/{signupId}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K3: mark how a call-back went `{ status: \"to_call\" | \"called\" | \"no_answer\" | \"booked\" | \"not_needed\", note? }`."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/doctors/me/events/{id}/check-in",
     "area": "Doctors",
@@ -4500,6 +4570,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/events/{id}/results",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K3: how the event went: attendance, readings, feedback, the call-back list and the thank-you."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/events/{id}/signups",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -4519,6 +4600,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "Plan K1: `{ action: \"publish\" }` shows a draft to patients; `{ action: \"cancel\", note? }` cancels it and tells everyone booked."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/events/{id}/thank-you",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan K3: send a thank-you `{ note, leaflets: [\"builtin:<key>\" | \"custom:<id>\"] }` to everyone who came. Once per event."
   },
   {
     "method": "POST",
@@ -5701,6 +5793,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "POST",
+    "path": "/api/v1/events/{slug}/feedback",
+    "area": "Events",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan K3: rate an event you came to `{ rating: 1-5, recommend?, comment? }`. Send again to change it."
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/events/{slug}/signup",
     "area": "Events",
     "access": "Signed-in session (PATIENT)",
@@ -6511,6 +6614,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "PATIENT"
     ],
     "summary": "Plan K1: give up a place or leave the waitlist. The next person waiting gets the place."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/events/signups/{id}/certificate",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan K3: the certificate for a class series attended well (three quarters of the sessions)."
   },
   {
     "method": "GET",

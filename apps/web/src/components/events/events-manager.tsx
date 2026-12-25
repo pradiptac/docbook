@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  BarChart3,
   CalendarPlus,
   ChevronDown,
   ChevronUp,
@@ -750,6 +751,15 @@ function EventRow({
           >
             <ClipboardCheck className="size-4" aria-hidden />
             Camp desk
+          </Link>
+        ) : null}
+        {e.status === "published" && e.started ? (
+          <Link
+            href={`${apiBase.includes("/doctors/") ? "/doctor" : "/clinic"}/events/${encodeURIComponent(e.id)}/results`}
+            className="flex h-9 items-center gap-2 rounded-xl bg-hue-lavender-soft px-3 text-sm font-semibold text-hue-lavender hover:opacity-90"
+          >
+            <BarChart3 className="size-4" aria-hidden />
+            Results
           </Link>
         ) : null}
         {e.status !== "draft" ? (

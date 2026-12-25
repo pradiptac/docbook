@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { campReadingsForVisit } from "./camp-after";
 import { AuthorizationError } from "../authz/permissions";
 import { formatIstDate } from "../utils/date-format";
 import { istDateString } from "./dates";
@@ -34,6 +35,7 @@ export type BriefKey =
   | "diary"
   | "checks"
   | "procedure"
+  | "camp"
   | "questions";
 
 export type BriefPoint = {
@@ -314,22 +316,41 @@ export async function visitBrief(
       if (sugar.value >= (sugar.context === "fasting" ? 126 : 200)) high = true;
     }
     // The patient's own diary for the two weeks before the visit (self visits, when shared).
-    const diary = appt.familyMemberId ? null : await diaryForVisit(db, appt.patientUserId, appt.startsAt);
+    const diary = appt.familyMemberId
+      ? null
+      : await diaryForVisit(db, appt.patientUserId, appt.startsAt);
     if (diary) {
       const bits = [`${diary.days} day${diary.days === 1 ? "" : "s"} logged`];
       if (diary.avgMood != null) bits.push(`mood ${diary.avgMood}/5`);
-      if (diary.maxPain != null && diary.maxPain > 0) bits.push(`pain up to ${diary.maxPain}/10`);
+      if (diary.maxPain != null && diary.maxPain > 0)
+        bits.push(`pain up to ${diary.maxPain}/10`);
       if (diary.avgSleep != null) bits.push(`sleep ${diary.avgSleep} h`);
       if (diary.topSymptoms.length)
-        bits.push(diary.topSymptoms.map((t) => `${t.label.toLowerCase()} ${t.days}d`).join(", "));
+        bits.push(
+          diary.topSymptoms
+            .map((t) => `${t.label.toLowerCase()} ${t.days}d`)
+            .join(", "),
+        );
       points.push({
         key: "diary",
-        tone: diary.redFlags.length || (diary.avgMood != null && diary.avgMood <= 2) ? "warn" : "info",
-        text: `Diary, 2 weeks: ${bits.join("; ")}${diary.redFlags.length ? `. Flagged: ${diary.redFlags.map((r) => r.label.toLowerCase()).slice(0, 3).join(", ")}` : ""}`,
+        tone:
+          diary.redFlags.length || (diary.avgMood != null && diary.avgMood <= 2)
+            ? "warn"
+            : "info",
+        text: `Diary, 2 weeks: ${bits.join("; ")}${
+          diary.redFlags.length
+            ? `. Flagged: ${diary.redFlags
+                .map((r) => r.label.toLowerCase())
+                .slice(0, 3)
+                .join(", ")}`
+            : ""
+        }`,
       });
     }
     // Plan G2: risk and mood check results the patient chose to share.
-    const checks = appt.familyMemberId ? [] : await checksForVisit(db, appt.patientUserId, appt.startsAt);
+    const checks = appt.familyMemberId
+      ? []
+      : await checksForVisit(db, appt.patientUserId, appt.startsAt);
     if (checks.length)
       points.push({
         key: "checks",
@@ -354,6 +375,16 @@ export async function visitBrief(
     }))
       points.push({ key: "procedure", ...p });
 
+  // Plan K3: readings from a recent health camp.
+  if (opensFile)
+    for (const p of await campReadingsForVisit(db, {
+      doctorProfileId: appt.doctorProfileId,
+      patientUserId: appt.patientUserId,
+      familyMemberId: appt.familyMemberId,
+      startsAt: appt.startsAt,
+    }))
+      points.push({ key: "camp", ...p });
+
   // Questions the patient noted down for this doctor after an earlier visit.
   const questions = await questionsForVisit(db, {
     patientUserId: appt.patientUserId,
@@ -364,7 +395,12 @@ export async function visitBrief(
     points.push({
       key: "questions",
       tone: "info",
-      text: `Wants to ask: ${questions.slice(0, 5).map((q) => `"${q}"`).join("; ")}${questions.length > 5 ? ` and ${questions.length - 5} more` : ""}`,
+      text: `Wants to ask: ${questions
+        .slice(0, 5)
+        .map((q) => `"${q}"`)
+        .join(
+          "; ",
+        )}${questions.length > 5 ? ` and ${questions.length - 5} more` : ""}`,
     });
 
   // Warnings first, then the rest in the order above.

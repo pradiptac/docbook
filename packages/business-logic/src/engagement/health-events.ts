@@ -1,4 +1,9 @@
 import { randomInt } from "node:crypto";
+import {
+  afterViews,
+  certificateEligible,
+  type EventAfterView,
+} from "./camp-after";
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { utcToIstParts } from "../appointments/time";
@@ -1444,6 +1449,10 @@ export type MyEventSignupView = {
   checkedIn: boolean;
   /** Plan K2: readings taken at the camp. */
   reading: CampReadingView | null;
+  /** Plan K3: the thank-you, leaflets and feedback, once this booking came. */
+  after: EventAfterView | null;
+  /** Plan K3: a certificate is ready (class series attended well). */
+  certificate: boolean;
   event: PublicEventCard & {
     sessions: EventSessionView[];
     mapUrl: string | null;
@@ -1475,7 +1484,10 @@ export async function myHealthEvents(
   const events = [
     ...new Map(rows.map((r) => [r.event.id, r.event as EventRow])).values(),
   ];
-  const [count, host, waitlists] = await Promise.all([
+  const came = new Set(
+    rows.filter((r) => r.checkedInAt).map((r) => r.event.id),
+  );
+  const [count, host, waitlists, after] = await Promise.all([
     counts(
       db,
       events.map((e) => e.id),
@@ -1486,6 +1498,7 @@ export async function myHealthEvents(
       orderBy: { createdAt: "asc" },
       select: { id: true, eventId: true },
     }),
+    afterViews(db, userId, events, came, now),
   ]);
   const position = new Map<string, number>();
   const seen = new Map<string, number>();
@@ -1505,6 +1518,15 @@ export async function myHealthEvents(
       position: position.get(r.id) ?? null,
       checkedIn: r.checkedInAt != null,
       reading: readingView(r.reading),
+      after: r.checkedInAt ? (after.get(e.id) ?? null) : null,
+      certificate:
+        r.status === "confirmed" &&
+        certificateEligible(
+          e.kind,
+          readSessions(e.sessions).length,
+          r.attendedSessionIds.length,
+          e.endsAt <= now,
+        ),
       event: {
         ...card(e, count(e.id), host(e)),
         sessions: withLabels(readSessions(e.sessions)),

@@ -54,6 +54,7 @@ describe("care points", () => {
       quiz: 5,
       challenge: 20,
       birthday: 10,
+      event: 10,
     });
     expect(pointsTable(1).reading).toBe(1);
   });

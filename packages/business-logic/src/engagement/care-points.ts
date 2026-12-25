@@ -38,6 +38,7 @@ export function pointsTable(perVisit: number) {
     quiz: Math.max(1, Math.round(perVisit / 4)),
     challenge: perVisit,
     birthday: Math.max(1, Math.round(perVisit / 2)),
+    event: Math.max(1, Math.round(perVisit / 2)),
   } as const;
 }
 export type EarnReason = keyof ReturnType<typeof pointsTable>;
@@ -54,6 +55,7 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
   quiz: "Answered the weekly health quiz",
   challenge: "Finished a health challenge",
   birthday: "Birthday gift",
+  event: "Came to a health camp or class",
   redeemed: "Turned into a discount code",
 };
 
@@ -163,7 +165,7 @@ export async function syncCarePoints(
     Date.UTC(new Date(now.getTime() + IST_MS).getUTCFullYear() - 1, 0, 1) -
       IST_MS,
   );
-  const [visits, reviews, feedback, readings, vaccines, programmes] =
+  const [visits, reviews, feedback, readings, vaccines, programmes, camps] =
     await Promise.all([
       db.appointment.findMany({
         where: {
@@ -201,6 +203,12 @@ export async function syncCarePoints(
       db.healthProgram.findMany({
         where: { patientUserId: userId, endedAt: { gte: since, lte: now } },
         select: { id: true, startDate: true, endedAt: true },
+      }),
+      // Plan K3: came to a health camp, talk or class (once per event, family included).
+      db.healthEventSignup.findMany({
+        where: { userId, checkedInAt: { gte: since, lte: now } },
+        select: { eventId: true, checkedInAt: true },
+        orderBy: { checkedInAt: "asc" },
       }),
     ]);
   type Row = {
@@ -262,6 +270,8 @@ export async function syncCarePoints(
   for (const p of programmes)
     if (p.endedAt!.getTime() - p.startDate.getTime() >= 28 * DAY)
       add("programme", p.id, p.endedAt!);
+  for (const c of new Map(camps.map((c) => [c.eventId, c])).values())
+    add("event", c.eventId, c.checkedInAt!);
   if (!rows.length) return 0;
   const before = await pointsBalance(db, userId);
   const r = await db.carePointEntry.createMany({

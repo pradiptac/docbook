@@ -73,6 +73,19 @@ describe("Plan K2: camp day", () => {
     expect(
       sessionToday(sessions, new Date("2027-01-05T06:00:00.000Z")),
     ).toBeNull();
+    // A session running across midnight still counts after midnight.
+    expect(
+      sessionToday(
+        [
+          {
+            id: "late",
+            startsAt: "2027-01-05T18:00:00.000Z",
+            endsAt: "2027-01-05T19:30:00.000Z",
+          },
+        ],
+        new Date("2027-01-05T18:45:00.000Z"),
+      )?.id,
+    ).toBe("late");
   });
 
   it("reads a code as typed or scanned", () => {
