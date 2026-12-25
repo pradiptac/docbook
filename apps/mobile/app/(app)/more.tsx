@@ -51,6 +51,7 @@ const SECTIONS: Record<Workspace, Section[]> = {
         { title: "Your week", icon: "calendar-outline", href: "/week", subtitle: "Your win and one thing to try next" },
         { title: "Health challenges", icon: "trophy-outline", href: "/challenges", subtitle: "7 or 21 days, alone or with family" },
         { title: "Yearly check-ups", icon: "calendar-number-outline", href: "/checkups", subtitle: "What is due for each person this year" },
+        { title: "Health checks", icon: "speedometer-outline", href: "/checks", subtitle: "Diabetes risk, mood, worry, BP and weight" },
         { title: "Emergency card", icon: "medkit-outline", href: "/emergency-card", subtitle: "Blood group, allergies, who to call" },
         { title: "Medicines", icon: "medkit-outline", href: "/medicines" },
         { title: "Medicine cabinet", icon: "archive-outline", href: "/cabinet", subtitle: "What you keep at home, expiry dates, share your list" },

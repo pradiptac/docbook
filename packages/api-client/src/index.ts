@@ -1012,6 +1012,30 @@ export function createApiClient(options: ApiClientOptions) {
     async closeWeekCard(start: string) {
       return request<unknown>("/api/v1/me/week/close", json("POST", { start }));
     },
+    // Plan G2: health risk and mood checks.
+    async getHealthChecks(lang = "en") {
+      return request<HealthChecksView>(`/api/v1/me/health-checks?lang=${enc(lang)}`);
+    },
+    async saveHealthCheck(input: { kind: HealthCheckKind; answers: number[]; share?: boolean; lang?: string }) {
+      return request<HealthCheckResultView>("/api/v1/me/health-checks", json("POST", input));
+    },
+    async shareHealthCheck(id: string, shared: boolean) {
+      return request<{ shared: boolean }>(`/api/v1/me/health-checks/${enc(id)}/share`, json("POST", { shared }));
+    },
+    async setHeight(heightCm: number | null) {
+      return request<{ heightCm: number | null }>("/api/v1/me/health-checks/height", json("PUT", { heightCm }));
+    },
+    // Plan G3: the doctor's voice message on a visit.
+    async getVisitVoice(appointmentId: string) {
+      return request<{ voice: VisitVoiceView | null }>(`/api/v1/me/visit-voice/${enc(appointmentId)}`);
+    },
+    async markVoiceHeard(appointmentId: string) {
+      return request<{ heard: true }>(`/api/v1/me/visit-voice/${enc(appointmentId)}/heard`, json("POST", {}));
+    },
+    /** Path of the voice message audio (send the session cookie with it). */
+    visitVoicePath(appointmentId: string) {
+      return `/api/v1/visits/${enc(appointmentId)}/voice`;
+    },
     async getSimpleHome() {
       return request<SimpleHomeView>("/api/v1/me/simple-home");
     },
@@ -3327,3 +3351,72 @@ export type MyWeekView = {
   closed: boolean;
   homeCard: boolean;
 };
+
+// ---------- Plan G2: health risk and mood checks ----------
+
+export type HealthCheckKind = "idrs" | "phq9" | "gad7";
+export type HealthCheckLevel = "low" | "medium" | "high" | "minimal" | "mild" | "moderate" | "modsevere" | "severe";
+export type HealthTone = 0 | 1 | 2 | 3;
+
+export type HealthCheckResultView = {
+  id: string;
+  kind: HealthCheckKind;
+  score: number;
+  max: number;
+  level: HealthCheckLevel;
+  levelName: string;
+  tone: HealthTone;
+  advice: string;
+  href: string | null;
+  selfHarm: boolean;
+  shared: boolean;
+  /** yyyy-mm-dd (IST) */
+  date: string;
+  dueAgain: string | null;
+};
+
+export type HealthCheckView = {
+  kind: HealthCheckKind;
+  title: string;
+  intro: string;
+  minutes: number;
+  questions: { key: string; text: string; options: string[] }[];
+  prefill: { age?: number | null };
+  latest: HealthCheckResultView | null;
+  history: { id: string; date: string; score: number; level: string; tone: HealthTone }[];
+  due: boolean;
+};
+
+export type HealthChecksView = {
+  lang: "en" | "hi";
+  sex: string | null;
+  helpline: { name: string; short: string; long: string };
+  checks: HealthCheckView[];
+  body: {
+    bp: {
+      sys: number;
+      dia: number;
+      readings: number;
+      latest: { sys: number; dia: number; date: string };
+      level: string;
+      levelName: string;
+      tone: HealthTone;
+      advice: string;
+    } | null;
+    weight: { kg: number; date: string } | null;
+    heightCm: number | null;
+    bmi: { value: number; level: string; levelName: string; tone: HealthTone; advice: string } | null;
+  };
+};
+
+// ---------- Plan G3: doctor voice messages ----------
+
+export type VisitVoiceView = {
+  id: string;
+  durationSec: number;
+  heardAt: string | null;
+  createdAt: string;
+  /** yyyy-mm-dd (IST) */
+  date: string;
+};
+
