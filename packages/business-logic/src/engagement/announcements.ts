@@ -2,6 +2,7 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { requireOwnedClinic } from "../clinics/service";
 import { notifyUser } from "./inbox";
+import { cleanTag, doctorTagCounts, patientUsersWithTag } from "./patient-book";
 import { appLink } from "./whatsapp";
 
 const DAY = 86_400_000;
@@ -10,7 +11,13 @@ export const ANNOUNCEMENT_LIMIT_PER_30_DAYS = 4;
 const MAX_RECIPIENTS = 5000;
 
 type Scope = "clinic" | "doctor";
-type Audience = { audience: "all" | "recent" | "branch"; months?: number | null; branchId?: string | null };
+type Audience = {
+  audience: "all" | "recent" | "branch" | "tag";
+  months?: number | null;
+  branchId?: string | null;
+  /** Plan E2: doctors only, one of their patient tags. */
+  tag?: string | null;
+};
 
 async function sender(db: PrismaClient, userId: string, scope: Scope) {
   if (scope === "clinic") {
@@ -50,6 +57,12 @@ async function recipients(
   a: Audience,
   now: Date,
 ): Promise<string[]> {
+  if (a.audience === "tag") {
+    const tag = cleanTag(a.tag);
+    if (s.kind !== "doctor" || !tag) throw new AuthorizationError("VALIDATION_ERROR", "Choose one of your patient tags.", 400);
+    const ids = await patientUsersWithTag(db, s.doctorProfileId!, tag);
+    return dropOptOuts(db, ids);
+  }
   const months = a.audience === "recent" ? Math.min(36, Math.max(1, Math.round(a.months ?? 6))) : null;
   if (a.audience === "branch" && !s.branches.some((b) => b.id === a.branchId)) {
     throw new AuthorizationError("VALIDATION_ERROR", "Choose one of your branches.", 400);
@@ -65,7 +78,10 @@ async function recipients(
     select: { patientUserId: true },
     take: MAX_RECIPIENTS * 2,
   });
-  const ids = rows.map((r) => r.patientUserId);
+  return dropOptOuts(db, rows.map((r) => r.patientUserId));
+}
+
+async function dropOptOuts(db: PrismaClient, ids: string[]): Promise<string[]> {
   if (!ids.length) return [];
   // Respect "clinic news" opt-outs.
   const out = await db.notificationPreference.findMany({
@@ -90,12 +106,22 @@ export async function announcementOverview(db: PrismaClient, userId: string, sco
   const branchCounts = await Promise.all(
     s.branches.map(async (b) => ({ ...b, count: (await recipients(db, s, { audience: "branch", branchId: b.id }, now)).length })),
   );
+  // Plan E2: a doctor can write to the patients they tagged.
+  const tagCounts = s.doctorProfileId
+    ? await Promise.all(
+        (await doctorTagCounts(db, s.doctorProfileId)).slice(0, 30).map(async (t) => ({
+          tag: t.tag,
+          count: (await recipients(db, s, { audience: "tag", tag: t.tag }, now)).length,
+        })),
+      )
+    : [];
   return {
     from: s.name,
     remaining: Math.max(0, ANNOUNCEMENT_LIMIT_PER_30_DAYS - usedThisMonth),
     limit: ANNOUNCEMENT_LIMIT_PER_30_DAYS,
     audiences: { all: all.length, recent6: recent6.length, recent12: recent12.length },
     branches: branchCounts,
+    tags: tagCounts,
     history: history.map((h) => ({
       id: h.id,
       title: h.title,
@@ -104,6 +130,7 @@ export async function announcementOverview(db: PrismaClient, userId: string, sco
       audience: h.audience,
       months: h.months,
       branch: s.branches.find((b) => b.id === h.branchId)?.name ?? null,
+      tag: h.tag,
       recipients: h.recipients,
       createdAt: h.createdAt.toISOString(),
     })),
@@ -127,7 +154,7 @@ export async function sendAnnouncement(
     throw new AuthorizationError("VALIDATION_ERROR", "Links must start with / or https://", 400);
   }
   if (href && href.length > 300) href = href.slice(0, 300);
-  if (!["all", "recent", "branch"].includes(input.audience)) {
+  if (!["all", "recent", "branch", "tag"].includes(input.audience)) {
     throw new AuthorizationError("VALIDATION_ERROR", "Choose who should get this.", 400);
   }
   const where = s.clinicId ? { clinicId: s.clinicId } : { doctorProfileId: s.doctorProfileId! };
@@ -148,6 +175,7 @@ export async function sendAnnouncement(
       audience: input.audience,
       months: input.audience === "recent" ? Math.round(input.months ?? 6) : null,
       branchId: input.audience === "branch" ? input.branchId ?? null : null,
+      tag: input.audience === "tag" ? cleanTag(input.tag) : null,
       recipients: to.length,
     },
   });

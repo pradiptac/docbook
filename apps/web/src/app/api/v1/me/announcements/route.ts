@@ -11,12 +11,12 @@ export async function GET(request: Request) {
   });
 }
 
-/** `{ scope, title, body, href?, audience: all|recent|branch, months?, branchId? }` */
+/** `{ scope, title, body, href?, audience: all|recent|branch|tag, months?, branchId?, tag? }` */
 export async function POST(request: Request) {
   return meRoute(
     async (userId) => {
       const b = await readJson(request);
-      const audience = b.audience === "recent" || b.audience === "branch" ? b.audience : "all";
+      const audience = b.audience === "recent" || b.audience === "branch" || b.audience === "tag" ? b.audience : "all";
       return sendAnnouncement(prisma, userId, scopeOf(b.scope), {
         title: String(b.title ?? ""),
         body: String(b.body ?? ""),
@@ -24,6 +24,7 @@ export async function POST(request: Request) {
         audience,
         months: b.months == null ? null : Number(b.months),
         branchId: typeof b.branchId === "string" ? b.branchId : null,
+        tag: typeof b.tag === "string" ? b.tag : null,
       });
     },
     { roles: ["DOCTOR", "CLINIC_OWNER", "SUPER_ADMIN"], status: 201 },
