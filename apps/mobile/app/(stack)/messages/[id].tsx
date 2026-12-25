@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type ScrollView
 import { Stack, useLocalSearchParams } from "expo-router";
 import type { VisitThread } from "@docbook/api-client";
 import { Button, ErrorText, Field, Muted, Notice, StateView } from "@/components/ui";
+import { QuickReplyPicker } from "@/components/doctor-tools";
 import { api } from "@/lib/api";
 import { formatIst, formatIstShort } from "@/lib/format";
 import { colors } from "@/lib/theme";
@@ -106,7 +107,9 @@ export default function MessagesScreen() {
                   {t.remaining} message{t.remaining === 1 ? "" : "s"} left · open until {formatIstShort(t.windowEndsAt)}
                   {t.hours ? ` · replies ${t.hours}` : ""}
                 </Muted>
-              ) : null}
+              ) : (
+                <QuickReplyPicker patient={t.patientName} doctor={t.doctorName} onPick={setDraft} />
+              )}
               <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
                 <View style={{ flex: 1 }}>
                   <Field value={draft} onChangeText={setDraft} placeholder="Write a message" multiline maxLength={1000} />

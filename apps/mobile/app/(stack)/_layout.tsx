@@ -45,6 +45,12 @@ const TITLES: Record<string, string> = {
   "my-lab-tests": "Lab tests",
   "lab-order/[id]": "Lab test order",
   wellness: "Health reminders",
+  diary: "Health diary",
+  goals: "Health goals",
+  "emergency-card": "Emergency card",
+  outcomes: "Patient outcomes",
+  "thank-you-notes": "Thank-you notes",
+  "quick-replies": "Quick replies",
   refer: "Refer and earn",
   web: "DoctorX",
 };

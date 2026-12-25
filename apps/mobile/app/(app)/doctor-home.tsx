@@ -10,6 +10,7 @@ import {
   type QuickBlockPreset,
 } from "@docbook/api-client";
 import { QueueCard, type QueueAction } from "@/components/queue-card";
+import { MorningBriefCard } from "@/components/doctor-tools";
 import {
   Button,
   ChipRow,
@@ -111,6 +112,7 @@ export default function DoctorHomeScreen() {
             </View>
             {note ? <Notice>{note}</Notice> : null}
             <ErrorText>{error}</ErrorText>
+            <MorningBriefCard />
 
             {/* Short break */}
             <Panel>
