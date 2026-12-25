@@ -27,3 +27,5 @@ export * from "./visit-plain";
 export * from "./price-info";
 export * from "./doctor-tools";
 export * from "./outcomes";
+export * from "./report-reviews";
+export * from "./calendar";

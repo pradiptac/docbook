@@ -2516,7 +2516,8 @@ model HealthRecord {
   sharedWithDoctors Boolean  @default(true)
   createdAt         DateTime @default(now())
 
-  owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  owner   User           @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  reviews ReportReview[]
 
   @@index([ownerUserId, recordDate])
   @@map("health_record")
@@ -2825,7 +2826,12 @@ model VisitMessage {
   appointmentId String
   senderUserId  String
   fromDoctor    Boolean
+  /// Caption, or "" for a photo sent on its own.
   body          String
+  /// Plan E1: an optional photo (rash, wound …). Private; served only to the two sides.
+  objectKey     String?
+  contentType   String?
+  sizeBytes     Int?
   readAt        DateTime?
   createdAt     DateTime  @default(now())
 
@@ -4382,4 +4388,31 @@ model ThankYouNote {
   @@index([doctorProfileId, createdAt])
   @@index([patientUserId])
   @@map("thank_you_note")
+}
+
+/// Plan E1: "Ask my doctor about this report". A patient sends one of their
+/// health records to a doctor they have seen; the doctor answers with a verdict.
+model ReportReview {
+  id              String    @id @default(cuid())
+  healthRecordId  String
+  patientUserId   String
+  doctorProfileId String
+  /// What the patient wants to know (optional).
+  question        String?
+  /// requested | answered | withdrawn
+  status          String    @default("requested")
+  /// normal | discuss | change_medicine | repeat_test
+  verdict         String?
+  reply           String?
+  answeredAt      DateTime?
+  /// The patient opened the answer.
+  seenAt          DateTime?
+  createdAt       DateTime  @default(now())
+
+  record HealthRecord @relation(fields: [healthRecordId], references: [id], onDelete: Cascade)
+
+  @@index([doctorProfileId, status, createdAt])
+  @@index([patientUserId, createdAt])
+  @@index([healthRecordId])
+  @@map("report_review")
 }

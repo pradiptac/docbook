@@ -69,6 +69,7 @@ import {
   CircleUserRound,
   Target,
   ShieldPlus,
+  FileSearch,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
@@ -131,6 +132,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/refills", label: "Refill requests", icon: Pill },
       { href: "/doctor/recall", label: "Recall list", icon: BellRing },
       { href: "/doctor/slots", label: "Slots & no-shows", icon: CalendarCheck },
+      { href: "/doctor/report-reviews", label: "Reports to look at", icon: FileSearch },
       { href: "/doctor/opinions", label: "Second opinions", icon: MessageSquareText },
       { href: "/doctor/year", label: "Year in review", icon: Sparkles },
       { href: "/doctor/programs", label: "Health programmes", icon: ClipboardList },

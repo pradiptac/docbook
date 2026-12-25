@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessagesSquare, Send } from "lucide-react";
+import { Camera, MessagesSquare, Send, X } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 import { formatDate, formatDateTime } from "@/lib/format-ist";
 import { QuickReplyPicker } from "@/components/doctor-tools/quick-reply-picker";
@@ -16,7 +16,7 @@ type Thread = {
   canWrite: boolean;
   reason: string | null;
   remaining: number;
-  messages: { id: string; fromDoctor: boolean; body: string; at: string }[];
+  messages: { id: string; fromDoctor: boolean; body: string; at: string; photoUrl?: string | null }[];
 };
 
 const stamp = (iso: string) => formatDateTime(iso);
@@ -32,6 +32,15 @@ export function VisitMessages({ appointmentId, labels = "patient" }: { appointme
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // The chosen photo and its local preview URL, kept together so the URL is freed with it.
+  const [picked, setPicked] = useState<{ file: File; url: string } | null>(null);
+  const photo = picked?.file ?? null;
+  const preview = picked?.url ?? null;
+  function setPhoto(file: File | null) {
+    if (picked) URL.revokeObjectURL(picked.url);
+    setPicked(file ? { file, url: URL.createObjectURL(file) } : null);
+  }
 
   useEffect(() => {
     let live = true;
@@ -55,14 +64,23 @@ export function VisitMessages({ appointmentId, labels = "patient" }: { appointme
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() && !photo) return;
     setBusy(true);
     setError(null);
-    const res = await fetch(`/api/v1/me/messages/${appointmentId}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ body: text }),
-    }).catch(() => null);
+    let res: Response | null;
+    if (photo) {
+      // Plan E1: a photo with an optional caption, as one message.
+      const form = new FormData();
+      form.append("file", photo);
+      if (text.trim()) form.append("caption", text.trim());
+      res = await fetch(`/api/v1/me/messages/${appointmentId}/photos`, { method: "POST", body: form }).catch(() => null);
+    } else {
+      res = await fetch(`/api/v1/me/messages/${appointmentId}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ body: text }),
+      }).catch(() => null);
+    }
     const body = res ? await res.json().catch(() => null) : null;
     setBusy(false);
     if (!res?.ok) {
@@ -71,6 +89,21 @@ export function VisitMessages({ appointmentId, labels = "patient" }: { appointme
     }
     setThread(body);
     setText("");
+    setPhoto(null);
+  }
+
+  function pick(file: File | undefined) {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      setError("Choose a photo (JPG, PNG or WebP).");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Photos can be up to 10 MB.");
+      return;
+    }
+    setError(null);
+    setPhoto(file);
   }
 
   const closedText = isDoctor
@@ -102,13 +135,21 @@ export function VisitMessages({ appointmentId, labels = "patient" }: { appointme
             const mine = isDoctor ? m.fromDoctor : !m.fromDoctor;
             return (
               <div key={m.id} className={`flex flex-col gap-0.5 ${mine ? "items-end" : "items-start"}`}>
-                <div
-                  className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
-                    mine ? "rounded-br-md bg-brand text-on-brand" : "rounded-bl-md bg-muted"
-                  }`}
-                >
-                  {m.body}
-                </div>
+                {m.photoUrl ? (
+                  <a href={m.photoUrl} target="_blank" rel="noopener" className="block w-56 max-w-[70%] overflow-hidden rounded-2xl border border-border bg-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- private, session-only file */}
+                    <img src={m.photoUrl} alt={m.body || "Photo"} className="h-40 w-full object-cover" loading="lazy" />
+                  </a>
+                ) : null}
+                {m.body ? (
+                  <div
+                    className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
+                      mine ? "rounded-br-md bg-brand text-on-brand" : "rounded-bl-md bg-muted"
+                    }`}
+                  >
+                    {m.body}
+                  </div>
+                ) : null}
                 <span className="px-1 text-[10px] text-muted-foreground">
                   {m.fromDoctor ? (isDoctor ? "You" : thread.doctorName) : isDoctor ? thread.patientName : t("engage.msgYou")} · {stamp(m.at)}
                 </span>
@@ -121,7 +162,42 @@ export function VisitMessages({ appointmentId, labels = "patient" }: { appointme
 
       {thread.canWrite ? (
         <form onSubmit={(e) => void send(e)} className="flex flex-col gap-2">
+          {preview ? (
+            <div className="flex items-center gap-3 rounded-xl bg-sky-50 p-2 dark:bg-sky-950/40">
+              {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+              <img src={preview} alt="Photo to send" className="size-14 rounded-lg object-cover" />
+              <span className="flex-1 text-xs text-muted-foreground">Photo ready. Add a line about it if you like.</span>
+              <button
+                type="button"
+                onClick={() => setPhoto(null)}
+                className="inline-flex size-8 items-center justify-center rounded-full hover:bg-muted"
+                aria-label="Remove photo"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+          ) : null}
           <div className="flex items-end gap-2">
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              tabIndex={-1}
+              onChange={(e) => {
+                pick(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300"
+              aria-label="Add a photo"
+              title="Add a photo"
+            >
+              <Camera className="size-4" aria-hidden />
+            </button>
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -131,7 +207,7 @@ export function VisitMessages({ appointmentId, labels = "patient" }: { appointme
               aria-label={isDoctor ? "Reply" : t("engage.msgPlaceholder")}
               className="uv-input min-h-12 flex-1 py-2"
             />
-            <button type="submit" disabled={busy || !text.trim()} className="uv-btn-primary h-10 gap-1.5 px-4 text-sm disabled:opacity-50">
+            <button type="submit" disabled={busy || (!text.trim() && !photo)} className="uv-btn-primary h-10 gap-1.5 px-4 text-sm disabled:opacity-50">
               <Send className="size-4" aria-hidden />
               {isDoctor ? "Send" : t("engage.msgSend")}
             </button>
