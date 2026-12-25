@@ -1,6 +1,7 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
   Lightbulb,
+  Trophy as TrophyIcon,
   MessageSquareText,
   Banknote,
   CalendarRange,
@@ -175,6 +176,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/articles", label: "My articles", labelKey: "articles.dTitle", icon: NotebookPen },
       { href: "/doctor/announcements", label: "Announcements", icon: Megaphone },
       { href: "/doctor/tips", label: "Health tips", icon: Lightbulb },
+      { href: "/doctor/challenges", label: "Health challenges", icon: TrophyIcon },
     ],
   },
   {
@@ -223,6 +225,7 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/day-close", label: "Day close", icon: Banknote },
       { href: "/clinic/announcements", label: "Announcements", icon: Megaphone, ownerOnly: true },
       { href: "/clinic/tips", label: "Health tips", icon: Lightbulb, ownerOnly: true },
+      { href: "/clinic/challenges", label: "Health challenges", icon: TrophyIcon, ownerOnly: true },
       {
         href: "/clinic/appointments",
         label: "OPD queue",
@@ -369,6 +372,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/timeline", label: "Health timeline", icon: History },
       { href: "/patient/diary", label: "Health diary", icon: NotebookPen },
       { href: "/patient/goals", label: "Health goals", icon: Target },
+      { href: "/patient/challenges", label: "Health challenges", icon: TrophyIcon },
       { href: "/patient/emergency", label: "Emergency card", icon: ShieldPlus },
       {
         href: "/patient/lab-tests",

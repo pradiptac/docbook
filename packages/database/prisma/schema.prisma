@@ -4705,3 +4705,72 @@ model HealthTipView {
   @@index([userId, day])
   @@map("health_tip_view")
 }
+
+/// Plan I2: a 7 or 21 day health challenge (walk, water, sleep...). A family
+/// challenge is started by a patient and joined with its code; a clinic or
+/// doctor challenge is open to patients who visited in the last year.
+model HealthChallenge {
+  id              String            @id @default(cuid())
+  /// Built-in challenge key (walk30, water8...).
+  templateKey     String
+  days            Int
+  startDate       DateTime          @db.Date
+  endDate         DateTime          @db.Date
+  /// "family" | "clinic"
+  kind            String            @default("family")
+  /// Family challenges: 6 letters to share.
+  joinCode        String?           @unique
+  createdByUserId String
+  doctorProfileId String?
+  clinicId        String?
+  cancelledAt     DateTime?
+  createdAt       DateTime          @default(now())
+  members         ChallengeMember[]
+
+  @@index([doctorProfileId])
+  @@index([clinicId])
+  @@index([endDate])
+  @@map("health_challenge")
+}
+
+model ChallengeMember {
+  id          String             @id @default(cuid())
+  challengeId String
+  userId      String
+  joinedAt    DateTime           @default(now())
+  leftAt      DateTime?
+  /// Set when the check-ins reach the finish line.
+  finishedAt  DateTime?
+  challenge   HealthChallenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  checkins    ChallengeCheckin[]
+
+  @@unique([challengeId, userId])
+  @@index([userId])
+  @@map("challenge_member")
+}
+
+model ChallengeCheckin {
+  id        String          @id @default(cuid())
+  memberId  String
+  /// IST day, yyyy-mm-dd.
+  day       String
+  createdAt DateTime        @default(now())
+  member    ChallengeMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, day])
+  @@map("challenge_checkin")
+}
+
+/// One cheer from one member to another, at most once a day.
+model ChallengeCheer {
+  id          String   @id @default(cuid())
+  challengeId String
+  fromUserId  String
+  toUserId    String
+  day         String
+  createdAt   DateTime @default(now())
+
+  @@unique([challengeId, fromUserId, toUserId, day])
+  @@index([toUserId])
+  @@map("challenge_cheer")
+}
