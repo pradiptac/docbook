@@ -85,12 +85,13 @@ export default function PrescriptionsScreen() {
                 </View>
               ))}
               {rx.notes ? <Muted>{rx.notes}</Muted> : null}
-              <View style={{ flexDirection: "row", gap: 16, alignItems: "center" }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 8, alignItems: "center" }}>
                 {asDoctor ? (
                   <LinkButton label="Open visit" onPress={() => router.push(webScreenHref(`/doctor/consult/${rx.appointmentId}`, "Consultation"))} />
                 ) : (
                   <>
                     <Button label="Remind me" variant="ghost" compact loading={busy === rx.id} onPress={() => void remind(rx.id)} />
+                    <Button label="Dose chart" variant="ghost" compact onPress={() => router.push(`/dose-chart/${rx.id}`)} />
                     {rx.verifyPath ? (
                       <Button
                         label="Share"

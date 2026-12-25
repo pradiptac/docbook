@@ -7,12 +7,28 @@ import { Button, ChipRow, ListRow, Muted, RowGroup, type IconName } from "@/comp
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n/locale";
 import { useSession } from "@/lib/session";
+import { useSimpleMode } from "@/lib/simple-mode";
 import { colors } from "@/lib/theme";
 import { webScreenHref } from "@/lib/web-session";
 import { WORKSPACE_HOME, WORKSPACE_LABELS, useWorkspace, type Workspace } from "@/lib/workspace";
 
 type Item = { title: string; icon: IconName; href?: string; web?: string; subtitle?: string; ownerOnly?: boolean };
 type Section = { title: string; items: Item[] };
+
+/** Plan H4: the short patient menu in Simple mode, the same pages as on the web. */
+const SIMPLE_PATIENT: Section[] = [
+  {
+    title: "Your care",
+    items: [
+      { title: "Medicines", icon: "medkit-outline", href: "/medicines" },
+      { title: "Prescriptions", icon: "document-text-outline", href: "/prescriptions" },
+      { title: "Health record", icon: "folder-open-outline", href: "/health" },
+      { title: "Family", icon: "people-outline", href: "/family" },
+      { title: "Emergency card", icon: "medkit-outline", href: "/emergency-card" },
+      { title: "Account and Simple mode", icon: "person-circle-outline", href: "/account" },
+    ],
+  },
+];
 
 const SECTIONS: Record<Workspace, Section[]> = {
   patient: [
@@ -173,6 +189,7 @@ const SECTIONS: Record<Workspace, Section[]> = {
 function MoreScreenSigned() {
   const { me, signOut } = useSession();
   const { workspace, available, setWorkspace, isClinicOwner } = useWorkspace();
+  const simpleOn = useSimpleMode().on;
   const [signingOut, setSigningOut] = useState(false);
   const t = useT();
   // Care plan and referral rows show only when those features are on.
@@ -249,7 +266,7 @@ function MoreScreenSigned() {
         </RowGroup>
       ) : null}
 
-      {SECTIONS[workspace].map((section) => (
+      {(workspace === "patient" && simpleOn ? SIMPLE_PATIENT : SECTIONS[workspace]).map((section) => (
         <RowGroup key={section.title} title={section.title}>
           {section.items.filter((item) => !item.ownerOnly || isClinicOwner).map((item) => (
             <ListRow

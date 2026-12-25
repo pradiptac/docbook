@@ -956,6 +956,25 @@ export function createApiClient(options: ApiClientOptions) {
       }>("/api/v1/me/medicines");
     },
 
+    /* ---- Plan H4: Simple mode, dose chart ---- */
+
+    async getSimpleMode() {
+      return request<SimpleModeState>("/api/v1/me/simple-mode");
+    },
+
+    async setSimpleMode(on: boolean) {
+      return request<SimpleModeState>("/api/v1/me/simple-mode", json("PUT", { on }));
+    },
+
+    async getSimpleHome() {
+      return request<SimpleHomeView>("/api/v1/me/simple-home");
+    },
+
+    /** `lang` words the food timing in that language. */
+    async getDoseChart(prescriptionId: string, lang = "en") {
+      return request<DoseChartView>(`/api/v1/prescriptions/${enc(prescriptionId)}/dose-chart${query({ lang })}`);
+    },
+
     /** `at`: when the dose was marked, for one sent later from the offline queue. */
     async logDose(input: { reminderId: string; slot: string; status: "taken" | "skipped" | "undo"; at?: string }) {
       return request<unknown>("/api/v1/me/medicines/dose", { method: "POST", body: JSON.stringify(input) });
@@ -3049,4 +3068,49 @@ export type HandoutDetail = {
   visitOn: string;
   doctorName: string;
   forName: string | null;
+};
+
+/* ---- Plan H4 ---- */
+
+export type SimpleModeState = { on: boolean; by: "self" | "caregiver" | null };
+
+export type SimpleHomeView = {
+  nextVisit: {
+    id: string;
+    doctorName: string;
+    forName: string | null;
+    startsAt: string;
+    place: string | null;
+    video: boolean;
+  } | null;
+  call: { phone: string; place: string } | null;
+  doses: { left: number; total: number; nextTime: string | null };
+};
+
+export type DoseSlotKey = "morning" | "afternoon" | "evening" | "night";
+export type DoseFormKind = "tablet" | "capsule" | "liquid" | "drops" | "injection" | "inhaler" | "cream" | "sachet" | "other";
+
+export type DoseChartRowView = {
+  name: string;
+  generic: string | null;
+  form: DoseFormKind;
+  strength: string;
+  amounts: Record<DoseSlotKey, string | null>;
+  whenNeeded: boolean;
+  weekly: boolean;
+  unread: string | null;
+  timing: string | null;
+  /** Food timing in the requested language. */
+  timingText: string | null;
+  days: number | null;
+  instructions: string | null;
+};
+
+export type DoseChartView = {
+  patientName: string;
+  doctorName: string;
+  visitDate: string;
+  rxNumber: string | null;
+  rows: DoseChartRowView[];
+  gridDays: number;
 };
