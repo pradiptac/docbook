@@ -15,6 +15,8 @@ export const createFamilyMemberSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  /** Picks the WHO growth curves for a child (Plan F1). */
+  sex: z.enum(["female", "male"]).optional(),
 });
 
 export type CreateFamilyMemberInput = z.infer<typeof createFamilyMemberSchema>;

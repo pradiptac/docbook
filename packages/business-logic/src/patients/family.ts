@@ -91,6 +91,7 @@ export async function createFamilyMember(
       dateOfBirth: input.dateOfBirth
         ? new Date(`${input.dateOfBirth}T00:00:00.000Z`)
         : null,
+      sex: input.sex ?? null,
     },
   });
 }

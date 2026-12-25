@@ -25,6 +25,7 @@ export function FamilyForm() {
           fullName: String(form.get("fullName") ?? ""),
           relationship: String(form.get("relationship") ?? ""),
           dateOfBirth: String(form.get("dateOfBirth") ?? "") || undefined,
+          sex: String(form.get("sex") ?? "") || undefined,
         }),
       });
       if (!res.ok) {
@@ -66,6 +67,14 @@ export function FamilyForm() {
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Date of birth (optional)
         <DateField key={resetKey} name="dateOfBirth" />
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        Girl or boy (optional, for a child&apos;s growth chart)
+        <select name="sex" className="uv-field" defaultValue="">
+          <option value="">Not set</option>
+          <option value="female">Girl</option>
+          <option value="male">Boy</option>
+        </select>
       </label>
       {error ? (
         <p className="text-sm text-destructive" role="alert">

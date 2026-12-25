@@ -19,7 +19,8 @@ import {
   Video,
 } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getMyPatient, getPatientBook, listCareVitals, patientProgress, type MyPatientDetail } from "@docbook/business-logic";
+import { doctorChildHealth, getMyPatient, getPatientBook, listCareVitals, patientProgress, type MyPatientDetail } from "@docbook/business-logic";
+import { ChildHealthBoard } from "@/components/child/child-health-board";
 import { PatientProgressPanel } from "@/components/doctor-tools/patient-progress-panel";
 import { PatientBookCard } from "@/components/doctor-tools/patient-book-card";
 import { requireActingDoctorPage } from "@/lib/acting-doctor";
@@ -128,6 +129,8 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
   const progress = clinical ? await patientProgress(prisma, acting.doctorUserId, key).catch(() => null) : null;
   // Plan E2: the doctor's private tags and note.
   const book = clinical ? await getPatientBook(prisma, acting.doctorUserId, key).catch(() => null) : null;
+  // Plan F1: growth chart, milestones and vaccines when the patient is a child.
+  const child = clinical ? await doctorChildHealth(prisma, acting.doctorUserId, key).catch(() => null) : null;
 
   const who = [
     p.relationship && p.relationship !== "SELF" ? RELATION[p.relationship] : null,
@@ -195,6 +198,15 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
       </header>
 
       {book ? <PatientBookCard patientKey={key} initial={book} /> : null}
+
+      {child ? (
+        <section className="flex flex-col gap-3" aria-labelledby="child-h">
+          <h2 id="child-h" className="font-heading text-lg font-medium">
+            Child health · {child.age}
+          </h2>
+          <ChildHealthBoard initial={child} mode="doctor" patientKey={key} />
+        </section>
+      ) : null}
 
       {progress ? <PatientProgressPanel progress={progress} /> : null}
 

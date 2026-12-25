@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Syringe, UserPlus } from "lucide-react";
+import { Baby, Syringe, UserPlus } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listVaccinePlans } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
@@ -49,6 +49,15 @@ async function Content() {
       ) : (
         <VaccineTracker initial={data.subjects} />
       )}
+      <Link href="/patient/children" className="uv-panel flex items-center gap-3 p-3 text-sm hover:border-brand">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-hue-peach-soft text-hue-peach">
+          <Baby className="size-4" aria-hidden />
+        </span>
+        <span className="flex flex-col">
+          <span className="font-medium">Child health</span>
+          <span className="text-xs text-muted-foreground">Growth chart and milestones next to the vaccines</span>
+        </span>
+      </Link>
     </div>
   );
 }

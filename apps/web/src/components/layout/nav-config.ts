@@ -47,6 +47,7 @@ import {
   IndianRupee,
   Smile,
   Syringe,
+  Baby,
   MessagesSquare,
   Megaphone,
   CalendarCheck,
@@ -375,6 +376,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/opinions", label: "Second opinion", icon: MessageSquareText },
       { href: "/patient/points", label: "Care points", icon: Gift },
       { href: "/patient/year", label: "Year in review", icon: Sparkles },
+      { href: "/patient/children", label: "Child health", icon: Baby },
       {
         href: "/patient/vaccines",
         label: "Vaccines",

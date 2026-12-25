@@ -8,6 +8,7 @@ import {
   CalendarDays,
   FileText,
   Syringe,
+  Baby,
   Search,
   Users,
 } from "lucide-react";
@@ -112,6 +113,12 @@ async function PatientHomeContent() {
       label: t("patient.members"),
       hint: t("patient.membersHint"),
       icon: Users,
+    },
+    {
+      href: "/patient/children",
+      label: "Child health",
+      hint: "Growth chart, milestones, vaccines",
+      icon: Baby,
     },
     {
       href: "/patient/vaccines",

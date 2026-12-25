@@ -16,6 +16,7 @@ export * from "./clinic-ops";
 export * from "./digests";
 export * from "./whatsapp";
 export * from "./vaccines";
+export * from "./child-health";
 export * from "./announcements";
 export * from "./messages";
 export * from "./roster";
