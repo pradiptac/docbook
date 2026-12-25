@@ -47,6 +47,7 @@ import { TodayHealthCard } from "@/components/engagement/today-health-card";
 import { MyDoctorsStrip } from "@/components/engagement/my-doctors-strip";
 import { QueuePosition } from "@/components/engagement/queue-position";
 import { MomentsCard } from "@/components/engagement/moments-card";
+import { WeekCard } from "@/components/engagement/week-view";
 import { DailyTipCard } from "@/components/engagement/daily-tip-card";
 import { HUE_TILE, hueAt } from "@/lib/hues";
 
@@ -227,6 +228,7 @@ async function PatientHomeContent() {
       </section>
 
       {today ? <TodayHealthCard data={today} /> : null}
+      {isPatient ? <WeekCard /> : null}
       {isPatient ? <MomentsCard /> : null}
       {isPatient ? <DailyTipCard /> : null}
       <YearPointsStrip year={reviewYear()} showYear={isRecapSeason()} points={points} redeemAt={pointsCfg.redeemPoints} />

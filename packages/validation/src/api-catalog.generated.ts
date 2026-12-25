@@ -1057,6 +1057,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/engagement",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan I4: 8 weeks of patient engagement (tips, quiz, challenges, diary, doses, check-ups, weekly summaries) and top challenges and tips."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/health-alerts",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -7451,6 +7462,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Delete my vital"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/week",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I4: \"Your week\" (`?which=this|last`; by default this week on Sunday, else last week), with a win and one thing to try next."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/week/close",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I4: close the \"Your week\" card on Home: `{ start }` (the Monday, yyyy-mm-dd)."
   },
   {
     "method": "PUT",
