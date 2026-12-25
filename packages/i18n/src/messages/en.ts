@@ -627,6 +627,44 @@ export type MessageTree = {
     quizWrong: string;
     quizPoints: string;
     quizNext: string;
+    chTitle: string;
+    chHint: string;
+    chToday: string;
+    chDone: string;
+    chYesterday: string;
+    chUndo: string;
+    chStreak: string;
+    chProgress: string;
+    chFinished: string;
+    chStart: string;
+    chDays: string;
+    chJoin: string;
+    chJoinCode: string;
+    chCode: string;
+    chInvite: string;
+    chInviteHint: string;
+    chMembers: string;
+    chCheer: string;
+    chCheered: string;
+    chLeave: string;
+    chFromClinic: string;
+    chYours: string;
+    chNew: string;
+    chBadges: string;
+    chPoints: string;
+    chNone: string;
+    chRank: string;
+    chEnds: string;
+    chStarts: string;
+    chOpen: string;
+    chBFirst: string;
+    chBStreak: string;
+    chBFinish: string;
+    chB21: string;
+    chBTeam: string;
+    chBCheer: string;
+    chFull: string;
+    chPast: string;
     dcTitle: string;
     dcOpen: string;
     dcMorning: string;
@@ -2174,6 +2212,44 @@ export const en: MessageTree = {
     quizWrong: "Not quite",
     quizPoints: "+{count} care points",
     quizNext: "A new quiz every Monday",
+    chTitle: "Health challenges",
+    chHint: "Small daily habits, one tap a day. Do them alone or with your family.",
+    chToday: "Did it today",
+    chDone: "Done today",
+    chYesterday: "I did it yesterday",
+    chUndo: "Undo",
+    chStreak: "{count}-day streak",
+    chProgress: "{done} of {need} days",
+    chFinished: "Finished",
+    chStart: "Start",
+    chDays: "{count} days",
+    chJoin: "Join",
+    chJoinCode: "Join with a code",
+    chCode: "Code",
+    chInvite: "Invite family",
+    chInviteHint: "Share this code. Family members with an account can join from their Challenges page.",
+    chMembers: "Taking part",
+    chCheer: "Cheer",
+    chCheered: "Cheered",
+    chLeave: "Leave",
+    chFromClinic: "From your doctor or clinic",
+    chYours: "Your challenges",
+    chNew: "Start a challenge",
+    chBadges: "Badges",
+    chPoints: "+{count} care points when you finish",
+    chNone: "No challenge yet. Pick one below to start today.",
+    chRank: "You are #{rank} of {count}",
+    chEnds: "Ends {date}",
+    chStarts: "Starts {date}",
+    chOpen: "{count} taking part",
+    chBFirst: "First step",
+    chBStreak: "7 days in a row",
+    chBFinish: "Finisher",
+    chB21: "21-day champion",
+    chBTeam: "Family team",
+    chBCheer: "Cheerleader",
+    chFull: "You're in {count} challenges, the most at a time.",
+    chPast: "Finished challenges",
     dcTitle: "How to take your medicines",
     dcOpen: "Dose chart",
     dcMorning: "Morning",

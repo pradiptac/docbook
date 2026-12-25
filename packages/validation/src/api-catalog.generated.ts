@@ -5694,6 +5694,72 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/challenges",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I2: your challenges, clinic ones you can join, challenge types and badges (`?lang=hi` for Hindi names)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/challenges",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Start a family challenge: `{ templateKey, days: 7 | 21, startDate? }` (yyyy-mm-dd, within 30 days)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/challenges/{id}/checkin",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I2: tick off today (or `{ day: \"yesterday\" }`); `{ undo: true }` takes it back. Finishing earns care points."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/challenges/{id}/cheer",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I2: cheer another member on, once a day: `{ toUserId }`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/challenges/{id}/leave",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I2: leave a challenge."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/challenges/join",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan I2: join a family challenge with `{ code }`, or a doctor's or clinic's with `{ challengeId }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/check-in/{id}",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -6948,6 +7014,37 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Post or edit a public reply: `{ kind, text }`. Empty text removes it."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/run-challenges",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Plan I2: challenges a doctor (`?scope=doctor`) or clinic (`?scope=clinic`) runs, with members and a ranking by days taken part."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/run-challenges",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ scope, templateKey, days: 7 | 21, startDate? }`; up to 3 running at once."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/run-challenges/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (DOCTOR, CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR",
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan I2: stop a challenge you run (`?scope=clinic` for a clinic one). Members keep what they did."
   },
   {
     "method": "GET",

@@ -18,12 +18,14 @@ import {
   Moon,
   Pill,
   Salad,
+  Trophy,
   ThumbsDown,
   ThumbsUp,
   X,
   type LucideIcon,
 } from "lucide-react";
 import type { DailyTipView, TipTopic } from "@docbook/business-logic";
+import Link from "next/link";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { ReadAloud } from "@/components/accessibility/read-aloud";
 import { HUE_TILE, type Hue } from "@/lib/hues";
@@ -289,6 +291,23 @@ export function DailyTipCard({ compact = false }: { compact?: boolean }) {
             </div>
           )}
         </div>
+      ) : null}
+      {!compact ? (
+        <Link
+          href="/patient/challenges"
+          className={cn(
+            "uv-panel flex items-center gap-3 p-3 transition-colors hover:bg-muted/50",
+            quiz && tip && "lg:col-span-2",
+          )}
+        >
+          <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", HUE_TILE.amber)}>
+            <Trophy className="size-4" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{t("engage.chTitle")}</span>
+            <span className="block truncate text-xs text-muted-foreground">{t("engage.chHint")}</span>
+          </span>
+        </Link>
       ) : null}
     </section>
   );

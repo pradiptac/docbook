@@ -36,6 +36,7 @@ export function pointsTable(perVisit: number) {
     vaccine: Math.max(1, Math.round(perVisit / 2)),
     programme: Math.round(perVisit * 1.5),
     quiz: Math.max(1, Math.round(perVisit / 4)),
+    challenge: perVisit,
   } as const;
 }
 export type EarnReason = keyof ReturnType<typeof pointsTable>;
@@ -50,6 +51,7 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
   vaccine: "Vaccine recorded",
   programme: "Finished a health programme",
   quiz: "Answered the weekly health quiz",
+  challenge: "Finished a health challenge",
   redeemed: "Turned into a discount code",
 };
 
