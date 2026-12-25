@@ -685,6 +685,39 @@ export type MessageTree = {
     ckAddDetails: string;
     ckAllDone: string;
     ckYou: string;
+    wkTitle: string;
+    wkThis: string;
+    wkLast: string;
+    wkDiary: string;
+    wkDoses: string;
+    wkChallenge: string;
+    wkQuiz: string;
+    wkQuizDone: string;
+    wkQuizNot: string;
+    wkTips: string;
+    wkPoints: string;
+    wkVisits: string;
+    wkCheckups: string;
+    wkWin: string;
+    wkNext: string;
+    wkNoWin: string;
+    wkNextVisit: string;
+    wkVs: string;
+    wkOpen: string;
+    wkWchallenge: string;
+    wkWdoses: string;
+    wkWdiary7: string;
+    wkWdiaryUp: string;
+    wkWcheckups: string;
+    wkWchallengeDays: string;
+    wkWvisit: string;
+    wkWpoints: string;
+    wkNdoses: string;
+    wkNdiary: string;
+    wkNchallenge: string;
+    wkNcheckups: string;
+    wkNquiz: string;
+    wkNkeep: string;
     dcTitle: string;
     dcOpen: string;
     dcMorning: string;
@@ -2290,6 +2323,39 @@ export const en: MessageTree = {
     ckAddDetails: "Add in health record",
     ckAllDone: "All done for this year",
     ckYou: "You",
+    wkTitle: "Your week",
+    wkThis: "This week",
+    wkLast: "Last week",
+    wkDiary: "Diary days",
+    wkDoses: "Doses taken",
+    wkChallenge: "Challenge days",
+    wkQuiz: "Weekly quiz",
+    wkQuizDone: "Answered",
+    wkQuizNot: "Not yet",
+    wkTips: "Tips read",
+    wkPoints: "Care points",
+    wkVisits: "Visits",
+    wkCheckups: "Check-ups ticked",
+    wkWin: "Your win",
+    wkNext: "Try next week",
+    wkNoWin: "A fresh week starts on Monday. Small steps count.",
+    wkNextVisit: "Next visit",
+    wkVs: "Last week: {count}",
+    wkOpen: "See your week",
+    wkWchallenge: "You finished {count} health challenge(s).",
+    wkWdoses: "You took every dose this week.",
+    wkWdiary7: "You kept your health diary every day.",
+    wkWdiaryUp: "{count} diary days, up from {last} last week.",
+    wkWcheckups: "You ticked off {count} check-up(s).",
+    wkWchallengeDays: "You did your challenge on {count} days.",
+    wkWvisit: "You looked after your health with a visit this week.",
+    wkWpoints: "You earned {count} care points.",
+    wkNdoses: "Tick each dose when you take it. A reminder time that suits your day helps.",
+    wkNdiary: "Try a 1-minute diary entry on 3 days next week.",
+    wkNchallenge: "Start a 7-day challenge, alone or with family.",
+    wkNcheckups: "Book one of your {count} check-ups due this year.",
+    wkNquiz: "Answer the weekly quiz on Home for care points.",
+    wkNkeep: "Keep it up. Small steps every day add up.",
     dcTitle: "How to take your medicines",
     dcOpen: "Dose chart",
     dcMorning: "Morning",

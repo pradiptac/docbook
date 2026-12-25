@@ -6,6 +6,7 @@ import {
   MessageSquareText,
   Banknote,
   CalendarRange,
+  Activity as ActivityIcon,
   Waypoints,
   ClipboardCheck,
   BellRing,
@@ -375,6 +376,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/goals", label: "Health goals", icon: Target },
       { href: "/patient/challenges", label: "Health challenges", icon: TrophyIcon },
       { href: "/patient/checkups", label: "Yearly check-ups", icon: CalendarCheckIcon },
+      { href: "/patient/week", label: "Your week", icon: CalendarRange },
       { href: "/patient/emergency", label: "Emergency card", icon: ShieldPlus },
       {
         href: "/patient/lab-tests",
@@ -528,6 +530,11 @@ const ADMIN_NAV: NavGroup[] = [
         href: "/admin/health-alerts",
         label: "Health alerts",
         icon: BellRing,
+      },
+      {
+        href: "/admin/engagement",
+        label: "Patient engagement",
+        icon: ActivityIcon,
       },
     ],
   },
