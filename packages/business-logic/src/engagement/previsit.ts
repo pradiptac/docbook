@@ -9,6 +9,7 @@ import { questionsForVisit } from "./visit-plain";
 import { adherenceForVisit } from "./medicines";
 import { programsForVisit } from "./programs";
 import { referralIntoVisit } from "./referrals";
+import { proceduresForVisit } from "./procedure-board";
 
 /**
  * Pre-visit brief: the few things worth knowing before the patient walks in,
@@ -32,12 +33,15 @@ export type BriefKey =
   | "vitals"
   | "diary"
   | "checks"
+  | "procedure"
   | "questions";
 
 export type BriefPoint = {
   key: BriefKey;
   tone: "info" | "warn" | "good";
   text: string;
+  /** Optional link for more detail (e.g. the procedure plan). */
+  href?: string;
 };
 
 export type VisitBrief = {
@@ -339,6 +343,16 @@ export async function visitBrief(
         text: `Home readings: ${v.join(", ")}`,
       });
   }
+
+  // Plan J3: a procedure planned for, or recently done on, this patient.
+  if (opensFile)
+    for (const p of await proceduresForVisit(db, {
+      doctorProfileId: appt.doctorProfileId,
+      patientUserId: appt.patientUserId,
+      familyMemberId: appt.familyMemberId,
+      startsAt: appt.startsAt,
+    }))
+      points.push({ key: "procedure", ...p });
 
   // Questions the patient noted down for this doctor after an earlier visit.
   const questions = await questionsForVisit(db, {

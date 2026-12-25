@@ -3407,6 +3407,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/procedures",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan J3: procedures planned from the owner's clinic visits: upcoming, in recovery (summaries only, no photos or notes), outcomes and a per-doctor split."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/recall",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
@@ -4855,6 +4867,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "Plan J1: mark a procedure `{ status: \"done\" | \"cancelled\" }`. The patient is told about a cancellation."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/procedures/board",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan J3: upcoming procedures for the calendar (today onwards, 60 days) and outcome numbers for the last 90 days."
   },
   {
     "method": "PUT",
