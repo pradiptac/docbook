@@ -15,3 +15,22 @@ dark theme support) take precedence over any style these skills suggest.
 
 To update: copy the same folders from a newer upstream release and review
 the diff before committing.
+
+## Impeccable
+
+`impeccable` (design, critique, audit and polish of web and app UI) and its
+five helper agents in `.claude/agents/impeccable-*.md` come from
+[pbakaus/impeccable](https://github.com/pbakaus/impeccable) v4.13.20
+(commit dfc1d23, Apache 2.0, see `LICENSE-impeccable`). Run it with
+`/impeccable` (for example `/impeccable audit apps/web`).
+
+Its automatic design hooks (`settings.json` upstream: SessionStart,
+PostToolUse on every Edit/Write, Stop) are deliberately not installed:
+they run the skill's engine outside the approval prompts, and the engine
+is a binary the launcher downloads (checksum-verified) on first use.
+The skill still uses that engine when you invoke it. When a new design
+reaches for its online catalog it asks once about anonymous telemetry;
+`npx impeccable telemetry off` or `DO_NOT_TRACK=1` turns it off.
+
+To update: copy `.claude/skills/impeccable` and `.claude/agents` from a
+newer upstream release and review the diff before committing.
