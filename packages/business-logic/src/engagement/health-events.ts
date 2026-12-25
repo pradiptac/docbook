@@ -7,6 +7,7 @@ import { icsEscape, icsFold, icsStamp } from "./calendar";
 import { notifyUser } from "./inbox";
 import { eveReminderTime } from "./procedures";
 import { appLink } from "./whatsapp";
+import { readingView, type CampReadingView } from "./camp-day";
 
 /**
  * Plan K1: health camps, talks and class series run by doctors and clinics.
@@ -276,7 +277,8 @@ export function eventSlug(title: string, city: string, suffix: string): string {
     .slice(0, 120);
 }
 
-function randomCode(n: number): string {
+/** @internal shared with camp-day.ts */
+export function randomCode(n: number): string {
   let s = "";
   for (let i = 0; i < n; i++)
     s += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
@@ -302,7 +304,8 @@ export function sessionReminderTimes(startsAt: Date): {
 // ---------------------------------------------------------------------------
 // Hosts
 
-type Host =
+/** @internal shared with camp-day.ts */
+export type Host =
   | {
       as: "doctor";
       doctorProfileId: string;
@@ -325,7 +328,8 @@ type Host =
       }>;
     };
 
-async function hostOf(
+/** @internal shared with camp-day.ts */
+export async function hostOf(
   db: PrismaClient,
   userId: string,
   as: EventHostAs,
@@ -400,7 +404,8 @@ const hostWhere = (h: Host) =>
     ? { doctorProfileId: h.doctorProfileId }
     : { clinicId: h.clinicId };
 
-type EventRow = {
+/** @internal shared with camp-day.ts */
+export type EventRow = {
   id: string;
   slug: string;
   hostKind: string;
@@ -560,7 +565,8 @@ export async function hostEvents(
   };
 }
 
-async function ownEvent(
+/** @internal shared with camp-day.ts */
+export async function ownEvent(
   db: PrismaClient,
   host: Host,
   id: string,
@@ -636,10 +642,14 @@ async function activeSignupUsers(
   eventId: string,
 ): Promise<string[]> {
   const rows = await db.healthEventSignup.findMany({
-    where: { eventId, status: { in: ["confirmed", "waitlist"] } },
+    where: {
+      eventId,
+      status: { in: ["confirmed", "waitlist"] },
+      userId: { not: null },
+    },
     select: { userId: true },
   });
-  return [...new Set(rows.map((r) => r.userId))];
+  return [...new Set(rows.flatMap((r) => (r.userId ? [r.userId] : [])))];
 }
 
 /** Edit an event. Seats cannot go below the places already taken; people who signed up are told when the time or place changes. */
@@ -819,7 +829,7 @@ export async function healthEventSignups(
     .map((s) => ({
       id: s.id,
       attendeeName: s.attendeeName,
-      bookedBy: s.who === "self" ? null : s.user.name,
+      bookedBy: s.who === "self" || !s.user ? null : s.user.name,
       phone: s.phone,
       status: s.status as SignupStatus,
       code: s.code,
@@ -1225,7 +1235,8 @@ export async function healthEventCalendar(
 // ---------------------------------------------------------------------------
 // Patients
 
-async function lockEvent(tx: PrismaClient, eventId: string) {
+/** @internal shared with camp-day.ts */
+export async function lockEvent(tx: PrismaClient, eventId: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`health_event:${eventId}`}))`;
 }
 
@@ -1392,7 +1403,7 @@ export async function promoteWaitlist(
     const free = e.seats - confirmed;
     if (free <= 0) return [];
     const next = await tx.healthEventSignup.findMany({
-      where: { eventId, status: "waitlist" },
+      where: { eventId, status: "waitlist", userId: { not: null } },
       orderBy: { createdAt: "asc" },
       take: free,
       select: { id: true, userId: true, attendeeName: true },
@@ -1410,6 +1421,7 @@ export async function promoteWaitlist(
     select: { title: true, venue: true, sessions: true },
   });
   for (const m of moved) {
+    if (!m.userId) continue;
     await notifyUser(db, {
       userId: m.userId,
       kind: "reminder",
@@ -1428,6 +1440,10 @@ export type MyEventSignupView = {
   attendeeName: string;
   who: string;
   position: number | null;
+  /** Plan K2: came to at least one session. */
+  checkedIn: boolean;
+  /** Plan K2: readings taken at the camp. */
+  reading: CampReadingView | null;
   event: PublicEventCard & {
     sessions: EventSessionView[];
     mapUrl: string | null;
@@ -1453,7 +1469,7 @@ export async function myHealthEvents(
         endsAt: { gte: new Date(now.getTime() - 90 * 24 * HOUR) },
       },
     },
-    include: { event: true },
+    include: { event: true, reading: true },
     orderBy: { event: { startsAt: "asc" } },
   });
   const events = [
@@ -1487,6 +1503,8 @@ export async function myHealthEvents(
       attendeeName: r.attendeeName,
       who: r.who,
       position: position.get(r.id) ?? null,
+      checkedIn: r.checkedInAt != null,
+      reading: readingView(r.reading),
       event: {
         ...card(e, count(e.id), host(e)),
         sessions: withLabels(readSessions(e.sessions)),
@@ -1541,7 +1559,7 @@ export async function sendHealthEventReminders(
     });
     if (!due.length) continue;
     const signups = await db.healthEventSignup.findMany({
-      where: { eventId: e.id, status: "confirmed" },
+      where: { eventId: e.id, status: "confirmed", userId: { not: null } },
       select: { userId: true, attendeeName: true, createdAt: true },
       orderBy: { createdAt: "asc" },
     });
@@ -1556,7 +1574,7 @@ export async function sendHealthEventReminders(
         if (which === "eve" && times.soon <= now) continue;
         const byUser = new Map<string, string[]>();
         for (const x of signups) {
-          if (x.createdAt >= at) continue;
+          if (x.createdAt >= at || !x.userId) continue;
           byUser.set(x.userId, [
             ...(byUser.get(x.userId) ?? []),
             x.attendeeName,
