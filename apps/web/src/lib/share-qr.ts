@@ -17,3 +17,13 @@ export async function qrSvg(url: string, color = "#0A4F4C"): Promise<string> {
     color: { dark: color, light: "#FFFFFF" },
   });
 }
+
+/** The same QR as a PNG data URL, for the app (which shows it as an image). */
+export async function qrPng(text: string, color = "#0A4F4C"): Promise<string> {
+  return QRCode.toDataURL(text, {
+    errorCorrectionLevel: "M",
+    margin: 1,
+    width: 360,
+    color: { dark: color, light: "#FFFFFF" },
+  });
+}
