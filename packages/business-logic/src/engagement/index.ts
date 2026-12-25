@@ -30,3 +30,4 @@ export * from "./outcomes";
 export * from "./report-reviews";
 export * from "./calendar";
 export * from "./patient-book";
+export * from "./home-cabinet";

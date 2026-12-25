@@ -65,7 +65,9 @@ function SharePanel({ person, people }: { person: Person; people: Person[] }) {
 
   const load = useCallback(async () => {
     const res = await fetch("/api/v1/me/share-links", { cache: "no-store" }).catch(() => null);
-    if (res?.ok) setLinks(((await res.json()) as { results: ShareLink[] }).results);
+    // Medicine-list links (Plan E3) are managed on the Medicines page.
+    if (res?.ok)
+      setLinks(((await res.json()) as { results: (ShareLink & { kind?: string })[] }).results.filter((l) => l.kind !== "medicines"));
   }, []);
 
   useEffect(() => {

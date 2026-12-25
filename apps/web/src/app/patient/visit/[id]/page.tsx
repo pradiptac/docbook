@@ -20,6 +20,8 @@ import { FeelingCheck } from "@/components/engagement/feeling-check";
 import { ThankYouCard } from "@/components/thanks/thank-you-card";
 import { VisitMessages } from "@/components/engagement/visit-messages";
 import { formatDate, formatDateKey } from "@/lib/format-ist";
+import { alreadyHaveAtHome, type AlreadyHave } from "@docbook/business-logic";
+import { Archive } from "lucide-react";
 import { PlainSummaryCard } from "@/components/engagement/plain-summary-card";
 import { VisitQuestions } from "@/components/engagement/visit-questions";
 
@@ -31,6 +33,22 @@ const VITAL_LABELS: Record<string, string> = {
   weight: "Weight",
   sugar: "Sugar",
 };
+
+/** Plan E3: the prescribed medicine is already in the home cabinet. */
+function AtHomeHint({ home }: { home: AlreadyHave }) {
+  const expired = home.status === "expired";
+  const until = home.usableUntil ? formatDateKey(home.usableUntil) : null;
+  return (
+    <span className={`inline-flex w-full items-start gap-1.5 text-xs font-medium ${expired ? "text-hue-rose" : "text-hue-lavender"}`}>
+      <Archive className="mt-px size-3.5 shrink-0" aria-hidden />
+      {expired
+        ? `The ${home.name} at home expired on ${until}. Buy fresh and throw the old one away.`
+        : `You may already have this at home: ${home.name}${home.quantity ? ` (${home.quantity})` : ""}${
+            until ? `, use by ${until}` : ""
+          }. Check before buying.`}
+    </span>
+  );
+}
 
 function fmtDay(iso: string) {
   const weekday = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -52,6 +70,10 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
     : null;
   const visitCode = v?.prescription ? (await currentVerifyCodes(prisma, [v.prescription.id])).get(v.prescription.id) : undefined;
   const done = v.status === "COMPLETED";
+  // Plan E3: prescribed medicines the household already keeps at home.
+  const atHome: Record<string, AlreadyHave> = v.prescription
+    ? await alreadyHaveAtHome(prisma, ctx.me.user.id, v.prescription.items.map((i) => i.medicineName)).catch(() => ({}))
+    : {};
   const certificates = await listVisitCertificates(prisma, { userId: ctx.me.user.id }, v.id);
   const plain = done
     ? plainVisitSummary({
@@ -183,6 +205,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
                 <span className="text-xs text-muted-foreground">
                   {[i.dosage, i.frequency, i.timing, i.duration, i.instructions].filter(Boolean).join(" · ")}
                 </span>
+                {atHome[i.medicineName] ? <AtHomeHint home={atHome[i.medicineName]!} /> : null}
                 {patientRxInstruction(i, rxLang) ? (
                   <span lang={rxLang} className="w-full text-sm font-medium text-hue-teal">
                     {patientRxInstruction(i, rxLang)}

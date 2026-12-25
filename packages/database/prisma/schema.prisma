@@ -3918,6 +3918,8 @@ model HealthShareLink {
   userId         String
   familyMemberId String?
   tokenHash      String    @unique
+  /// health (records summary) | medicines (current medicines and allergies only)
+  kind           String    @default("health")
   label          String?
   expiresAt      DateTime
   revokedAt      DateTime?
@@ -4453,4 +4455,25 @@ model VisitNoteTemplate {
 
   @@index([doctorProfileId])
   @@map("visit_note_template")
+}
+
+/// Plan E3: medicines a household keeps at home, with expiry dates.
+model HomeMedicine {
+  id                String    @id @default(cuid())
+  userId            String
+  name              String
+  strength          String?
+  /// tablet | capsule | syrup | drops | cream | inhaler | injection | other
+  form              String?
+  quantity          String?
+  /// First day it may no longer be used (strips show month/year: stored as the 1st of the next month).
+  expiresOn         DateTime? @db.Date
+  note              String?
+  expiryNotifiedAt  DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([expiresOn])
+  @@map("home_medicine")
 }

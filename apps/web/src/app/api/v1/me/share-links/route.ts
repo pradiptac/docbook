@@ -8,7 +8,7 @@ export async function GET() {
 }
 
 /**
- * `{ member: "self" | <familyMemberId>, expiry: "24h" | "3d" | "7d" | "30d", label? }`.
+ * `{ member: "self" | <familyMemberId>, expiry: "24h" | "3d" | "7d" | "30d", label?, kind?: "health" | "medicines" }`.
  * Returns the link and its token once; only a hash of the token is stored.
  */
 export async function POST(request: Request) {
@@ -19,6 +19,7 @@ export async function POST(request: Request) {
         member: typeof b.member === "string" ? b.member : null,
         expiry: String(b.expiry ?? ""),
         label: typeof b.label === "string" ? b.label : null,
+        kind: typeof b.kind === "string" ? b.kind : null,
       });
     },
     { status: 201 },
