@@ -175,6 +175,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/messages", label: "Messages", icon: MessagesSquare },
       { href: "/doctor/quick-replies", label: "Quick replies", icon: Zap },
       { href: "/doctor/handouts", label: "Patient leaflets", icon: BookOpenText },
+      { href: "/doctor/procedures", label: "Procedures", icon: CalendarClock },
       { href: "/doctor/questions", label: "Open questions", labelKey: "qa.dTitle", icon: MessageCircleQuestion },
       { href: "/doctor/articles", label: "My articles", labelKey: "articles.dTitle", icon: NotebookPen },
       { href: "/doctor/announcements", label: "Announcements", icon: Megaphone },
@@ -378,6 +379,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/challenges", label: "Health challenges", icon: TrophyIcon },
       { href: "/patient/checkups", label: "Yearly check-ups", icon: CalendarCheckIcon },
       { href: "/patient/checks", label: "Health checks", icon: GaugeIcon },
+      { href: "/patient/procedures", label: "My procedures", labelKey: "engage.prTitle", icon: CalendarClock },
       { href: "/patient/week", label: "Your week", icon: CalendarRange },
       { href: "/patient/emergency", label: "Emergency card", icon: ShieldPlus },
       {

@@ -78,6 +78,7 @@ model User {
   wellnessReminder        WellnessReminder?
   secondOpinions          SecondOpinion[]           @relation("SecondOpinionPatient")
   healthChecks            HealthCheck[]
+  procedurePlans          ProcedurePlan[]           @relation("ProcedurePatient")
 
   @@unique([email])
   @@unique([phone])
@@ -4879,4 +4880,46 @@ model VisitVoiceNote {
   appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
 
   @@map("visit_voice_note")
+}
+
+/// Plan J1: a procedure the doctor has planned for a patient, with preparation steps and an information sheet.
+model ProcedurePlan {
+  id              String    @id @default(cuid())
+  doctorProfileId String
+  doctorUserId    String
+  patientUserId   String
+  familyMemberId  String?
+  /// The visit it was planned at.
+  appointmentId   String?
+  /// Library key the plan started from ("custom" for a blank one).
+  templateKey     String
+  title           String
+  titleHi         String?
+  scheduledAt     DateTime
+  place           String?
+  /// Estimated cost range in rupees.
+  costMin         Int?
+  costMax         Int?
+  /// planned | done | cancelled
+  status          String    @default("planned")
+  /// Preparation steps: [{ id, kind, text, textHi?, hoursBefore, remind }]
+  steps           Json
+  /// Step ids the patient has ticked off.
+  checked         String[]  @default([])
+  infoEn          String
+  infoHi          String?
+  /// When the doctor sent it to the patient (drafts are only seen by the doctor).
+  sentAt          DateTime?
+  /// When the patient tapped "I have read and understood"; cleared if the sheet changes.
+  acknowledgedAt  DateTime?
+  acknowledgedBy  String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  patient User @relation("ProcedurePatient", fields: [patientUserId], references: [id], onDelete: Cascade)
+
+  @@index([patientUserId, scheduledAt])
+  @@index([doctorProfileId, scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("procedure_plan")
 }

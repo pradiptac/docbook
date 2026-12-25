@@ -741,6 +741,9 @@ export type MessageTree = {
     vmTitle: string;
     vmHint: string;
     vmNew: string;
+    prTitle: string;
+    prIntro: string;
+    prEmpty: string;
     wkWchallenge: string;
     wkWdoses: string;
     wkWdiary7: string;
@@ -2416,6 +2419,9 @@ export const en: MessageTree = {
     vmTitle: "Voice message from {name}",
     vmHint: "Recorded for you at your visit. Play it as often as you like",
     vmNew: "New",
+    prTitle: "My procedures",
+    prIntro: "Your doctor's plan to get ready: what to do and when, and what to expect.",
+    prEmpty: "No procedures planned. When your doctor plans one, the steps to get ready will show here.",
     wkWchallenge: "You finished {count} health challenge(s).",
     wkWdoses: "You took every dose this week.",
     wkWdiary7: "You kept your health diary every day.",
