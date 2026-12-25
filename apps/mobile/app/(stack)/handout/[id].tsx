@@ -11,6 +11,7 @@ import {
   StateView,
 } from "@/components/ui";
 import { HandoutBody } from "@/components/handouts";
+import { ReadAloud } from "@/components/read-aloud";
 import { dmy } from "@/components/life-stage";
 import { api } from "@/lib/api";
 import { colors } from "@/lib/theme";
@@ -60,6 +61,8 @@ export default function HandoutScreen() {
                 onChange={setLang}
               />
             ) : null}
+            {/* Plan H4: read the leaflet aloud in the language shown. */}
+            <ReadAloud key={useHi ? "hi" : "en"} lang={useHi ? "hi" : "en"} text={[title, ...blocks.map((b) => b.text)]} />
             <Panel style={{ gap: 10 }}>
               <View style={{ gap: 2 }}>
                 <Text

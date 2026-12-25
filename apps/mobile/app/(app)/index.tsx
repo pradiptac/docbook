@@ -11,6 +11,8 @@ import { colors, hues, radius, spacing, type, type Hue } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 import { useT } from "@/lib/i18n/locale";
 import { GuestHome } from "@/components/guest-home";
+import { SimpleHome } from "@/components/simple-home";
+import { useSimpleMode } from "@/lib/simple-mode";
 import { useSession } from "@/lib/session";
 import { WORKSPACE_HOME, useWorkspace } from "@/lib/workspace";
 
@@ -38,7 +40,8 @@ export default function HomeScreen() {
   const { workspace } = useWorkspace();
   const insets = useSafeAreaInsets();
   const { me } = useSession();
-  const enabled = workspace === "patient" && !!me;
+  const simple = useSimpleMode();
+  const enabled = workspace === "patient" && !!me && !simple.on;
   const visits = useLoad(() => api.listMyAppointments(), [], {
     fallback: "Could not load your visits.",
     enabled,
@@ -51,6 +54,7 @@ export default function HomeScreen() {
   );
   if (!me) return <GuestHome />;
   if (workspace !== "patient") return <Redirect href={WORKSPACE_HOME[workspace]} />;
+  if (simple.on) return <SimpleHome />;
   const now = Date.now();
   const upcoming = (visits.data ?? [])
     .filter((a) => UPCOMING.has(a.status) && new Date(a.endsAt).getTime() > now - 3_600_000)

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Button, ChipRow, ListRow, Muted, Panel, RowGroup, ScrollScreen, SectionTitle } from "@/components/ui";
 import { LOCALES, LOCALE_LABELS, useLocale, useT } from "@/lib/i18n/locale";
 import { useSession } from "@/lib/session";
+import { useSimpleMode } from "@/lib/simple-mode";
+import { ErrorText, ToggleRow } from "@/components/ui";
 import { colors } from "@/lib/theme";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -19,6 +21,8 @@ export default function AccountScreen() {
   const { locale, setLocale } = useLocale();
   const t = useT();
   const [signingOut, setSigningOut] = useState(false);
+  const simple = useSimpleMode();
+  const [simpleError, setSimpleError] = useState<string | null>(null);
 
   return (
     <ScrollScreen>
@@ -37,6 +41,25 @@ export default function AccountScreen() {
         value={locale}
         onChange={(code) => void setLocale(code)}
       />
+
+      {roles.includes("PATIENT") ? (
+        <>
+          {/* Plan H4: the same Simple mode as on the web, for this account. */}
+          <SectionTitle>{t("engage.sTitle")}</SectionTitle>
+          <Panel>
+            <ToggleRow
+              label={t("engage.sTitle")}
+              hint={simple.by === "caregiver" && simple.on ? t("engage.sByHelper") : t("engage.sHint")}
+              value={simple.on}
+              onChange={(v) => {
+                setSimpleError(null);
+                void simple.setOn(v).catch(() => setSimpleError("Could not change this. Check your connection."));
+              }}
+            />
+            <ErrorText>{simpleError}</ErrorText>
+          </Panel>
+        </>
+      ) : null}
 
       <RowGroup title="Settings">
         <ListRow icon="notifications-outline" title="Notifications" subtitle="Push, SMS, WhatsApp, quiet hours" onPress={() => router.push("/notification-settings")} />

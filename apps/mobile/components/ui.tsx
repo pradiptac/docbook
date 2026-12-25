@@ -16,6 +16,16 @@ import {
   type ViewProps,
 } from "react-native";
 import { colors, hueFor, hues, spacing, type Hue } from "@/lib/theme";
+import { useTextScale } from "@/lib/simple-mode";
+
+/** Plan H4: a style's font size (and line height) grown for Simple mode. */
+function grown(style: { fontSize?: number; lineHeight?: number }, k: number) {
+  if (k === 1) return null;
+  return {
+    fontSize: Math.round((style.fontSize ?? 15) * k),
+    ...(style.lineHeight ? { lineHeight: Math.round(style.lineHeight * k) } : {}),
+  };
+}
 
 export function Screen({ children, style, ...rest }: ViewProps) {
   return (
@@ -56,11 +66,13 @@ export function ScrollScreen({
 }
 
 export function Title({ children }: { children: ReactNode }) {
-  return <Text style={styles.title}>{children}</Text>;
+  const k = useTextScale();
+  return <Text style={[styles.title, grown(styles.title, k)]}>{children}</Text>;
 }
 
 export function Muted({ children }: { children: ReactNode }) {
-  return <Text style={styles.muted}>{children}</Text>;
+  const k = useTextScale();
+  return <Text style={[styles.muted, grown(styles.muted, k)]}>{children}</Text>;
 }
 
 export function Panel({ children, style, ...rest }: ViewProps) {
@@ -100,6 +112,7 @@ export function Button({
   /** Shorter button for dense lists. */
   compact?: boolean;
 }) {
+  const k = useTextScale();
   return (
     <Pressable
       onPress={onPress}
@@ -123,6 +136,7 @@ export function Button({
         <Text
           style={[
             styles.buttonLabel,
+            grown(styles.buttonLabel, k),
             variant === "ghost" && { color: colors.primaryInk },
             variant === "danger" && { color: colors.onPrimary },
           ]}
@@ -248,6 +262,7 @@ export function ListRow({
   tone?: Hue;
 }) {
   const hue = hues[tone ?? hueFor(icon ?? title)];
+  const k = useTextScale();
   return (
     <Pressable
       onPress={onPress}
@@ -261,11 +276,11 @@ export function ListRow({
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.rowTitle} numberOfLines={2}>
+        <Text style={[styles.rowTitle, grown(styles.rowTitle, k)]} numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={styles.rowSubtitle} numberOfLines={2}>
+          <Text style={[styles.rowSubtitle, grown(styles.rowSubtitle, k)]} numberOfLines={2}>
             {subtitle}
           </Text>
         ) : null}
@@ -298,11 +313,13 @@ export function RowGroup({ children, title }: { children: ReactNode; title?: str
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <Text style={styles.sectionTitle}>{children}</Text>;
+  const k = useTextScale();
+  return <Text style={[styles.sectionTitle, grown(styles.sectionTitle, k)]}>{children}</Text>;
 }
 
 export function Label({ children }: { children: ReactNode }) {
-  return <Text style={styles.label}>{children}</Text>;
+  const k = useTextScale();
+  return <Text style={[styles.label, grown(styles.label, k)]}>{children}</Text>;
 }
 
 export type PillTone = "teal" | "mint" | "grey" | "amber" | "red" | "sky" | "lavender" | "peach" | "rose";

@@ -40,6 +40,9 @@ import { useErrorHandler, useLoad } from "@/lib/use-load";
 import { canJoinVideo, joinVideoVisit } from "@/lib/video";
 import { AtHomeHint, FeelingPanel, PlainPanel, QuestionsPanel, ThanksPanel } from "@/components/visit-extras";
 import { HandoutRows } from "@/components/handouts";
+import { ReadAloud } from "@/components/read-aloud";
+import { patientRxInstruction } from "@docbook/validation";
+import { useLocale } from "@/lib/i18n/locale";
 import type { HandoutItem } from "@docbook/api-client";
 
 /** Plan F3: leaflets the doctor gave at this visit (hidden when there are none). */
@@ -387,6 +390,13 @@ function AfterVisit({ summary, reload }: { summary: VisitSummary; reload: () => 
               </View>
             ))}
             {summary.prescription.notes ? <Muted>{summary.prescription.notes}</Muted> : null}
+            {/* Plan H4: medicines read aloud in the app's language, and the picture dose chart. */}
+            <RxListen items={summary.prescription.items} />
+            <Button
+              label="Dose chart"
+              variant="ghost"
+              onPress={() => router.push(`/dose-chart/${summary.prescription!.id}`)}
+            />
             {summary.remindersOn ? (
               <Notice>Medicine reminders are on.</Notice>
             ) : (
@@ -428,5 +438,19 @@ function Detail({ label, value }: { label: string; value: string }) {
       <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "700" }}>{label.toUpperCase()}</Text>
       <Text style={{ color: colors.ink, fontSize: 15, lineHeight: 21 }}>{value}</Text>
     </View>
+  );
+}
+
+function RxListen({ items }: { items: Array<{ medicineName: string; dosage?: string | null; frequency?: string | null; timing?: string | null; duration?: string | null; instructions?: string | null }> }) {
+  const { locale, t } = useLocale();
+  return (
+    <ReadAloud
+      lang={locale}
+      label={t("engage.raMeds")}
+      text={items.map(
+        (i) =>
+          `${i.medicineName}. ${patientRxInstruction(i, locale) ?? [i.dosage, i.frequency, i.timing, i.duration].filter(Boolean).join(", ")}${i.instructions ? `. ${i.instructions}` : ""}.`,
+      )}
+    />
   );
 }

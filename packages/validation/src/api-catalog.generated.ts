@@ -6978,6 +6978,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/simple-home",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan H4: what the four big buttons on the Simple mode home show (next visit, clinic to call, today's doses)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/simple-mode",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
@@ -7475,6 +7486,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Create prescription"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/prescriptions/{id}/dose-chart",
+    "area": "Prescriptions",
+    "access": "Session or API key/OAuth",
+    "kind": "bearer",
+    "roles": [],
+    "summary": "Plan H4: the picture dose chart's data for the app. `?lang=hi` words the food timing in that language (`timingText`). Same access as the PDF."
   },
   {
     "method": "GET",

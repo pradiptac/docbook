@@ -27,6 +27,7 @@ import { api } from "@/lib/api";
 import { colors, hues, type Hue } from "@/lib/theme";
 import { useErrorHandler } from "@/lib/use-load";
 import { sendOrQueue } from "@/lib/outbox";
+import { ReadAloud } from "@/components/read-aloud";
 
 const FEELINGS = [
   { value: "better", label: "Better" },
@@ -197,6 +198,17 @@ export function PlainPanel({ plain }: { plain: PlainVisitSummary }) {
   return (
     <Panel style={{ gap: 10 }}>
       <TileHeading icon="list-outline" hue="mint" title="In short" />
+      {/* Plan H4: the summary is written in English. */}
+      <ReadAloud
+        lang="en"
+        label="Listen to the summary"
+        text={[
+          plain.why ? `Why you came: ${plain.why}` : "",
+          plain.found ? `What the doctor found: ${plain.found}` : "",
+          ...(plain.todo.length ? ["What to do:", ...plain.todo.map((x) => x.replace(/^•\s*/, ""))] : []),
+          plain.watchFor ?? "",
+        ]}
+      />
       {plain.why ? (
         <Part
           icon="chatbubble-ellipses-outline"

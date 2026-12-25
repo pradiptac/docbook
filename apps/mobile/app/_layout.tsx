@@ -7,6 +7,7 @@ import { AnimatedSplash } from "@/components/animated-splash";
 import { SessionProvider, useSession } from "@/lib/session";
 import { LocaleProvider } from "@/lib/i18n/locale";
 import { WorkspaceProvider } from "@/lib/workspace";
+import { SimpleModeProvider } from "@/lib/simple-mode";
 import { ensureDefaultNotificationChannel } from "@/lib/push";
 import { openDocbookHref } from "@/lib/routes";
 import { colors } from "@/lib/theme";
@@ -88,7 +89,9 @@ export default function RootLayout() {
     <SessionProvider>
       <LocaleProvider>
         <WorkspaceProvider>
-          <RootNavigator />
+          <SimpleModeProvider>
+            <RootNavigator />
+          </SimpleModeProvider>
         </WorkspaceProvider>
       </LocaleProvider>
     </SessionProvider>
