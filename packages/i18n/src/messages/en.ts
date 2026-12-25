@@ -704,6 +704,40 @@ export type MessageTree = {
     wkNextVisit: string;
     wkVs: string;
     wkOpen: string;
+    hcTitle: string;
+    hcIntro: string;
+    hcNotDiagnosis: string;
+    hcTake: string;
+    hcAgain: string;
+    hcMinutes: string;
+    hcLast: string;
+    hcDueAgain: string;
+    hcNever: string;
+    hcSubmit: string;
+    hcCancel: string;
+    hcAnswerAll: string;
+    hcScore: string;
+    hcShare: string;
+    hcShareHint: string;
+    hcPrivate: string;
+    hcHistory: string;
+    hcNextStep: string;
+    hcHelpTitle: string;
+    hcHelpBody: string;
+    hcHelpCall: string;
+    hcEmergency: string;
+    hcBody: string;
+    hcBodyIntro: string;
+    hcBpAvg: string;
+    hcBpNone: string;
+    hcLogReading: string;
+    hcWeightNone: string;
+    hcHeight: string;
+    hcSave: string;
+    hcHeightNeeded: string;
+    hcBmi: string;
+    hcLatest: string;
+    hcDue: string;
     wkWchallenge: string;
     wkWdoses: string;
     wkWdiary7: string;
@@ -2342,6 +2376,40 @@ export const en: MessageTree = {
     wkNextVisit: "Next visit",
     wkVs: "Last week: {count}",
     wkOpen: "See your week",
+    hcTitle: "Health checks",
+    hcIntro: "Quick checks for diabetes risk, mood and worry, and what your BP and weight readings say. Private unless you share them.",
+    hcNotDiagnosis: "These are screening checks, not a diagnosis.",
+    hcTake: "Take the check",
+    hcAgain: "Take it again",
+    hcMinutes: "About {count} min",
+    hcLast: "Last taken {date}",
+    hcDueAgain: "Check again from {date}",
+    hcNever: "Not taken yet",
+    hcSubmit: "See my result",
+    hcCancel: "Cancel",
+    hcAnswerAll: "Answer every question to see your result.",
+    hcScore: "Score {score} of {max}",
+    hcShare: "Share with my doctors",
+    hcShareHint: "Your doctors see your latest result in their notes before your visit.",
+    hcPrivate: "Only you can see this",
+    hcHistory: "Earlier results",
+    hcNextStep: "What you can do",
+    hcHelpTitle: "You don't have to face this alone",
+    hcHelpBody: "If you have thoughts of hurting yourself, please talk to someone now. Tele-MANAS is free, private and open 24 hours.",
+    hcHelpCall: "Call Tele-MANAS 14416",
+    hcEmergency: "In an emergency, call 112.",
+    hcBody: "BP and weight",
+    hcBodyIntro: "From the readings you have logged.",
+    hcBpAvg: "Average of your last {count} BP readings",
+    hcBpNone: "No BP readings in the last 30 days.",
+    hcLogReading: "Log a reading",
+    hcWeightNone: "No weight logged in the last 6 months.",
+    hcHeight: "Your height (cm)",
+    hcSave: "Save",
+    hcHeightNeeded: "Add your height to see if your weight is in the healthy range.",
+    hcBmi: "BMI {value}",
+    hcLatest: "Latest {value} on {date}",
+    hcDue: "Due",
     wkWchallenge: "You finished {count} health challenge(s).",
     wkWdoses: "You took every dose this week.",
     wkWdiary7: "You kept your health diary every day.",

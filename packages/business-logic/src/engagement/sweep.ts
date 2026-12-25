@@ -22,6 +22,7 @@ import { sendAdminDigests } from "../analytics/admin-digest";
 import { sendProgramNudges } from "./programs";
 import { sendMoments } from "./moments";
 import { sendWeekSummaries } from "./your-week";
+import { sendCheckReminders } from "./health-checks";
 import { sweepSecondOpinions } from "../opinions/service";
 
 export type SweepStep = (db: PrismaClient, now: Date) => Promise<Record<string, number>>;
@@ -82,6 +83,8 @@ export async function runEngagementSweep(
     ["moments", async (d, n) => sendMoments(d, n)],
     // Plan I4: Sunday 6 pm "Your week" for patients who did something this week.
     ["weekSummaries", async (d, n) => sendWeekSummaries(d, n)],
+    // Plan G2: "time to check again" for risk and mood checks, daytime only.
+    ["checkReminders", async (d, n) => sendCheckReminders(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
   ];
   for (const [name, step] of steps) {

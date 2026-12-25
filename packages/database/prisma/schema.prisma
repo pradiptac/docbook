@@ -77,6 +77,7 @@ model User {
   labSuggestions          LabSuggestion[]
   wellnessReminder        WellnessReminder?
   secondOpinions          SecondOpinion[]           @relation("SecondOpinionPatient")
+  healthChecks            HealthCheck[]
 
   @@unique([email])
   @@unique([phone])
@@ -2668,6 +2669,8 @@ model PatientHealthProfile {
   /// pregnant | breastfeeding | null
   pregnancy       String?
   pregnancyAt     DateTime?
+  /// Plan G2: height for the weight (BMI) check.
+  heightCm        Float?
   updatedByUserId String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -4831,4 +4834,31 @@ model CheckupDone {
   @@unique([subjectKey, itemKey, year])
   @@index([userId])
   @@map("checkup_done")
+}
+
+/// Plan G2: a health risk or mood check the patient took (private unless shared).
+model HealthCheck {
+  id         String    @id @default(cuid())
+  userId     String
+  /// idrs (diabetes risk) | phq9 (mood) | gad7 (worry)
+  kind       String
+  /// Chosen option per question, in order.
+  answers    Int[]
+  score      Int
+  /// idrs: low | medium | high; phq9: minimal | mild | moderate | modsevere | severe; gad7: minimal | mild | moderate | severe
+  level      String
+  /// PHQ-9 question 9 answered above "not at all".
+  selfHarm   Boolean   @default(false)
+  /// Seen by the patient's doctors in their pre-visit brief.
+  shared     Boolean   @default(false)
+  /// When to suggest taking it again; cleared once reminded or replaced.
+  remindAt   DateTime?
+  remindedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind, createdAt])
+  @@index([remindAt])
+  @@map("health_check")
 }
