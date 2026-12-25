@@ -117,9 +117,14 @@ async function Content() {
                       </span>
                     ) : null}
                   </p>
-                  <a href={`/api/v1/prescriptions/${p.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-ghost h-8 text-xs">
-                    Open PDF
-                  </a>
+                  <span className="flex flex-wrap gap-1">
+                    <a href={`/api/v1/prescriptions/${p.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-ghost h-8 text-xs">
+                      Open PDF
+                    </a>
+                    <a href={`/dose-chart/${p.id}`} target="_blank" rel="noreferrer" className="uv-btn-ghost h-8 text-xs">
+                      Dose chart
+                    </a>
+                  </span>
                 </div>
                 <ul className="mt-2 text-muted-foreground">
                   {p.items.map((i) => (

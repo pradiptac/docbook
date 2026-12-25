@@ -19,7 +19,7 @@ import { fmtDateTime } from "@/lib/status";
 import { patientRxInstruction } from "@docbook/validation";
 import { patientRxLocale } from "@/lib/rx-language";
 import { RxLanguagePicker } from "@/components/prescriptions/rx-language-picker";
-import { ArrowLeft, FileText, Pill, Stethoscope } from "lucide-react";
+import { ArrowLeft, CalendarCheck2, FileText, Pill, Stethoscope } from "lucide-react";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -127,6 +127,10 @@ async function Content({ searchParams }: { searchParams: SP }) {
                   <FileText className="size-4" aria-hidden />
                   {p.rxNumber ? "Prescription PDF" : "Printable copy"}
                 </a>
+                <Link href={`/dose-chart/${p.id}`} className="uv-btn-secondary h-9 text-sm">
+                  <CalendarCheck2 className="size-4 text-hue-peach" aria-hidden />
+                  Dose chart
+                </Link>
                 {codes.get(p.id) ? (
                   <ShareRxButton
                     prescriptionId={p.id}

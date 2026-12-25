@@ -275,3 +275,10 @@ export function patientRxInstruction(
   const unique = [...new Set(parts)];
   return unique.length ? unique.join(" · ") : null;
 }
+
+/** Plan H2: the food timing ("After food", "At bedtime"…) in the patient's language; English as written. */
+export function rxTimingText(timing: string | null | undefined, locale: string): string | null {
+  if (!timing?.trim()) return null;
+  const p = RX_PHRASES[locale];
+  return (p ? timingText(timing, p) : null) ?? timing.trim();
+}

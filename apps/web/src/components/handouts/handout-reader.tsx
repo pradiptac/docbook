@@ -5,6 +5,7 @@ import { Printer } from "lucide-react";
 import type { PatientHandout } from "@docbook/business-logic";
 import { HandoutBlocks } from "./handout-blocks";
 import { formatDateKey } from "@/lib/format-ist";
+import { ReadAloud } from "@/components/accessibility/read-aloud";
 
 /** Plan F3: a leaflet with an English/Hindi switch and a print button. */
 export function HandoutReader({
@@ -61,6 +62,12 @@ export function HandoutReader({
           {h.forName ? ` · for ${h.forName}` : ""}
         </p>
       </header>
+      {/* Plan H2: read the leaflet aloud in the language shown. */}
+      <ReadAloud
+        key={lang}
+        lang={lang}
+        text={[lang === "hi" && h.titleHi ? h.titleHi : h.title, ...blocks.map((b) => b.text)]}
+      />
       <HandoutBlocks blocks={blocks} lang={lang} />
       <p className="border-t border-border pt-3 text-xs text-muted-foreground">
         {lang === "hi"

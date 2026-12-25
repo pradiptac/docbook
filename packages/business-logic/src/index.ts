@@ -109,6 +109,7 @@ export * from "./telemedicine/provider";
 export * from "./telemedicine/service";
 export * from "./prescriptions/service";
 export * from "./prescriptions/esign";
+export * from "./prescriptions/dose-chart";
 export * from "./prescriptions/pdf";
 export * from "./prescriptions/signature";
 export * from "./prescriptions/medicines";
