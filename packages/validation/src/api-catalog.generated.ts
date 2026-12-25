@@ -6277,6 +6277,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/health-checks",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan G2: diabetes risk, mood and worry checks (questions, latest results, history) and the BP and weight check. `?lang=hi` for Hindi."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/health-checks",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Save a finished check: `{ kind: \"idrs\" | \"phq9\" | \"gad7\", answers: number[], share?: boolean, lang? }`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/health-checks/{id}/share",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan G2: share a check result with your doctors (shown in their pre-visit brief), or stop: `{ shared: boolean }`."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/health-checks/height",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan G2: your height for the weight check: `{ heightCm: number | null }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/health-profile",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (PATIENT)",

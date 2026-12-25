@@ -4,6 +4,7 @@ import { formatIstDate } from "../utils/date-format";
 import { istDateString } from "./dates";
 import { labTrendsForVisit } from "./lab-values";
 import { diaryForVisit } from "./diary";
+import { checksForVisit } from "./health-checks";
 import { questionsForVisit } from "./visit-plain";
 import { adherenceForVisit } from "./medicines";
 import { programsForVisit } from "./programs";
@@ -30,6 +31,7 @@ export type BriefKey =
   | "records"
   | "vitals"
   | "diary"
+  | "checks"
   | "questions";
 
 export type BriefPoint = {
@@ -322,6 +324,14 @@ export async function visitBrief(
         text: `Diary, 2 weeks: ${bits.join("; ")}${diary.redFlags.length ? `. Flagged: ${diary.redFlags.map((r) => r.label.toLowerCase()).slice(0, 3).join(", ")}` : ""}`,
       });
     }
+    // Plan G2: risk and mood check results the patient chose to share.
+    const checks = appt.familyMemberId ? [] : await checksForVisit(db, appt.patientUserId, appt.startsAt);
+    if (checks.length)
+      points.push({
+        key: "checks",
+        tone: checks.some((c) => c.warn) ? "warn" : "info",
+        text: `Shared checks: ${checks.map((c) => c.text).join("; ")}`,
+      });
     if (v.length)
       points.push({
         key: "vitals",

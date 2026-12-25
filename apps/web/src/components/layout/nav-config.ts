@@ -3,6 +3,7 @@ import {
   Lightbulb,
   Trophy as TrophyIcon,
   CalendarCheck as CalendarCheckIcon,
+  Gauge as GaugeIcon,
   MessageSquareText,
   Banknote,
   CalendarRange,
@@ -376,6 +377,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/goals", label: "Health goals", icon: Target },
       { href: "/patient/challenges", label: "Health challenges", icon: TrophyIcon },
       { href: "/patient/checkups", label: "Yearly check-ups", icon: CalendarCheckIcon },
+      { href: "/patient/checks", label: "Health checks", icon: GaugeIcon },
       { href: "/patient/week", label: "Your week", icon: CalendarRange },
       { href: "/patient/emergency", label: "Emergency card", icon: ShieldPlus },
       {
