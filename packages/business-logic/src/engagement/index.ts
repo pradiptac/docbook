@@ -25,6 +25,7 @@ export * from "./handout-library";
 export * from "./tip-library";
 export * from "./daily-tips";
 export * from "./challenges";
+export * from "./moments";
 export * from "./handouts";
 export * from "./announcements";
 export * from "./messages";

@@ -4774,3 +4774,61 @@ model ChallengeCheer {
   @@index([toUserId])
   @@map("challenge_cheer")
 }
+
+/// Plan I3: a seasonal or local health alert (dengue, heatwave, air quality).
+/// Admin writes them; built-in seasonal ones are added once (key set).
+model HealthAlert {
+  id              String    @id @default(cuid())
+  key             String?   @unique
+  title           String
+  titleHi         String?
+  body            String
+  bodyHi          String?
+  /// TipTopic, for the icon.
+  topic           String    @default("season")
+  /// "info" | "watch" (watch = take care now).
+  level           String    @default("info")
+  /// Lower-case city names; empty = everywhere.
+  cities          String[]
+  /// Months 1-12 it repeats in each year; empty = use startsOn/endsOn.
+  months          Int[]
+  startsOn        DateTime? @db.Date
+  endsOn          DateTime? @db.Date
+  active          Boolean   @default(true)
+  createdByUserId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([active])
+  @@map("health_alert")
+}
+
+/// Plan I3: a moment shown or sent to a patient once (birthday:2026,
+/// anniv:<doctor>:2027, alert:<id>:2026-07), and whether it was closed.
+model PatientMoment {
+  id          String    @id @default(cuid())
+  userId      String
+  key         String
+  notifiedAt  DateTime?
+  dismissedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, key])
+  @@map("patient_moment")
+}
+
+/// Plan I3: a yearly check-up ticked as done for a person in the account.
+model CheckupDone {
+  id         String   @id @default(cuid())
+  /// "<ownerUserId>:<familyMemberId or self>"
+  subjectKey String
+  userId     String
+  itemKey    String
+  year       Int
+  doneOn     DateTime @db.Date
+  createdAt  DateTime @default(now())
+
+  @@unique([subjectKey, itemKey, year])
+  @@index([userId])
+  @@map("checkup_done")
+}

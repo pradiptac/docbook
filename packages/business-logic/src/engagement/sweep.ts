@@ -20,6 +20,7 @@ import { sendMonthlyReachReports } from "../reach/report";
 import { sendProfileNudges } from "./profile-strength";
 import { sendAdminDigests } from "../analytics/admin-digest";
 import { sendProgramNudges } from "./programs";
+import { sendMoments } from "./moments";
 import { sweepSecondOpinions } from "../opinions/service";
 
 export type SweepStep = (db: PrismaClient, now: Date) => Promise<Record<string, number>>;
@@ -76,6 +77,8 @@ export async function runEngagementSweep(
     ["secondOpinions", async (d, n) => ({ closed: await sweepSecondOpinions(d, n) })],
     // Health programmes due a reading (once a day after 9 am IST).
     ["programs", async (d, n) => sendProgramNudges(d, n)],
+    // Plan I3: birthdays, "one year with Dr X" and "take care now" alerts.
+    ["moments", async (d, n) => sendMoments(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
   ];
   for (const [name, step] of steps) {
