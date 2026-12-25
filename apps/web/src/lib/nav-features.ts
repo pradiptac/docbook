@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getLabsConfig, getOffersConfig, isLabStaff } from "@docbook/business-logic";
+import { getLabsConfig, getOffersConfig, getSimpleMode, isLabStaff } from "@docbook/business-logic";
 import type { NavArea, NavFeature } from "@/components/layout/nav-config";
 
 /** Feature-flagged nav entries that are switched on in Settings (and apply to this user). */
@@ -15,6 +15,7 @@ export async function loadNavFeatures(area: NavArea = "patient", userId: string 
     if (c?.referralEnabled) on.push("referrals");
     if (labs?.labsEnabled) on.push("labs");
     if (labs?.wellnessEnabled) on.push("wellness");
+    if (userId && (await getSimpleMode(prisma, userId).catch(() => null))?.on) on.push("simple");
   } else if (area === "doctor") {
     if (labs?.reachEnabled) on.push("reach");
   } else if (area === "clinic") {

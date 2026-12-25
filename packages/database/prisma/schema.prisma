@@ -184,6 +184,10 @@ model PatientProfile {
   abhaVerified  Boolean               @default(false)
   /// Doctors the patient has a visit with see a summary of the health diary.
   diaryShared   Boolean               @default(true)
+  /// Plan H1: bigger text, fewer choices, four big buttons on Home.
+  simpleMode    Boolean               @default(false)
+  /// "self" | "caregiver": who last switched simple mode.
+  simpleModeBy  String?
   createdAt     DateTime              @default(now())
   updatedAt     DateTime              @updatedAt
   user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)

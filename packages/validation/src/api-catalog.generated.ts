@@ -5649,6 +5649,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Book a visit for the person you help. Same body as a hold; the fee is paid at the visit."
   },
   {
+    "method": "PUT",
+    "path": "/api/v1/me/caring/{id}/simple-mode",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan H1: a caregiver switches Simple mode for the person they help. `{ on: boolean }`"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/me/check-in/{id}",
     "area": "Me (signed-in user)",
@@ -6964,6 +6975,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Revoke one of the user's own share links."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/simple-mode",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Plan H1: Simple mode for this account (bigger text, four big buttons on Home)."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/simple-mode",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "`{ on: boolean }`"
   },
   {
     "method": "GET",

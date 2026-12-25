@@ -28,7 +28,9 @@ import {
   reviewYear,
   syncCarePoints,
   todayHealth,
+  getSimpleMode,
 } from "@docbook/business-logic";
+import { SimpleHome } from "./simple-home";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { getTranslator } from "@/lib/i18n/server-t";
@@ -65,6 +67,11 @@ async function PatientHomeContent() {
     ]);
   } catch {
     redirect("/forbidden");
+  }
+
+  // Plan H1: Simple mode swaps Home for four big buttons.
+  if (ctx.roles.includes("PATIENT") && (await getSimpleMode(prisma, ctx.me.user.id).catch(() => null))?.on) {
+    return <SimpleHome userId={ctx.me.user.id} name={ctx.me.user.name} />;
   }
 
   const brand =

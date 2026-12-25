@@ -9,6 +9,7 @@ import { RouteProgress } from "@/components/motion/route-progress";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { DocumentLang } from "@/components/i18n/document-lang";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { TEXT_INIT_SCRIPT } from "@/lib/text-size";
 import { DEFAULT_LOCALE, LOCALE_COOKIE } from "@docbook/i18n";
 import { getRequestLocale } from "@/lib/i18n/get-locale";
 import { loadPlatformBranding } from "@/lib/platform-branding";
@@ -140,6 +141,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* The <html> shell is static (cacheComponents), so the theme cookie
             is applied pre-paint here; LocaleTree re-reads it for state. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Plan H1: text size (per device) and Simple mode, also pre-paint. */}
+        <script dangerouslySetInnerHTML={{ __html: TEXT_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans overscroll-none">
         {/* Locale and theme cookies resolve in LocaleTree. This fallback is
