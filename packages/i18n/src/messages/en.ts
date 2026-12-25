@@ -636,6 +636,9 @@ export type MessageTree = {
     raNoVoice: string;
     raSummary: string;
     raMeds: string;
+    offTitle: string;
+    offBack: string;
+    offBody: string;
     visitSummary: string;
     visitNotDone: string;
     visitNotes: string;
@@ -2167,6 +2170,9 @@ export const en: MessageTree = {
     raNoVoice: "This device may not have a voice for this language.",
     raSummary: "Listen to the summary",
     raMeds: "Listen to your medicines",
+    offTitle: "You're offline",
+    offBack: "Back online",
+    offBody: "Pages already open still work, and you can print your dose chart. New pages and changes need a connection.",
     visitSummary: "Visit summary",
     visitNotDone: "This visit hasn't happened yet. Fill in the check-in so your doctor is ready for you.",
     visitNotes: "Doctor's notes",

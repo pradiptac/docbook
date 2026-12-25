@@ -23,6 +23,8 @@ import { api } from "@/lib/api";
 import { minuteLabel } from "@/lib/format";
 import { colors } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
+import { OutboxNote, SavedCopyNote } from "@/components/offline";
+import { sendOrQueue } from "@/lib/outbox";
 
 const LABEL: Record<DoseSlotItem["status"], string> = {
   taken: "Taken",
@@ -49,7 +51,7 @@ const timeLabel = (hhmm: string) => {
 
 export default function MedicinesScreen() {
   const handle = useErrorHandler();
-  const dash = useLoad(() => api.medicineDashboard(), [], { fallback: "Could not load medicines." });
+  const dash = useLoad(() => api.medicineDashboard(), [], { fallback: "Could not load medicines.", offlineKey: "medicines" });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -67,6 +69,33 @@ export default function MedicinesScreen() {
     }
   }
 
+  /** Plan H3: a dose ticked with no signal is shown at once and sent when the phone is back online. */
+  async function mark(d: DoseSlotItem, status: "taken" | "skipped" | "undo") {
+    const id = `${d.reminderId}:${d.time}`;
+    setBusy(id);
+    setError(null);
+    try {
+      const label = `${d.medicineName} ${timeLabel(d.time)} ${status === "undo" ? "undone" : status}`;
+      const r = await sendOrQueue({ kind: "dose", input: { reminderId: d.reminderId, slot: d.time, status } }, label);
+      if (r === "queued") {
+        dash.setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                today: prev.today.map((x) =>
+                  x.reminderId === d.reminderId && x.time === d.time ? { ...x, status: status === "undo" ? "due" : status } : x,
+                ),
+              }
+            : prev,
+        );
+      } else await dash.reload();
+    } catch (err) {
+      setError(handle(err, "Could not save."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const today = dash.data?.today ?? [];
   const reminders: ReminderItem[] = dash.data?.reminders ?? [];
 
@@ -77,6 +106,8 @@ export default function MedicinesScreen() {
         contentContainerStyle={{ gap: 12, paddingBottom: 48 }}
         keyboardShouldPersistTaps="handled"
       >
+        <SavedCopyNote savedAt={dash.savedAt} daily />
+        <OutboxNote />
         <StateView loading={dash.loading} error={dash.error} onRetry={() => void dash.reload()}>
           <Muted>
             {reminders.filter((x) => x.active).length} active reminder
@@ -100,11 +131,11 @@ export default function MedicinesScreen() {
                 </View>
                 {d.dosage || d.instructions ? <Muted>{[d.dosage, d.instructions].filter(Boolean).join(" · ")}</Muted> : null}
                 {done ? (
-                  <LinkButton label="Undo" disabled={busy === id} onPress={() => void act(id, () => api.logDose({ reminderId: d.reminderId, slot: d.time, status: "undo" }), "Could not save.")} />
+                  <LinkButton label="Undo" disabled={busy === id} onPress={() => void mark(d, "undo")} />
                 ) : (
                   <ButtonRow>
-                    <Button label="Taken" compact flex disabled={busy === id} onPress={() => void act(id, () => api.logDose({ reminderId: d.reminderId, slot: d.time, status: "taken" }), "Could not save.")} />
-                    <Button label="Skip" variant="ghost" compact flex disabled={busy === id} onPress={() => void act(id, () => api.logDose({ reminderId: d.reminderId, slot: d.time, status: "skipped" }), "Could not save.")} />
+                    <Button label="Taken" compact flex disabled={busy === id} onPress={() => void mark(d, "taken")} />
+                    <Button label="Skip" variant="ghost" compact flex disabled={busy === id} onPress={() => void mark(d, "skipped")} />
                   </ButtonRow>
                 )}
               </Panel>

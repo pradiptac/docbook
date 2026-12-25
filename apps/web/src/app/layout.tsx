@@ -5,6 +5,7 @@ import { Figtree, Noto_Sans } from "next/font/google";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { AnalyticsLoader } from "@/components/analytics/analytics-loader";
 import { JsMotion } from "@/components/motion/js-motion";
+import { OfflineNotice } from "@/components/layout/offline-notice";
 import { RouteProgress } from "@/components/motion/route-progress";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { DocumentLang } from "@/components/i18n/document-lang";
@@ -117,6 +118,7 @@ async function LocaleTree({ children }: { children: ReactNode }) {
         <DocumentLang />
         <ImpersonationBanner />
         <JsMotion />
+        <OfflineNotice />
         <Suspense fallback={null}>
           <RouteProgress />
         </Suspense>

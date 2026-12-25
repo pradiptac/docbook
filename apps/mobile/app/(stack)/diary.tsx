@@ -19,7 +19,9 @@ import {
 } from "@/components/ui";
 import { TileHeading } from "@/components/visit-extras";
 import { api } from "@/lib/api";
-import { formatCalendarDate } from "@/lib/format";
+import { formatCalendarDate, istIsoDate } from "@/lib/format";
+import { OutboxNote, SavedCopyNote } from "@/components/offline";
+import { isConnectionError, sendOrQueue } from "@/lib/outbox";
 import { colors, hues, type Hue } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 
@@ -71,12 +73,13 @@ export default function DiaryScreen() {
   const handle = useErrorHandler();
   const data = useLoad<DiaryView>(() => api.getDiary(), [], {
     fallback: "Could not load your diary.",
+    offlineKey: "diary",
   });
   const [day, setDay] = useState<"today" | "yesterday">("today");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<{ redFlag: boolean } | null>(null);
+  const [saved, setSaved] = useState<{ redFlag: boolean; queued?: boolean } | null>(null);
   const d = data.data;
   const entry = d ? (day === "today" ? d.todayEntry : d.yesterdayEntry) : null;
   const s = draft ?? fromEntry(entry);
@@ -90,19 +93,34 @@ export default function DiaryScreen() {
     if (!d || s.mood == null) return;
     setBusy(true);
     setError(null);
+    const input = {
+      // A saved copy can be from an earlier day: date the entry by today's calendar.
+      date: data.savedAt ? istIsoDate(day === "today" ? 0 : -1) : day === "today" ? d.today : d.yesterday,
+      mood: s.mood,
+      energy: s.energy,
+      pain: s.pain,
+      sleepHours: s.sleepHours,
+      symptoms: s.symptoms,
+      note: s.note.trim() || null,
+    };
     try {
-      const r = await api.saveDiary({
-        date: day === "today" ? d.today : d.yesterday,
-        mood: s.mood,
-        energy: s.energy,
-        pain: s.pain,
-        sleepHours: s.sleepHours,
-        symptoms: s.symptoms,
-        note: s.note.trim() || null,
-      });
-      setSaved({ redFlag: r.redFlag });
-      setDraft(null);
-      await data.reload();
+      if (data.savedAt) {
+        // Plan H3: no signal. The entry waits on the phone and sends later.
+        await sendOrQueue({ kind: "diary", input }, `Diary for ${formatCalendarDate(input.date)}`);
+        setSaved({ redFlag: false, queued: true });
+        return;
+      }
+      try {
+        const r = await api.saveDiary(input);
+        setSaved({ redFlag: r.redFlag });
+        setDraft(null);
+        await data.reload();
+      } catch (err) {
+        if (!isConnectionError(err)) throw err;
+        const queued = await sendOrQueue({ kind: "diary", input }, `Diary for ${formatCalendarDate(input.date)}`);
+        if (queued === "queued") setSaved({ redFlag: false, queued: true });
+        else await data.reload();
+      }
     } catch (err) {
       setError(handle(err, "Could not save."));
     } finally {
@@ -124,6 +142,8 @@ export default function DiaryScreen() {
       <Stack.Screen
         options={{ title: "Health diary", headerTitle: "Health diary" }}
       />
+      <SavedCopyNote savedAt={data.savedAt} daily />
+      <OutboxNote />
       <StateView
         loading={data.loading}
         error={data.error}
@@ -279,7 +299,12 @@ export default function DiaryScreen() {
               />
               <ErrorText>{error}</ErrorText>
               {saved ? (
-                saved.redFlag ? (
+                saved.queued ? (
+                  <Notice icon="cloud-offline-outline">
+                    Saved on your phone. It sends when you're back online. If you
+                    have chest pain, trouble breathing or strong pain, call 112.
+                  </Notice>
+                ) : saved.redFlag ? (
                   <Notice tone="red" icon="alert-circle-outline">
                     Saved. Chest pain, trouble breathing or strong pain need a
                     doctor soon. In an emergency, call 112.

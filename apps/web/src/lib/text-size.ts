@@ -13,7 +13,7 @@ export const TEXT_INIT_SCRIPT = `(function(){try{var d=document.documentElement;
   TEXT_COOKIE,
 )})||localStorage.getItem(${JSON.stringify(TEXT_COOKIE)});if(${JSON.stringify(TEXT_SIZES)}.indexOf(t)!==-1)d.dataset.text=t;if(c(${JSON.stringify(
   SIMPLE_COOKIE,
-)})==="1")d.dataset.simple="1";}catch(e){}})();`;
+)})==="1")d.dataset.simple="1";var n=navigator.connection;if(n&&(n.saveData||/(^|-)2g$/.test(n.effectiveType||"")))d.dataset.lite="1";}catch(e){}})();`;
 
 const YEAR = 60 * 60 * 24 * 365;
 

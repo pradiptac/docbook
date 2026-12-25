@@ -6436,7 +6436,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "`{ reminderId, slot: \"08:00\", status: \"taken\" | \"skipped\" | \"undo\" }`"
+    "summary": "`{ reminderId, slot: \"08:00\", status: \"taken\" | \"skipped\" | \"undo\", at? }`. Plan H3: `at` is when the dose was marked on a phone without signal, so a dose sent later still counts for the day it was taken (up to 3 days back)."
   },
   {
     "method": "GET",

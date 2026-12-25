@@ -809,7 +809,7 @@ Every HTTP endpoint the web app serves: **753 operations** on **554 paths**.
 | `POST` | `/api/v1/me/medicines` | Signed-in session | `{ prescriptionId }` to add every line of a prescription, or `{ medicineName, dosage, times, days, pillsLeft?, refillAtPills? }`. |
 | `PATCH` | `/api/v1/me/medicines/{id}` | Signed-in session | Update my medicine |
 | `DELETE` | `/api/v1/me/medicines/{id}` | Signed-in session | Delete my medicine |
-| `POST` | `/api/v1/me/medicines/dose` | Signed-in session | `{ reminderId, slot: "08:00", status: "taken" \| "skipped" \| "undo" }` |
+| `POST` | `/api/v1/me/medicines/dose` | Signed-in session | `{ reminderId, slot: "08:00", status: "taken" \| "skipped" \| "undo", at? }`. Plan H3: `at` is when the dose was marked on a phone without signal, so a dose sent later still counts for the day it was taken (up to 3 days back). |
 | `GET` | `/api/v1/me/messages` | Signed-in session (DOCTOR, SUPER_ADMIN) | Doctor: visit threads with unread counts. |
 | `GET` | `/api/v1/me/messages/{id}` | Signed-in session | Patient or doctor of the visit. |
 | `POST` | `/api/v1/me/messages/{id}` | Signed-in session | `{ body }` |
