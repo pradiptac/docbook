@@ -1,5 +1,6 @@
 import type { MessageKey } from "@docbook/i18n";
 import {
+  Lightbulb,
   MessageSquareText,
   Banknote,
   CalendarRange,
@@ -173,6 +174,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/questions", label: "Open questions", labelKey: "qa.dTitle", icon: MessageCircleQuestion },
       { href: "/doctor/articles", label: "My articles", labelKey: "articles.dTitle", icon: NotebookPen },
       { href: "/doctor/announcements", label: "Announcements", icon: Megaphone },
+      { href: "/doctor/tips", label: "Health tips", icon: Lightbulb },
     ],
   },
   {
@@ -220,6 +222,7 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/attendance", label: "Attendance", icon: Fingerprint },
       { href: "/clinic/day-close", label: "Day close", icon: Banknote },
       { href: "/clinic/announcements", label: "Announcements", icon: Megaphone, ownerOnly: true },
+      { href: "/clinic/tips", label: "Health tips", icon: Lightbulb, ownerOnly: true },
       {
         href: "/clinic/appointments",
         label: "OPD queue",
@@ -509,6 +512,11 @@ const ADMIN_NAV: NavGroup[] = [
         href: "/admin/health-concerns",
         label: "Problems & body areas",
         icon: HeartPulse,
+      },
+      {
+        href: "/admin/tips",
+        label: "Tips & quizzes",
+        icon: Lightbulb,
       },
     ],
   },
