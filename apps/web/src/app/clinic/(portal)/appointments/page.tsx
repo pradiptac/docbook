@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { WaitStatsStrip } from "@/components/visits/wait-stats";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
@@ -164,6 +165,8 @@ async function Content({
           {t("portal.opdQueueSupport")}
         </p>
       </div>
+
+      <WaitStatsStrip scope={{ clinicId: membership.clinicId }} />
 
       <form className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">

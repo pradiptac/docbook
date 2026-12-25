@@ -1307,6 +1307,8 @@ model Appointment {
   patientConfirmedAt   DateTime?
   /// No-show guard: extra "please confirm" nudge sent to a high-risk visit.
   riskNudgedAt         DateTime?
+  /// Plan G1: "you're nearly up" notice sent (two or fewer ahead in the live queue).
+  queueNearSentAt      DateTime?
   /// HOME_VISIT only: where the doctor goes.
   visitAddress         String?
   visitPincode         String?

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { BellRing, Clock, ExternalLink, MonitorPlay, RefreshCw, UserRound } from "lucide-react";
+import { BellRing, ExternalLink, MonitorPlay, RefreshCw, UserRound } from "lucide-react";
 import type { FrontDeskBoard } from "@docbook/business-logic";
 import { BreakControl } from "@/components/visits/break-control";
+import { LateChip } from "@/components/visits/late-chip";
 
 type Row = FrontDeskBoard["doctors"][number]["waiting"][number];
 
@@ -161,11 +162,19 @@ export function FrontDeskClient({ initial }: { initial: FrontDeskBoard }) {
                     void refresh();
                   }}
                 />
-                {d.doctor.runningLateMin ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning">
-                    <Clock className="size-3" aria-hidden /> {d.doctor.runningLateMin} min late
-                  </span>
-                ) : null}
+                <LateChip
+                  doctorProfileId={d.doctor.id}
+                  doctorName={d.doctor.name}
+                  minutes={d.doctor.runningLateMin}
+                  onChanged={(m, n) => {
+                    setMsg(
+                      m
+                        ? `${d.doctor.name} is running about ${m} min late. ${n} patient${n === 1 ? "" : "s"} told.`
+                        : `${d.doctor.name} is back on time.`,
+                    );
+                    void refresh();
+                  }}
+                />
               </header>
 
               <div className="flex flex-col gap-1">

@@ -3463,6 +3463,19 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "`{ weekStart }`: copy the week before into this one."
   },
   {
+    "method": "PUT",
+    "path": "/api/v1/clinics/me/running-late",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "CLINIC_STAFF",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan G1: the front desk says one of its doctors is running late. `{ doctorProfileId, minutes: 15 | 30 | 45 | 60 | 90 | null }`; null = back on time. Patients still due today are told, and their live queue estimates move."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/clinics/me/staff",
     "area": "Clinics",
@@ -6728,6 +6741,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Change the public address. Old links redirect to the new one."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/queue",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Plan G1: the account's visits today (self and family), each with its live place in the doctor's queue."
   },
   {
     "method": "GET",

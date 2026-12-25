@@ -31,7 +31,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           <p className="text-sm text-muted-foreground">
             {t("engage.ciFor", { doctor: data.doctorName, when: fmtDateTime(data.startsAt) })}
           </p>
-          {open ? <QueuePosition appointmentId={data.appointmentId} /> : null}
+          {open ? <QueuePosition appointmentId={data.appointmentId} variant="card" /> : null}
         </div>
       </div>
       <p className="text-sm text-muted-foreground">{t("engage.ciHint")}</p>

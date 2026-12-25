@@ -54,7 +54,35 @@ export async function setRunningLate(
   minutes: number | null,
   now = new Date(),
 ): Promise<{ minutes: number | null; notified: number }> {
-  const doctor = await doctorForUser(db, doctorUserId);
+  return applyRunningLate(db, await doctorForUser(db, doctorUserId), minutes, now);
+}
+
+/**
+ * Plan G1: the same notice set for a doctor by someone else, such as the
+ * clinic front desk (any of the doctor's clinics) or an admin.
+ */
+export async function setRunningLateFor(
+  db: PrismaClient,
+  actorUserId: string,
+  doctorProfileId: string,
+  minutes: number | null,
+  now = new Date(),
+): Promise<{ minutes: number | null; notified: number }> {
+  const { doctorForBreak } = await import("./breaks");
+  const allowed = await doctorForBreak(db, actorUserId, doctorProfileId);
+  const doctor = await db.doctorProfile.findUnique({
+    where: { id: allowed.id },
+    select: { id: true, slug: true, displayName: true, runningLateMin: true, runningLateUntil: true, user: { select: { name: true } } },
+  });
+  return applyRunningLate(db, doctor!, minutes, now);
+}
+
+async function applyRunningLate(
+  db: PrismaClient,
+  doctor: Awaited<ReturnType<typeof doctorForUser>>,
+  minutes: number | null,
+  now: Date,
+): Promise<{ minutes: number | null; notified: number }> {
   const mins = minutes == null ? null : Math.round(Number(minutes));
   if (mins != null && (!Number.isFinite(mins) || mins < 5 || mins > 240)) {
     throw new AuthorizationError("VALIDATION_ERROR", "Choose 5 to 240 minutes.", 400);
@@ -67,8 +95,9 @@ export async function setRunningLate(
   const appts = await db.appointment.findMany({
     where: {
       doctorProfileId: doctor.id,
-      status: "CONFIRMED",
-      startsAt: { gt: new Date(now.getTime() - 30 * 60_000), lt: end },
+      // Booked patients still to come, and those already waiting (Plan G1).
+      status: { in: ["CONFIRMED", "CHECKED_IN"] },
+      startsAt: { gt: new Date(now.getTime() - 60 * 60_000), lt: end },
     },
     select: { patientUserId: true },
   });
@@ -82,7 +111,7 @@ export async function setRunningLate(
             userId,
             kind: "running_late",
             title: `${name} is running about ${mins} min late`,
-            body: "Your visit today may start later than booked. No need to rebook.",
+            body: "Your visit today may start later than booked. No need to rebook; your live place in the queue keeps updating.",
             href: "/patient/appointments",
           }
         : {
