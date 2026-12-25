@@ -4625,6 +4625,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/exercises",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan L1: your home exercise plans (active ones and those ended in the last 30 days) with progress and pain alerts, plus the exercise library and templates. `?appointmentId=` narrows to one visit."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/exercises",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Set home exercises from a visit: `{ appointmentId, templateKey, title, titleHi?, startsOn, weeks, daysPerWeek, items[{ key, reps, sets, holdSec, perDay, note? }], note?, noteHi?, send? }`. Drafts stay hidden from the patient until `send: true`."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/exercises/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan L1: edit an active exercise plan (same body as creating it). A sent plan's patient is told it changed."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/exercises/{id}/status",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan L1: end an exercise plan `{ status: \"done\" | \"stopped\" }`. The patient is told."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/handouts",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -6625,6 +6669,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "PATIENT"
     ],
     "summary": "Plan K3: the certificate for a class series attended well (three quarters of the sessions)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/exercises",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan L1: home exercises your doctor has set for you or your family, with today's list, this week and how to do each one. `?lang=hi` for Hindi."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/exercises/{id}/log",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan L1: today's exercise log: tick an exercise `{ itemId, done }`, and/or `{ pain: 0-10, hurt, hurtItem, note }`. High or rising pain, or an exercise that hurt, alerts the doctor once a day."
   },
   {
     "method": "GET",

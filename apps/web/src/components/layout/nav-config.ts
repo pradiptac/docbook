@@ -79,6 +79,7 @@ import {
   Target,
   ShieldPlus,
   FileSearch,
+  Dumbbell,
 } from "lucide-react";
 
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
@@ -176,6 +177,7 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/quick-replies", label: "Quick replies", icon: Zap },
       { href: "/doctor/handouts", label: "Patient leaflets", icon: BookOpenText },
       { href: "/doctor/procedures", label: "Procedures", icon: CalendarClock },
+      { href: "/doctor/exercises", label: "Home exercises", icon: Dumbbell },
       { href: "/doctor/events", label: "Camps and classes", icon: CalendarHeart },
       { href: "/doctor/questions", label: "Open questions", labelKey: "qa.dTitle", icon: MessageCircleQuestion },
       { href: "/doctor/articles", label: "My articles", labelKey: "articles.dTitle", icon: NotebookPen },
@@ -383,6 +385,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/checkups", label: "Yearly check-ups", icon: CalendarCheckIcon },
       { href: "/patient/checks", label: "Health checks", icon: GaugeIcon },
       { href: "/patient/procedures", label: "My procedures", labelKey: "engage.prTitle", icon: CalendarClock },
+      { href: "/patient/exercises", label: "My exercises", labelKey: "engage.exTitle", icon: Dumbbell },
       { href: "/patient/events", label: "My events", labelKey: "engage.evTitle", icon: CalendarHeart },
       { href: "/patient/week", label: "Your week", icon: CalendarRange },
       { href: "/patient/emergency", label: "Emergency card", icon: ShieldPlus },
