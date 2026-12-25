@@ -38,6 +38,7 @@ import {
 import { colors } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 import { canJoinVideo, joinVideoVisit } from "@/lib/video";
+import { FeelingPanel, PlainPanel, QuestionsPanel, ThanksPanel } from "@/components/visit-extras";
 
 const CHANGEABLE = new Set(["HELD", "PENDING_CONFIRMATION", "CONFIRMED"]);
 const CHECK_IN_OPEN = new Set(["HELD", "CONFIRMED", "CHECKED_IN"]);
@@ -48,12 +49,6 @@ const BLOCK_TEXT: Record<string, string> = {
   cutoff: "Online changes have closed for this visit. Please call the clinic.",
   limit: "This visit has already been moved the most times allowed. Please call the clinic.",
 };
-
-const FEELINGS = [
-  { value: "better", label: "Better" },
-  { value: "same", label: "About the same" },
-  { value: "worse", label: "Not better" },
-] as const;
 
 type Data = {
   appt: AppointmentDto;
@@ -341,17 +336,8 @@ function AfterVisit({ summary, reload }: { summary: VisitSummary; reload: () => 
     <View style={{ gap: 8 }}>
       {note ? <Notice>{note}</Notice> : null}
       <ErrorText>{error}</ErrorText>
-      {!summary.feeling ? (
-        <Panel>
-          <Label>How are you feeling since the visit?</Label>
-          <ChipRow
-            wrap
-            options={FEELINGS}
-            value={null}
-            onChange={(f) => void act(() => api.answerFeeling(summary.id, f), "Thanks for letting us know.", "Could not save.")}
-          />
-        </Panel>
-      ) : null}
+      {summary.status === "COMPLETED" ? <FeelingPanel summary={summary} reload={reload} /> : null}
+      {summary.plain ? <PlainPanel plain={summary.plain} /> : null}
       {summary.note ? (
         <>
           <SectionTitle>Doctor's notes</SectionTitle>
@@ -399,6 +385,12 @@ function AfterVisit({ summary, reload }: { summary: VisitSummary; reload: () => 
           Follow-up due {formatCalendarDate(summary.followUp.dueDate, { year: true })}
           {summary.followUp.note ? `: ${summary.followUp.note}` : ""}
         </Notice>
+      ) : null}
+      {summary.status === "COMPLETED" ? (
+        <>
+          <QuestionsPanel appointmentId={summary.id} doctorName={summary.doctor.name} />
+          <ThanksPanel appointmentId={summary.id} doctorName={summary.doctor.name} />
+        </>
       ) : null}
     </View>
   );

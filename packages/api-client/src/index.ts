@@ -1522,6 +1522,112 @@ export function createApiClient(options: ApiClientOptions) {
     async markVaccine(input: { subjectKey: string; vaccineKey: string; givenOn: string | null }) {
       return request<{ subjects: VaccineSubject[] }>("/api/v1/me/vaccines", { method: "PUT", body: JSON.stringify(input) });
     },
+
+    /* ---- Plan D: diary, goals, emergency card ---- */
+
+    async getDiary() {
+      return request<DiaryView>("/api/v1/me/diary");
+    },
+
+    async saveDiary(input: DiaryInput) {
+      return request<{ entry: DiaryEntry; redFlag: boolean }>("/api/v1/me/diary", json("PUT", input));
+    },
+
+    async setDiaryShared(shared: boolean) {
+      return request<{ shared: boolean }>("/api/v1/me/diary/settings", json("PUT", { shared }));
+    },
+
+    async getGoals() {
+      return request<GoalsView>("/api/v1/me/goals");
+    },
+
+    async createGoal(input: { kind: GoalKind; target: number; target2?: number | null; current?: number | null }) {
+      return request<{ id: string }>("/api/v1/me/goals", json("POST", input));
+    },
+
+    async endGoal(id: string) {
+      return request<{ ok: true }>(`/api/v1/me/goals/${enc(id)}`, json("DELETE"));
+    },
+
+    async getEmergencyCards() {
+      return request<{ people: EmergencyPerson[] }>("/api/v1/me/emergency-cards");
+    },
+
+    /* ---- Plan D: after the visit ---- */
+
+    async answerFeelingNote(id: string, note: string) {
+      return request<{ ok: true }>(`/api/v1/me/visits/${enc(id)}`, json("POST", { feeling: "worse", note }));
+    },
+
+    async visitQuestions(id: string) {
+      return request<VisitQuestion[]>(`/api/v1/me/visits/${enc(id)}/questions`);
+    },
+
+    async addVisitQuestion(id: string, text: string) {
+      return request<VisitQuestion>(`/api/v1/me/visits/${enc(id)}/questions`, json("POST", { text }));
+    },
+
+    async setVisitQuestionDone(questionId: string, done: boolean) {
+      return request<unknown>(`/api/v1/me/visit-questions/${enc(questionId)}`, json("PATCH", { done }));
+    },
+
+    async deleteVisitQuestion(questionId: string) {
+      return request<unknown>(`/api/v1/me/visit-questions/${enc(questionId)}`, json("DELETE"));
+    },
+
+    async visitThanks(id: string) {
+      return request<{ note: ThankYouNote | null }>(`/api/v1/me/visits/${enc(id)}/thanks`);
+    },
+
+    async sendVisitThanks(id: string, input: { body: string; publicOk: boolean; showName: boolean }) {
+      return request<ThankYouNote>(`/api/v1/me/visits/${enc(id)}/thanks`, json("POST", input));
+    },
+
+    /* ---- Plan D: doctor tools ---- */
+
+    async morningBrief() {
+      return request<MorningBrief>("/api/v1/doctors/me/morning-brief");
+    },
+
+    async setMorningBrief(enabled: boolean) {
+      return request<{ enabled: boolean }>("/api/v1/doctors/me/morning-brief", json("PATCH", { enabled }));
+    },
+
+    async quickReplies() {
+      return request<{ replies: QuickReply[]; starters: Array<{ title: string; body: string }> }>("/api/v1/doctors/me/quick-replies");
+    },
+
+    async createQuickReply(input: { title: string; body: string }) {
+      return request<QuickReply>("/api/v1/doctors/me/quick-replies", json("POST", input));
+    },
+
+    async deleteQuickReply(id: string) {
+      return request<unknown>(`/api/v1/doctors/me/quick-replies/${enc(id)}`, json("DELETE"));
+    },
+
+    async recordQuickReplyUse(id: string) {
+      return request<unknown>(`/api/v1/doctors/me/quick-replies/${enc(id)}/use`, json("POST"));
+    },
+
+    async doctorOutcomes(days: 30 | 90 | 180 = 90) {
+      return request<DoctorOutcomes>(`/api/v1/doctors/me/outcomes?days=${days}`);
+    },
+
+    async markFeelingSeen(appointmentId: string, seen: boolean) {
+      return request<{ seen: boolean }>(`/api/v1/doctors/me/outcomes/${enc(appointmentId)}`, json("PATCH", { seen }));
+    },
+
+    async doctorThankYous() {
+      return request<DoctorThankYous>("/api/v1/doctors/me/thank-you-notes");
+    },
+
+    async setShowThankYous(enabled: boolean) {
+      return request<{ enabled: boolean }>("/api/v1/doctors/me/thank-you-notes", json("PATCH", { enabled }));
+    },
+
+    async setThankYouHidden(id: string, hidden: boolean) {
+      return request<{ hidden: boolean }>(`/api/v1/doctors/me/thank-you-notes/${enc(id)}`, json("PATCH", { hidden }));
+    },
   };
 }
 
@@ -1656,6 +1762,18 @@ export type VisitSummary = {
   followUp: { dueDate: string; note: string | null } | null;
   reviewed: boolean;
   feeling: string | null;
+  /** What the patient wrote when they felt worse. */
+  feelingNote?: string | null;
+  /** "In short": the visit in plain words (completed visits only). */
+  plain?: PlainVisitSummary | null;
+};
+
+export type PlainVisitSummary = {
+  why: string | null;
+  found: string | null;
+  todo: string[];
+  watchFor: string | null;
+  empty: boolean;
 };
 
 export type ReviewableVisit = {
@@ -2364,4 +2482,165 @@ export type MyAttendance = {
   shifts: Array<{ startMin: number; endMin: number }>;
   checkInAt: string | null;
   checkOutAt: string | null;
+};
+
+/* ---- Plan D: diary, goals, emergency card, after-visit, doctor tools ---- */
+
+export type DiaryEntry = {
+  date: string;
+  mood: number;
+  energy: number | null;
+  sleepHours: number | null;
+  pain: number | null;
+  symptoms: string[];
+  note: string | null;
+};
+
+export type DiaryInput = {
+  date?: string;
+  mood: number;
+  energy?: number | null;
+  sleepHours?: number | null;
+  pain?: number | null;
+  symptoms?: string[];
+  note?: string | null;
+};
+
+export type DiarySummary = {
+  days: number;
+  avgMood: number | null;
+  maxPain: number | null;
+  avgSleep: number | null;
+  topSymptoms: Array<{ key: string; label: string; days: number }>;
+  redFlags: Array<{ date: string; label: string }>;
+};
+
+export type DiaryView = {
+  today: string;
+  yesterday: string;
+  todayEntry: DiaryEntry | null;
+  yesterdayEntry: DiaryEntry | null;
+  streak: number;
+  week: DiarySummary;
+  month: DiarySummary;
+  entries: DiaryEntry[];
+  shared: boolean;
+  symptoms: Array<{ key: string; label: string }>;
+};
+
+export type GoalKind = "weight" | "bp" | "sugar" | "diary";
+
+export type Goal = {
+  id: string;
+  kind: GoalKind;
+  label: string;
+  unit: string;
+  targetText: string;
+  currentText: string | null;
+  progress: number;
+  onTrack: boolean;
+  hint: string;
+  weeks: Array<{ start: string; met: boolean }>;
+  streak: number;
+  startedAt: string;
+  achievedAt: string | null;
+  endedAt: string | null;
+};
+
+/** The server adds more fields; the app reads these. */
+export type GoalsView = {
+  active: Goal[];
+  ended: Goal[];
+  kinds: Array<{ kind: GoalKind; label: string; taken: boolean }>;
+};
+
+export type EmergencyPerson = {
+  familyMemberId: string | null;
+  name: string;
+  relationship: string;
+  age: number | null;
+  allergies: string[];
+  medicines: string[];
+  card: {
+    bloodGroup: string | null;
+    conditions: string[];
+    contacts: Array<{ name: string; relation: string; phone: string }>;
+    notes: string | null;
+    token: string;
+    enabled: boolean;
+    viewCount: number;
+    lastViewedAt: string | null;
+    updatedAt: string;
+  } | null;
+};
+
+export type VisitQuestion = { id: string; text: string; done: boolean; createdAt: string };
+
+export type ThankYouNote = { id: string; body: string; publicOk: boolean; showName: boolean; at: string };
+
+export type MorningBrief = {
+  date: string;
+  enabled: boolean;
+  visits: number;
+  video: number;
+  newPatients: number;
+  firstAt: string | null;
+  lastAt: string | null;
+  attention: Array<{ appointmentId: string; at: string; patient: string; reasons: string[] }>;
+  inbox: Array<{ key: "worse" | "messages" | "refills" | "opinions" | "reviews"; count: number; label: string; href: string }>;
+};
+
+export type QuickReply = { id: string; title: string; body: string; uses: number };
+
+/** Puts the patient's first name and the doctor's name into a saved reply. */
+export function fillQuickReply(body: string, names: { patient?: string | null; doctor?: string | null }): string {
+  const first = (names.patient ?? "").trim().split(/\s+/)[0] || "there";
+  return body.replace(/\{patient\}/g, first).replace(/\{doctor\}/g, (names.doctor ?? "").trim() || "your doctor");
+}
+
+export type OutcomeShares = {
+  answered: number;
+  better: number;
+  same: number;
+  worse: number;
+  betterPct: number | null;
+  samePct: number | null;
+  worsePct: number | null;
+};
+
+export type DoctorOutcomes = {
+  days: number;
+  completed: number;
+  asked: number;
+  responseRate: number | null;
+  overall: OutcomeShares;
+  months: Array<{ month: string; answered: number; betterPct: number | null }>;
+  byType: Array<{ label: string; shares: OutcomeShares }>;
+  needsLook: Array<{
+    appointmentId: string;
+    patient: string;
+    patientKey: string;
+    visitAt: string;
+    answeredAt: string;
+    note: string | null;
+    seen: boolean;
+    followUpBooked: boolean;
+  }>;
+  minSample: number;
+};
+
+export type DoctorThankYous = {
+  enabled: boolean;
+  total: number;
+  onProfile: number;
+  notes: Array<{
+    id: string;
+    from: string;
+    body: string;
+    at: string;
+    visitAt: string;
+    publicOk: boolean;
+    hidden: boolean;
+    isNew: boolean;
+  }>;
 };

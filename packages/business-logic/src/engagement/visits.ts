@@ -2,6 +2,7 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { istDateString, istDayRange } from "./dates";
 import { addInboxItem, notifyUser } from "./inbox";
+import { plainVisitSummary } from "./visit-plain";
 
 export type IntakeInput = {
   symptoms?: string | null;
@@ -161,6 +162,16 @@ export async function visitSummary(db: PrismaClient, userId: string, appointment
     reviewed: Boolean(appt.review),
     feeling: appt.feelingResponse,
     feelingNote: appt.feelingNote,
+    /** Plan D: "In short", the visit in plain words (completed visits only). */
+    plain:
+      appt.status === "COMPLETED"
+        ? plainVisitSummary({
+            note: appt.visitNote,
+            items: appt.prescription?.items ?? [],
+            prescriptionNotes: appt.prescription?.notes ?? null,
+            followUp: followUp ? { dueDate: followUp.dueDate.toISOString().slice(0, 10), note: followUp.note } : null,
+          })
+        : null,
   };
 }
 
