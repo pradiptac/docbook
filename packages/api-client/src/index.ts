@@ -1025,6 +1025,41 @@ export function createApiClient(options: ApiClientOptions) {
     async setHeight(heightCm: number | null) {
       return request<{ heightCm: number | null }>("/api/v1/me/health-checks/height", json("PUT", { heightCm }));
     },
+    // Plan J: procedures — getting ready, recovery at home, doctor and clinic boards.
+    async getMyProcedures(lang = "en") {
+      return request<MyProceduresView>(`/api/v1/me/procedures?lang=${enc(lang)}`);
+    },
+    async checkProcedureStep(id: string, stepId: string, done: boolean) {
+      return request<unknown>(`/api/v1/me/procedures/${enc(id)}/check`, json("POST", { stepId, done }));
+    },
+    async acknowledgeProcedure(id: string) {
+      return request<unknown>(`/api/v1/me/procedures/${enc(id)}/acknowledge`, json("POST", {}));
+    },
+    async saveProcedureCheckin(id: string, input: ProcedureCheckinInput, lang = "en") {
+      return request<ProcedureCheckinResult>(
+        `/api/v1/me/procedures/${enc(id)}/checkin?lang=${enc(lang)}`,
+        json("POST", input),
+      );
+    },
+    /** FormData with a `file` field (JPG, PNG or WebP up to 5 MB). Save today's check-in first. */
+    async uploadCheckinPhoto(id: string, form: FormData, lang = "en") {
+      return request<{ checkin: ProcedureCheckinView }>(`/api/v1/me/procedures/${enc(id)}/photo?lang=${enc(lang)}`, {
+        method: "POST",
+        body: form,
+      });
+    },
+    async getDoctorProcedures() {
+      return request<DoctorProceduresView>("/api/v1/doctors/me/procedures");
+    },
+    async getDoctorProcedureBoard() {
+      return request<ProcedureBoardView>("/api/v1/doctors/me/procedures/board");
+    },
+    async setProcedureStatus(id: string, status: "done" | "cancelled") {
+      return request<unknown>(`/api/v1/doctors/me/procedures/${enc(id)}/status`, json("POST", { status }));
+    },
+    async getClinicProcedures() {
+      return request<ClinicProceduresView>("/api/v1/clinics/me/procedures");
+    },
     // Plan G3: the doctor's voice message on a visit.
     async getVisitVoice(appointmentId: string) {
       return request<{ voice: VisitVoiceView | null }>(`/api/v1/me/visit-voice/${enc(appointmentId)}`);
@@ -3420,3 +3455,178 @@ export type VisitVoiceView = {
   date: string;
 };
 
+
+// ---------- Plan J: procedures and recovery ----------
+
+export type ProcedureStepKind = "food" | "drink" | "medicine" | "bring" | "companion" | "other";
+
+export type ProcedureStepView = {
+  id: string;
+  kind: ProcedureStepKind;
+  text: string;
+  hoursBefore: number;
+  remind: boolean;
+  at: string | null;
+  atLabel: string | null;
+  done: boolean;
+};
+
+export type ProcedureCheckinView = {
+  id: string;
+  day: number;
+  /** dd/mm/yyyy */
+  date: string;
+  pain: number;
+  fever: boolean;
+  bleeding: "none" | "some" | "heavy" | string;
+  swelling: "none" | "same" | "worse" | string;
+  note: string | null;
+  photoUrl: string | null;
+  warn: boolean;
+  reasons: string[];
+};
+
+export type ProcedureRecoveryView = {
+  day: number;
+  days: number;
+  active: boolean;
+  expectToday: string | null;
+  today: ProcedureCheckinView | null;
+  checkins: ProcedureCheckinView[];
+  review: { label: string; date: string; daysLeft: number } | null;
+};
+
+export type MyProcedureView = {
+  id: string;
+  title: string;
+  doctorName: string;
+  forName: string | null;
+  scheduledAt: string;
+  whenLabel: string;
+  place: string | null;
+  cost: string | null;
+  status: "planned" | "done" | "cancelled" | string;
+  upcoming: boolean;
+  steps: ProcedureStepView[];
+  doneCount: number;
+  next: { text: string; atLabel: string | null } | null;
+  info: string;
+  acknowledgedAt: string | null;
+  recovery: ProcedureRecoveryView | null;
+  phone: string | null;
+  bookHref: string | null;
+};
+
+export type MyProceduresView = {
+  lang: "en" | "hi";
+  upcoming: MyProcedureView[];
+  recovery: MyProcedureView[];
+  past: MyProcedureView[];
+};
+
+export type ProcedureCheckinInput = {
+  pain: number;
+  fever: boolean;
+  bleeding: "none" | "some" | "heavy";
+  swelling: "none" | "same" | "worse";
+  note?: string;
+};
+
+export type ProcedureCheckinResult = {
+  checkin: ProcedureCheckinView;
+  phone: string | null;
+  doctorTold: boolean;
+};
+
+export type DoctorProcedurePlanView = {
+  id: string;
+  appointmentId: string | null;
+  templateKey: string;
+  title: string;
+  scheduledAt: string;
+  whenLabel: string;
+  place: string | null;
+  cost: string | null;
+  status: "planned" | "done" | "cancelled" | string;
+  steps: { id: string; kind: ProcedureStepKind; text: string; hoursBefore: number; remind: boolean }[];
+  sentAt: string | null;
+  acknowledgedAt: string | null;
+  checkedCount: number;
+  patientName: string;
+  forName: string | null;
+  past: boolean;
+  recoveryDays: number;
+  reviewAfterDays: number | null;
+  reviewKind: string | null;
+  recovery: {
+    day: number | null;
+    days: number;
+    active: boolean;
+    warnings: number;
+    checkins: ProcedureCheckinView[];
+  } | null;
+};
+
+export type DoctorProceduresView = {
+  plans: DoctorProcedurePlanView[];
+};
+
+export type ProcedureCalendarItem = {
+  id: string;
+  at: string;
+  title: string;
+  patient: string;
+  doctor: string;
+  place: string | null;
+  status: string;
+  checked: number;
+  total: number;
+  read: boolean;
+};
+
+export type ProcedureOutcomesView = {
+  days: number;
+  total: number;
+  cancelled: number;
+  readPct: number | null;
+  readyPct: number | null;
+  checkedInPct: number | null;
+  checkinDaysPct: number | null;
+  warnPct: number | null;
+  warned: number;
+  followUp: { due: number; kept: number; pct: number | null };
+  pain: { first: number | null; last: number | null; n: number } | null;
+  byProcedure: { label: string; count: number; warnPct: number | null; followUpPct: number | null }[];
+  minSample: number;
+};
+
+export type ProcedureBoardView = {
+  upcoming: ProcedureCalendarItem[];
+  outcomes: ProcedureOutcomesView;
+};
+
+export type ProcedureRecoveringItem = {
+  id: string;
+  title: string;
+  patient: string;
+  doctor: string;
+  day: number;
+  days: number;
+  checkins: number;
+  pains: { day: number; pain: number; warn: boolean }[];
+  lastPain: number | null;
+  checkedToday: boolean;
+  warnings: number;
+  lastWarning: { day: number; date: string; reasons: string[] } | null;
+};
+
+export type ClinicProceduresView = ProcedureBoardView & {
+  recovering: ProcedureRecoveringItem[];
+  byDoctor: {
+    doctor: string;
+    total: number;
+    checkedInPct: number | null;
+    warnPct: number | null;
+    followUpPct: number | null;
+  }[];
+};

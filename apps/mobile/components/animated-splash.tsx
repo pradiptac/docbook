@@ -169,6 +169,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.splashBg,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
     zIndex: 100,
   },
   orbTop: {
