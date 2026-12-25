@@ -1060,6 +1060,70 @@ export function createApiClient(options: ApiClientOptions) {
     async getClinicProcedures() {
       return request<ClinicProceduresView>("/api/v1/clinics/me/procedures");
     },
+    // Plan K: health camps, talks and classes.
+    async getHealthEvents(filters: { city?: string; kind?: string; topic?: string } = {}) {
+      return request<HealthEventsList>(`/api/v1/events${query(filters)}`);
+    },
+    async getHealthEvent(slug: string) {
+      return request<HealthEventDetailView>(`/api/v1/events/${enc(slug)}`);
+    },
+    /** `who`: "self" or a family member id. With no seats left you join the waitlist. */
+    async bookHealthEvent(slug: string, who: string) {
+      return request<{ status: EventSignupStatus; people: EventPersonView[] }>(
+        `/api/v1/events/${enc(slug)}/signup`,
+        json("POST", { who }),
+      );
+    },
+    /** Your bookings; `qr` holds a PNG data URL of each upcoming booking code. */
+    async getMyHealthEvents() {
+      return request<MyHealthEventsView>("/api/v1/me/events?qr=1");
+    },
+    async cancelEventBooking(signupId: string) {
+      return request<unknown>(`/api/v1/me/events/signups/${enc(signupId)}/cancel`, json("POST", {}));
+    },
+    async sendEventFeedback(slug: string, input: { rating: number; recommend: boolean | null; comment: string }) {
+      return request<{ feedback: EventFeedbackMine }>(`/api/v1/events/${enc(slug)}/feedback`, json("POST", input));
+    },
+    async getEventCertificate(signupId: string) {
+      return request<EventCertificateView>(`/api/v1/me/events/signups/${enc(signupId)}/certificate`);
+    },
+    /** Host side: `side` is "doctors" or "clinics". */
+    async getHostEvents(side: EventHostSide) {
+      return request<HostEventsList>(`/api/v1/${side}/me/events`);
+    },
+    async getCampDesk(side: EventHostSide, eventId: string) {
+      return request<CampDeskView>(`/api/v1/${side}/me/events/${enc(eventId)}/desk`);
+    },
+    async campCheckIn(side: EventHostSide, eventId: string, by: { code: string } | { signupId: string }) {
+      return request<{ attendee: DeskAttendee; already: boolean }>(
+        `/api/v1/${side}/me/events/${enc(eventId)}/check-in`,
+        json("POST", by),
+      );
+    },
+    async addCampWalkIn(side: EventHostSide, eventId: string, input: { name: string; phone: string; age: number | null }) {
+      return request<{ attendee: DeskAttendee }>(
+        `/api/v1/${side}/me/events/${enc(eventId)}/walk-ins`,
+        json("POST", input),
+      );
+    },
+    async saveCampReading(side: EventHostSide, eventId: string, signupId: string, input: CampReadingInput) {
+      return request<{ attendee: DeskAttendee }>(
+        `/api/v1/${side}/me/events/${enc(eventId)}/readings/${enc(signupId)}`,
+        json("PUT", input),
+      );
+    },
+    async getEventResults(side: EventHostSide, eventId: string) {
+      return request<EventResultsView>(`/api/v1/${side}/me/events/${enc(eventId)}/results`);
+    },
+    async setEventCallBack(side: EventHostSide, eventId: string, signupId: string, input: { status: CallStatus; note: string }) {
+      return request<{ row: CallBackRow }>(
+        `/api/v1/${side}/me/events/${enc(eventId)}/call-back/${enc(signupId)}`,
+        json("PUT", input),
+      );
+    },
+    async sendEventThankYou(side: EventHostSide, eventId: string, input: { note: string; leaflets: string[] }) {
+      return request<EventResultsView>(`/api/v1/${side}/me/events/${enc(eventId)}/thank-you`, json("POST", input));
+    },
     // Plan G3: the doctor's voice message on a visit.
     async getVisitVoice(appointmentId: string) {
       return request<{ voice: VisitVoiceView | null }>(`/api/v1/me/visit-voice/${enc(appointmentId)}`);
@@ -3629,4 +3693,261 @@ export type ClinicProceduresView = ProcedureBoardView & {
     warnPct: number | null;
     followUpPct: number | null;
   }[];
+};
+
+// ---------------------------------------------------------------------------
+// Plan K: health camps, talks and classes (mirrors @docbook/business-logic).
+
+export type EventKind = "camp" | "talk" | "class";
+export type EventSignupStatus = "confirmed" | "waitlist" | "cancelled";
+export type EventHostSide = "doctors" | "clinics";
+export type EventSessionView = { id: string; startsAt: string; endsAt: string; topic?: string | null; label: string };
+
+export type PublicEventCard = {
+  slug: string;
+  path: string;
+  kind: EventKind;
+  kindLabel: string;
+  topic: string;
+  topicLabel: string;
+  title: string;
+  summary: string;
+  city: string;
+  citySlug: string;
+  venue: string;
+  startsAt: string;
+  endsAt: string;
+  whenLabel: string;
+  sessionCount: number;
+  seats: number;
+  seatsLeft: number;
+  waitlist: number;
+  feeInr: number;
+  hostName: string;
+  hostPath: string;
+  hostKind: "doctor" | "clinic";
+};
+
+export type HealthEventsList = {
+  events: PublicEventCard[];
+  cities: { city: string; citySlug: string; count: number }[];
+  city: string | null;
+  kinds: { key: EventKind; label: string }[];
+  topics: { key: string; label: string }[];
+};
+
+export type EventPersonView = {
+  who: string;
+  name: string;
+  signup: { id: string; status: EventSignupStatus; code: string; position: number | null } | null;
+};
+
+export type HealthEventDetailView = {
+  event: PublicEventCard & {
+    details: string;
+    audience: string | null;
+    language: string | null;
+    mapUrl: string | null;
+    sessions: EventSessionView[];
+    status: "published" | "cancelled";
+    cancelNote: string | null;
+    open: boolean;
+    ended: boolean;
+  };
+  /** Signed in: you and your family, with any places booked. */
+  people: EventPersonView[] | null;
+};
+
+export type ReadingFlag = { kind: "bp" | "sugar" | "bmi"; tone: 1 | 2; label: string };
+
+export type CampReadingView = {
+  systolic: number | null;
+  diastolic: number | null;
+  sugar: number | null;
+  sugarContext: "fasting" | "after_meal" | "random" | null;
+  sugarContextLabel: string | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  bmi: number | null;
+  note: string | null;
+  flags: ReadingFlag[];
+  consent: boolean;
+  savedToRecord: boolean;
+  takenByName: string;
+  takenAt: string;
+};
+
+export type EventLeaflet = { key: string; title: string; titleHi: string | null; bodyEn: string; bodyHi: string | null };
+export type EventFeedbackMine = { rating: number; recommend: boolean | null; comment: string | null };
+
+export type EventAfterView = {
+  thankYouNote: string | null;
+  thankYouOn: string | null;
+  leaflets: EventLeaflet[];
+  feedbackOpen: boolean;
+  myFeedback: EventFeedbackMine | null;
+};
+
+export type MyEventSignupView = {
+  id: string;
+  status: EventSignupStatus;
+  code: string;
+  attendeeName: string;
+  who: string;
+  position: number | null;
+  checkedIn: boolean;
+  reading: CampReadingView | null;
+  after: EventAfterView | null;
+  certificate: boolean;
+  event: PublicEventCard & {
+    sessions: EventSessionView[];
+    mapUrl: string | null;
+    status: "draft" | "published" | "cancelled";
+    cancelNote: string | null;
+    started: boolean;
+    ended: boolean;
+  };
+};
+
+export type MyHealthEventsView = {
+  upcoming: MyEventSignupView[];
+  past: MyEventSignupView[];
+  qr?: Record<string, string>;
+};
+
+export type EventCertificateView = {
+  name: string;
+  title: string;
+  hostName: string;
+  venue: string;
+  firstDay: string;
+  lastDay: string;
+  attended: number;
+  sessionCount: number;
+  code: string;
+};
+
+export type HostEventView = {
+  id: string;
+  slug: string;
+  publicPath: string;
+  kind: EventKind;
+  kindLabel: string;
+  topic: string;
+  topicLabel: string;
+  title: string;
+  summary: string;
+  venue: string;
+  city: string;
+  sessions: EventSessionView[];
+  startsAt: string;
+  endsAt: string;
+  whenLabel: string;
+  seats: number;
+  feeInr: number;
+  status: "draft" | "published" | "cancelled";
+  cancelNote: string | null;
+  confirmed: number;
+  waitlist: number;
+  seatsLeft: number;
+  started: boolean;
+  ended: boolean;
+};
+
+export type HostEventsList = {
+  host: { as: "doctor" | "clinic"; name: string; approved: boolean };
+  upcoming: HostEventView[];
+  past: HostEventView[];
+};
+
+export type DeskAttendee = {
+  id: string;
+  name: string;
+  phone: string | null;
+  age: number | null;
+  code: string;
+  status: EventSignupStatus;
+  walkIn: boolean;
+  hasAccount: boolean;
+  checkedInToday: boolean;
+  checkedIn: boolean;
+  attended: number;
+  reading: CampReadingView | null;
+};
+
+export type CampDeskView = {
+  event: {
+    id: string;
+    title: string;
+    kind: EventKind;
+    status: string;
+    whenLabel: string;
+    venue: string;
+    publicPath: string;
+    sessionCount: number;
+  };
+  today: { id: string; label: string; index: number } | null;
+  readingsOpen: boolean;
+  canCheckIn: boolean;
+  note: string | null;
+  attendees: DeskAttendee[];
+  stats: { booked: number; checkedIn: number; walkIns: number; readings: number; followUp: number };
+};
+
+export type CampReadingInput = {
+  systolic: number | null;
+  diastolic: number | null;
+  sugar: number | null;
+  sugarContext: "fasting" | "after_meal" | "random" | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  note: string | null;
+  consent: boolean;
+};
+
+export type CallStatus = "to_call" | "called" | "no_answer" | "booked" | "not_needed";
+
+export type CallBackRow = {
+  signupId: string;
+  name: string;
+  phone: string | null;
+  age: number | null;
+  walkIn: boolean;
+  flags: ReadingFlag[];
+  reading: string;
+  savedToRecord: boolean;
+  callStatus: CallStatus;
+  callStatusLabel: string;
+  callNote: string | null;
+  callUpdated: string | null;
+};
+
+export type EventResultsView = {
+  event: {
+    id: string;
+    title: string;
+    kind: EventKind;
+    status: string;
+    whenLabel: string;
+    venue: string;
+    publicPath: string;
+    sessionCount: number;
+    started: boolean;
+    ended: boolean;
+  };
+  totals: { booked: number; came: number; noShows: number; walkIns: number; readings: number; savedToRecord: number; followUp: number };
+  flags: { bp: number; sugar: number; bmi: number };
+  sessions: { label: string; came: number }[];
+  feedback: {
+    count: number;
+    average: number | null;
+    stars: [number, number, number, number, number];
+    recommendPct: number | null;
+    comments: { rating: number; recommend: boolean | null; comment: string; date: string }[];
+  };
+  callBack: CallBackRow[];
+  thankYou: { sent: boolean; sentOn: string | null; note: string | null; leaflets: { key: string; title: string }[]; recipients: number };
+  canThank: boolean;
+  leafletChoices: { key: string; title: string; mine: boolean }[];
+  callStatuses: { key: CallStatus; label: string }[];
 };

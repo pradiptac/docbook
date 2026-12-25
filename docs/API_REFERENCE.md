@@ -825,7 +825,7 @@ Every HTTP endpoint the web app serves: **840 operations** on **628 paths**.
 | `GET` | `/api/v1/me/emergency-cards` | Signed-in session (PATIENT) | Emergency cards for you and each family member. |
 | `PUT` | `/api/v1/me/emergency-cards` | Signed-in session (PATIENT) | Save one card: `{ familyMemberId?, bloodGroup?, conditions?, contacts?, notes?, enabled? }`. |
 | `POST` | `/api/v1/me/emergency-cards/rotate` | Signed-in session (PATIENT) | Make a new QR link; the old one stops working: `{ familyMemberId? }`. |
-| `GET` | `/api/v1/me/events` | Signed-in session (PATIENT) | Plan K1: your places at health camps and classes, and waitlist places with your number in line. |
+| `GET` | `/api/v1/me/events` | Signed-in session (PATIENT) | Plan K1: your places at health camps and classes, and waitlist places with your number in line. With `?qr=1` (Plan K4, for the app) also `qr`: a PNG data URL of each upcoming booking code, by booking id. |
 | `POST` | `/api/v1/me/events/signups/{id}/cancel` | Signed-in session (PATIENT) | Plan K1: give up a place or leave the waitlist. The next person waiting gets the place. |
 | `GET` | `/api/v1/me/events/signups/{id}/certificate` | Signed-in session (PATIENT) | Plan K3: the certificate for a class series attended well (three quarters of the sessions). |
 | `GET` | `/api/v1/me/family-due` | Signed-in session | What's due for each person in the family: readings, vaccines, low medicines, today's doses. |

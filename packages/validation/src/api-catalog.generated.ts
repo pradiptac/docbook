@@ -6602,7 +6602,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "roles": [
       "PATIENT"
     ],
-    "summary": "Plan K1: your places at health camps and classes, and waitlist places with your number in line."
+    "summary": "Plan K1: your places at health camps and classes, and waitlist places with your number in line. With `?qr=1` (Plan K4, for the app) also `qr`: a PNG data URL of each upcoming booking code, by booking id."
   },
   {
     "method": "POST",
