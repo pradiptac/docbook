@@ -79,7 +79,19 @@ import {
 export type NavArea = "doctor" | "clinic" | "admin" | "patient";
 
 /** Nav entries behind an admin on/off setting. */
-export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal";
+export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple";
+
+/** Plan H1: the short patient menu in Simple mode, in this order, as one open list. */
+const SIMPLE_PATIENT_HREFS = [
+  "/patient",
+  "/patient/appointments",
+  "/patient/medicines",
+  "/patient/prescriptions",
+  "/patient/health",
+  "/patient/family",
+  "/patient/emergency",
+  "/patient/account",
+];
 
 export type NavItem = {
   href: string;
@@ -601,7 +613,17 @@ export function navGroupsFor(
         : area === "patient"
           ? PATIENT_NAV
           : ADMIN_NAV;
-  const groups = all.map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || features.includes(i.feature)) }));
+  let groups = all.map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || features.includes(i.feature)) }));
+  if (area === "patient" && features.includes("simple")) {
+    const items = groups.flatMap((g) => g.items);
+    const first = groups[0]!;
+    groups = [
+      {
+        ...first,
+        items: SIMPLE_PATIENT_HREFS.map((href) => items.find((i) => i.href === href)).filter((i): i is NavItem => Boolean(i)),
+      },
+    ];
+  }
   if (!clinicStaff) return groups;
   return groups
     .filter((g) => !g.ownerOnly)

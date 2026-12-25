@@ -2022,3 +2022,18 @@
   --cms-accent: #e8c06a; --cms-accent-hover: #f6e3b8; --cms-accent-soft: rgb(232 192 106 / .16); --cms-accent-ink: #f6e3b8;
 }
 [data-theme="docbook-dark"] .cms-page .cms-med-drift { color: #7fb0f0; }
+
+/* Plan H1: text size is chosen per device; Simple mode (patient area) makes
+   text a step larger by default, darkens secondary text and borders, and
+   gives a thick focus ring. */
+html[data-text="large"] { font-size: 112.5%; }
+html[data-text="larger"] { font-size: 125%; }
+html[data-simple]:not([data-text]):has(.uv-app-shell) { font-size: 112.5%; }
+html[data-simple] .uv-app-shell {
+  --muted-foreground: color-mix(in oklab, var(--foreground) 80%, var(--background));
+  --border: color-mix(in oklab, var(--foreground) 22%, transparent);
+}
+html[data-simple] .uv-app-shell :focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}

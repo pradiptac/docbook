@@ -8,6 +8,7 @@ import { SideNav } from "./side-nav";
 import { SiteHeader } from "./site-header";
 import { SoftwareNotice } from "./software-notice";
 import { DoctorBreakSlot } from "../visits/doctor-break-slot";
+import { SimpleModeSync } from "./simple-mode-sync";
 
 const WIDTH = {
   md: "max-w-3xl",
@@ -84,6 +85,11 @@ export function AppShell({
           <MobileTabBar />
         </Suspense>
       ) : null}
+      {patientTabs ? (
+        <Suspense fallback={null}>
+          <SimpleModeSyncForUser />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
@@ -91,6 +97,13 @@ export function AppShell({
 async function PortalTabBarForUser({ area }: { area: "doctor" | "clinic" }) {
   const ctx = await getCurrentUserContext();
   return <PortalTabBar area={area} assistant={Boolean(ctx && area === "doctor" && isDoctorAssistantOnly(ctx.roles))} />;
+}
+
+async function SimpleModeSyncForUser() {
+  const ctx = await getCurrentUserContext();
+  if (!ctx) return null;
+  const features = await loadNavFeatures("patient", ctx.me.user.id);
+  return <SimpleModeSync on={features.includes("simple")} />;
 }
 
 async function SideNavForUser({ area }: { area: NavArea }) {

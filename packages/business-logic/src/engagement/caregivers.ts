@@ -376,6 +376,8 @@ export type CaringView = {
   name: string;
   relationLabel: string;
   doseAlerts: boolean;
+  /** Plan H1: whether the person sees Simple mode. */
+  simpleMode: boolean;
   upcoming: Array<{
     id: string;
     startsAt: string;
@@ -467,6 +469,7 @@ export async function caringView(
     relationLabel:
       CAREGIVER_RELATIONS[link.relation as CaregiverRelation] ?? link.relation,
     doseAlerts: link.doseAlerts,
+    simpleMode: (await db.patientProfile.findUnique({ where: { userId: pid }, select: { simpleMode: true } }))?.simpleMode ?? false,
     upcoming: upcoming.map((a) => {
       const place = a.clinicBranch ?? a.practiceLocation;
       return {

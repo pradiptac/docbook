@@ -590,6 +590,30 @@ export type MessageTree = {
     qBreakOpen: string;
     qServing: string;
     qAround: string;
+    sHello: string;
+    sAsk: string;
+    sBook: string;
+    sBookHint: string;
+    sMeds: string;
+    sMedsLeft: string;
+    sMedsNext: string;
+    sMedsDone: string;
+    sMedsNone: string;
+    sNext: string;
+    sNextNone: string;
+    sCall: string;
+    sCallNone: string;
+    sTurnOff: string;
+    sTitle: string;
+    sHint: string;
+    sByHelper: string;
+    sTextSize: string;
+    sTextHint: string;
+    sNormal: string;
+    sLarge: string;
+    sLarger: string;
+    sForParent: string;
+    sForParentHint: string;
     visitSummary: string;
     visitNotDone: string;
     visitNotes: string;
@@ -2075,6 +2099,30 @@ export const en: MessageTree = {
     qBreakOpen: "doctor stepped away for a short while",
     qServing: "now seeing #{token}",
     qAround: "around {time}",
+    sHello: "Hello, {name}",
+    sAsk: "What would you like to do?",
+    sBook: "Book a visit",
+    sBookHint: "Find a doctor and pick a time",
+    sMeds: "My medicines",
+    sMedsLeft: "{count} doses left today",
+    sMedsNext: "next at {time}",
+    sMedsDone: "All done for today",
+    sMedsNone: "No medicines added yet",
+    sNext: "My next visit",
+    sNextNone: "No visit booked yet",
+    sCall: "Call the clinic",
+    sCallNone: "No clinic number yet",
+    sTurnOff: "Switch off Simple mode",
+    sTitle: "Simple mode",
+    sHint: "Bigger text, stronger colours and four big buttons on Home.",
+    sByHelper: "Turned on by someone who helps you",
+    sTextSize: "Text size on this device",
+    sTextHint: "Saved on this phone or computer only",
+    sNormal: "Normal",
+    sLarge: "Large",
+    sLarger: "Extra large",
+    sForParent: "Simple mode for {name}",
+    sForParentHint: "Bigger text and four big buttons on their Home page. We'll tell them.",
     visitSummary: "Visit summary",
     visitNotDone: "This visit hasn't happened yet. Fill in the check-in so your doctor is ready for you.",
     visitNotes: "Doctor's notes",

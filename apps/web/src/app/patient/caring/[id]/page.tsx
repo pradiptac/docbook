@@ -20,6 +20,7 @@ import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { PlainSummaryCard } from "@/components/engagement/plain-summary-card";
 import { DoseAlertsToggle } from "@/components/engagement/dose-alerts-toggle";
+import { SimpleModeParentToggle } from "@/components/engagement/simple-mode-parent-toggle";
 import { formatDate, formatDateKey, formatIstDateTime } from "@/lib/format-ist";
 
 type Props = {
@@ -213,6 +214,7 @@ async function Content({ params, searchParams }: Props) {
           </ul>
         )}
         <DoseAlertsToggle linkId={v.linkId} initial={v.doseAlerts} />
+        <SimpleModeParentToggle linkId={v.linkId} name={first} initial={v.simpleMode} />
       </section>
 
       {v.visits.length ? (

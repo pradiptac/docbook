@@ -8,6 +8,9 @@ import { signOutAction } from "../actions";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { NameEditor } from "./name-editor";
+import { prisma } from "@docbook/database";
+import { getSimpleMode } from "@docbook/business-logic";
+import { SimpleModeSettings } from "@/components/engagement/simple-mode-settings";
 
 async function Content() {
   const { t } = await getTranslator();
@@ -72,6 +75,10 @@ async function Content() {
           </div>
         </div>
       </section>
+
+      {ctx.roles.includes("PATIENT") ? (
+        <SimpleModeSettings {...(await getSimpleMode(prisma, ctx.me.user.id).then((s) => ({ initialOn: s.on, by: s.by })).catch(() => ({ initialOn: false, by: null })))} />
+      ) : null}
 
       <section className="uv-fade-up-delay uv-panel flex flex-col gap-2 p-4">
         <div>
