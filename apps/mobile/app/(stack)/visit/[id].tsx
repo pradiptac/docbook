@@ -38,7 +38,7 @@ import {
 import { colors } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 import { canJoinVideo, joinVideoVisit } from "@/lib/video";
-import { FeelingPanel, PlainPanel, QuestionsPanel, ThanksPanel } from "@/components/visit-extras";
+import { AtHomeHint, FeelingPanel, PlainPanel, QuestionsPanel, ThanksPanel } from "@/components/visit-extras";
 
 const CHANGEABLE = new Set(["HELD", "PENDING_CONFIRMATION", "CONFIRMED"]);
 const CHECK_IN_OPEN = new Set(["HELD", "CONFIRMED", "CHECKED_IN"]);
@@ -358,6 +358,7 @@ function AfterVisit({ summary, reload }: { summary: VisitSummary; reload: () => 
                 <Text style={{ color: colors.ink, fontWeight: "600" }}>{i.medicineName}</Text>
                 <Muted>{[i.dosage, i.frequency, i.duration].filter(Boolean).join(" · ")}</Muted>
                 {i.instructions ? <Muted>{i.instructions}</Muted> : null}
+                {summary.atHome?.[i.medicineName] ? <AtHomeHint home={summary.atHome[i.medicineName]!} /> : null}
               </View>
             ))}
             {summary.prescription.notes ? <Muted>{summary.prescription.notes}</Muted> : null}

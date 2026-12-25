@@ -1609,6 +1609,78 @@ export function createApiClient(options: ApiClientOptions) {
       return request<unknown>(`/api/v1/doctors/me/quick-replies/${enc(id)}/use`, json("POST"));
     },
 
+    /* ---- Plan E: between visits ---- */
+
+    /** Patient: reports sent to a doctor for a look, and doctors who can be asked. */
+    async myReportReviews() {
+      return request<MyReportReviews>("/api/v1/me/report-reviews");
+    },
+
+    async askReportReview(input: { recordId: string; doctorProfileId: string; question?: string | null }) {
+      return request<unknown>("/api/v1/me/report-reviews", json("POST", input));
+    },
+
+    async withdrawReportReview(id: string) {
+      return request<unknown>(`/api/v1/me/report-reviews/${enc(id)}`, json("DELETE"));
+    },
+
+    /** Doctor: reports waiting for a look (oldest first) and the last answered. */
+    async doctorReportReviews() {
+      return request<DoctorReportReviews>("/api/v1/doctors/me/report-reviews");
+    },
+
+    async answerReportReview(id: string, input: { verdict: string; reply?: string | null }) {
+      return request<unknown>(`/api/v1/doctors/me/report-reviews/${enc(id)}`, json("POST", input));
+    },
+
+    /** A photo in the after-visit thread: multipart `file` plus optional `body`. */
+    async postVisitPhoto(appointmentId: string, form: FormData) {
+      return request<VisitThread>(`/api/v1/me/messages/${enc(appointmentId)}/photos`, { method: "POST", body: form });
+    },
+
+    /** Medicines kept at home, expired and expiring first. */
+    async medicineCabinet() {
+      return request<MedicineCabinet>("/api/v1/me/medicine-cabinet");
+    },
+
+    async addCabinetItem(input: {
+      name: string;
+      strength?: string | null;
+      form?: string | null;
+      quantity?: string | null;
+      /** "yyyy-mm" (month on the strip) or "yyyy-mm-dd". */
+      expiresOn?: string | null;
+      note?: string | null;
+    }) {
+      return request<MedicineCabinet>("/api/v1/me/medicine-cabinet", json("POST", input));
+    },
+
+    async removeCabinetItem(id: string) {
+      return request<MedicineCabinet>(`/api/v1/me/medicine-cabinet/${enc(id)}`, json("DELETE"));
+    },
+
+    async removeExpiredCabinetItems() {
+      return request<MedicineCabinet>("/api/v1/me/medicine-cabinet/expired", json("DELETE"));
+    },
+
+    /** Health and medicine-list share links. */
+    async listShareLinks() {
+      return request<{ results: ShareLinkItem[] }>("/api/v1/me/share-links");
+    },
+
+    async createShareLink(input: { member: string; expiry: "24h" | "3d" | "7d" | "30d"; kind?: "health" | "medicines"; label?: string | null }) {
+      return request<{ token: string; link: ShareLinkItem }>("/api/v1/me/share-links", json("POST", input));
+    },
+
+    async revokeShareLink(id: string) {
+      return request<unknown>(`/api/v1/me/share-links/${enc(id)}`, json("DELETE"));
+    },
+
+    /** Public page for a share token. */
+    shareLinkUrl(kind: "health" | "medicines", token: string) {
+      return `${baseUrl}/share/${kind}/${enc(token)}`;
+    },
+
     async doctorOutcomes(days: 30 | 90 | 180 = 90) {
       return request<DoctorOutcomes>(`/api/v1/doctors/me/outcomes?days=${days}`);
     },
@@ -1766,6 +1838,8 @@ export type VisitSummary = {
   feelingNote?: string | null;
   /** "In short": the visit in plain words (completed visits only). */
   plain?: PlainVisitSummary | null;
+  /** Plan E3: prescribed medicines already in the home cabinet, keyed by the prescribed name. */
+  atHome?: Record<string, AtHomeMatch>;
 };
 
 export type PlainVisitSummary = {
@@ -1797,7 +1871,7 @@ export type VisitThread = {
   canWrite: boolean;
   reason: string | null;
   remaining: number;
-  messages: Array<{ id: string; fromDoctor: boolean; body: string; at: string; read: boolean }>;
+  messages: Array<{ id: string; fromDoctor: boolean; body: string; at: string; read: boolean; photoUrl?: string | null }>;
 };
 
 export type DoctorThread = {
@@ -2643,4 +2717,101 @@ export type DoctorThankYous = {
     hidden: boolean;
     isNew: boolean;
   }>;
+};
+
+/* ---- Plan E: between visits ---- */
+
+export type ReviewVerdictKey = "normal" | "discuss" | "change_medicine" | "repeat_test";
+
+export type MyReportReview = {
+  id: string;
+  recordId: string;
+  recordTitle: string;
+  recordKind: string;
+  recordDate: string;
+  recordUrl: string;
+  doctorName: string;
+  doctorSlug: string;
+  question: string | null;
+  status: "requested" | "answered" | "withdrawn";
+  verdict: ReviewVerdictKey | null;
+  verdictLabel: string | null;
+  reply: string | null;
+  askedAt: string;
+  answeredAt: string | null;
+  isNew: boolean;
+};
+
+export type MyReportReviews = {
+  reviews: MyReportReview[];
+  doctors: Array<{
+    doctorProfileId: string;
+    name: string;
+    slug: string;
+    speciality: string | null;
+    lastVisitAt: string;
+    accepts: boolean;
+  }>;
+  openCount: number;
+  openLimit: number;
+  verdicts: Array<{ key: ReviewVerdictKey; label: string }>;
+};
+
+export type DoctorReportReview = {
+  id: string;
+  patient: string;
+  recordTitle: string;
+  recordKind: string;
+  recordDate: string;
+  recordUrl: string;
+  contentType: string;
+  question: string | null;
+  askedAt: string;
+  status: "requested" | "answered";
+  verdict: ReviewVerdictKey | null;
+  verdictLabel: string | null;
+  reply: string | null;
+  answeredAt: string | null;
+};
+
+export type DoctorReportReviews = {
+  waiting: DoctorReportReview[];
+  answered: DoctorReportReview[];
+  verdicts: Array<{ key: ReviewVerdictKey; label: string }>;
+};
+
+export type CabinetStatus = "expired" | "soon" | "ok" | "unknown";
+
+export type CabinetItem = {
+  id: string;
+  name: string;
+  strength: string | null;
+  form: string | null;
+  quantity: string | null;
+  note: string | null;
+  expiresOn: string | null;
+  usableUntil: string | null;
+  status: CabinetStatus;
+  daysLeft: number | null;
+};
+
+export type MedicineCabinet = {
+  items: CabinetItem[];
+  counts: { total: number; expired: number; soon: number };
+  forms: string[];
+};
+
+export type AtHomeMatch = { name: string; status: CabinetStatus; usableUntil: string | null; quantity: string | null };
+
+export type ShareLinkItem = {
+  id: string;
+  kind: "health" | "medicines";
+  personKey: string;
+  personName: string;
+  label: string | null;
+  expiresAt: string;
+  createdAt: string;
+  viewCount: number;
+  lastViewedAt: string | null;
+  state: "active" | "expired" | "revoked";
 };

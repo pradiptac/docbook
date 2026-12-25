@@ -1,10 +1,13 @@
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Stack, useLocalSearchParams } from "expo-router";
 import type { VisitThread } from "@docbook/api-client";
 import { Button, ErrorText, Field, Muted, Notice, StateView } from "@/components/ui";
 import { QuickReplyPicker } from "@/components/doctor-tools";
 import { api } from "@/lib/api";
+import { openSignedFile } from "@/lib/files";
 import { formatIst, formatIstShort } from "@/lib/format";
 import { colors } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
@@ -43,6 +46,31 @@ export default function MessagesScreen() {
       setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
     } catch (err) {
       setError(handle(err, "Could not send. Try again."));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  /** Plan E1: a photo (rash, wound, swelling) with the typed text as its caption. */
+  async function sendPhoto() {
+    const res = await DocumentPicker.getDocumentAsync({
+      type: ["image/jpeg", "image/png", "image/webp"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    const file = res.canceled ? null : res.assets[0];
+    if (!file) return;
+    setSending(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", { uri: file.uri, name: file.name, type: file.mimeType ?? "image/jpeg" } as unknown as Blob);
+      if (draft.trim()) form.append("caption", draft.trim());
+      thread.setData(await api.postVisitPhoto(id, form));
+      setDraft("");
+      setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
+    } catch (err) {
+      setError(handle(err, "Could not send the photo. Try again."));
     } finally {
       setSending(false);
     }
@@ -88,7 +116,22 @@ export default function MessagesScreen() {
                       gap: 2,
                     }}
                   >
-                    <Text style={{ color: mine ? "#fff" : colors.ink, fontSize: 15, lineHeight: 21 }}>{m.body}</Text>
+                    {m.photoUrl ? (
+                      <Pressable
+                        onPress={() =>
+                          void openSignedFile(api.healthRecordUrl(m.photoUrl!), `photo-${m.id}.jpg`).catch(() =>
+                            setError("Could not open the photo."),
+                          )
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel="Open photo"
+                        style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 }}
+                      >
+                        <Ionicons name="image-outline" size={18} color={mine ? "#fff" : colors.primary} />
+                        <Text style={{ color: mine ? "#fff" : colors.primary, fontWeight: "600" }}>Photo · tap to open</Text>
+                      </Pressable>
+                    ) : null}
+                    {m.body ? <Text style={{ color: mine ? "#fff" : colors.ink, fontSize: 15, lineHeight: 21 }}>{m.body}</Text> : null}
                     <Text style={{ color: mine ? "#d8f3ef" : colors.muted, fontSize: 11 }}>{formatIstShort(m.at)}</Text>
                   </View>
                 );
@@ -114,6 +157,15 @@ export default function MessagesScreen() {
                 <View style={{ flex: 1 }}>
                   <Field value={draft} onChangeText={setDraft} placeholder="Write a message" multiline maxLength={1000} />
                 </View>
+                <Pressable
+                  onPress={() => void sendPhoto()}
+                  disabled={sending}
+                  accessibilityRole="button"
+                  accessibilityLabel="Send a photo"
+                  style={{ height: 44, width: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.mint }}
+                >
+                  <Ionicons name="camera-outline" size={20} color={colors.primary} />
+                </Pressable>
                 <Button label="Send" compact loading={sending} disabled={!draft.trim()} onPress={() => void send()} />
               </View>
               {t.role === "patient" ? <Muted>For emergencies, call 112 or go to the nearest hospital.</Muted> : null}
