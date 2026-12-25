@@ -30,6 +30,8 @@ export * from "./your-week";
 export * from "./health-checks";
 export * from "./voice-notes";
 export * from "./procedure-library";
+export * from "./exercise-library";
+export * from "./exercises";
 export * from "./procedures";
 export * from "./health-events";
 export * from "./camp-day";
