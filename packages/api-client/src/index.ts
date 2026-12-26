@@ -1026,6 +1026,39 @@ export function createApiClient(options: ApiClientOptions) {
       return request<{ heightCm: number | null }>("/api/v1/me/health-checks/height", json("PUT", { heightCm }));
     },
     // Plan J: procedures — getting ready, recovery at home, doctor and clinic boards.
+    /* Plan L1–L3: home exercise and diet plans. */
+    async getMyExercises(lang = "en") {
+      return request<MyExercisesView>(`/api/v1/me/exercises?lang=${enc(lang)}`);
+    },
+    /** Today's log: tick `{ itemId, done }`, and/or `{ pain: 0-10 | null, hurt, hurtItem, note }`. */
+    async logExerciseDay(planId: string, body: ExerciseLogInput) {
+      return request<ExerciseLogResult>(`/api/v1/me/exercises/${enc(planId)}/log`, json("POST", body));
+    },
+    async getMyDiet(lang = "en") {
+      return request<MyDietView>(`/api/v1/me/diet?lang=${enc(lang)}`);
+    },
+    /** Today's log: tick `{ mealId, done }`, and/or `{ plate, water, avoided, weightKg, note }`. */
+    async logDietDay(planId: string, body: DietLogInput) {
+      return request<DietLogResult>(`/api/v1/me/diet/${enc(planId)}/log`, json("POST", body));
+    },
+    async getPlanCertificate(planId: string) {
+      return request<PlanCertificateView>(`/api/v1/me/plan-certificate/${enc(planId)}`);
+    },
+    async getDoctorExercisePlans() {
+      return request<{ plans: DoctorExercisePlanView[] }>("/api/v1/doctors/me/exercises");
+    },
+    async setExercisePlanStatus(planId: string, status: "done" | "stopped") {
+      return request<{ plan: DoctorExercisePlanView }>(`/api/v1/doctors/me/exercises/${enc(planId)}/status`, json("POST", { status }));
+    },
+    async getDoctorDietPlans() {
+      return request<{ plans: DoctorDietPlanView[] }>("/api/v1/doctors/me/diet");
+    },
+    async setDietPlanStatus(planId: string, status: "done" | "stopped") {
+      return request<{ plan: DoctorDietPlanView }>(`/api/v1/doctors/me/diet/${enc(planId)}/status`, json("POST", { status }));
+    },
+    async getClinicHomePlans() {
+      return request<ClinicHomePlansView>("/api/v1/clinics/me/home-plans");
+    },
     async getMyProcedures(lang = "en") {
       return request<MyProceduresView>(`/api/v1/me/procedures?lang=${enc(lang)}`);
     },
@@ -3449,6 +3482,8 @@ export type MyWeekView = {
   checkupsDue: number;
   closed: boolean;
   homeCard: boolean;
+  /** Plan L3: home exercise and diet plans that ran this week. */
+  homePlans?: WeekHomePlanView[];
 };
 
 // ---------- Plan G2: health risk and mood checks ----------
@@ -3950,4 +3985,285 @@ export type EventResultsView = {
   canThank: boolean;
   leafletChoices: { key: string; title: string; mine: boolean }[];
   callStatuses: { key: CallStatus; label: string }[];
+};
+
+/* ------------------------------------------------------------ Plan L: home plans */
+
+export type HomePlanKind = "exercise" | "diet";
+
+export type WeekHomePlanView = {
+  id: string;
+  kind: HomePlanKind;
+  title: string;
+  href: string;
+  logged: number;
+  days: number;
+  forName: string | null;
+};
+
+export type HomePlanDayState = "full" | "partly" | "none" | "off";
+
+export type HomePlanWeekDay = {
+  day: string;
+  label: string;
+  dateLabel: string;
+  state: HomePlanDayState;
+};
+
+type HomePlanBase = {
+  id: string;
+  title: string;
+  doctorName: string;
+  forName: string | null;
+  startsOn: string;
+  startsLabel: string;
+  endsLabel: string;
+  weeks: number;
+  /** active | finished | done | stopped */
+  status: string;
+  running: boolean;
+  started: boolean;
+  dayNumber: number;
+  week: HomePlanWeekDay[];
+  /** Plan L3: finished with at least half its days logged. */
+  certificate: boolean;
+  note: string | null;
+};
+
+export type ExerciseItemView = {
+  id: string;
+  key: string;
+  title: string;
+  area: string;
+  areaLabel: string;
+  pose: string;
+  focus: string;
+  steps: string[];
+  caution: string | null;
+  reps: number;
+  sets: number;
+  holdSec: number;
+  perDay: number;
+  dose: string;
+  note?: string | null;
+};
+
+export type ExerciseProgressView = {
+  elapsed: number;
+  totalDays: number;
+  full: number;
+  partly: number;
+  target: number;
+  week: { index: number; of: number; done: number; target: number };
+  firstPain: number | null;
+  lastPain: number | null;
+  lastPainDay: string | null;
+  pains: { day: string; pain: number }[];
+};
+
+export type ExerciseToday = {
+  day: string;
+  done: string[];
+  pain: number | null;
+  hurt: boolean;
+  hurtItem: string | null;
+  note: string | null;
+};
+
+export type MyExercisePlanView = HomePlanBase & {
+  daysPerWeek: number;
+  progress: ExerciseProgressView;
+  items: ExerciseItemView[];
+  today: ExerciseToday;
+};
+
+export type MyExercisesView = {
+  lang: "en" | "hi";
+  today: string;
+  todayLabel: string;
+  active: MyExercisePlanView[];
+  past: MyExercisePlanView[];
+};
+
+export type ExerciseLogInput = {
+  itemId?: string;
+  done?: boolean;
+  pain?: number | null;
+  hurt?: boolean;
+  hurtItem?: string | null;
+  note?: string;
+};
+
+export type ExerciseLogResult = { today: ExerciseToday; allDone: boolean };
+
+export type DietMealView = {
+  id: string;
+  slot: string;
+  slotLabel: string;
+  time: string;
+  timeLabel: string;
+  text: string;
+};
+
+export type DietProgressView = {
+  elapsed: number;
+  totalDays: number;
+  logged: number;
+  full: number;
+  partly: number;
+  avgWater: number | null;
+  mealsPct: number | null;
+  avoidedDays: number;
+  slipDays: number;
+  balancedDays: number;
+  week: { index: number; of: number; done: number; target: number };
+  firstWeight: number | null;
+  lastWeight: number | null;
+  weights: { day: string; kg: number }[];
+  lastLogDay: string | null;
+};
+
+export type DietToday = {
+  day: string;
+  meals: string[];
+  plate: string[];
+  water: number;
+  avoided: boolean | null;
+  weightKg: number | null;
+  note: string | null;
+};
+
+export type MyDietPlanView = HomePlanBase & {
+  foodTypeLabel: string;
+  progress: DietProgressView;
+  meals: DietMealView[];
+  avoid: { key: string; label: string }[];
+  enjoy: { key: string; label: string }[];
+  waterGlasses: number;
+  today: DietToday;
+};
+
+export type MyDietView = {
+  lang: "en" | "hi";
+  today: string;
+  todayLabel: string;
+  plate: { key: string; label: string; hint: string }[];
+  active: MyDietPlanView[];
+  past: MyDietPlanView[];
+};
+
+export type DietLogInput = {
+  mealId?: string;
+  done?: boolean;
+  plate?: string[];
+  water?: number;
+  avoided?: boolean | null;
+  weightKg?: number | null;
+  note?: string;
+};
+
+export type DietLogResult = {
+  today: DietToday;
+  state: "full" | "partly" | "none";
+  allMeals: boolean;
+  balanced: boolean;
+};
+
+export type PlanCertificateView = {
+  id: string;
+  kind: HomePlanKind;
+  kindLabel: string;
+  title: string;
+  patientName: string;
+  doctorName: string;
+  startsLabel: string;
+  endsLabel: string;
+  days: number;
+  logged: number;
+  highlights: string[];
+  issuedLabel: string;
+};
+
+type DoctorPlanBase = {
+  id: string;
+  appointmentId: string | null;
+  title: string;
+  weeks: number;
+  startsOn: string;
+  startsLabel: string;
+  endsOn: string;
+  endsLabel: string;
+  /** active | done | stopped */
+  status: string;
+  finished: boolean;
+  sentAt: string | null;
+  patientName: string;
+  forName: string | null;
+  lastLogLabel: string | null;
+};
+
+export type DoctorExercisePlanView = DoctorPlanBase & {
+  daysPerWeek: number;
+  itemViews: ExerciseItemView[];
+  progress: ExerciseProgressView;
+  alert: {
+    kind: "high" | "rising" | "hurt";
+    label: string;
+    day: string;
+    dayLabel: string;
+    pain: number | null;
+    exercise: string | null;
+    note: string | null;
+  } | null;
+};
+
+export type DoctorDietPlanView = DoctorPlanBase & {
+  foodTypeLabel: string;
+  mealViews: DietMealView[];
+  waterGlasses: number;
+  progress: DietProgressView;
+  quiet: boolean;
+  lastNote: { day: string; dayLabel: string; text: string } | null;
+};
+
+export type ClinicHomePlanRowView = {
+  id: string;
+  kind: HomePlanKind;
+  title: string;
+  patient: string;
+  doctor: string;
+  startsLabel: string;
+  endsLabel: string;
+  dayNumber: number;
+  totalDays: number;
+  logged: number;
+  adherence: number | null;
+  lastLogLabel: string | null;
+  quiet: boolean;
+  status: "active" | "finished" | "done" | "stopped" | "upcoming";
+};
+
+export type ClinicHomePlansView = {
+  today: string;
+  todayLabel: string;
+  totals: {
+    running: number;
+    exercise: number;
+    diet: number;
+    quiet: number;
+    onTrack: number;
+    adherence: number | null;
+    finished: number;
+  };
+  byDoctor: {
+    doctorProfileId: string;
+    name: string;
+    plans: number;
+    running: number;
+    exercise: number;
+    diet: number;
+    quiet: number;
+    adherence: number | null;
+  }[];
+  plans: ClinicHomePlanRowView[];
 };

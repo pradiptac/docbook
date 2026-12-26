@@ -3085,6 +3085,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/home-plans",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan L3: home exercise and diet plans set by the owner's clinic doctors: totals, a per-doctor split and each plan's days logged (quiet plans first)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/inventory",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
