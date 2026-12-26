@@ -7613,6 +7613,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/mind",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan P1: Calm mind: today's mood and sleep, the last 7 and 30 days, the two-week check, calm tools and settings."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/mind",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan P1: `{ action: \"day\", day?, mood: 1-5, tags?, note?, bedtime?: \"HH:MM\", wakeTime?: \"HH:MM\", rested?: \"tired\" \\| \"okay\" \\| \"fresh\" }`, `{ action: \"check\", answers: { phq1, phq2, gad1, gad2 } }` (each 0 to 3) or `{ action: \"settings\", reminderTime?: \"HH:MM\" \\| null, familyAlerts? }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/moments",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (PATIENT)",
