@@ -1118,6 +1118,24 @@ export function createApiClient(options: ApiClientOptions) {
     async getClinicBreatheCare() {
       return request<ClinicBreatheCareView>("/api/v1/clinics/me/breathing");
     },
+    async getMyMind() {
+      return request<MindView>("/api/v1/me/mind");
+    },
+    async updateMyMind(body: MindAction) {
+      return request<MindView>("/api/v1/me/mind", json("POST", body));
+    },
+    async getDoctorMindCare() {
+      return request<DoctorMindCareView>("/api/v1/doctors/me/mind");
+    },
+    async updateDoctorMindCare(body: DoctorMindAction) {
+      return request<DoctorMindCareView>(
+        "/api/v1/doctors/me/mind",
+        json("POST", body),
+      );
+    },
+    async getClinicMindCare() {
+      return request<ClinicMindCareView>("/api/v1/clinics/me/mind");
+    },
     async getMyProcedures(lang = "en") {
       return request<MyProceduresView>(`/api/v1/me/procedures?lang=${enc(lang)}`);
     },
@@ -4944,4 +4962,223 @@ export type ClinicBreatheCareView = {
     calls: number;
   })[];
   camp: { title: string; summary: string; topic: string };
+};
+
+// Plan P: Calm mind, a mood and sleep companion.
+export type MindMood = 1 | 2 | 3 | 4 | 5;
+export type MindTag =
+  | "work"
+  | "family"
+  | "health"
+  | "money"
+  | "sleep"
+  | "study"
+  | "friends"
+  | "lonely";
+export type MindRested = "tired" | "okay" | "fresh";
+export type MindCheckQ = "phq1" | "phq2" | "gad1" | "gad2";
+export type MindCheckLevel = "fine" | "mood" | "worry" | "both";
+export type MindHelpReason = "veryLow" | "lowRun" | "check";
+
+export type MindWeek = {
+  logged: number;
+  avgMood: number | null;
+  lowDays: number;
+  goodDays: number;
+  nights: number;
+  sleepAvg: number | null;
+  tiredDays: number;
+  bedSpread: number | null;
+  regular: boolean | null;
+};
+
+export type MindBreathingPattern = {
+  key: "box" | "478";
+  phases: { phase: "in" | "hold" | "out"; secs: number }[];
+};
+
+export type MindCheckRow = {
+  day: string;
+  dayLabel: string;
+  phqScore: number;
+  gadScore: number;
+  level: MindCheckLevel;
+};
+
+export type MindView = {
+  firstName: string;
+  today: string;
+  todayLabel: string;
+  yesterday: string;
+  yesterdayLabel: string;
+  helpers: { name: string; relation: string | null }[];
+  moods: MindMood[];
+  tags: MindTag[];
+  rested: MindRested[];
+  checkQs: MindCheckQ[];
+  checkCutoff: number;
+  helpline: { name: string; number: string; tel: string };
+  breathing: MindBreathingPattern[];
+  grounding: { count: number; text: string; textHi: string }[];
+  sleepTips: { text: string; textHi: string }[];
+  settings: {
+    started: boolean;
+    reminderTime: string | null;
+    familyAlerts: boolean;
+    shareDoctors: boolean;
+    shareFamily: boolean;
+    startLabel: string | null;
+  };
+  todayDay: {
+    mood: MindMood;
+    tags: MindTag[];
+    note: string | null;
+    bedtime: string | null;
+    wakeTime: string | null;
+    sleepMinutes: number | null;
+    rested: MindRested | null;
+  } | null;
+  yesterdayOpen: boolean;
+  week: MindWeek;
+  last30: {
+    day: string;
+    label: string;
+    mood: MindMood | null;
+    state: "mood" | "before" | "open" | "blank";
+  }[];
+  topTags: { key: MindTag; count: number }[];
+  lastCheck: MindCheckRow | null;
+  checkDue: boolean;
+  checks: MindCheckRow[];
+  help: MindHelpReason | null;
+};
+
+export type MindAction =
+  | {
+      action: "day";
+      day?: string;
+      mood: MindMood;
+      tags?: MindTag[];
+      note?: string;
+      bedtime?: string | null;
+      wakeTime?: string | null;
+      rested?: MindRested | null;
+    }
+  | { action: "check"; answers: Record<MindCheckQ, number> }
+  | {
+      action: "settings";
+      reminderTime?: string | null;
+      familyAlerts?: boolean;
+      shareDoctors?: boolean;
+      shareFamily?: boolean;
+    };
+
+export type MindState =
+  | "check_high"
+  | "rising"
+  | "low_run"
+  | "poor_sleep"
+  | "quiet"
+  | "steady";
+export type MindCallOutcome =
+  | "well"
+  | "support"
+  | "visit"
+  | "referred"
+  | "no_answer"
+  | "message";
+
+export type MindCareCheck = {
+  phqScore: number;
+  gadScore: number;
+  total: number;
+  level: MindCheckLevel;
+  levelLabel: string;
+  dayLabel: string;
+};
+
+export type MindPatientRow = {
+  patientUserId: string;
+  name: string;
+  phone: string | null;
+  state: MindState;
+  stateLabel: string;
+  weight: number;
+  week: MindWeek;
+  last14: { day: string; label: string; mood: number | null }[];
+  topTags: { key: string; label: string; days: number }[];
+  lastCheck: MindCareCheck | null;
+  prevCheck: MindCareCheck | null;
+  startedByYou: boolean;
+  lastCall: {
+    outcome: MindCallOutcome;
+    outcomeLabel: string;
+    note: string | null;
+    dayLabel: string;
+    byName: string;
+    daysAgo: number;
+  } | null;
+};
+
+export type DoctorMindCareView = {
+  todayLabel: string;
+  needCall: MindPatientRow[];
+  others: MindPatientRow[];
+  notSharing: { patientUserId: string; name: string; startedLabel: string }[];
+  counts: {
+    sharing: number;
+    notSharing: number;
+    needCall: number;
+    checkHigh: number;
+    lowRun: number;
+    poorSleep: number;
+    steady: number;
+    settledRate: number | null;
+    startedByYou: number;
+    callsMonth: number;
+  };
+  startable: { patientUserId: string; name: string; visitLabel: string }[];
+  outcomes: { key: MindCallOutcome; label: string }[];
+  tags: { key: MindTag; label: string }[];
+};
+
+export type DoctorMindAction =
+  | { action: "start"; patientUserId: string }
+  | {
+      action: "call";
+      patientUserId: string;
+      outcome: MindCallOutcome;
+      note?: string;
+    };
+
+export type MindCareStats = {
+  using: number;
+  sharing: number;
+  active: number;
+  checkHigh: number;
+  lowRun: number;
+  poorSleep: number;
+  steady: number;
+  checkAvgMonth: number | null;
+  checkAvgLastMonth: number | null;
+  sleepAvg: number | null;
+};
+
+export type ClinicMindCareView = {
+  monthLabel: string;
+  totals: MindCareStats & { started: number; callsMonth: number };
+  byOutcome: { key: MindCallOutcome; label: string; count: number }[];
+  perDoctor: (MindCareStats & {
+    doctor: string;
+    started: number;
+    calls: number;
+  })[];
+  camp: {
+    kind: string;
+    topic: string;
+    title: string;
+    summary: string;
+    details: string;
+    audience: string;
+  };
 };
