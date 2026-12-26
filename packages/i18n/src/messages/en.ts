@@ -704,6 +704,46 @@ export type MessageTree = {
     wkNextVisit: string;
     wkHomePlans: string;
     wkPlanDays: string;
+    imokTitle: string;
+    imokAsk: string;
+    imokOk: string;
+    imokOkHint: string;
+    imokUnwell: string;
+    imokPick: string;
+    imokNote: string;
+    imokSend: string;
+    imokDoneOk: string;
+    imokDoneUnwell: string;
+    imokBy: string;
+    imokChange: string;
+    imokStreak: string;
+    imokDays: string;
+    imokDue: string;
+    imokUrgent: string;
+    imokTold: string;
+    imokNoHelpers: string;
+    imokSetup: string;
+    imokSetupHint: string;
+    imokTime: string;
+    imokTurnOn: string;
+    imokTurnOff: string;
+    imokSave: string;
+    imokOff: string;
+    imokHomeDue: string;
+    imokHomeDone: string;
+    imokSetBy: string;
+    imokLegendOk: string;
+    imokLegendUnwell: string;
+    imokLegendMissed: string;
+    imokFtired: string;
+    imokFdizzy: string;
+    imokFpain: string;
+    imokFfever: string;
+    imokFbreathless: string;
+    imokFchest: string;
+    imokFlow: string;
+    imokFsleep: string;
+    imokFfall: string;
     wkVs: string;
     wkOpen: string;
     hcTitle: string;
@@ -2394,6 +2434,46 @@ export const en: MessageTree = {
     wkNextVisit: "Next visit",
     wkHomePlans: "Home plans this week",
     wkPlanDays: "{logged} of {days} days logged",
+    imokTitle: "Daily check-in",
+    imokAsk: "How are you today?",
+    imokOk: "I'm okay",
+    imokOkHint: "Tap once a day so your family know you are well",
+    imokUnwell: "Not feeling well",
+    imokPick: "What is bothering you? Pick any",
+    imokNote: "Anything else? (optional)",
+    imokSend: "Tell my family",
+    imokDoneOk: "Checked in at {time}. Have a good day",
+    imokDoneUnwell: "Your family have been told you are not well",
+    imokBy: "{name} checked in for you at {time}",
+    imokChange: "Change",
+    imokStreak: "{count} days in a row",
+    imokDays: "{count} of {of} days in the last 30 days",
+    imokDue: "Due by {time} each day",
+    imokUrgent: "Short of breath or chest pain? Call 108 for an ambulance now",
+    imokTold: "Who is told",
+    imokNoHelpers: "No family member is linked yet. Ask a son, daughter or friend to link to you in Family care",
+    imokSetup: "Set up your daily check-in",
+    imokSetupHint: "Pick a time. If you haven't tapped by then, we remind you, and 30 minutes later your family get a note",
+    imokTime: "Check-in time",
+    imokTurnOn: "Turn on",
+    imokTurnOff: "Turn off daily check-in",
+    imokSave: "Save time",
+    imokOff: "Daily check-in is off",
+    imokHomeDue: "Tap to tell your family you are okay",
+    imokHomeDone: "Checked in today",
+    imokSetBy: "{name} set this up for you",
+    imokLegendOk: "Okay",
+    imokLegendUnwell: "Not well",
+    imokLegendMissed: "No check-in",
+    imokFtired: "Tired",
+    imokFdizzy: "Dizzy",
+    imokFpain: "Pain",
+    imokFfever: "Fever",
+    imokFbreathless: "Short of breath",
+    imokFchest: "Chest discomfort",
+    imokFlow: "Low or sad",
+    imokFsleep: "Slept badly",
+    imokFfall: "Had a fall",
     wkVs: "Last week: {count}",
     wkOpen: "See your week",
     hcTitle: "Health checks",

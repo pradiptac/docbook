@@ -80,6 +80,7 @@ import {
   ShieldPlus,
   FileSearch,
   Dumbbell,
+  HandHeart,
   Salad,
 } from "lucide-react";
 
@@ -93,6 +94,7 @@ const SIMPLE_PATIENT_HREFS = [
   "/patient",
   "/patient/appointments",
   "/patient/medicines",
+  "/patient/check-in",
   "/patient/prescriptions",
   "/patient/health",
   "/patient/family",
@@ -382,6 +384,7 @@ const PATIENT_NAV: NavGroup[] = [
         icon: HeartPulse,
       },
       { href: "/patient/timeline", label: "Health timeline", icon: History },
+      { href: "/patient/check-in", label: "Daily check-in", labelKey: "engage.imokTitle", icon: HandHeart },
       { href: "/patient/diary", label: "Health diary", icon: NotebookPen },
       { href: "/patient/goals", label: "Health goals", icon: Target },
       { href: "/patient/challenges", label: "Health challenges", icon: TrophyIcon },

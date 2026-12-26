@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { MomentsCard } from "@/components/engagement/moments-card";
 import { DailyTipCard } from "@/components/engagement/daily-tip-card";
 import { QueuePosition } from "@/components/engagement/queue-position";
+import { CheckinHomeCard } from "@/components/checkin/checkin-home-card";
 
 /** "20:30" → "8:30 pm" */
 function clock12(hhmm: string): string {
@@ -124,6 +125,9 @@ export async function SimpleHome({
           <p className="text-lg text-muted-foreground">{t("engage.sAsk")}</p>
         ) : null}
       </div>
+
+      {/* Plan M1: the daily "I'm okay" tap comes first. */}
+      <CheckinHomeCard userId={userId} big />
 
       <ul className="grid gap-3 sm:grid-cols-2">
         {buttons.map((b) => {

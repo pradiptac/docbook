@@ -15,7 +15,12 @@ import {
   Video,
 } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { caringView, type CaringView } from "@docbook/business-logic";
+import {
+  caringCheckin,
+  caringView,
+  type CaringView,
+} from "@docbook/business-logic";
+import { CheckinPanel } from "@/components/checkin/checkin-panel";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { PlainSummaryCard } from "@/components/engagement/plain-summary-card";
@@ -46,6 +51,7 @@ async function Content({ params, searchParams }: Props) {
   if (!ctx) redirect(`/login?next=/patient/caring/${id}`);
   const v = await caringView(prisma, ctx.me.user.id, id).catch(() => null);
   if (!v) notFound();
+  const checkin = await caringCheckin(prisma, ctx.me.user.id, id);
   const first = v.name.split(/\s+/)[0];
   const doctors = [
     ...new Map(
@@ -81,6 +87,9 @@ async function Content({ params, searchParams }: Props) {
           Visit booked for {first}. They got a notice too.
         </p>
       ) : null}
+
+      {/* Plan M1: the daily "I'm okay" check-in. */}
+      <CheckinPanel initial={checkin} mode="helper" linkId={v.linkId} />
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[

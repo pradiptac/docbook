@@ -57,6 +57,7 @@ describe("care points", () => {
       event: 10,
       homeplan: 5,
       planDone: 20,
+      checkin: 5,
     });
     expect(pointsTable(1).reading).toBe(1);
   });
