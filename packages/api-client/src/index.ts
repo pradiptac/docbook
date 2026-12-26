@@ -1059,6 +1059,31 @@ export function createApiClient(options: ApiClientOptions) {
     async getClinicHomePlans() {
       return request<ClinicHomePlansView>("/api/v1/clinics/me/home-plans");
     },
+    // Plan M4: care for older parents at home.
+    async getMyCheckin() {
+      return request<CheckinView>("/api/v1/me/check-in");
+    },
+    async dailyCheckIn(body: { status: "ok" | "unwell"; feelings?: CheckinFeeling[]; note?: string }) {
+      return request<CheckinView>("/api/v1/me/check-in", json("POST", body));
+    },
+    async setMyCheckin(body: { active?: boolean; dueMinute?: number }) {
+      return request<CheckinView>("/api/v1/me/check-in", json("PUT", body));
+    },
+    async getMyFalls() {
+      return request<FallsView>("/api/v1/me/falls");
+    },
+    async updateMyFalls(body: FallsAction) {
+      return request<FallsView>("/api/v1/me/falls", json("POST", body));
+    },
+    async getDoctorOlderCare() {
+      return request<DoctorOlderCareView>("/api/v1/doctors/me/older-patients");
+    },
+    async logOlderCareCall(body: { patientUserId: string; outcome: OlderCallOutcome; note?: string }) {
+      return request<DoctorOlderCareView>("/api/v1/doctors/me/older-patients", json("POST", body));
+    },
+    async getClinicOlderCare() {
+      return request<ClinicOlderCareView>("/api/v1/clinics/me/older-patients");
+    },
     async getMyProcedures(lang = "en") {
       return request<MyProceduresView>(`/api/v1/me/procedures?lang=${enc(lang)}`);
     },
@@ -4266,4 +4291,165 @@ export type ClinicHomePlansView = {
     adherence: number | null;
   }[];
   plans: ClinicHomePlanRowView[];
+};
+
+// ---------------------------------------------------------------------------
+// Plan M: care for older parents at home
+
+export type CheckinFeeling =
+  | "tired"
+  | "dizzy"
+  | "pain"
+  | "fever"
+  | "breathless"
+  | "chest"
+  | "low"
+  | "sleep"
+  | "fall";
+export type CheckinState = "done" | "off" | "waiting" | "due" | "late";
+
+export type CheckinView = {
+  name: string;
+  today: string;
+  todayLabel: string;
+  setup: {
+    active: boolean;
+    dueMinute: number;
+    dueLabel: string;
+    alertLabel: string;
+    sinceLabel: string;
+    setByHelper: boolean;
+  } | null;
+  state: CheckinState;
+  todayCheckin: {
+    status: "ok" | "unwell";
+    feelings: CheckinFeeling[];
+    note: string | null;
+    timeLabel: string;
+    byName: string | null;
+    byMe: boolean;
+  } | null;
+  streak: number;
+  days30: { day: string; label: string; state: "ok" | "unwell" | "open" | "missed" | "off" }[];
+  checked30: number;
+  of30: number;
+  unwell: { day: string; dayLabel: string; feelings: CheckinFeeling[]; note: string | null }[];
+  helpers: { name: string; relation: string }[];
+  dueChoices: { value: number; label: string }[];
+  feelings: CheckinFeeling[];
+  urgent: CheckinFeeling[];
+};
+
+export type FallPlace = "bathroom" | "bedroom" | "stairs" | "kitchen" | "living" | "outside" | "other";
+export type FallHurt = "none" | "minor" | "care";
+export type SafetyAnswer = "yes" | "no" | "na";
+export type SafetyRoom = "floors" | "bathroom" | "stairs" | "bedroom" | "kitchen" | "help";
+
+export type FallsView = {
+  name: string;
+  firstName: string;
+  self: boolean;
+  today: string;
+  todayLabel: string;
+  falls: {
+    id: string;
+    day: string;
+    dayLabel: string;
+    timeLabel: string | null;
+    place: FallPlace;
+    placeLabel: string;
+    hurt: FallHurt;
+    hurtLabel: string;
+    gotUp: boolean;
+    note: string | null;
+    byName: string | null;
+    byMe: boolean;
+  }[];
+  fallsYear: number;
+  safety: {
+    answers: Record<string, SafetyAnswer>;
+    answered: number;
+    total: number;
+    safe: number;
+    of: number;
+    toFix: string[];
+    updatedLabel: string | null;
+  };
+  risk: {
+    last: { score: number; atRisk: boolean; dayLabel: string; yes: string[] } | null;
+    due: boolean;
+    nextLabel: string | null;
+    history: { score: number; dayLabel: string }[];
+  };
+  balance: {
+    suggest: boolean;
+    hasPlan: boolean;
+    title: string;
+    titleHi: string;
+    exercises: { key: string; title: string; titleHi: string }[];
+  };
+  helpers: { name: string; relation: string }[];
+  places: { key: FallPlace; label: string }[];
+  hurts: { key: FallHurt; label: string }[];
+  rooms: { key: SafetyRoom; label: string; labelHi: string }[];
+  items: { key: string; room: SafetyRoom; text: string; textHi: string }[];
+  questions: { key: string; points: number; text: string; textHi: string }[];
+  riskCut: number;
+};
+
+export type FallsAction =
+  | {
+      action: "fall";
+      fall: { day?: string; minute?: number | null; place: FallPlace; hurt?: FallHurt; gotUp?: boolean; note?: string };
+    }
+  | { action: "removeFall"; fallId: string }
+  | { action: "safety"; answers: Record<string, SafetyAnswer> }
+  | { action: "risk"; yes: string[] };
+
+export type OlderCallOutcome = "fine" | "needs_visit" | "booked" | "no_answer" | "message";
+export type OlderFlagKey = "fall" | "fallSerious" | "risk" | "unwell" | "missed" | "riskDue";
+
+export type OlderPatientRow = {
+  patientUserId: string;
+  patientKey: string;
+  name: string;
+  phone: string | null;
+  doctor: string;
+  flags: { key: OlderFlagKey; text: string }[];
+  weight: number;
+  usesCheckin: boolean;
+  lastCall: {
+    outcome: OlderCallOutcome;
+    outcomeLabel: string;
+    note: string | null;
+    dayLabel: string;
+    byName: string;
+    daysAgo: number;
+  } | null;
+};
+
+export type OlderCareCounts = {
+  tracked: number;
+  usingCheckin: number;
+  flagged: number;
+  falls30: number;
+  highRisk: number;
+  callsMonth: number;
+};
+
+export type DoctorOlderCareView = {
+  todayLabel: string;
+  flagged: OlderPatientRow[];
+  called: OlderPatientRow[];
+  counts: OlderCareCounts;
+  byOutcome: { key: OlderCallOutcome; label: string; count: number }[];
+  outcomes: { key: OlderCallOutcome; label: string }[];
+};
+
+export type ClinicOlderCareView = {
+  monthLabel: string;
+  counts: OlderCareCounts & { fallsMonth: number };
+  byOutcome: { key: OlderCallOutcome; label: string; count: number }[];
+  perDoctor: { doctor: string; tracked: number; flagged: number; calls: number }[];
+  flagged: OlderPatientRow[];
 };
