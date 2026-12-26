@@ -1154,6 +1154,24 @@ export function createApiClient(options: ApiClientOptions) {
     async getClinicSugarCare() {
       return request<ClinicSugarCareView>("/api/v1/clinics/me/sugar");
     },
+    async getMyJoints() {
+      return request<JointsView>("/api/v1/me/joints");
+    },
+    async updateMyJoints(body: JointsAction) {
+      return request<JointsView>("/api/v1/me/joints", json("POST", body));
+    },
+    async getDoctorJointCare() {
+      return request<DoctorJointCareView>("/api/v1/doctors/me/joints");
+    },
+    async updateDoctorJointCare(body: DoctorJointAction) {
+      return request<DoctorJointCareView>(
+        "/api/v1/doctors/me/joints",
+        json("POST", body),
+      );
+    },
+    async getClinicJointCare() {
+      return request<ClinicJointCareView>("/api/v1/clinics/me/joints");
+    },
     async getMyProcedures(lang = "en") {
       return request<MyProceduresView>(`/api/v1/me/procedures?lang=${enc(lang)}`);
     },
@@ -5457,6 +5475,268 @@ export type ClinicSugarCareView = {
   totals: SugarCareStats & { started: number; callsMonth: number };
   byOutcome: { key: SugarCallOutcome; label: string; count: number }[];
   perDoctor: (SugarCareStats & {
+    doctor: string;
+    started: number;
+    calls: number;
+  })[];
+  camp: {
+    kind: string;
+    topic: string;
+    title: string;
+    summary: string;
+    details: string;
+    audience: string;
+  };
+};
+
+// Plan R: Easy joints (joint and back pain companion)
+
+export type JtArea = "knee" | "back" | "neck" | "shoulder" | "hip" | "ankle";
+export type JtWorse =
+  | "stairs"
+  | "sitting"
+  | "standing"
+  | "walking"
+  | "bending"
+  | "morning"
+  | "cold";
+export type JtStiffness = "none" | "short" | "long";
+export type JtWalk = "easy" | "some" | "hard";
+export type JtBand = "mild" | "moderate" | "severe";
+export type JtRedFlag = "hot" | "fever" | "numb" | "bladder" | "fall" | "night";
+export type JtAlert = "today" | "soon";
+export type JtTrend = "better" | "same" | "worse";
+
+export type JointEntry = {
+  day: string;
+  pain: number | null;
+  band: JtBand | null;
+  stiffness: JtStiffness | null;
+  walk: JtWalk | null;
+  exercised: boolean;
+  flare: boolean;
+  warnings: JtRedFlag[];
+};
+
+export type JointWeek = {
+  daysNoted: number;
+  avgPain: number | null;
+  avgBand: JtBand | null;
+  best: { day: string; label: string; pain: number } | null;
+  worst: { day: string; label: string; pain: number } | null;
+  exerciseDays: number;
+  flareDays: number;
+  prevAvg: number | null;
+  trend: JtTrend | null;
+};
+
+export type JointExercise = {
+  key: string;
+  pose: string;
+  title: string;
+  titleHi: string;
+  steps: string[];
+  stepsHi: string[];
+  dose: string;
+  doseHi: string;
+  caution: string | null;
+  cautionHi: string | null;
+};
+
+export type JointsView = {
+  firstName: string;
+  today: string;
+  todayLabel: string;
+  yesterday: string;
+  yesterdayLabel: string;
+  helpers: { name: string; relation: string }[];
+  areaList: { key: JtArea; label: string; labelHi: string }[];
+  worseList: { key: JtWorse; text: string; textHi: string }[];
+  stiffnessList: JtStiffness[];
+  walkList: JtWalk[];
+  redFlags: { key: JtRedFlag; today: boolean; text: string; textHi: string }[];
+  flareSteps: { key: string; text: string; textHi: string }[];
+  plan: {
+    active: boolean;
+    areas: JtArea[];
+    worseWith: JtWorse[];
+    exerciseTime: string | null;
+    familyAlerts: boolean;
+    shareFamily: boolean;
+    startLabel: string;
+    startedBy: string | null;
+    reviewLabel: string | null;
+  } | null;
+  todayEntry: JointEntry | null;
+  yesterdayEntry: JointEntry | null;
+  alert: JtAlert | null;
+  showFlare: boolean;
+  last14: {
+    day: string;
+    label: string;
+    band: JtBand | null;
+    exercised: boolean;
+    state: "noted" | "before" | "open" | "blank";
+  }[];
+  week: JointWeek;
+  chart: {
+    from: string;
+    to: string;
+    fromLabel: string;
+    toLabel: string;
+    points: { day: string; label: string; pain: number; index: number }[];
+  };
+  exercises: {
+    area: JtArea;
+    label: string;
+    labelHi: string;
+    items: JointExercise[];
+  }[];
+  doctorPlan: boolean;
+  tips: {
+    area: JtArea;
+    label: string;
+    labelHi: string;
+    tips: { key: string; text: string; textHi: string }[];
+  }[];
+};
+
+export type JointsAction =
+  | { action: "setup"; areas: JtArea[]; worseWith?: JtWorse[] }
+  | {
+      action: "day";
+      pain: number;
+      stiffness?: JtStiffness | null;
+      walk?: JtWalk | null;
+      flare?: boolean;
+      warnings?: JtRedFlag[];
+      day?: string;
+    }
+  | { action: "exercised"; done: boolean; day?: string }
+  | {
+      action: "settings";
+      exerciseTime?: string | null;
+      familyAlerts?: boolean;
+      shareFamily?: boolean;
+    }
+  | { action: "stop" }
+  | { action: "restart" };
+
+export type JointState =
+  | "warning"
+  | "rising"
+  | "no_exercise"
+  | "quiet"
+  | "steady"
+  | "new"
+  | "ended";
+export type JointCallOutcome =
+  | "well"
+  | "advice"
+  | "exercises"
+  | "visit"
+  | "no_answer"
+  | "message";
+
+export type JointPatientRow = {
+  patientUserId: string;
+  name: string;
+  phone: string | null;
+  areas: JtArea[];
+  areaLabels: string[];
+  state: JointState;
+  stateLabel: string;
+  weight: number;
+  avgPain: number | null;
+  avgBand: JtBand | null;
+  avgBandLabel: string | null;
+  prevAvg: number | null;
+  daysNoted: number;
+  best: { label: string; pain: number } | null;
+  worst: { label: string; pain: number } | null;
+  exerciseDays: number;
+  flareDays: number;
+  warnings: { key: JtRedFlag; label: string }[];
+  last14: {
+    day: string;
+    label: string;
+    band: JtBand | null;
+    pain: number | null;
+    exercised: boolean;
+  }[];
+  reviewDay: string | null;
+  reviewLabel: string | null;
+  reviewDue: boolean;
+  startedByYou: boolean;
+  lastCall: {
+    outcome: JointCallOutcome;
+    outcomeLabel: string;
+    note: string | null;
+    dayLabel: string;
+    byName: string;
+    daysAgo: number;
+  } | null;
+};
+
+export type DoctorJointCareView = {
+  todayLabel: string;
+  today: string;
+  reviewMax: string;
+  reviewMin: string;
+  needCall: JointPatientRow[];
+  others: JointPatientRow[];
+  counts: {
+    active: number;
+    needCall: number;
+    warning: number;
+    rising: number;
+    reviewDue: number;
+    avgPain: number | null;
+    avgBand: JtBand | null;
+    judged: number;
+    startedByYou: number;
+    callsMonth: number;
+  };
+  startable: { patientUserId: string; name: string; visitLabel: string }[];
+  areas: { key: JtArea; label: string }[];
+  worse: { key: JtWorse; label: string }[];
+  outcomes: { key: JointCallOutcome; label: string }[];
+};
+
+export type DoctorJointAction =
+  | {
+      action: "start";
+      patientUserId: string;
+      areas: JtArea[];
+      worseWith?: JtWorse[];
+      reviewDay?: string | null;
+    }
+  | { action: "review"; patientUserId: string; reviewDay: string | null }
+  | {
+      action: "call";
+      patientUserId: string;
+      outcome: JointCallOutcome;
+      note?: string;
+    };
+
+export type JointCareStats = {
+  active: number;
+  avgPain: number | null;
+  avgBand: JtBand | null;
+  judged: number;
+  warning: number;
+  rising: number;
+  needHelp: number;
+  steady: number;
+  reviewDue: number;
+  exerciseAvg: number | null;
+};
+
+export type ClinicJointCareView = {
+  monthLabel: string;
+  totals: JointCareStats & { started: number; callsMonth: number };
+  byOutcome: { key: JointCallOutcome; label: string; count: number }[];
+  perDoctor: (JointCareStats & {
     doctor: string;
     started: number;
     calls: number;
