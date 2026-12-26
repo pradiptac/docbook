@@ -7863,6 +7863,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/quit",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan N1: the quit-tobacco plan, today's tick, tobacco-free days, money saved, the last 14 days and the recovery timeline."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/quit",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan N1: `{ action: \"setup\", products, perDay, costPerDay, quitDate, reasons }`, `{ action: \"day\", day?, status: \"free\" | \"slip\" | \"used\", cravings?, triggers?, note? }`, `{ action: \"settings\", familyNotes?, slipAlerts? }`, `{ action: \"restart\", quitDate }` or `{ action: \"end\" }`."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/reach",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (DOCTOR)",

@@ -38,6 +38,7 @@ export * from "./home-plans";
 export * from "./daily-checkin";
 export * from "./falls";
 export * from "./older-care";
+export * from "./quit";
 export * from "./procedures";
 export * from "./health-events";
 export * from "./camp-day";
