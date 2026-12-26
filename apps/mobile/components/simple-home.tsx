@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SimpleHomeView } from "@docbook/api-client";
 import { LinkButton, type IconName } from "@/components/ui";
 import { SavedCopyNote } from "@/components/offline";
+import { CheckinCard } from "@/components/older-care";
 import { api } from "@/lib/api";
 import { formatIst, minuteLabel } from "@/lib/format";
 import { useT } from "@/lib/i18n/locale";
@@ -141,6 +142,7 @@ export function SimpleHome() {
         ) : null}
       </View>
       <SavedCopyNote savedAt={data.savedAt} daily />
+      <CheckinCard big />
       {buttons.map((b) => (
         <Pressable
           key={b.label}
