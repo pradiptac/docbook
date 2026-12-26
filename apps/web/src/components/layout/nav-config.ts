@@ -401,6 +401,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/quit", label: "Quit tobacco", labelKey: "engage.quitTitle", icon: CigaretteOff },
       { href: "/patient/breathe", label: "Breathe easy", labelKey: "engage.breatheTitle", icon: Wind },
       { href: "/patient/mind", label: "Calm mind", labelKey: "engage.mindTitle", icon: Leaf },
+      { href: "/patient/sugar", label: "Steady sugar", labelKey: "engage.sgTitle", icon: Droplet },
       { href: "/patient/diary", label: "Health diary", icon: NotebookPen },
       { href: "/patient/goals", label: "Health goals", icon: Target },
       { href: "/patient/challenges", label: "Health challenges", icon: TrophyIcon },

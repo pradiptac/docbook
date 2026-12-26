@@ -1129,6 +1129,97 @@ export type MessageTree = {
     mindDiaryBack: string;
     mindDiaryNone: string;
     mindDiaryTip: string;
+    sgTitle: string;
+    sgIntro: string;
+    sgSetupTitle: string;
+    sgSetupHint: string;
+    sgCdiabetes: string;
+    sgCbp: string;
+    sgLowRisk: string;
+    sgStart: string;
+    sgStopped: string;
+    sgRestart: string;
+    sgStop: string;
+    sgLog: string;
+    sgSugar: string;
+    sgBp: string;
+    sgXfasting: string;
+    sgXafter_meal: string;
+    sgXrandom: string;
+    sgValue: string;
+    sgSys: string;
+    sgDia: string;
+    sgSave: string;
+    sgSaved: string;
+    sgToday: string;
+    sgNoneToday: string;
+    sgLin: string;
+    sgLhigh: string;
+    sgLlow: string;
+    sgLcheck: string;
+    sgAlowSugarTitle: string;
+    sgAlowSugarHint: string;
+    sgAhighSugarTitle: string;
+    sgAhighSugarHint: string;
+    sgAhighBpTitle: string;
+    sgAhighBpHint: string;
+    sgAlowBpTitle: string;
+    sgAlowBpHint: string;
+    sgCall108: string;
+    sgWeek: string;
+    sgWeekSugarIn: string;
+    sgWeekBpIn: string;
+    sgWeekFasting: string;
+    sgWeekAfter: string;
+    sgWeekBp: string;
+    sgWeekLows: string;
+    sgWeekDays: string;
+    sgOfReadings: string;
+    sgLast30: string;
+    sgChartSugar: string;
+    sgChartBp: string;
+    sgTargetBand: string;
+    sgNoChart: string;
+    sgTargets: string;
+    sgTargetFasting: string;
+    sgTargetAfter: string;
+    sgTargetBp: string;
+    sgTargetsBy: string;
+    sgTargetsDefault: string;
+    sgEdit: string;
+    sgCancel: string;
+    sgA1c: string;
+    sgA1cHint: string;
+    sgA1cLast: string;
+    sgA1cNone: string;
+    sgA1cDue: string;
+    sgA1cNext: string;
+    sgA1cAdd: string;
+    sgA1cValue: string;
+    sgA1cDate: string;
+    sgFoot: string;
+    sgFootOk: string;
+    sgFootConcern: string;
+    sgFootLast: string;
+    sgFootDue: string;
+    sgFootConcernHint: string;
+    sgEye: string;
+    sgEyeHint: string;
+    sgEyeLast: string;
+    sgEyeDue: string;
+    sgEyeDone: string;
+    sgSwaps: string;
+    sgSettings: string;
+    sgReminder: string;
+    sgReminderHint: string;
+    sgReminderOff: string;
+    sgFamily: string;
+    sgFamilyHint: string;
+    sgNoFamily: string;
+    sgPrivate: string;
+    sgNotAdvice: string;
+    sgRecord: string;
+    sgDone: string;
     mindPrivate: string;
     mindNotAdvice: string;
     wkVs: string;
@@ -3246,6 +3337,97 @@ export const en: MessageTree = {
     mindDiaryBack: "Back to Calm mind",
     mindDiaryNone: "Start Calm mind and note your sleep to keep a sleep diary",
     mindDiaryTip: "Bring this to your doctor visit. Blank rows are nights you didn't note",
+    sgTitle: "Steady sugar",
+    sgIntro: "Log your sugar and BP, see how your week is going, and keep up with HbA1c, feet and eyes",
+    sgSetupTitle: "Set up Steady sugar",
+    sgSetupHint: "Pick what you are looking after. You can change this later",
+    sgCdiabetes: "Diabetes",
+    sgCbp: "Blood pressure",
+    sgLowRisk: "I take insulin or tablets that can make my sugar go low",
+    sgStart: "Start",
+    sgStopped: "Steady sugar is paused",
+    sgRestart: "Start again",
+    sgStop: "Pause Steady sugar",
+    sgLog: "Log a reading",
+    sgSugar: "Sugar",
+    sgBp: "BP",
+    sgXfasting: "Fasting",
+    sgXafter_meal: "After a meal",
+    sgXrandom: "Random",
+    sgValue: "Sugar (mg/dL)",
+    sgSys: "Top number",
+    sgDia: "Bottom number",
+    sgSave: "Save",
+    sgSaved: "Saved. Thank you",
+    sgToday: "Today",
+    sgNoneToday: "Nothing logged today yet",
+    sgLin: "In range",
+    sgLhigh: "A bit high",
+    sgLlow: "Low",
+    sgLcheck: "Please check",
+    sgAlowSugarTitle: "Your sugar is low",
+    sgAlowSugarHint: "Follow these steps now",
+    sgAhighSugarTitle: "Your sugar is very high",
+    sgAhighSugarHint: "Please call your doctor today. If you feel very unwell, drowsy or are vomiting, call 108",
+    sgAhighBpTitle: "Your BP is very high",
+    sgAhighBpHint: "Sit quietly for 5 minutes and check again. If it is still this high, or you have chest pain, a bad headache or weakness, call 108",
+    sgAlowBpTitle: "Your BP is low",
+    sgAlowBpHint: "Sit or lie down and drink some water. Tell your doctor if you feel dizzy or faint",
+    sgCall108: "Call 108",
+    sgWeek: "Last 7 days",
+    sgWeekSugarIn: "Sugar in range",
+    sgWeekBpIn: "BP in range",
+    sgWeekFasting: "Average fasting",
+    sgWeekAfter: "Average after meals",
+    sgWeekBp: "Average BP",
+    sgWeekLows: "Low readings",
+    sgWeekDays: "Days logged",
+    sgOfReadings: "{n} of {total} readings",
+    sgLast30: "Last 30 days",
+    sgChartSugar: "Sugar (mg/dL)",
+    sgChartBp: "BP top number (mmHg)",
+    sgTargetBand: "Your target",
+    sgNoChart: "Log a few readings to see your chart",
+    sgTargets: "My targets",
+    sgTargetFasting: "Fasting sugar",
+    sgTargetAfter: "After meals, up to",
+    sgTargetBp: "BP, below",
+    sgTargetsBy: "Set by {name}",
+    sgTargetsDefault: "Common targets for most adults. Your doctor may suggest others",
+    sgEdit: "Change",
+    sgCancel: "Cancel",
+    sgA1c: "HbA1c",
+    sgA1cHint: "Your average sugar over 3 months. Under {target} % suits most adults",
+    sgA1cLast: "Last {value} % on {date}",
+    sgA1cNone: "No HbA1c added yet",
+    sgA1cDue: "Due now",
+    sgA1cNext: "Next test around {date}",
+    sgA1cAdd: "Add a result",
+    sgA1cValue: "Result (%)",
+    sgA1cDate: "Test date",
+    sgFoot: "Weekly foot check",
+    sgFootOk: "My feet look fine",
+    sgFootConcern: "I noticed something",
+    sgFootLast: "Last checked {date}",
+    sgFootDue: "Due this week",
+    sgFootConcernHint: "Show your doctor soon, even if it doesn't hurt",
+    sgEye: "Yearly eye test",
+    sgEyeHint: "A dilated eye test finds sugar damage early, before it affects your sight",
+    sgEyeLast: "Last test {date}",
+    sgEyeDue: "Due now",
+    sgEyeDone: "I had my eye test",
+    sgSwaps: "Simple food swaps",
+    sgSettings: "Reminders and family",
+    sgReminder: "Daily reading reminder",
+    sgReminderHint: "We'll remind you once a day if you haven't logged a reading",
+    sgReminderOff: "Off",
+    sgFamily: "Tell my family about a very low or very high reading",
+    sgFamilyHint: "Linked family get a short note, never your numbers",
+    sgNoFamily: "Link a family member in Family care to use this",
+    sgPrivate: "Readings are saved in your health record, which your doctors can see at visits",
+    sgNotAdvice: "This helps you keep track. It doesn't replace your doctor's advice",
+    sgRecord: "Open my health record",
+    sgDone: "Done",
     mindPrivate: "Your mood notes and answers are private",
     mindNotAdvice: "This is a self-care diary, not a diagnosis. It doesn't replace a doctor's advice",
     wkVs: "Last week: {count}",
