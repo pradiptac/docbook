@@ -44,6 +44,7 @@ export const TOPIC_HUE: Record<EventTopic, Hue> = {
   mind: "mint",
   skin: "peach",
   tobacco: "mint",
+  breathing: "sky",
   other: "teal",
 };
 
