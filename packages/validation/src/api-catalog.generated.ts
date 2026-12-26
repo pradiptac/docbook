@@ -3379,6 +3379,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/mind",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan P2: Calm mind across the owner's clinic doctors, from patients who share with their doctors: check scores, low days and sleep per doctor, calls this month by outcome and the wellbeing camp template."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/no-show",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
@@ -4875,6 +4887,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "Record the reason for the visit and vitals before the doctor sees the patient. Only these two fields: diagnosis and the prescription stay the doctor's."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/mind",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan P2: your patients using Calm mind who share with their doctors (moods, sleep and check scores, never notes): who may need a call, those not sharing yet and recent patients to suggest it to."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/mind",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan P2: `{ action: \"start\", patientUserId }` or `{ action: \"call\", patientUserId, outcome: \"well\" \\| \"support\" \\| \"visit\" \\| \"referred\" \\| \"no_answer\" \\| \"message\", note? }`."
   },
   {
     "method": "GET",

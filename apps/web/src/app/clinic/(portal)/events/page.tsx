@@ -6,6 +6,7 @@ import {
   hostEvents,
   QUIT_CAMP_TEMPLATE,
   BREATHE_CAMP_TEMPLATE,
+  MIND_CAMP_TEMPLATE,
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
@@ -50,7 +51,9 @@ async function Content({ template }: { template?: string }) {
           ? { ...QUIT_CAMP_TEMPLATE }
           : template === "breathe"
             ? { ...BREATHE_CAMP_TEMPLATE }
-            : null
+            : template === "mind"
+              ? { ...MIND_CAMP_TEMPLATE }
+              : null
       }
     />
   );

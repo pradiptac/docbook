@@ -1133,6 +1133,7 @@ function SettingsCard({
   onSave: (b: {
     reminderTime?: string | null;
     familyAlerts?: boolean;
+    shareDoctors?: boolean;
   }) => Promise<MindView | null>;
 }) {
   const t = useT();
@@ -1166,6 +1167,21 @@ function SettingsCard({
         </select>
       </div>
       <div className="flex flex-wrap items-center gap-3">
+        <Tile icon={Stethoscope} tone="bg-hue-sky-soft text-hue-sky" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{t("engage.mindShare")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("engage.mindShareHint")}
+          </p>
+        </div>
+        <Switch
+          on={s.shareDoctors}
+          label={t("engage.mindShare")}
+          disabled={busy}
+          onClick={() => onSave({ shareDoctors: !s.shareDoctors })}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
         <Tile icon={Users} tone="bg-hue-peach-soft text-hue-peach" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{t("engage.mindFamily")}</p>
@@ -1176,27 +1192,48 @@ function SettingsCard({
               : ""}
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={s.familyAlerts}
-          aria-label={t("engage.mindFamily")}
+        <Switch
+          on={s.familyAlerts}
+          label={t("engage.mindFamily")}
           disabled={busy}
           onClick={() => onSave({ familyAlerts: !s.familyAlerts })}
-          className={cn(
-            "relative h-7 w-12 shrink-0 rounded-full transition-colors",
-            s.familyAlerts ? "bg-primary" : "bg-muted",
-          )}
-        >
-          <span
-            className={cn(
-              "absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform",
-              s.familyAlerts ? "translate-x-5" : "translate-x-0",
-            )}
-          />
-        </button>
+        />
       </div>
     </section>
+  );
+}
+
+function Switch({
+  on,
+  label,
+  disabled,
+  onClick,
+}: {
+  on: boolean;
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "relative h-7 w-12 shrink-0 rounded-full transition-colors",
+        on ? "bg-primary" : "bg-muted",
+      )}
+    >
+      <span
+        className={cn(
+          "absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform",
+          on ? "translate-x-5" : "translate-x-0",
+        )}
+      />
+    </button>
   );
 }
 
