@@ -41,6 +41,7 @@ export * from "./older-care";
 export * from "./quit";
 export * from "./quit-care";
 export * from "./quit-rewards";
+export * from "./breathe";
 export * from "./procedures";
 export * from "./health-events";
 export * from "./camp-day";

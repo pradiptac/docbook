@@ -5426,3 +5426,78 @@ model QuitFollowup {
   @@unique([userId, attempt, checkpoint])
   @@map("quit_followup")
 }
+
+/// Plan O1: a breathing plan for asthma or COPD: the action plan, inhalers and settings.
+model BreathePlan {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  /// asthma | copd | other
+  condition       String
+  /// Name of the reliever inhaler.
+  reliever        String
+  preventer       String?
+  preventerDose   String?
+  /// mdi | spacer | dpi | nebuliser
+  inhalers        String[]
+  /// Best peak flow, litres a minute.
+  bestPeakFlow    Int?
+  /// Known triggers: dust | smoke | cold | exercise | pollen | cold_virus | smells | pets
+  triggers        String[]
+  /// The doctor's own notes for the amber and red zones.
+  amberNote       String?
+  redNote         String?
+  doctorPhone     String?
+  /// Tell linked family when a red day is noted (off unless the person turns it on).
+  redAlerts       Boolean  @default(false)
+  /// active | ended
+  status          String   @default("active")
+  /// Last inhaler technique check: type, India date and the steps missed.
+  techniqueType   String?
+  techniqueDay    String?
+  techniqueMissed String[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("breathe_plan")
+}
+
+/// Plan O1: one day of breathing: how it felt, the zone, reliever puffs, night waking and peak flow.
+model BreatheDay {
+  id            String   @id @default(cuid())
+  userId        String
+  /// India date, yyyy-mm-dd.
+  day           String
+  /// fine | tight | bad
+  feel          String
+  /// green | amber | red
+  zone          String
+  relieverPuffs Int      @default(0)
+  nightWaking   Boolean  @default(false)
+  peakFlow      Int?
+  /// not_helping | hard_to_talk | blue_lips | breathless_rest
+  redFlags      String[]
+  triggers      String[]
+  note          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, day])
+  @@map("breathe_day")
+}
+
+/// Plan O1: the monthly control check (four GINA questions about the last 4 weeks).
+model BreatheControlCheck {
+  id        String   @id @default(cuid())
+  userId    String
+  /// yyyy-mm
+  month     String
+  /// India date answered, yyyy-mm-dd.
+  day       String
+  /// Number of "yes" answers, 0 to 4.
+  score     Int
+  answers   Json
+  createdAt DateTime @default(now())
+
+  @@unique([userId, month])
+  @@map("breathe_control_check")
+}

@@ -6219,6 +6219,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/breathe",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan O1: the breathing plan (asthma or COPD action plan), today's check, the last 7 and 14 days, inhaler technique and the monthly control check."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/breathe",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan O1: `{ action: \"setup\", condition, reliever, preventer?, preventerDose?, inhalers, bestPeakFlow?, triggers?, amberNote?, redNote?, doctorPhone? }`, `{ action: \"day\", day?, feel: \"fine\" \\| \"tight\" \\| \"bad\", relieverPuffs?, nightWaking?, peakFlow?, redFlags?, triggers?, note? }`, `{ action: \"te"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/care-plan",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
