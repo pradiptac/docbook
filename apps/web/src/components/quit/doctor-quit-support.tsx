@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
+  CalendarCheck,
   CheckCircle2,
   ChevronRight,
   CigaretteOff,
@@ -259,6 +260,20 @@ export function DoctorQuitSupport({ initial }: { initial: DoctorQuitCare }) {
                   icon={Sparkles}
                 >
                   Started by you
+                </Pill>
+              ) : null}
+              {r.stay ? (
+                <Pill
+                  tone={
+                    r.stay.answer === "free"
+                      ? "bg-hue-mint-soft text-hue-mint"
+                      : r.stay.answer === "slips"
+                        ? "bg-hue-amber-soft text-hue-amber"
+                        : "bg-hue-rose-soft text-hue-rose"
+                  }
+                  icon={CalendarCheck}
+                >
+                  {r.stay.label}
                 </Pill>
               ) : null}
             </div>

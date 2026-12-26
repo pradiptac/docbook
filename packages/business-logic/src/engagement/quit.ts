@@ -3,6 +3,16 @@ import { AuthorizationError } from "../authz/permissions";
 import { careHelpersOf, istMinuteOf, personFirstName } from "./daily-checkin";
 import { dayLabel, daysBetween, exAddDays, exIstDay } from "./exercises";
 import { notifyUser } from "./inbox";
+import {
+  QUIT_CERT_DAYS,
+  QUIT_POINT_STEPS,
+  STAY_ANSWERS,
+  STAY_ANSWER_LABEL,
+  STAY_CHECKS,
+  quitDayReached,
+  stayCheckDue,
+  type StayAnswer,
+} from "./quit-rewards";
 
 /**
  * Plan N1: a quit-tobacco companion. The person picks what they use
@@ -339,12 +349,30 @@ async function quitView(db: PrismaClient, userId: string, now: Date) {
       last14: [],
       topTriggers: [],
       timeline: [],
+      certificate: null,
+      stayCheck: null,
+      stays: [],
+      points: 0,
     };
-  const days = await db.quitDay.findMany({
-    where: { userId, attempt: plan.attempt },
-    orderBy: { day: "desc" },
-    take: 400,
-  });
+  const [days, followups, earned] = await Promise.all([
+    db.quitDay.findMany({
+      where: { userId, attempt: plan.attempt },
+      orderBy: { day: "desc" },
+      take: 400,
+    }),
+    db.quitFollowup.findMany({
+      where: { userId, attempt: plan.attempt },
+      orderBy: { checkpoint: "asc" },
+    }),
+    db.carePointEntry.aggregate({
+      where: {
+        userId,
+        reason: { in: QUIT_POINT_STEPS.map((x) => x.reason) },
+        refId: { startsWith: `${plan.id}:` },
+      },
+      _sum: { points: true },
+    }),
+  ]);
   const p = quitProgress(plan, days, today);
   const todayRow = days.find((d) => d.day === today) ?? null;
   const recent = days.filter((d) => d.day >= exAddDays(today, -13));
@@ -413,6 +441,35 @@ async function quitView(db: PrismaClient, userId: string, now: Date) {
       .slice(0, 3)
       .map(([key, count]) => ({ key: key as QuitTrigger, count })),
     timeline: quitTimeline(plan.products, plan.quitDate, today),
+    certificate:
+      plan.status === "active" && p.freeDays >= QUIT_CERT_DAYS
+        ? (() => {
+            const reached = quitDayReached(
+              plan.quitDate,
+              days,
+              today,
+              QUIT_CERT_DAYS,
+            )!;
+            return { reached, reachedLabel: dayLabel(reached) };
+          })()
+        : null,
+    stayCheck: (() => {
+      const cp = stayCheckDue(
+        plan,
+        followups.map((f) => f.checkpoint),
+        today,
+      );
+      if (cp == null) return null;
+      const c = STAY_CHECKS.find((x) => x.checkpoint === cp)!;
+      return { checkpoint: cp, label: c.label };
+    })(),
+    stays: followups.map((f) => ({
+      checkpoint: f.checkpoint,
+      answer: f.answer as StayAnswer,
+      answerLabel: STAY_ANSWER_LABEL[f.answer as StayAnswer] ?? f.answer,
+      dayLabel: dayLabel(f.day),
+    })),
+    points: earned._sum.points ?? 0,
   };
 }
 
@@ -440,6 +497,8 @@ export type QuitAction = {
   note?: unknown;
   familyNotes?: unknown;
   slipAlerts?: unknown;
+  checkpoint?: unknown;
+  answer?: unknown;
 };
 
 /** Make or change a quit plan for `userId` (also used when a doctor starts one at a visit). */
@@ -580,11 +639,38 @@ async function restart(
   });
 }
 
+/** Plan N3: the person's answer to "are you still tobacco-free?" at 6 or 12 months. */
+async function answerStay(
+  db: PrismaClient,
+  userId: string,
+  input: QuitAction,
+  today: string,
+) {
+  const plan = await db.quitPlan.findUnique({ where: { userId } });
+  if (!plan) throw bad("Set up your quit plan first.");
+  const checkpoint = Number(input.checkpoint);
+  const c = STAY_CHECKS.find((x) => x.checkpoint === checkpoint);
+  if (!c) throw bad("Pick the 6-month or 1-year check.");
+  if (plan.quitDate > exAddDays(today, -c.days))
+    throw bad(`It isn't ${c.label} since your quit date yet.`);
+  const answer = String(input.answer ?? "");
+  if (!(STAY_ANSWERS as readonly string[]).includes(answer))
+    throw bad("Pick an answer.");
+  await db.quitFollowup.upsert({
+    where: {
+      userId_attempt_checkpoint: { userId, attempt: plan.attempt, checkpoint },
+    },
+    create: { userId, attempt: plan.attempt, checkpoint, answer, day: today },
+    update: { answer, day: today },
+  });
+}
+
 /**
  * `{ action: "setup", products, perDay, costPerDay, quitDate, reasons }`,
  * `{ action: "day", day?, status, cravings?, triggers?, note? }`,
  * `{ action: "settings", familyNotes?, slipAlerts? }`,
- * `{ action: "restart", quitDate }` or `{ action: "end" }`.
+ * `{ action: "restart", quitDate }`, `{ action: "end" }` or
+ * `{ action: "stay", checkpoint: 6 | 12, answer: "free" | "slips" | "using" }`.
  */
 export async function updateMyQuit(
   db: PrismaClient,
@@ -605,6 +691,9 @@ export async function updateMyQuit(
       break;
     case "restart":
       await restart(db, userId, input, today);
+      break;
+    case "stay":
+      await answerStay(db, userId, input, today);
       break;
     case "end": {
       const r = await db.quitPlan.updateMany({
@@ -645,6 +734,7 @@ const MILESTONE_TEXT: Record<number, string> = {
  * - the morning of the quit date, a note to start the day well;
  * - each new milestone of tobacco-free days, a note to the person and, if
  *   they allow it, to their linked family;
+ * - at 6 and 12 months, the question "are you still tobacco-free?";
  * - from 7 pm in the first 30 days, a gentle reminder to tick today.
  */
 export async function sendQuitNotes(db: PrismaClient, now = new Date()) {
@@ -659,6 +749,10 @@ export async function sendQuitNotes(db: PrismaClient, now = new Date()) {
   const allDays = await db.quitDay.findMany({
     where: { userId: { in: plans.map((p) => p.userId) } },
     select: { userId: true, day: true, status: true, attempt: true },
+  });
+  const followups = await db.quitFollowup.findMany({
+    where: { userId: { in: plans.map((p) => p.userId) } },
+    select: { userId: true, attempt: true, checkpoint: true },
   });
   let sent = 0;
   for (const plan of plans) {
@@ -732,6 +826,27 @@ export async function sendQuitNotes(db: PrismaClient, now = new Date()) {
       }
       continue;
     }
+    // Plan N3: at 6 and 12 months, ask once whether they are still tobacco-free.
+    const answered = followups
+      .filter((f) => f.userId === plan.userId && f.attempt === plan.attempt)
+      .map((f) => f.checkpoint);
+    const cp = stayCheckDue(plan, answered, today);
+    if (cp != null && (await claim(db, plan.userId, `qs:${tag}:${cp}`, now))) {
+      const c = STAY_CHECKS.find((x) => x.checkpoint === cp)!;
+      await notifyUser(
+        db,
+        {
+          userId: plan.userId,
+          kind: "health",
+          title: `${c.label} since your quit date`,
+          body: "Are you still tobacco-free? Tap to answer: it takes a second and helps your doctor.",
+          href: "/patient/quit",
+        },
+        { now, push: true },
+      ).catch(() => null);
+      sent++;
+      continue;
+    }
     if (
       minute >= 19 * 60 &&
       p.sinceQuit <= 30 &&
@@ -753,4 +868,44 @@ export async function sendQuitNotes(db: PrismaClient, now = new Date()) {
     }
   }
   return { quitNotes: sent };
+}
+
+/**
+ * Plan N3: the 90-day certificate, or null if the person hasn't reached 90
+ * tobacco-free days on their current attempt.
+ */
+export async function quitCertificate(
+  db: PrismaClient,
+  userId: string,
+  now = new Date(),
+) {
+  const today = exIstDay(now);
+  const plan = await db.quitPlan.findUnique({ where: { userId } });
+  if (!plan || plan.status !== "active") return null;
+  const days = await db.quitDay.findMany({
+    where: { userId, attempt: plan.attempt },
+    select: { day: true, status: true },
+  });
+  const reached = quitDayReached(plan.quitDate, days, today, QUIT_CERT_DAYS);
+  if (!reached) return null;
+  const [person, doctor] = await Promise.all([
+    db.user.findUnique({ where: { id: userId }, select: { name: true } }),
+    plan.startedByDoctorId
+      ? db.doctorProfile.findUnique({
+          where: { id: plan.startedByDoctorId },
+          select: { user: { select: { name: true } } },
+        })
+      : null,
+  ]);
+  return {
+    name: person?.name?.trim() || "You",
+    productLabels: plan.products.map(
+      (k) => QUIT_PRODUCT_LABEL[k as QuitProduct] ?? k,
+    ),
+    fromLabel: dayLabel(plan.quitDate),
+    reachedLabel: dayLabel(reached),
+    moneyLabel: plan.costPerDay ? rupees(plan.costPerDay * QUIT_CERT_DAYS) : null,
+    doctorName: doctor?.user?.name ?? null,
+    issuedLabel: dayLabel(today),
+  };
 }

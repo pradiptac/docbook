@@ -11,6 +11,7 @@ import {
 } from "./falls";
 import { dayLabel, daysBetween, exAddDays, exIstDay } from "./exercises";
 import { notifyUser } from "./inbox";
+import { quitFactsFor, quitSummaryLine } from "./quit-rewards";
 
 /**
  * Plan M3: the doctor and clinic side of care for older parents at home.
@@ -494,11 +495,17 @@ export type MonthFacts = {
   safety: { safe: number; of: number; answered: number } | null;
   riskDue: boolean;
   riskScore: number | null;
+  /** Plan N3: false when the person only has a quit plan (no check-in or falls). */
+  older?: boolean;
+  /** Plan N3: the quit tobacco line, if they share milestones with family. */
+  quit?: string | null;
 };
 
 /** Plain sentences for a caregiver's month summary. */
 export function familySummaryText(who: string, f: MonthFacts): string {
   const parts: string[] = [];
+  if (f.quit) parts.push(f.quit);
+  if (f.older === false) return parts.join(" ");
   if (f.checkinDays)
     parts.push(
       `Checked in on ${f.checked} of ${f.checkinDays} days${f.unwell ? `, not well on ${f.unwell}` : ""}.`,
@@ -520,7 +527,8 @@ export function familySummaryText(who: string, f: MonthFacts): string {
 /**
  * Sweep step: in the first week of each month (10 am to 6 pm), every
  * caregiver gets one summary per person they help who uses the daily
- * check-in or has noted a fall that month.
+ * check-in, has noted a fall that month or (Plan N3) has a quit tobacco plan
+ * they share with family.
  */
 export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
   const minute = istMinuteOf(now);
@@ -528,7 +536,7 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
   if (minute < 10 * 60 || minute >= 18 * 60 || Number(today.slice(8)) > 7)
     return { familySummaries: 0 };
   const pm = previousMonth(today);
-  const [setups, fallUsers] = await Promise.all([
+  const [setups, fallUsers, quitters] = await Promise.all([
     db.dailyCheckin.findMany({
       where: { active: true },
       select: { userId: true, createdAt: true },
@@ -539,13 +547,25 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
       select: { userId: true },
       distinct: ["userId"],
     }),
+    // Plan N3: quit plans running last month whose owner shares milestones with family.
+    db.quitPlan.findMany({
+      where: {
+        status: "active",
+        familyNotes: true,
+        quitDate: { lte: pm.last },
+      },
+      select: { userId: true },
+      take: 5000,
+    }),
   ]);
   const people = [
     ...new Set([
       ...setups.map((s) => s.userId),
       ...fallUsers.map((f) => f.userId),
+      ...quitters.map((q) => q.userId),
     ]),
   ];
+  const quitSet = new Set(quitters.map((q) => q.userId));
   const setupOf = new Map(setups.map((s) => [s.userId, s]));
   let sent = 0;
   for (const userId of people) {
@@ -553,12 +573,13 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
     if (!helpers.length) continue;
     const setup = setupOf.get(userId);
     const startDay = setup ? exIstDay(setup.createdAt) : null;
-    if (
-      startDay &&
-      startDay > pm.last &&
-      !fallUsers.some((f) => f.userId === userId)
-    )
-      continue;
+    const hadFall = fallUsers.some((f) => f.userId === userId);
+    const older = (Boolean(setup) && !(startDay! > pm.last)) || hadFall;
+    const q = quitSet.has(userId)
+      ? await quitFactsFor(db, userId, pm.first, pm.last, today)
+      : null;
+    const quit = q ? quitSummaryLine(q.facts, q.plan.slipAlerts) : null;
+    if (!older && !quit) continue;
     const [days, falls, safety, risk, person] = await Promise.all([
       db.dailyCheckinDay.findMany({
         where: { userId, day: { gte: pm.first, lte: pm.last } },
@@ -596,6 +617,8 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
         Boolean(setup) &&
         (!riskDay || exAddDays(riskDay, RISK_EVERY_DAYS) <= today),
       riskScore: risk?.score ?? null,
+      older,
+      quit,
     });
     for (const h of helpers) {
       const claimed = await db.patientMoment.createMany({

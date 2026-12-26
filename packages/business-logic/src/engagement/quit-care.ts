@@ -2,6 +2,7 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { dayLabel, daysBetween, exAddDays, exIstDay } from "./exercises";
 import { notifyUser } from "./inbox";
+import { STAY_ANSWER_LABEL, type StayAnswer } from "./quit-rewards";
 import {
   QUIT_PRODUCTS,
   QUIT_PRODUCT_LABEL,
@@ -288,7 +289,11 @@ type Plan = {
 /** Plans, their current attempt's days and owner names for these people. */
 async function plansFor(db: PrismaClient, userIds: string[]) {
   if (!userIds.length)
-    return { plans: [] as Plan[], days: new Map<string, DayRow[]>() };
+    return {
+      plans: [] as Plan[],
+      days: new Map<string, DayRow[]>(),
+      stays: new Map<string, { checkpoint: number; answer: StayAnswer }[]>(),
+    };
   const plans = await db.quitPlan.findMany({
     where: { userId: { in: userIds } },
     select: {
@@ -318,7 +323,22 @@ async function plansFor(db: PrismaClient, userIds: string[]) {
     l.push({ day: r.day, status: r.status });
     days.set(r.userId, l);
   }
-  return { plans, days };
+  // Plan N3: answers to "still tobacco-free?" at 6 and 12 months, current attempt.
+  const follow = plans.length
+    ? await db.quitFollowup.findMany({
+        where: { userId: { in: plans.map((p) => p.userId) } },
+        select: { userId: true, attempt: true, checkpoint: true, answer: true },
+        orderBy: { checkpoint: "asc" },
+      })
+    : [];
+  const stays = new Map<string, { checkpoint: number; answer: StayAnswer }[]>();
+  for (const f of follow) {
+    if (attempt.get(f.userId) !== f.attempt) continue;
+    const l = stays.get(f.userId) ?? [];
+    l.push({ checkpoint: f.checkpoint, answer: f.answer as StayAnswer });
+    stays.set(f.userId, l);
+  }
+  return { plans, days, stays };
 }
 
 type CallRow = {
@@ -346,7 +366,7 @@ export async function doctorQuitCare(
   const ids = [
     ...new Set([...patients.keys(), ...startedHere.map((p) => p.userId)]),
   ];
-  const { plans, days } = await plansFor(db, ids);
+  const { plans, days, stays } = await plansFor(db, ids);
   const planIds = plans.map((p) => p.userId);
   const [users, calls, recent] = await Promise.all([
     db.user.findMany({
@@ -432,6 +452,17 @@ export async function doctorQuitCare(
             }
           : null,
       startedByYou: p.startedByDoctorId === d.id,
+      stay: (() => {
+        const l = stays.get(p.userId);
+        const last = l?.[l.length - 1];
+        return last
+          ? {
+              checkpoint: last.checkpoint,
+              answer: last.answer,
+              label: `${last.checkpoint === 12 ? "1 year" : "6 months"}: ${STAY_ANSWER_LABEL[last.answer] ?? last.answer}`,
+            }
+          : null;
+      })(),
       lastCall: call,
     };
   });
@@ -668,7 +699,7 @@ export async function clinicQuitCare(
   // A plan belongs to the doctor who started it, otherwise the patient's latest doctor here.
   const owner = new Map(patients);
   for (const s of startedHere) owner.set(s.userId, s.startedByDoctorId!);
-  const { plans, days } = await plansFor(db, [...owner.keys()]);
+  const { plans, days, stays } = await plansFor(db, [...owner.keys()]);
   const monthStart = `${today.slice(0, 7)}-01`;
   const calls = docIds.length
     ? await db.quitCall.findMany({
@@ -680,6 +711,15 @@ export async function clinicQuitCare(
       })
     : [];
 
+  const stayCount = (list: Plan[], checkpoint: number) => {
+    const answers = list
+      .map((p) => stays.get(p.userId)?.find((x) => x.checkpoint === checkpoint))
+      .filter((x) => x != null);
+    return {
+      asked: answers.length,
+      free: answers.filter((x) => x.answer === "free").length,
+    };
+  };
   const stat = (list: Plan[]) => {
     const rows = list.map((p) => {
       const ds = days.get(p.userId) ?? [];
@@ -706,6 +746,8 @@ export async function clinicQuitCare(
       eligible90: e90,
       quit90: q90,
       rate90: pct(q90, e90),
+      stay6: stayCount(list, 6),
+      stay12: stayCount(list, 12),
     };
   };
 

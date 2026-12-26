@@ -7919,6 +7919,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/quit/card",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "PNG share card of the person's quit progress (counts only, no name)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/reach",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (DOCTOR)",

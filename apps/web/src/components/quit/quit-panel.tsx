@@ -23,6 +23,7 @@ import type { QuitView } from "@docbook/business-logic";
 import type { MessageKey } from "@docbook/i18n";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { QuitRewards, StayCheck } from "./quit-rewards";
 
 type Product = QuitView["products"][number]["key"];
 type Status = "free" | "slip" | "used";
@@ -173,6 +174,15 @@ export function QuitPanel({ initial }: { initial: QuitView }) {
             </section>
           ) : null}
 
+          <StayCheck
+            v={v}
+            busy={busy === "stay"}
+            onAnswer={(checkpoint, answer) =>
+              void send("stay", { action: "stay", checkpoint, answer })
+            }
+            onRestart={() => setRestartOpen(true)}
+          />
+
           <Stats v={v} />
 
           {v.progress!.started ? (
@@ -223,6 +233,8 @@ export function QuitPanel({ initial }: { initial: QuitView }) {
           <CravingHelp v={v} />
 
           {v.progress!.started ? <Last14 v={v} /> : null}
+
+          <QuitRewards v={v} />
 
           <Timeline v={v} hi={hi} />
 
