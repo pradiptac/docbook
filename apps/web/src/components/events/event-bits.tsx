@@ -43,6 +43,7 @@ export const TOPIC_HUE: Record<EventTopic, Hue> = {
   women: "lavender",
   mind: "mint",
   skin: "peach",
+  tobacco: "mint",
   other: "teal",
 };
 

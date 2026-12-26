@@ -5360,9 +5360,16 @@ model QuitPlan {
   familyNotes Boolean  @default(true)
   /// Also tell linked family about a slip (off unless the person turns it on).
   slipAlerts  Boolean  @default(false)
+  /// Plan N2: the doctor (DoctorProfile id) who started the plan at a visit, if any.
+  startedByDoctorId String?
+  /// Plan N2: dependence test score, 0 to 10, its answers and the India date it was taken.
+  dependence        Int?
+  dependenceAnswers Json?
+  dependenceDay     String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  @@index([startedByDoctorId])
   @@map("quit_plan")
 }
 
@@ -5385,4 +5392,20 @@ model QuitDay {
 
   @@unique([userId, day])
   @@map("quit_day")
+}
+
+/// Plan N2: a doctor's or their team's call to a patient who is trying to quit tobacco.
+model QuitCall {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  byUserId        String
+  patientUserId   String
+  /// well | hard | using | no_answer | message
+  outcome         String
+  note            String?
+  createdAt       DateTime @default(now())
+
+  @@index([doctorProfileId, createdAt])
+  @@index([patientUserId, createdAt])
+  @@map("quit_call")
 }

@@ -66,7 +66,20 @@ function istParts(iso: string) {
   return { date: d.slice(0, 10), time: d.slice(11, 16) };
 }
 
-function toDraft(e: HostEventView | null, branches: Branch[]): Draft {
+export type EventPreset = {
+  kind: EventKind;
+  topic: string;
+  title: string;
+  summary: string;
+  details: string;
+  audience: string;
+};
+
+function toDraft(
+  e: HostEventView | null,
+  branches: Branch[],
+  preset?: EventPreset | null,
+): Draft {
   if (!e) {
     const b = branches[0];
     const day = istParts(
@@ -87,6 +100,7 @@ function toDraft(e: HostEventView | null, branches: Branch[]): Draft {
       seats: "40",
       feeInr: "0",
       sessions: [{ date: day, start: "09:00", end: "13:00", topic: "" }],
+      ...(preset ?? {}),
     };
   }
   return {
@@ -141,16 +155,18 @@ function Editor({
   branches,
   onSaved,
   onClose,
+  preset,
 }: {
   apiBase: string;
   event: HostEventView | null;
+  preset?: EventPreset | null;
   kinds: Option[];
   topics: Option[];
   branches: Branch[];
   onSaved: (e: HostEventView) => void;
   onClose: () => void;
 }) {
-  const [d, setD] = useState<Draft>(() => toDraft(event, branches));
+  const [d, setD] = useState<Draft>(() => toDraft(event, branches, preset));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
@@ -849,9 +865,12 @@ export function EventsManager({
   kinds,
   topics,
   branches,
+  preset,
 }: {
   apiBase: string;
   approved: boolean;
+  /** Plan N2: open the new-event form filled from a template. */
+  preset?: EventPreset | null;
   initialUpcoming: HostEventView[];
   past: HostEventView[];
   kinds: Option[];
@@ -859,7 +878,9 @@ export function EventsManager({
   branches: Branch[];
 }) {
   const [events, setEvents] = useState(initialUpcoming);
-  const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [editing, setEditing] = useState<string | "new" | null>(
+    preset ? "new" : null,
+  );
   const upsert = (e: HostEventView) =>
     setEvents((l) =>
       l.some((x) => x.id === e.id)
@@ -879,6 +900,7 @@ export function EventsManager({
         <Editor
           apiBase={apiBase}
           event={null}
+          preset={preset}
           kinds={kinds}
           topics={topics}
           branches={branches}

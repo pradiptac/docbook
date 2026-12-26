@@ -42,6 +42,7 @@ export const EVENT_TOPICS = [
   "women",
   "mind",
   "skin",
+  "tobacco",
   "other",
 ] as const;
 export type EventTopic = (typeof EVENT_TOPICS)[number];
@@ -57,6 +58,7 @@ export const EVENT_TOPIC_LABEL: Record<EventTopic, string> = {
   women: "Women's health",
   mind: "Mind and sleep",
   skin: "Skin",
+  tobacco: "Quit tobacco",
   other: "Other",
 };
 

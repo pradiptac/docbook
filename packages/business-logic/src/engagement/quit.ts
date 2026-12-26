@@ -426,7 +426,7 @@ export async function myQuit(
   return quitView(db, userId, now);
 }
 
-type QuitAction = {
+export type QuitAction = {
   action?: unknown;
   products?: unknown;
   perDay?: unknown;
@@ -442,7 +442,8 @@ type QuitAction = {
   slipAlerts?: unknown;
 };
 
-async function setup(
+/** Make or change a quit plan for `userId` (also used when a doctor starts one at a visit). */
+export async function setupQuitPlan(
   db: PrismaClient,
   userId: string,
   input: QuitAction,
@@ -594,7 +595,7 @@ export async function updateMyQuit(
   const today = exIstDay(now);
   switch (input?.action) {
     case "setup":
-      await setup(db, userId, input, today);
+      await setupQuitPlan(db, userId, input, today);
       break;
     case "day":
       await logDay(db, userId, input, today, now);

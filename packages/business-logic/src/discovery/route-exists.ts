@@ -39,13 +39,13 @@ export type PublicRoute =
 export const STATIC_SIBLINGS: Record<string, readonly string[]> = {
   doctor: [
     "account", "analytics", "announcements", "api-keys", "appointments", "assistants", "articles", "associations", "booking-widget",
-    "consult", "earnings", "feedback", "handouts", "insights", "instant", "messages", "oauth-clients", "older-patients", "opinions", "outcomes", "patients",
+    "consult", "earnings", "feedback", "handouts", "insights", "instant", "messages", "oauth-clients", "older-patients", "opinions", "quit-support", "outcomes", "patients",
     "diet", "events", "exercises", "prep", "prescriptions", "procedures", "programs", "questions", "queue", "quick-replies", "reach", "recall", "referrals", "refills", "report-reviews", "reviews", "schedule-exceptions", "settings", "share", "slots",
     "subscription", "telemedicine", "thank-you-notes", "tips", "challenges", "webhooks", "week", "year",
   ],
   clinic: [
     "account", "analytics", "announcements", "api-keys", "appointments", "associations", "booking-widget", "feedback",
-    "attendance", "day-close", "events", "front-desk", "home-plans", "insights", "inventory", "lab-orders", "lab-tests", "oauth-clients", "older-patients", "opd-counters",
+    "attendance", "day-close", "events", "front-desk", "home-plans", "insights", "inventory", "lab-orders", "lab-tests", "oauth-clients", "older-patients", "opd-counters", "quit-support",
     "patients", "payouts", "prescriptions", "procedures", "recall", "reviews", "roster", "settings", "share", "slots", "staff", "subscription", "telemedicine",
     "tips", "challenges", "webhooks", "year",
   ],
