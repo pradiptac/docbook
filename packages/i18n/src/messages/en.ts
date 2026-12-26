@@ -1220,6 +1220,21 @@ export type MessageTree = {
     sgNotAdvice: string;
     sgRecord: string;
     sgDone: string;
+    sgShareNums: string;
+    sgShareNumsHint: string;
+    sgPrintLog: string;
+    sgLogTitle: string;
+    sgLogBack: string;
+    sgLogPrint: string;
+    sgLogNone: string;
+    sgLogFor: string;
+    sgLogEmpty: string;
+    sgLogTime: string;
+    sgLogReading: string;
+    sgLogLowRisk: string;
+    sgLogReadings: string;
+    sgLogA1c: string;
+    sgPointsHint: string;
     mindPrivate: string;
     mindNotAdvice: string;
     wkVs: string;
@@ -3428,6 +3443,21 @@ export const en: MessageTree = {
     sgNotAdvice: "This helps you keep track. It doesn't replace your doctor's advice",
     sgRecord: "Open my health record",
     sgDone: "Done",
+    sgShareNums: "Show my numbers in the monthly family summary",
+    sgShareNumsHint: "Family always see how many readings you logged and how many were in range. Turn this on to also show averages and HbA1c",
+    sgPrintLog: "Printable 30-day log",
+    sgLogTitle: "Sugar and BP log",
+    sgLogBack: "Back to Steady sugar",
+    sgLogPrint: "Print the log",
+    sgLogNone: "Start Steady sugar to keep a log you can print for your doctor",
+    sgLogFor: "{name} · {from} to {to}",
+    sgLogEmpty: "No readings in the last 30 days",
+    sgLogTime: "Time",
+    sgLogReading: "Reading",
+    sgLogLowRisk: "Takes insulin or tablets that can cause low sugar",
+    sgLogReadings: "{n} readings on {days} days",
+    sgLogA1c: "Recent HbA1c",
+    sgPointsHint: "Earn care points for a week with readings on 5 days and for each HbA1c you add",
     mindPrivate: "Your mood notes and answers are private",
     mindNotAdvice: "This is a self-care diary, not a diagnosis. It doesn't replace a doctor's advice",
     wkVs: "Last week: {count}",
