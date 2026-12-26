@@ -4454,6 +4454,50 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Save my consultation"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/diet",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan L2: your diet plans (active ones and those ended in the last 30 days) with how well they are followed, plus meal times, food tips and templates. `?appointmentId=` narrows to one visit."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/diet",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Set a diet plan from a visit: `{ appointmentId, templateKey, title, titleHi?, foodType, startsOn, weeks, waterGlasses, meals[{ slot, time, text, textHi? }], avoid[], enjoy[], note?, noteHi?, send? }`. Drafts stay hidden from the patient until `send: true`."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/diet/{id}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan L2: edit an active diet plan (same body as creating it). A sent plan's patient is told it changed."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/diet/{id}/status",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan L2: end a diet plan `{ status: \"done\" | \"stopped\" }`. The patient is told."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/doctors/me/documents",
     "area": "Doctors",
@@ -6540,6 +6584,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "PATIENT"
     ],
     "summary": "Share a summary of the diary with doctors you visit: `{ shared }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/diet",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan L2: diet plans your doctor has set for you or your family, with today's meals, the plate check, water and this week. `?lang=hi` for Hindi."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/diet/{id}/log",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan L2: today's diet log: tick a meal `{ mealId, done }`, and/or `{ plate: [\"veg\", \"protein\", \"grain\", \"curd\", \"fruit\"], water: 0-30, avoided: true | false | null, weightKg, note }`."
   },
   {
     "method": "PUT",
