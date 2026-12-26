@@ -595,7 +595,12 @@ async function logDay(
     update: row,
   });
   // A red day reaches linked family only if the person turned that on, once per day.
-  if (zone === "red" && plan.redAlerts && before?.zone !== "red") {
+  if (
+    zone === "red" &&
+    plan.redAlerts &&
+    before?.zone !== "red" &&
+    (await claim(db, userId, `bral:${userId}:${today}`, now))
+  ) {
     const helpers = await careHelpersOf(db, userId);
     if (!helpers.length) return;
     const person = await db.user.findUnique({

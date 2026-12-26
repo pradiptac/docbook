@@ -520,10 +520,30 @@ export async function sendCarePoints(db: PrismaClient, now = new Date()) {
       take: 2000,
     }),
   ]);
+  // Plan diaries and home plans earn points too, so people active only there are synced as well.
+  const recent = { updatedAt: { gte: since } };
+  const [jd, md, bd, qd, cd, hd, ex, dp] = await Promise.all([
+    db.jointDay.groupBy({ by: ["userId"], where: recent }),
+    db.mindDay.groupBy({ by: ["userId"], where: recent }),
+    db.breatheDay.groupBy({ by: ["userId"], where: recent }),
+    db.quitDay.groupBy({ by: ["userId"], where: recent }),
+    db.dailyCheckinDay.groupBy({ by: ["userId"], where: recent }),
+    db.healthDiaryEntry.groupBy({ by: ["userId"], where: recent }),
+    db.exercisePlan.findMany({
+      where: { logs: { some: recent } },
+      select: { patientUserId: true },
+    }),
+    db.dietPlan.findMany({
+      where: { logs: { some: recent } },
+      select: { patientUserId: true },
+    }),
+  ]);
   const users = new Set([
     ...a.map((x) => x.patientUserId),
     ...r.map((x) => x.patientUserId),
     ...v.map((x) => x.ownerUserId),
+    ...[jd, md, bd, qd, cd, hd].flatMap((rows) => rows.map((x) => x.userId)),
+    ...[ex, dp].flatMap((rows) => rows.map((x) => x.patientUserId)),
   ]);
   let synced = 0;
   for (const userId of users) {

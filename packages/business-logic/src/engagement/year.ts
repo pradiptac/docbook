@@ -551,22 +551,41 @@ export async function sendYearInReview(db: PrismaClient, now = new Date()) {
     return { yearInReview: 0 };
   const year = m === 11 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
   const { start, end } = yearRange(year);
-  const visits = await db.appointment.findMany({
-    where: { status: "COMPLETED", startsAt: { gte: start, lt: end } },
-    select: {
-      patientUserId: true,
-      doctor: { select: { userId: true } },
-      clinicBranch: { select: { clinicId: true } },
-      association: { select: { clinicId: true } },
-    },
-    // One row per patient–doctor–place, so every person is reached, not just the first 20 000 visits.
-    distinct: [
-      "patientUserId",
-      "doctorProfileId",
-      "clinicBranchId",
-      "associationId",
-    ],
-  });
+  const where = {
+    status: "COMPLETED" as const,
+    startsAt: { gte: start, lt: end },
+  };
+  // Grouped in the database, so every person is reached without loading every visit.
+  const [patients, doctors, branches, assocs] = await Promise.all([
+    db.appointment.groupBy({ by: ["patientUserId"], where }),
+    db.appointment.groupBy({ by: ["doctorProfileId"], where }),
+    db.appointment.groupBy({ by: ["clinicBranchId"], where }),
+    db.appointment.groupBy({ by: ["associationId"], where }),
+  ]);
+  const branchIds = branches.flatMap((b) =>
+    b.clinicBranchId ? [b.clinicBranchId] : [],
+  );
+  const assocIds = assocs.flatMap((a) =>
+    a.associationId ? [a.associationId] : [],
+  );
+  const [doctorUsers, branchClinics, assocClinics] = await Promise.all([
+    db.doctorProfile.findMany({
+      where: { id: { in: doctors.map((d) => d.doctorProfileId) } },
+      select: { userId: true },
+    }),
+    branchIds.length
+      ? db.clinicBranch.findMany({
+          where: { id: { in: branchIds } },
+          select: { clinicId: true },
+        })
+      : [],
+    assocIds.length
+      ? db.clinicDoctorAssociation.findMany({
+          where: { id: { in: assocIds } },
+          select: { clinicId: true },
+        })
+      : [],
+  ]);
   // Keyed by person and recap: someone who is both a patient and a doctor gets both.
   const targets = new Map<
     string,
@@ -576,18 +595,18 @@ export async function sendYearInReview(db: PrismaClient, now = new Date()) {
     userId: string,
     t: { href: string; title: string; body: string },
   ) => targets.set(`${userId} ${t.href}`, { userId, ...t });
-  const clinicIds = new Set<string>();
-  for (const v of visits) {
+  const clinicIds = new Set(
+    [...branchClinics, ...assocClinics].map((c) => c.clinicId),
+  );
+  for (const v of patients) {
     put(v.patientUserId, {
       href: `/patient/year?y=${year}`,
       title: `Your ${year} in health`,
       body: "Your visits, readings and care points this year, and one thing to plan for next year.",
     });
-    const cid = v.clinicBranch?.clinicId ?? v.association?.clinicId;
-    if (cid) clinicIds.add(cid);
   }
-  for (const v of visits) {
-    put(v.doctor.userId, {
+  for (const v of doctorUsers) {
+    put(v.userId, {
       href: `/doctor/year?y=${year}`,
       title: `Your ${year} in practice`,
       body: "Patients helped, ratings, referrals and your busiest month.",
@@ -606,14 +625,33 @@ export async function sendYearInReview(db: PrismaClient, now = new Date()) {
       });
     }
   }
+  // Recaps sent before claims were used have no claim yet: add one for each,
+  // so nobody gets the same recap twice.
+  const hrefs = [...new Set([...targets.values()].map((t) => t.href))];
+  if (hrefs.length) {
+    const already = await db.inAppNotification.findMany({
+      where: { href: { in: hrefs }, createdAt: { gte: new Date(now.getTime() - 30 * 864e5) } },
+      select: { userId: true, href: true },
+    });
+    if (already.length)
+      await db.patientMoment.createMany({
+        data: already.map((n) => ({
+          userId: n.userId,
+          key: `yir:${year}:${n.href}`,
+          notifiedAt: now,
+        })),
+        skipDuplicates: true,
+      });
+  }
   let sent = 0;
   for (const { userId, ...t } of targets.values()) {
     if (sent >= 500) break;
-    const done = await db.inAppNotification.findFirst({
-      where: { userId, href: t.href },
-      select: { id: true },
+    // Claimed first, so the same recap is never sent twice.
+    const claimed = await db.patientMoment.createMany({
+      data: [{ userId, key: `yir:${year}:${t.href}`, notifiedAt: now }],
+      skipDuplicates: true,
     });
-    if (done) continue;
+    if (!claimed.count) continue;
     await notifyUser(
       db,
       {

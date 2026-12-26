@@ -482,6 +482,8 @@ export async function updateDoctorSugarCare(
       throw bad(
         "This patient already uses Steady sugar. Set targets from the list instead.",
       );
+    if (existing?.status === "stopped")
+      throw bad("The patient paused this. Ask them to restart it.");
     const raw = Array.isArray(input.conditions) ? input.conditions : [];
     const conditions = SUGAR_CONDITIONS.filter((c) => raw.includes(c));
     if (!conditions.length) throw bad("Pick diabetes, BP or both.");
@@ -525,6 +527,24 @@ export async function updateDoctorSugarCare(
     });
     if (!plan || plan.status !== "active")
       throw bad("This patient doesn't use Steady sugar yet.");
+    // Only the doctor who started or last set the targets, or one who has seen the patient, may change them.
+    if (plan.startedByDoctorId !== d.id && plan.targetsByDoctorId !== d.id) {
+      const visit = await db.appointment.findFirst({
+        where: {
+          doctorProfileId: d.id,
+          patientUserId,
+          familyMemberId: null,
+          status: "COMPLETED",
+        },
+        select: { id: true },
+      });
+      if (!visit)
+        throw new AuthorizationError(
+          "FORBIDDEN",
+          "Only a doctor who has seen this patient can set their targets.",
+          403,
+        );
+    }
     const t = readTargets(
       (input.targets ?? {}) as Record<string, unknown>,
       targetsOf(plan),

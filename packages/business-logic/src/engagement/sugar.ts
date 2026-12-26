@@ -758,13 +758,31 @@ export async function updateMySugar(
  * - 10 am to 7 pm, once per due date, the HbA1c test when it is due (diabetes).
  */
 export async function sendSugarNotes(db: PrismaClient, now = new Date()) {
+  let sent = 0;
+  let cursor: string | undefined;
+  // Pages in id order so everyone is reached, however many there are.
+  for (;;) {
+    const plans = await db.sugarPlan.findMany({
+      where: { status: "active" },
+      orderBy: { id: "asc" },
+      take: 5000,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    if (!plans.length) break;
+    sent += await sugarNotesFor(db, plans, now);
+    if (plans.length < 5000) break;
+    cursor = plans[plans.length - 1]!.id;
+  }
+  return { sugarNotes: sent };
+}
+
+async function sugarNotesFor(
+  db: PrismaClient,
+  plans: Awaited<ReturnType<PrismaClient["sugarPlan"]["findMany"]>>,
+  now: Date,
+) {
   const minute = istMinuteOf(now);
   const today = exIstDay(now);
-  const plans = await db.sugarPlan.findMany({
-    where: { status: "active" },
-    take: 5000,
-  });
-  if (!plans.length) return { sugarNotes: 0 };
   const ids = plans.map((p) => p.userId);
   const startToday = new Date(`${today}T00:00:00+05:30`);
   const [todays, feet, a1cs] = await Promise.all([
@@ -868,5 +886,5 @@ export async function sendSugarNotes(db: PrismaClient, now = new Date()) {
       sent++;
     }
   }
-  return { sugarNotes: sent };
+  return sent;
 }

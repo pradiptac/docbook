@@ -630,7 +630,7 @@ async function lastDays(db: PrismaClient, userId: string, today: string) {
   });
 }
 
-/** Tell linked family once a day, without numbers, if the person turned it on. */
+/** Tell linked family once a day per kind, so a warning still goes out after a hard run, without numbers, if the person turned it on. */
 async function familyNote(
   db: PrismaClient,
   userId: string,
@@ -638,7 +638,7 @@ async function familyNote(
   today: string,
   now: Date,
 ) {
-  if (!(await claim(db, userId, `jtal:${userId}:${today}`, now))) return;
+  if (!(await claim(db, userId, `jtal:${kind}:${userId}:${today}`, now))) return;
   const helpers = await careHelpersOf(db, userId);
   if (!helpers.length) return;
   const person = await db.user.findUnique({
@@ -823,13 +823,31 @@ export async function updateMyJoints(
  *   or attend, once.
  */
 export async function sendJointNotes(db: PrismaClient, now = new Date()) {
+  let sent = 0;
+  let cursor: string | undefined;
+  // Pages in id order so everyone is reached, however many there are.
+  for (;;) {
+    const plans = await db.jointPlan.findMany({
+      where: { status: "active" },
+      orderBy: { id: "asc" },
+      take: 5000,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    if (!plans.length) break;
+    sent += await jointNotesFor(db, plans, now);
+    if (plans.length < 5000) break;
+    cursor = plans[plans.length - 1]!.id;
+  }
+  return { jointNotes: sent };
+}
+
+async function jointNotesFor(
+  db: PrismaClient,
+  plans: Awaited<ReturnType<PrismaClient["jointPlan"]["findMany"]>>,
+  now: Date,
+) {
   const minute = istMinuteOf(now);
   const today = exIstDay(now);
-  const plans = await db.jointPlan.findMany({
-    where: { status: "active" },
-    take: 5000,
-  });
-  if (!plans.length) return { jointNotes: 0 };
   const days = await db.jointDay.findMany({
     where: { userId: { in: plans.map((p) => p.userId) }, day: today },
     select: { userId: true, pain: true, exercised: true },
@@ -901,5 +919,5 @@ export async function sendJointNotes(db: PrismaClient, now = new Date()) {
       sent++;
     }
   }
-  return { jointNotes: sent };
+  return sent;
 }

@@ -50,6 +50,18 @@ export function a1cPointDays(days: string[]) {
 
 const a1cDay = (d: Date) => d.toISOString().slice(0, 10);
 
+/** Pure: a reading counts toward a week only if logged at the time, not back-dated or set ahead. */
+export function honestReading(takenAt: Date, createdAt: Date) {
+  const lag = createdAt.getTime() - takenAt.getTime();
+  return lag >= -5 * 60_000 && lag <= 2 * 86_400_000;
+}
+
+/** Pure: an HbA1c result earns only if the test was taken in the 30 days before it was recorded. */
+export function honestA1c(takenOn: Date, createdAt: Date) {
+  const day = a1cDay(takenOn);
+  return day <= a1cDay(createdAt) && day >= a1cDay(new Date(createdAt.getTime() - 30 * 86_400_000));
+}
+
 /** Care points earned on Steady sugar since `since` (for syncCarePoints). */
 export async function sugarEarnings(
   db: PrismaClient,
@@ -72,7 +84,7 @@ export async function sugarEarnings(
         type: { in: ["sugar", "bp"] },
         takenAt: { gte: new Date(`${sinceDay}T00:00:00+05:30`) },
       },
-      select: { takenAt: true },
+      select: { takenAt: true, createdAt: true },
     }),
     // All results, so the 80-day gap is measured from earlier tests too.
     db.labValue.findMany({
@@ -82,7 +94,9 @@ export async function sugarEarnings(
   ]);
   const out: { reason: SugarPointReason; refId: string; at: Date }[] = [];
   for (const w of steadySugarWeeks(
-    readings.map((r) => exIstDay(r.takenAt)),
+    readings
+      .filter((r) => honestReading(r.takenAt, r.createdAt))
+      .map((r) => exIstDay(r.takenAt)),
     today,
   )) {
     const at = new Date(`${exAddDays(w, 6)}T12:00:00+05:30`);
@@ -91,6 +105,8 @@ export async function sugarEarnings(
   }
   const recorded = new Map<string, Date>();
   for (const a of a1cs) {
+    // Old reports added in bulk do not earn: only tests recorded within 30 days of being taken.
+    if (!honestA1c(a.takenOn, a.createdAt)) continue;
     const d = a1cDay(a.takenOn);
     const prev = recorded.get(d);
     if (!prev || a.createdAt < prev) recorded.set(d, a.createdAt);

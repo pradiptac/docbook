@@ -433,6 +433,8 @@ export async function updateDoctorJointCare(
       throw bad(
         "This patient already uses Easy joints. Set a review date from the list instead.",
       );
+    if (existing?.status === "stopped")
+      throw bad("The patient paused this. Ask them to restart it.");
     const areas = pickKeys(input.areas, JT_AREAS, "Check the joints.");
     if (!areas.length) throw bad("Pick at least one joint.");
     const worseWith = pickKeys(

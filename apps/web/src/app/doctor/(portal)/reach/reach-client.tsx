@@ -123,8 +123,8 @@ export function ReachClient({ initial }: { initial: Data }) {
           ))}
         </div>
         <div className="flex justify-between text-[11px] text-muted-foreground">
-          <span>{d.last30.days[0]?.date}</span>
-          <span>{d.last30.days.at(-1)?.date}</span>
+          <span>{formatDateKey(d.last30.days[0]?.date ?? "")}</span>
+          <span>{formatDateKey(d.last30.days.at(-1)?.date ?? "")}</span>
         </div>
       </section>
 

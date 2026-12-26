@@ -642,12 +642,31 @@ export async function sendFallRiskReminders(
   if (minute < 10 * 60 || minute >= 18 * 60) return { fallRiskReminders: 0 };
   const today = exIstDay(now);
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
-  const setups = await db.dailyCheckin.findMany({
-    where: { active: true, createdAt: { lte: weekAgo } },
-    select: { userId: true },
-    take: 2000,
-  });
-  if (!setups.length) return { fallRiskReminders: 0 };
+  let sent = 0;
+  let cursor: string | undefined;
+  // Pages in id order so everyone is reached, however many there are.
+  for (;;) {
+    const setups = await db.dailyCheckin.findMany({
+      where: { active: true, createdAt: { lte: weekAgo } },
+      select: { id: true, userId: true },
+      orderBy: { id: "asc" },
+      take: 2000,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    if (!setups.length) break;
+    sent += await fallRiskRemindersFor(db, setups, today, now);
+    if (setups.length < 2000) break;
+    cursor = setups[setups.length - 1]!.id;
+  }
+  return { fallRiskReminders: sent };
+}
+
+async function fallRiskRemindersFor(
+  db: PrismaClient,
+  setups: { userId: string }[],
+  today: string,
+  now: Date,
+) {
   const since = new Date(now.getTime() - RISK_EVERY_DAYS * 86_400_000);
   const recent = new Set(
     (
@@ -683,7 +702,7 @@ export async function sendFallRiskReminders(
     ).catch(() => null);
     sent++;
   }
-  return { fallRiskReminders: sent };
+  return sent;
 }
 
 /** Pre-visit brief: falls in the last year and the latest fall-risk check. */

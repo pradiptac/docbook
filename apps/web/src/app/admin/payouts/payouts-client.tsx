@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BadgeCheck, Building2, Download, FilePlus2, Loader2, Stethoscope } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Building2, Download, FilePlus2, Loader2, Stethoscope, Wallet } from "lucide-react";
 import type { SettlementPreviewRow, SettlementView } from "@docbook/business-logic";
 import { Badge } from "@/components/ui/badge";
 import { DateField } from "@/components/forms/date-field";
@@ -210,10 +210,10 @@ export function PayoutsClient({
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard tone="sky" label="Drafts" value={paiseToInr(totals.draft)} />
-        <KpiCard tone="lavender" label="Approved, to pay" value={paiseToInr(totals.approved)} />
-        <KpiCard tone="amber" label="On hold" value={paiseToInr(totals.hold)} />
-        <KpiCard tone="mint" label="Paid" value={paiseToInr(totals.paid)} />
+        <KpiCard tone="sky" label="Drafts" value={paiseToInr(totals.draft)} icon={<FilePlus2 className="size-4" aria-hidden />} />
+        <KpiCard tone="lavender" label="Approved, to pay" value={paiseToInr(totals.approved)} icon={<BadgeCheck className="size-4" aria-hidden />} />
+        <KpiCard tone="amber" label="On hold" value={paiseToInr(totals.hold)} icon={<AlertTriangle className="size-4" aria-hidden />} />
+        <KpiCard tone="mint" label="Paid" value={paiseToInr(totals.paid)} icon={<Wallet className="size-4" aria-hidden />} />
       </div>
 
       <section className="uv-panel flex flex-col gap-3 p-4">

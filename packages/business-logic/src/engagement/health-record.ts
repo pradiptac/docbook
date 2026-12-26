@@ -265,6 +265,9 @@ export async function addVital(
   }
   const familyMemberId = await assertFamilyMember(db, userId, input.familyMemberId);
   const takenAt = input.takenAt ? new Date(input.takenAt) : new Date();
+  if (takenAt.getTime() > Date.now() + 5 * 60_000) {
+    throw new AuthorizationError("VALIDATION_ERROR", "The time can't be in the future.", 400);
+  }
   const row = await db.vitalReading.create({
     data: {
       ownerUserId: userId,
