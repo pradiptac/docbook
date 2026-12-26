@@ -587,7 +587,12 @@ async function logDay(
     update: { attempt: plan.attempt, status, cravings, triggers, note },
   });
   // Slips reach the family only if the person asked for that, and only once per day.
-  if (status !== "free" && plan.slipAlerts && before?.status !== status) {
+  if (
+    status !== "free" &&
+    plan.slipAlerts &&
+    before?.status !== status &&
+    (await claim(db, userId, `qsal:${userId}:${today}`, now))
+  ) {
     const helpers = await careHelpersOf(db, userId);
     if (!helpers.length) return;
     const person = await db.user.findUnique({
@@ -741,23 +746,57 @@ export async function sendQuitNotes(db: PrismaClient, now = new Date()) {
   const minute = istMinuteOf(now);
   if (minute < 9 * 60 || minute >= 20 * 60) return { quitNotes: 0 };
   const today = exIstDay(now);
-  const plans = await db.quitPlan.findMany({
-    where: { status: "active", quitDate: { lte: today } },
-    take: 5000,
-  });
-  if (!plans.length) return { quitNotes: 0 };
+  let sent = 0;
+  let cursor: string | undefined;
+  // Pages in id order so every active plan is reached, however many there are.
+  for (;;) {
+    const plans = await db.quitPlan.findMany({
+      where: { status: "active", quitDate: { lte: today } },
+      orderBy: { id: "asc" },
+      take: 5000,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    if (!plans.length) break;
+    sent += await quitNotesFor(db, plans, minute, today, now);
+    if (plans.length < 5000) break;
+    cursor = plans[plans.length - 1]!.id;
+  }
+  return { quitNotes: sent };
+}
+
+async function quitNotesFor(
+  db: PrismaClient,
+  plans: Awaited<ReturnType<PrismaClient["quitPlan"]["findMany"]>>,
+  minute: number,
+  today: string,
+  now: Date,
+) {
+  // Progress only reads days from the quit date on, so older history is not loaded.
+  const fromDay = plans.reduce(
+    (m, p) => (p.quitDate < m ? p.quitDate : m),
+    today,
+  );
   const allDays = await db.quitDay.findMany({
-    where: { userId: { in: plans.map((p) => p.userId) } },
+    where: {
+      userId: { in: plans.map((p) => p.userId) },
+      day: { gte: fromDay },
+    },
     select: { userId: true, day: true, status: true, attempt: true },
   });
+  const daysByUser = new Map<string, typeof allDays>();
+  for (const d of allDays) {
+    const list = daysByUser.get(d.userId);
+    if (list) list.push(d);
+    else daysByUser.set(d.userId, [d]);
+  }
   const followups = await db.quitFollowup.findMany({
     where: { userId: { in: plans.map((p) => p.userId) } },
     select: { userId: true, attempt: true, checkpoint: true },
   });
   let sent = 0;
   for (const plan of plans) {
-    const days = allDays.filter(
-      (d) => d.userId === plan.userId && d.attempt === plan.attempt,
+    const days = (daysByUser.get(plan.userId) ?? []).filter(
+      (d) => d.attempt === plan.attempt,
     );
     const tag = `${plan.id}:${plan.attempt}`;
     if (plan.quitDate === today) {
@@ -867,7 +906,7 @@ export async function sendQuitNotes(db: PrismaClient, now = new Date()) {
       sent++;
     }
   }
-  return { quitNotes: sent };
+  return sent;
 }
 
 /**

@@ -18,6 +18,7 @@ import {
   HeartPulse,
 } from "lucide-react";
 import { EntityAvatar } from "@/components/admin/people-ui";
+import { formatDate } from "@/lib/format-ist";
 
 type Perm = "queue" | "booking" | "schedule" | "patients" | "intake";
 type PermInfo = { key: Perm; label: string; hint: string };
@@ -32,8 +33,7 @@ const PERM_LOOK: Record<Perm, { icon: LucideIcon; tone: string }> = {
   intake: { icon: HeartPulse, tone: "bg-hue-peach-soft text-hue-peach" },
 };
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const day = (iso: string) => formatDate(iso);
 
 async function call(url: string, init: RequestInit) {
   const res = await fetch(url, { ...init, headers: { "content-type": "application/json" } }).catch(() => null);

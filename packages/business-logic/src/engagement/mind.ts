@@ -405,7 +405,12 @@ async function logDay(
     update: row,
   });
   // A very hard day reaches linked family only if the person turned that on, once a day.
-  if (mood === 1 && plan.familyAlerts && before?.mood !== 1) {
+  if (
+    mood === 1 &&
+    plan.familyAlerts &&
+    before?.mood !== 1 &&
+    (await claim(db, userId, `mdal:${userId}:${today}`, now))
+  ) {
     const helpers = await careHelpersOf(db, userId);
     if (!helpers.length) return;
     const person = await db.user.findUnique({

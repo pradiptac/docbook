@@ -231,6 +231,14 @@ export async function doctorProfileOf(db: PrismaClient, doctorUserId: string) {
   return { ...d, name: d.displayName?.trim() || d.user.name || "Doctor" };
 }
 
+/** Appointments that mean the doctor really sees this person: booked and confirmed, or seen. */
+export const VISIT_STATUSES = [
+  "CONFIRMED",
+  "CHECKED_IN",
+  "IN_CONSULTATION",
+  "COMPLETED",
+] as const;
+
 /** People seen by these doctors (as themselves) in the last two years: patient → most recent of these doctors. */
 export async function patientsOf(
   db: PrismaClient,
@@ -242,6 +250,7 @@ export async function patientsOf(
     where: {
       doctorProfileId: { in: doctorProfileIds },
       familyMemberId: null,
+      status: { in: [...VISIT_STATUSES] },
       startsAt: { gte: new Date(now.getTime() - 730 * 86_400_000) },
     },
     orderBy: { startsAt: "desc" },
@@ -261,7 +270,12 @@ export async function seenBy(
 ) {
   const seen = patientUserId
     ? await db.appointment.findFirst({
-        where: { doctorProfileId, patientUserId, familyMemberId: null },
+        where: {
+          doctorProfileId,
+          patientUserId,
+          familyMemberId: null,
+          status: { in: [...VISIT_STATUSES] },
+        },
         select: { id: true },
       })
     : null;
@@ -577,6 +591,8 @@ export async function updateDoctorQuitCare(
       where: { userId: patientUserId },
       select: { status: true },
     });
+    if (existing?.status === "ended")
+      throw bad("The patient ended this. Ask them to start it again.");
     if (existing?.status === "active")
       throw bad(
         "This patient already has a quit plan. Add the dependence test from the list instead.",

@@ -546,6 +546,30 @@ export function familySummaryText(who: string, f: MonthFacts): string {
  * check-in, has noted a fall that month or (Plan N3) has a quit tobacco plan
  * they share with family.
  */
+/** Every matching row, read in pages of `size` in id order so nobody is cut off. */
+async function allById<T extends { id: string }>(
+  read: (page: {
+    orderBy: { id: "asc" };
+    take: number;
+    cursor?: { id: string };
+    skip?: number;
+  }) => Promise<T[]>,
+  size = 5000,
+): Promise<T[]> {
+  const out: T[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const rows = await read({
+      orderBy: { id: "asc" },
+      take: size,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    out.push(...rows);
+    if (rows.length < size) return out;
+    cursor = rows[rows.length - 1]!.id;
+  }
+}
+
 export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
   const minute = istMinuteOf(now);
   const today = exIstDay(now);
@@ -554,56 +578,68 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
   const pm = previousMonth(today);
   const [setups, fallUsers, quitters, breathers, minders, sugarers, jointers] =
     await Promise.all([
-      db.dailyCheckin.findMany({
-        where: { active: true },
-        select: { userId: true, createdAt: true },
-        take: 5000,
-      }),
+      allById((pg) =>
+        db.dailyCheckin.findMany({
+          where: { active: true },
+          select: { id: true, userId: true, createdAt: true },
+          ...pg,
+        }),
+      ),
       db.fallEvent.findMany({
         where: { day: { gte: pm.first, lte: pm.last } },
         select: { userId: true },
         distinct: ["userId"],
       }),
       // Plan N3: quit plans running last month whose owner shares milestones with family.
-      db.quitPlan.findMany({
-        where: {
-          status: "active",
-          familyNotes: true,
-          quitDate: { lte: pm.last },
-        },
-        select: { userId: true },
-        take: 5000,
-      }),
+      allById((pg) =>
+        db.quitPlan.findMany({
+          where: {
+            status: "active",
+            familyNotes: true,
+            quitDate: { lte: pm.last },
+          },
+          select: { id: true, userId: true },
+          ...pg,
+        }),
+      ),
       // Plan O3: breathing plans whose owner tells family about red days.
-      db.breathePlan.findMany({
-        where: { status: "active", redAlerts: true },
-        select: { userId: true },
-        take: 5000,
-      }),
+      allById((pg) =>
+        db.breathePlan.findMany({
+          where: { status: "active", redAlerts: true },
+          select: { id: true, userId: true },
+          ...pg,
+        }),
+      ),
       // Plan P3: Calm mind users who share with family (hard-day alerts or how they are doing).
-      db.mindPlan.findMany({
-        where: { OR: [{ familyAlerts: true }, { shareFamily: true }] },
-        select: { userId: true },
-        take: 5000,
-      }),
+      allById((pg) =>
+        db.mindPlan.findMany({
+          where: { OR: [{ familyAlerts: true }, { shareFamily: true }] },
+          select: { id: true, userId: true },
+          ...pg,
+        }),
+      ),
       // Plan Q3: Steady sugar users who tell family (alerts or their numbers).
-      db.sugarPlan.findMany({
-        where: {
-          status: "active",
-          OR: [{ familyAlerts: true }, { shareFamily: true }],
-        },
-        select: { userId: true },
-        take: 5000,
-      }),
+      allById((pg) =>
+        db.sugarPlan.findMany({
+          where: {
+            status: "active",
+            OR: [{ familyAlerts: true }, { shareFamily: true }],
+          },
+          select: { id: true, userId: true },
+          ...pg,
+        }),
+      ),
       // Plan R3: Easy joints users who tell family (alerts or their pain numbers).
-      db.jointPlan.findMany({
-        where: {
-          status: "active",
-          OR: [{ familyAlerts: true }, { shareFamily: true }],
-        },
-        select: { userId: true },
-        take: 5000,
-      }),
+      allById((pg) =>
+        db.jointPlan.findMany({
+          where: {
+            status: "active",
+            OR: [{ familyAlerts: true }, { shareFamily: true }],
+          },
+          select: { id: true, userId: true },
+          ...pg,
+        }),
+      ),
     ]);
   const people = [
     ...new Set([
@@ -626,6 +662,23 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
   for (const userId of people) {
     const helpers = await careHelpersOf(db, userId);
     if (!helpers.length) continue;
+    // Skip the work when every helper already has this month's summary.
+    const done = await db.patientMoment.findMany({
+      where: {
+        OR: helpers.map((h) => ({
+          userId: h.userId,
+          key: `fms:${pm.key}:${h.linkId}`,
+        })),
+      },
+      select: { userId: true, key: true },
+    });
+    const doneKeys = new Set(done.map((d) => `${d.userId} ${d.key}`));
+    if (
+      helpers.every((h) =>
+        doneKeys.has(`${h.userId} fms:${pm.key}:${h.linkId}`),
+      )
+    )
+      continue;
     const setup = setupOf.get(userId);
     const startDay = setup ? exIstDay(setup.createdAt) : null;
     const hadFall = fallUsers.some((f) => f.userId === userId);

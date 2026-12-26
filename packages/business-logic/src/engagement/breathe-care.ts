@@ -497,6 +497,8 @@ export async function updateDoctorBreatheCare(
       where: { userId: patientUserId },
       select: { status: true },
     });
+    if (existing?.status === "ended")
+      throw bad("The patient ended this. Ask them to start it again.");
     if (existing?.status === "active")
       throw bad(
         "This patient already has a breathing plan. Review it from the list instead.",

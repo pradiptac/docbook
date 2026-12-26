@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BadgePercent, ChevronDown, Pencil, Plus, Power, TicketPercent, Users, X } from "lucide-react";
+import { BadgePercent, ChevronDown, IndianRupee, Pencil, Plus, Power, TicketPercent, Users, X } from "lucide-react";
 import type { CouponDto } from "@docbook/business-logic";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { RupeeInput, paiseToRupeesInput, rupeesInputToPaise } from "@/components/forms/rupee-input";
@@ -191,7 +191,7 @@ export function CouponManager({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard tone="teal" label="Live coupons" value={totals.live} icon={<TicketPercent className="size-4" aria-hidden />} />
         <KpiCard tone="sky" label="Paid uses" value={totals.used} icon={<BadgePercent className="size-4" aria-hidden />} />
-        <KpiCard tone="lavender" label="Discount given" value={rupees(totals.given)} />
+        <KpiCard tone="lavender" label="Discount given" value={rupees(totals.given)} icon={<IndianRupee className="size-4" aria-hidden />} />
         <KpiCard tone="peach" label="Patients reached" value={totals.people} icon={<Users className="size-4" aria-hidden />} />
       </div>
 
@@ -324,7 +324,7 @@ export function CouponManager({
         </form>
       ) : null}
 
-      <div className="uv-panel overflow-x-auto">
+      <div className="uv-panel relative overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border text-xs text-muted-foreground">
             <tr>

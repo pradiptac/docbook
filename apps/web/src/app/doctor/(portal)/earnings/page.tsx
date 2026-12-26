@@ -21,7 +21,7 @@ import { formatDate } from "@/lib/format-ist";
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 const monthName = (m: string) =>
-  new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" });
+  new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
 const when = (iso: string) => formatDate(iso);
 
 const STATUS: Record<string, string> = {
