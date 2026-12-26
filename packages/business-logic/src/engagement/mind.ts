@@ -276,6 +276,7 @@ async function mindView(db: PrismaClient, userId: string, now: Date) {
       reminderTime: plan?.reminderTime ?? null,
       familyAlerts: plan?.familyAlerts ?? false,
       shareDoctors: plan?.shareDoctors ?? false,
+      shareFamily: plan?.shareFamily ?? false,
       startLabel: plan ? dayLabel(startDay) : null,
     },
     todayDay: t
@@ -345,6 +346,7 @@ export type MindAction = {
   reminderTime?: unknown;
   familyAlerts?: unknown;
   shareDoctors?: unknown;
+  shareFamily?: unknown;
 };
 
 async function ensurePlan(db: PrismaClient, userId: string) {
@@ -453,7 +455,7 @@ async function check(
 /**
  * `{ action: "day", day?, mood, tags?, note?, bedtime?, wakeTime?, rested? }`,
  * `{ action: "check", answers: { phq1, phq2, gad1, gad2 } }` or
- * `{ action: "settings", reminderTime?, familyAlerts?, shareDoctors? }`.
+ * `{ action: "settings", reminderTime?, familyAlerts?, shareDoctors?, shareFamily? }`.
  */
 export async function updateMyMind(
   db: PrismaClient,
@@ -474,6 +476,7 @@ export async function updateMyMind(
         reminderTime?: string | null;
         familyAlerts?: boolean;
         shareDoctors?: boolean;
+        shareFamily?: boolean;
       } = {};
       if ("reminderTime" in input) {
         if (input.reminderTime == null || input.reminderTime === "")
@@ -486,6 +489,8 @@ export async function updateMyMind(
         data.familyAlerts = input.familyAlerts;
       if (typeof input.shareDoctors === "boolean")
         data.shareDoctors = input.shareDoctors;
+      if (typeof input.shareFamily === "boolean")
+        data.shareFamily = input.shareFamily;
       if (!Object.keys(data).length) throw bad("Nothing to change.");
       await db.mindPlan.upsert({
         where: { userId },

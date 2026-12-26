@@ -13,6 +13,7 @@ import { dayLabel, daysBetween, exAddDays, exIstDay } from "./exercises";
 import { notifyUser } from "./inbox";
 import { quitFactsFor, quitSummaryLine } from "./quit-rewards";
 import { breatheFactsFor, breatheSummaryLine } from "./breathe-rewards";
+import { mindFactsFor, mindSummaryLine } from "./mind-rewards";
 
 /**
  * Plan M3: the doctor and clinic side of care for older parents at home.
@@ -502,6 +503,8 @@ export type MonthFacts = {
   quit?: string | null;
   /** Plan O3: the breathing line, if they share their breathing plan with family. */
   breathe?: string | null;
+  /** Plan P3: the Calm mind line (days noted; mood and sleep only if the person shares them with family). */
+  mind?: string | null;
 };
 
 /** Plain sentences for a caregiver's month summary. */
@@ -509,6 +512,7 @@ export function familySummaryText(who: string, f: MonthFacts): string {
   const parts: string[] = [];
   if (f.quit) parts.push(f.quit);
   if (f.breathe) parts.push(f.breathe);
+  if (f.mind) parts.push(f.mind);
   if (f.older === false) return parts.join(" ");
   if (f.checkinDays)
     parts.push(
@@ -540,7 +544,7 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
   if (minute < 10 * 60 || minute >= 18 * 60 || Number(today.slice(8)) > 7)
     return { familySummaries: 0 };
   const pm = previousMonth(today);
-  const [setups, fallUsers, quitters, breathers] = await Promise.all([
+  const [setups, fallUsers, quitters, breathers, minders] = await Promise.all([
     db.dailyCheckin.findMany({
       where: { active: true },
       select: { userId: true, createdAt: true },
@@ -567,6 +571,12 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
       select: { userId: true },
       take: 5000,
     }),
+    // Plan P3: Calm mind users who share with family (hard-day alerts or how they are doing).
+    db.mindPlan.findMany({
+      where: { OR: [{ familyAlerts: true }, { shareFamily: true }] },
+      select: { userId: true },
+      take: 5000,
+    }),
   ]);
   const people = [
     ...new Set([
@@ -574,10 +584,12 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
       ...fallUsers.map((f) => f.userId),
       ...quitters.map((q) => q.userId),
       ...breathers.map((b) => b.userId),
+      ...minders.map((m) => m.userId),
     ]),
   ];
   const quitSet = new Set(quitters.map((q) => q.userId));
   const breatheSet = new Set(breathers.map((b) => b.userId));
+  const mindSet = new Set(minders.map((m) => m.userId));
   const setupOf = new Map(setups.map((s) => [s.userId, s]));
   let sent = 0;
   for (const userId of people) {
@@ -595,7 +607,11 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
       ? await breatheFactsFor(db, userId, pm.first, pm.last)
       : null;
     const breathe = br ? breatheSummaryLine(br.facts) : null;
-    if (!older && !quit && !breathe) continue;
+    const md = mindSet.has(userId)
+      ? await mindFactsFor(db, userId, pm.first, pm.last)
+      : null;
+    const mind = md ? mindSummaryLine(md.facts, md.plan.shareFamily) : null;
+    if (!older && !quit && !breathe && !mind) continue;
     const [days, falls, safety, risk, person] = await Promise.all([
       db.dailyCheckinDay.findMany({
         where: { userId, day: { gte: pm.first, lte: pm.last } },
@@ -636,6 +652,7 @@ export async function sendFamilySummaries(db: PrismaClient, now = new Date()) {
       older,
       quit,
       breathe,
+      mind,
     });
     for (const h of helpers) {
       const claimed = await db.patientMoment.createMany({

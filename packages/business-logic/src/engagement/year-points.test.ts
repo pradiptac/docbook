@@ -64,6 +64,8 @@ describe("care points", () => {
       quit90: 40,
       breatheWeek: 5,
       breatheCheck: 5,
+      mindWeek: 5,
+      mindCheck: 5,
     });
     expect(pointsTable(1).reading).toBe(1);
   });
