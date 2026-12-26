@@ -1018,6 +1018,101 @@ export type MessageTree = {
     breatheCardKeep: string;
     breatheEmergencyHint: string;
     breathePointsHint: string;
+    mindTitle: string;
+    mindIntro: string;
+    mindToday: string;
+    mindM1: string;
+    mindM2: string;
+    mindM3: string;
+    mindM4: string;
+    mindM5: string;
+    mindTagsLabel: string;
+    mindTwork: string;
+    mindTfamily: string;
+    mindThealth: string;
+    mindTmoney: string;
+    mindTsleep: string;
+    mindTstudy: string;
+    mindTfriends: string;
+    mindTlonely: string;
+    mindNote: string;
+    mindSleep: string;
+    mindBed: string;
+    mindWake: string;
+    mindRestedLabel: string;
+    mindRtired: string;
+    mindRokay: string;
+    mindRfresh: string;
+    mindSave: string;
+    mindSaved: string;
+    mindSlept: string;
+    mindHours: string;
+    mindChange: string;
+    mindCancel: string;
+    mindYesterday: string;
+    mindYesterdayAdd: string;
+    mindForYesterday: string;
+    mindWeek: string;
+    mindWeekMood: string;
+    mindWeekLow: string;
+    mindWeekSleep: string;
+    mindWeekBed: string;
+    mindRegularYes: string;
+    mindRegularNo: string;
+    mindLast30: string;
+    mindNotNoted: string;
+    mindTopTags: string;
+    mindCheck: string;
+    mindCheckHint: string;
+    mindQphq1: string;
+    mindQphq2: string;
+    mindQgad1: string;
+    mindQgad2: string;
+    mindA0: string;
+    mindA1: string;
+    mindA2: string;
+    mindA3: string;
+    mindCheckSave: string;
+    mindCheckAgain: string;
+    mindCheckDue: string;
+    mindCheckLast: string;
+    mindLfine: string;
+    mindLfineHint: string;
+    mindLmood: string;
+    mindLworry: string;
+    mindLboth: string;
+    mindLvisitHint: string;
+    mindBook: string;
+    mindHelpTitle: string;
+    mindHelpveryLow: string;
+    mindHelplowRun: string;
+    mindHelpcheck: string;
+    mindHelpLine: string;
+    mindCallLine: string;
+    mindHelpAlways: string;
+    mindTools: string;
+    mindBreath: string;
+    mindBbox: string;
+    mindB478: string;
+    mindIn: string;
+    mindHold: string;
+    mindOut: string;
+    mindStart: string;
+    mindStop: string;
+    mindRounds: string;
+    mindGround: string;
+    mindGroundHint: string;
+    mindNext: string;
+    mindDone: string;
+    mindAgain: string;
+    mindTips: string;
+    mindReminder: string;
+    mindReminderHint: string;
+    mindReminderOff: string;
+    mindFamily: string;
+    mindFamilyHint: string;
+    mindPrivate: string;
+    mindNotAdvice: string;
     wkVs: string;
     wkOpen: string;
     hcTitle: string;
@@ -3022,6 +3117,101 @@ export const en: MessageTree = {
     breatheCardKeep: "Keep this card with your inhaler and show it to anyone helping you",
     breatheEmergencyHint: "Your reliever and red-zone steps show on your emergency card",
     breathePointsHint: "Earn care points for a full week of breathing checks and for each monthly check",
+    mindTitle: "Calm mind",
+    mindIntro: "A daily mood check, your sleep and calm tools. Your notes stay private",
+    mindToday: "How are you feeling today?",
+    mindM1: "Very low",
+    mindM2: "Low",
+    mindM3: "Okay",
+    mindM4: "Good",
+    mindM5: "Great",
+    mindTagsLabel: "What's on your mind? (optional)",
+    mindTwork: "Work",
+    mindTfamily: "Family",
+    mindThealth: "Health",
+    mindTmoney: "Money",
+    mindTsleep: "Sleep",
+    mindTstudy: "Studies",
+    mindTfriends: "Friends",
+    mindTlonely: "Feeling alone",
+    mindNote: "A line about your day (optional)",
+    mindSleep: "Last night's sleep (optional)",
+    mindBed: "Slept at",
+    mindWake: "Woke at",
+    mindRestedLabel: "How rested do you feel?",
+    mindRtired: "Tired",
+    mindRokay: "Okay",
+    mindRfresh: "Fresh",
+    mindSave: "Save",
+    mindSaved: "Noted for today. Thank you for checking in",
+    mindSlept: "Slept {time}",
+    mindHours: "{h} h {m} min",
+    mindChange: "Change",
+    mindCancel: "Cancel",
+    mindYesterday: "You didn't note yesterday",
+    mindYesterdayAdd: "Note yesterday",
+    mindForYesterday: "Noting yesterday",
+    mindWeek: "Last 7 days",
+    mindWeekMood: "Average mood",
+    mindWeekLow: "Low days",
+    mindWeekSleep: "Average sleep",
+    mindWeekBed: "Bedtime",
+    mindRegularYes: "Regular",
+    mindRegularNo: "Varies a lot",
+    mindLast30: "Last 30 days",
+    mindNotNoted: "Not noted",
+    mindTopTags: "On your mind most",
+    mindCheck: "Two-week check",
+    mindCheckHint: "Over the last 2 weeks, how often have you been bothered by:",
+    mindQphq1: "Little interest or pleasure in doing things",
+    mindQphq2: "Feeling down, depressed or hopeless",
+    mindQgad1: "Feeling nervous, anxious or on edge",
+    mindQgad2: "Not being able to stop or control worrying",
+    mindA0: "Not at all",
+    mindA1: "Several days",
+    mindA2: "More than half the days",
+    mindA3: "Nearly every day",
+    mindCheckSave: "See my result",
+    mindCheckAgain: "Answer again",
+    mindCheckDue: "Time for your two-week check",
+    mindCheckLast: "Last check {date}",
+    mindLfine: "Your answers look settled",
+    mindLfineHint: "Keep looking after yourself. Check again in two weeks",
+    mindLmood: "Your answers suggest low mood",
+    mindLworry: "Your answers suggest a lot of worry",
+    mindLboth: "Your answers suggest low mood and worry",
+    mindLvisitHint: "This is common, and help works. It's worth talking to a doctor about how you've been feeling",
+    mindBook: "Find a doctor",
+    mindHelpTitle: "Going through a hard time?",
+    mindHelpveryLow: "Today sounds very hard. You don't have to manage it alone",
+    mindHelplowRun: "You've had a few low days in a row. Talking to someone can help",
+    mindHelpcheck: "Your last check suggests it may help to talk to someone",
+    mindHelpLine: "Tele-MANAS is free and confidential, day and night, in your language",
+    mindCallLine: "Call {number}",
+    mindHelpAlways: "Need to talk now? Tele-MANAS {number}: free, any time",
+    mindTools: "Calm tools",
+    mindBreath: "Breathing timer",
+    mindBbox: "Box breathing (4-4-4-4)",
+    mindB478: "4-7-8 breathing",
+    mindIn: "Breathe in",
+    mindHold: "Hold",
+    mindOut: "Breathe out",
+    mindStart: "Start",
+    mindStop: "Stop",
+    mindRounds: "Rounds: {count}",
+    mindGround: "5-4-3-2-1 grounding",
+    mindGroundHint: "When worry feels big, come back to the room you're in",
+    mindNext: "Next",
+    mindDone: "Done. Well done",
+    mindAgain: "Start again",
+    mindTips: "Sleep tips",
+    mindReminder: "Daily reminder",
+    mindReminderHint: "We'll remind you once a day if you haven't checked in yet",
+    mindReminderOff: "Off",
+    mindFamily: "Tell my family on a very hard day",
+    mindFamilyHint: "Linked family get a short note on a very hard day, never your notes or answers",
+    mindPrivate: "Your mood notes and answers are private",
+    mindNotAdvice: "This is a self-care diary, not a diagnosis. It doesn't replace a doctor's advice",
     wkVs: "Last week: {count}",
     wkOpen: "See your week",
     hcTitle: "Health checks",

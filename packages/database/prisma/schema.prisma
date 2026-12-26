@@ -5341,33 +5341,33 @@ model DietPlanLog {
 
 /// Plan N1: a person's plan to quit tobacco (one per person; a new quit date starts a new attempt).
 model QuitPlan {
-  id          String   @id @default(cuid())
-  userId      String   @unique
+  id                String   @id @default(cuid())
+  userId            String   @unique
   /// cigarette | bidi | smokeless | paan
-  products    String[]
+  products          String[]
   /// How many a day (sticks, pouches or paans) before quitting.
-  perDay      Int
+  perDay            Int
   /// Rupees a day spent on tobacco before quitting.
-  costPerDay  Int
+  costPerDay        Int
   /// India date, yyyy-mm-dd.
-  quitDate    String
+  quitDate          String
   /// family | money | breath | heart | child | mouth | doctor | fitness
-  reasons     String[]
+  reasons           String[]
   /// active | ended
-  status      String   @default("active")
-  attempt     Int      @default(1)
+  status            String   @default("active")
+  attempt           Int      @default(1)
   /// Tell linked family at milestones.
-  familyNotes Boolean  @default(true)
+  familyNotes       Boolean  @default(true)
   /// Also tell linked family about a slip (off unless the person turns it on).
-  slipAlerts  Boolean  @default(false)
+  slipAlerts        Boolean  @default(false)
   /// Plan N2: the doctor (DoctorProfile id) who started the plan at a visit, if any.
   startedByDoctorId String?
   /// Plan N2: dependence test score, 0 to 10, its answers and the India date it was taken.
   dependence        Int?
   dependenceAnswers Json?
   dependenceDay     String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   @@index([startedByDoctorId])
   @@map("quit_plan")
@@ -5429,39 +5429,39 @@ model QuitFollowup {
 
 /// Plan O1: a breathing plan for asthma or COPD: the action plan, inhalers and settings.
 model BreathePlan {
-  id              String   @id @default(cuid())
-  userId          String   @unique
+  id                 String   @id @default(cuid())
+  userId             String   @unique
   /// asthma | copd | other
-  condition       String
+  condition          String
   /// Name of the reliever inhaler.
-  reliever        String
-  preventer       String?
-  preventerDose   String?
+  reliever           String
+  preventer          String?
+  preventerDose      String?
   /// mdi | spacer | dpi | nebuliser
-  inhalers        String[]
+  inhalers           String[]
   /// Best peak flow, litres a minute.
-  bestPeakFlow    Int?
+  bestPeakFlow       Int?
   /// Known triggers: dust | smoke | cold | exercise | pollen | cold_virus | smells | pets
-  triggers        String[]
+  triggers           String[]
   /// The doctor's own notes for the amber and red zones.
-  amberNote       String?
-  redNote         String?
-  doctorPhone     String?
+  amberNote          String?
+  redNote            String?
+  doctorPhone        String?
   /// Tell linked family when a red day is noted (off unless the person turns it on).
-  redAlerts       Boolean  @default(false)
+  redAlerts          Boolean  @default(false)
   /// active | ended
-  status          String   @default("active")
+  status             String   @default("active")
   /// Last inhaler technique check: type, India date and the steps missed.
-  techniqueType   String?
-  techniqueDay    String?
-  techniqueMissed String[]
+  techniqueType      String?
+  techniqueDay       String?
+  techniqueMissed    String[]
   /// Plan O2: the doctor (DoctorProfile id) who made the plan at a visit, if any.
   startedByDoctorId  String?
   /// Plan O2: last review of the plan by a doctor: India date and DoctorProfile id.
   reviewedDay        String?
   reviewedByDoctorId String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   @@index([startedByDoctorId])
   @@map("breathe_plan")
@@ -5522,4 +5522,58 @@ model BreatheControlCheck {
 
   @@unique([userId, month])
   @@map("breathe_control_check")
+}
+
+/// Plan P1: Calm mind settings, one per person (made on their first check-in).
+model MindPlan {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  /// Daily reminder time, India time "HH:MM", or null for no reminder.
+  reminderTime String?
+  /// Tell linked family on a very hard day (off unless the person turns it on).
+  familyAlerts Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("mind_plan")
+}
+
+/// Plan P1: one day's mood and the night's sleep before it.
+model MindDay {
+  id           String   @id @default(cuid())
+  userId       String
+  /// India date yyyy-mm-dd.
+  day          String
+  /// 1 very low · 2 low · 3 okay · 4 good · 5 great
+  mood         Int
+  /// work | family | health | money | sleep | study | friends | lonely
+  tags         String[]
+  note         String?
+  /// Bedtime and wake time, "HH:MM", and the minutes slept between them.
+  bedtime      String?
+  wakeTime     String?
+  sleepMinutes Int?
+  /// tired | okay | fresh
+  rested       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, day])
+  @@index([day])
+  @@map("mind_day")
+}
+
+/// Plan P1: the two-week check (PHQ-2 for low mood, GAD-2 for worry), at most one a day.
+model MindCheck {
+  id        String   @id @default(cuid())
+  userId    String
+  day       String
+  /// Answers 0 to 3: phq1, phq2, gad1, gad2.
+  answers   Json
+  phqScore  Int
+  gadScore  Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, day])
+  @@map("mind_check")
 }
