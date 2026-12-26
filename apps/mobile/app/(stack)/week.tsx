@@ -4,6 +4,7 @@ import { router, Stack } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MyWeekView, WeekStatsView } from "@docbook/api-client";
 import { IconTile, noteText, weekRange } from "@/components/habits";
+import { HomePlanLine } from "@/components/home-plans";
 import {
   ChipRow,
   LinkButton,
@@ -176,6 +177,22 @@ export default function WeekScreen() {
                   label="Open"
                   onPress={() => router.push(`/visit/${d.nextVisit!.id}`)}
                 />
+              </Panel>
+            ) : null}
+            {d.homePlans?.length ? (
+              <Panel style={{ gap: spacing.xs }}>
+                <Text style={[type.subhead, { color: colors.ink, fontWeight: "600" }]}>Home plans this week</Text>
+                {d.homePlans.map((h) => (
+                  <HomePlanLine
+                    key={h.id}
+                    kind={h.kind}
+                    title={h.title}
+                    subtitle={h.forName}
+                    logged={h.logged}
+                    days={h.days}
+                    onPress={() => router.push(h.kind === "diet" ? "/diet" : "/exercises")}
+                  />
+                ))}
               </Panel>
             ) : null}
           </>
