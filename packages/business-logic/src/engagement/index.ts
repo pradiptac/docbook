@@ -45,6 +45,7 @@ export * from "./breathe";
 export * from "./breathe-care";
 export * from "./breathe-rewards";
 export * from "./mind";
+export * from "./mind-care";
 export * from "./procedures";
 export * from "./health-events";
 export * from "./camp-day";

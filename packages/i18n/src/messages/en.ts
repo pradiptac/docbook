@@ -1111,6 +1111,8 @@ export type MessageTree = {
     mindReminderOff: string;
     mindFamily: string;
     mindFamilyHint: string;
+    mindShare: string;
+    mindShareHint: string;
     mindPrivate: string;
     mindNotAdvice: string;
     wkVs: string;
@@ -3210,6 +3212,8 @@ export const en: MessageTree = {
     mindReminderOff: "Off",
     mindFamily: "Tell my family on a very hard day",
     mindFamilyHint: "Linked family get a short note on a very hard day, never your notes or answers",
+    mindShare: "Share with my doctors",
+    mindShareHint: "Doctors you visit see your mood, sleep and check scores, never your notes. Off unless you turn it on",
     mindPrivate: "Your mood notes and answers are private",
     mindNotAdvice: "This is a self-care diary, not a diagnosis. It doesn't replace a doctor's advice",
     wkVs: "Last week: {count}",

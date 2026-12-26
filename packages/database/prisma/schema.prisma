@@ -5526,15 +5526,20 @@ model BreatheControlCheck {
 
 /// Plan P1: Calm mind settings, one per person (made on their first check-in).
 model MindPlan {
-  id           String   @id @default(cuid())
-  userId       String   @unique
+  id                String   @id @default(cuid())
+  userId            String   @unique
   /// Daily reminder time, India time "HH:MM", or null for no reminder.
-  reminderTime String?
+  reminderTime      String?
   /// Tell linked family on a very hard day (off unless the person turns it on).
-  familyAlerts Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  familyAlerts      Boolean  @default(false)
+  /// Plan P2: let the doctors who see the person view their mood, sleep and check scores (never notes). Off unless they turn it on.
+  shareDoctors      Boolean  @default(false)
+  /// Plan P2: the doctor (DoctorProfile id) who suggested the companion at a visit, if any.
+  startedByDoctorId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
+  @@index([startedByDoctorId])
   @@map("mind_plan")
 }
 
@@ -5576,4 +5581,20 @@ model MindCheck {
 
   @@unique([userId, day])
   @@map("mind_check")
+}
+
+/// Plan P2: a doctor's or their team's call to a patient using Calm mind.
+model MindCall {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  byUserId        String
+  patientUserId   String
+  /// well | support | visit | referred | no_answer | message
+  outcome         String
+  note            String?
+  createdAt       DateTime @default(now())
+
+  @@index([doctorProfileId, createdAt])
+  @@index([patientUserId, createdAt])
+  @@map("mind_call")
 }
