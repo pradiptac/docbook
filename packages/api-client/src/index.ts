@@ -1136,6 +1136,24 @@ export function createApiClient(options: ApiClientOptions) {
     async getClinicMindCare() {
       return request<ClinicMindCareView>("/api/v1/clinics/me/mind");
     },
+    async getMySugar() {
+      return request<SugarView>("/api/v1/me/sugar");
+    },
+    async updateMySugar(body: SugarAction) {
+      return request<SugarView>("/api/v1/me/sugar", json("POST", body));
+    },
+    async getDoctorSugarCare() {
+      return request<DoctorSugarCareView>("/api/v1/doctors/me/sugar");
+    },
+    async updateDoctorSugarCare(body: DoctorSugarAction) {
+      return request<DoctorSugarCareView>(
+        "/api/v1/doctors/me/sugar",
+        json("POST", body),
+      );
+    },
+    async getClinicSugarCare() {
+      return request<ClinicSugarCareView>("/api/v1/clinics/me/sugar");
+    },
     async getMyProcedures(lang = "en") {
       return request<MyProceduresView>(`/api/v1/me/procedures?lang=${enc(lang)}`);
     },
@@ -5169,6 +5187,276 @@ export type ClinicMindCareView = {
   totals: MindCareStats & { started: number; callsMonth: number };
   byOutcome: { key: MindCallOutcome; label: string; count: number }[];
   perDoctor: (MindCareStats & {
+    doctor: string;
+    started: number;
+    calls: number;
+  })[];
+  camp: {
+    kind: string;
+    topic: string;
+    title: string;
+    summary: string;
+    details: string;
+    audience: string;
+  };
+};
+
+// Plan Q: Steady sugar (diabetes and BP companion)
+
+export type SugarCondition = "diabetes" | "bp";
+export type SgContext = "fasting" | "after_meal" | "random";
+export type SgLevel = "low" | "in" | "high" | "check";
+export type SugarAlert = "lowSugar" | "highSugar" | "highBp" | "lowBp";
+
+export type SugarTargets = {
+  fastingLow: number;
+  fastingHigh: number;
+  afterMealHigh: number;
+  sysHigh: number;
+  diaHigh: number;
+};
+export type SugarTargetKey = keyof SugarTargets;
+export type SugarTargetLimits = Record<SugarTargetKey, [number, number]>;
+
+export type SugarTip = { key: string; text: string; textHi: string };
+
+export type SugarReadingRow = {
+  id: string;
+  type: "sugar" | "bp";
+  value: number;
+  value2: number | null;
+  context: SgContext | null;
+  day: string;
+  dayLabel: string;
+  time: string;
+  level: SgLevel;
+};
+
+export type SugarWeek = {
+  daysLogged: number;
+  sugar: {
+    count: number;
+    inRange: number;
+    pct: number | null;
+    lows: number;
+    veryHigh: number;
+    avgFasting: number | null;
+    avgAfterMeal: number | null;
+  };
+  bp: {
+    count: number;
+    inRange: number;
+    pct: number | null;
+    avgSys: number | null;
+    avgDia: number | null;
+    veryHigh: number;
+  };
+};
+
+export type SugarView = {
+  firstName: string;
+  today: string;
+  todayLabel: string;
+  helpers: { name: string; relation: string }[];
+  conditionsList: SugarCondition[];
+  contexts: SgContext[];
+  defaults: SugarTargets;
+  targetLimits: SugarTargetLimits;
+  lowSteps: SugarTip[];
+  swaps: SugarTip[];
+  footSteps: SugarTip[];
+  a1cTarget: number;
+  plan: {
+    active: boolean;
+    conditions: SugarCondition[];
+    lowRisk: boolean;
+    targets: SugarTargets;
+    targetsBy: string | null;
+    reminderTime: string | null;
+    familyAlerts: boolean;
+    shareFamily: boolean;
+    startLabel: string;
+  } | null;
+  todayReadings: SugarReadingRow[];
+  recent: SugarReadingRow[];
+  alert: SugarAlert | null;
+  week: SugarWeek;
+  last30: {
+    day: string;
+    label: string;
+    sugar: SgLevel | null;
+    bp: SgLevel | null;
+    state: "logged" | "before" | "open" | "blank";
+  }[];
+  chart: {
+    from: string;
+    to: string;
+    sugar: SugarReadingRow[];
+    bp: SugarReadingRow[];
+  };
+  hba1c: {
+    last: { value: number; dayLabel: string } | null;
+    history: { value: number; dayLabel: string }[];
+    dueLabel: string | null;
+    due: boolean;
+  };
+  foot: {
+    lastLabel: string | null;
+    lastResult: "ok" | "concern" | null;
+    doneToday: boolean;
+    due: boolean;
+  };
+  eye: { lastLabel: string | null; due: boolean };
+};
+
+export type SugarAction =
+  | { action: "setup"; conditions: SugarCondition[]; lowRisk?: boolean }
+  | {
+      action: "reading";
+      type: "sugar" | "bp";
+      value: number;
+      value2?: number | null;
+      context?: SgContext | null;
+      takenAt?: string | null;
+    }
+  | { action: "hba1c"; value: number; takenOn: string }
+  | { action: "foot"; result: "ok" | "concern" }
+  | { action: "eye"; day?: string }
+  | { action: "targets"; targets: Partial<SugarTargets> }
+  | {
+      action: "settings";
+      reminderTime?: string | null;
+      familyAlerts?: boolean;
+      shareFamily?: boolean;
+    }
+  | { action: "stop" }
+  | { action: "restart" };
+
+export type SugarState =
+  | "low"
+  | "very_high"
+  | "out_of_range"
+  | "quiet"
+  | "steady"
+  | "new"
+  | "ended";
+export type SugarCallOutcome =
+  | "well"
+  | "advice"
+  | "medicine"
+  | "visit"
+  | "no_answer"
+  | "message";
+
+export type SugarLatest = {
+  value: number;
+  value2: number | null;
+  context: string | null;
+  level: SgLevel;
+  levelLabel: string;
+  dayLabel: string;
+  time: string;
+} | null;
+
+export type SugarPatientRow = {
+  patientUserId: string;
+  name: string;
+  phone: string | null;
+  conditions: SugarCondition[];
+  conditionLabels: string[];
+  lowRisk: boolean;
+  targets: SugarTargets;
+  targetsByYou: boolean;
+  targetsByDoctor: boolean;
+  state: SugarState;
+  stateLabel: string;
+  weight: number;
+  sugar14: { count: number; pct: number | null };
+  bp14: { count: number; pct: number | null };
+  lows14: number;
+  last14: { day: string; label: string; level: SgLevel | null }[];
+  lastSugar: SugarLatest;
+  lastBp: SugarLatest;
+  hba1c: { value: number; dayLabel: string } | null;
+  a1cDue: boolean;
+  footConcern: string | null;
+  startedByYou: boolean;
+  lastCall: {
+    outcome: SugarCallOutcome;
+    outcomeLabel: string;
+    note: string | null;
+    dayLabel: string;
+    byName: string;
+    daysAgo: number;
+  } | null;
+};
+
+export type DoctorSugarCareView = {
+  todayLabel: string;
+  needCall: SugarPatientRow[];
+  others: SugarPatientRow[];
+  counts: {
+    active: number;
+    diabetes: number;
+    bp: number;
+    steady: number;
+    needCall: number;
+    lows: number;
+    a1cDue: number;
+    controlledRate: number | null;
+    judged: number;
+    startedByYou: number;
+    callsMonth: number;
+  };
+  startable: { patientUserId: string; name: string; visitLabel: string }[];
+  conditions: { key: SugarCondition; label: string }[];
+  defaults: SugarTargets;
+  targetLimits: SugarTargetLimits;
+  outcomes: { key: SugarCallOutcome; label: string }[];
+};
+
+export type DoctorSugarAction =
+  | {
+      action: "start";
+      patientUserId: string;
+      conditions: SugarCondition[];
+      lowRisk?: boolean;
+      targets?: Partial<SugarTargets>;
+    }
+  | {
+      action: "targets";
+      patientUserId: string;
+      targets: Partial<SugarTargets>;
+    }
+  | {
+      action: "call";
+      patientUserId: string;
+      outcome: SugarCallOutcome;
+      note?: string;
+    };
+
+export type SugarCareStats = {
+  active: number;
+  diabetes: number;
+  bp: number;
+  steady: number;
+  needHelp: number;
+  lows: number;
+  sugarControlled: number | null;
+  sugarJudged: number;
+  bpControlled: number | null;
+  bpJudged: number;
+  a1cAvg: number | null;
+  a1cCount: number;
+  a1cDue: number;
+};
+
+export type ClinicSugarCareView = {
+  monthLabel: string;
+  controlledPct: number;
+  totals: SugarCareStats & { started: number; callsMonth: number };
+  byOutcome: { key: SugarCallOutcome; label: string; count: number }[];
+  perDoctor: (SugarCareStats & {
     doctor: string;
     started: number;
     calls: number;
