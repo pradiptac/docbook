@@ -5534,6 +5534,8 @@ model MindPlan {
   familyAlerts      Boolean  @default(false)
   /// Plan P2: let the doctors who see the person view their mood, sleep and check scores (never notes). Off unless they turn it on.
   shareDoctors      Boolean  @default(false)
+  /// Plan P3: add how the person is doing (good and low days, sleep) to the monthly family summary. Off unless they turn it on.
+  shareFamily       Boolean  @default(false)
   /// Plan P2: the doctor (DoctorProfile id) who suggested the companion at a visit, if any.
   startedByDoctorId String?
   createdAt         DateTime @default(now())

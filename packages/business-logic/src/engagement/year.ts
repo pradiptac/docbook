@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@docbook/database";
 import { notifyUser } from "./inbox";
 import { quitFactsFor, quitMoney } from "./quit-rewards";
 import { breatheFactsFor } from "./breathe-rewards";
+import { mindFactsFor } from "./mind-rewards";
 import { listRecallCampaigns } from "./recall-campaigns";
 
 /**
@@ -274,6 +275,15 @@ export async function patientYear(
       label: "Breathing checks",
       value: breathe.facts.logged,
       hint: `${breathe.facts.green} green day${breathe.facts.green === 1 ? "" : "s"}`,
+    });
+  // Plan P3: days mood was noted this year on Calm mind.
+  const mind = await mindFactsFor(db, userId, `${year}-01-01`, `${year}-12-31`);
+  if (mind && mind.facts.logged)
+    stats.splice(stats.length - 1, 0, {
+      key: "mind",
+      label: "Mood notes",
+      value: mind.facts.logged,
+      hint: `${mind.facts.checks} two-week check${mind.facts.checks === 1 ? "" : "s"}`,
     });
   let next: NextStep;
   if (nextFollowUp) {

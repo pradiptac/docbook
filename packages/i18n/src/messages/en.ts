@@ -1113,6 +1113,22 @@ export type MessageTree = {
     mindFamilyHint: string;
     mindShare: string;
     mindShareHint: string;
+    mindShareFamily: string;
+    mindShareFamilyHint: string;
+    mindPointsHint: string;
+    mindPrintDiary: string;
+    mindDiaryTitle: string;
+    mindDiaryFor: string;
+    mindDiaryRange: string;
+    mindDiaryWeek: string;
+    mindDiaryAvg: string;
+    mindDiaryDate: string;
+    mindDiaryHours: string;
+    mindDiaryRested: string;
+    mindDiaryMood: string;
+    mindDiaryBack: string;
+    mindDiaryNone: string;
+    mindDiaryTip: string;
     mindPrivate: string;
     mindNotAdvice: string;
     wkVs: string;
@@ -3214,6 +3230,22 @@ export const en: MessageTree = {
     mindFamilyHint: "Linked family get a short note on a very hard day, never your notes or answers",
     mindShare: "Share with my doctors",
     mindShareHint: "Doctors you visit see your mood, sleep and check scores, never your notes. Off unless you turn it on",
+    mindShareFamily: "Share how I'm doing with family",
+    mindShareFamilyHint: "Linked family see your good and low days and average sleep in their monthly summary, never your notes or answers",
+    mindPointsHint: "Earn care points for a full week of mood notes and for each two-week check",
+    mindPrintDiary: "Print my sleep diary",
+    mindDiaryTitle: "My sleep diary",
+    mindDiaryFor: "For {name}",
+    mindDiaryRange: "{from} to {to}",
+    mindDiaryWeek: "Week {from} to {to}",
+    mindDiaryAvg: "Average sleep {time} over {count} nights",
+    mindDiaryDate: "Date",
+    mindDiaryHours: "Sleep",
+    mindDiaryRested: "Rested",
+    mindDiaryMood: "Mood",
+    mindDiaryBack: "Back to Calm mind",
+    mindDiaryNone: "Start Calm mind and note your sleep to keep a sleep diary",
+    mindDiaryTip: "Bring this to your doctor visit. Blank rows are nights you didn't note",
     mindPrivate: "Your mood notes and answers are private",
     mindNotAdvice: "This is a self-care diary, not a diagnosis. It doesn't replace a doctor's advice",
     wkVs: "Last week: {count}",

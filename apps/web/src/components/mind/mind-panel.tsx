@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   Coins,
   Frown,
+  Gift,
   GraduationCap,
   HeartHandshake,
   HeartPulse,
@@ -22,6 +23,7 @@ import {
   Meh,
   Moon,
   PhoneCall,
+  Printer,
   Smile,
   Sparkles,
   Stethoscope,
@@ -1134,6 +1136,7 @@ function SettingsCard({
     reminderTime?: string | null;
     familyAlerts?: boolean;
     shareDoctors?: boolean;
+    shareFamily?: boolean;
   }) => Promise<MindView | null>;
 }) {
   const t = useT();
@@ -1199,6 +1202,21 @@ function SettingsCard({
           onClick={() => onSave({ familyAlerts: !s.familyAlerts })}
         />
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Tile icon={HeartHandshake} tone="bg-hue-rose-soft text-hue-rose" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{t("engage.mindShareFamily")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("engage.mindShareFamilyHint")}
+          </p>
+        </div>
+        <Switch
+          on={s.shareFamily}
+          label={t("engage.mindShareFamily")}
+          disabled={busy}
+          onClick={() => onSave({ shareFamily: !s.shareFamily })}
+        />
+      </div>
     </section>
   );
 }
@@ -1241,6 +1259,17 @@ function Footer({ v }: { v: MindView }) {
   const t = useT();
   return (
     <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+      <Link
+        href="/patient/mind/diary"
+        className="flex w-fit items-center gap-2 font-medium text-primary hover:underline"
+      >
+        <Printer className="size-4" aria-hidden />
+        {t("engage.mindPrintDiary")}
+      </Link>
+      <p className="flex items-center gap-2">
+        <Gift className="size-4 text-hue-peach" aria-hidden />
+        {t("engage.mindPointsHint")}
+      </p>
       <p className="flex items-center gap-2">
         <PhoneCall className="size-4 text-hue-lavender" aria-hidden />
         <a href={`tel:${v.helpline.tel}`} className="hover:underline">
