@@ -3836,6 +3836,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/sugar",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan Q2: Steady sugar across the owner's clinic doctors: sugar and BP control, lows and overdue HbA1c per doctor, calls this month by outcome and the diabetes camp template."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/visit-policy",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF, SUPER_ADMIN)",
@@ -5775,6 +5787,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "List or read my subscription"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/sugar",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan Q2: your patients using Steady sugar: lows, very high readings, readings out of range and quiet patients first, with targets, HbA1c and recent patients to start it for."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/sugar",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan Q2: `{ action: \"start\", patientUserId, conditions: (\"diabetes\" \\| \"bp\")[], lowRisk?, targets? }`, `{ action: \"targets\", patientUserId, targets: { fastingLow?, fastingHigh?, afterMealHigh?, sysHigh?, diaHigh? } }` or `{ action: \"call\", patientUserId, outcome: \"well\" \\| \"advice\" \\| \"medicine\" "
   },
   {
     "method": "GET",

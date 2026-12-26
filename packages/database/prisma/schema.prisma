@@ -5623,9 +5623,12 @@ model SugarPlan {
   familyAlerts      Boolean  @default(false)
   /// active | stopped
   status            String   @default("active")
+  /// Plan Q2: doctor profile that started Steady sugar for the patient at a visit, if any.
+  startedByDoctorId String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
+  @@index([startedByDoctorId])
   @@map("sugar_plan")
 }
 
@@ -5644,4 +5647,20 @@ model SugarCheck {
   @@unique([userId, kind, day])
   @@index([userId, kind])
   @@map("sugar_check")
+}
+
+/// Plan Q2: a doctor's or their team's call to a patient using Steady sugar.
+model SugarCall {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  byUserId        String
+  patientUserId   String
+  /// well | advice | medicine | visit | no_answer | message
+  outcome         String
+  note            String?
+  createdAt       DateTime @default(now())
+
+  @@index([doctorProfileId, createdAt])
+  @@index([patientUserId, createdAt])
+  @@map("sugar_call")
 }
