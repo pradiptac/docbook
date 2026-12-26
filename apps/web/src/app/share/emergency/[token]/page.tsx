@@ -10,6 +10,7 @@ import {
   Pill,
   ShieldAlert,
   ShieldPlus,
+  Wind,
 } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { openEmergencyCard } from "@docbook/business-logic";
@@ -136,6 +137,29 @@ async function Card({ params }: { params: Promise<{ token: string }> }) {
         >
           {c.medicines.length ? c.medicines.join(", ") : "None listed"}
         </Row>
+        {c.breathing ? (
+          <Row
+            icon={Wind}
+            tone="bg-hue-sky-soft text-hue-sky"
+            label={`Breathing plan: ${c.breathing.condition}`}
+          >
+            <p>
+              Reliever:{" "}
+              <span className="font-semibold">{c.breathing.reliever}</span>
+              {c.breathing.preventer
+                ? ` · Preventer: ${c.breathing.preventer}`
+                : ""}
+            </p>
+            <p className="mt-1 text-sm font-medium text-hue-rose">
+              If very breathless:
+            </p>
+            <ol className="list-decimal pl-5 text-sm">
+              {c.breathing.redSteps.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+          </Row>
+        ) : null}
         {c.bloodGroup ? null : (
           <Row
             icon={Droplets}

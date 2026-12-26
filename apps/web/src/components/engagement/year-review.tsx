@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CalendarCheck,
   CigaretteOff,
+  Wind,
   ClipboardCheck,
   ClipboardList,
   Download,
@@ -34,6 +35,7 @@ const LOOK: Record<string, { icon: LucideIcon; tone: string }> = {
   programmes: { icon: ClipboardList, tone: "bg-hue-sky-soft text-hue-sky" },
   points: { icon: Gift, tone: "bg-hue-amber-soft text-hue-amber" },
   tobacco: { icon: CigaretteOff, tone: "bg-hue-mint-soft text-hue-mint" },
+  breathing: { icon: Wind, tone: "bg-hue-sky-soft text-hue-sky" },
   patients: {
     icon: Stethoscope,
     tone: "bg-hue-lavender-soft text-hue-lavender",

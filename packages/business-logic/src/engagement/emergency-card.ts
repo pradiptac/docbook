@@ -4,6 +4,7 @@ import { AuthorizationError } from "../authz/permissions";
 import { assertFamilyMemberOwned } from "../patients/family";
 import { istDateString } from "./dates";
 import { notifyUser } from "./inbox";
+import { breatheEmergencyFacts } from "./breathe-rewards";
 
 /**
  * Plan D1: an emergency card per person (the account holder or a family
@@ -316,7 +317,7 @@ export async function openEmergencyCard(
   if (!/^[0-9a-f]{32}$/.test(token)) return null;
   const c = await db.emergencyCard.findUnique({ where: { token } });
   if (!c || !c.enabled) return null;
-  const [user, member, f] = await Promise.all([
+  const [user, member, f, breathing] = await Promise.all([
     db.user.findUnique({
       where: { id: c.ownerUserId },
       select: { name: true },
@@ -328,6 +329,10 @@ export async function openEmergencyCard(
         })
       : Promise.resolve(null),
     facts(db, c.ownerUserId, c.familyMemberId),
+    // Plan O3: the account holder's breathing plan, if they have one.
+    c.familyMemberId
+      ? Promise.resolve(null)
+      : breatheEmergencyFacts(db, c.ownerUserId),
   ]);
   if (c.familyMemberId && !member) return null;
   const quiet =
@@ -367,6 +372,7 @@ export async function openEmergencyCard(
     medicines: f.medicines,
     contacts: cleanContactsLoose(c.contacts),
     notes: c.notes,
+    breathing,
     updatedAt: c.updatedAt.toISOString(),
   };
 }

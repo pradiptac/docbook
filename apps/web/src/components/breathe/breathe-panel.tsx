@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -23,6 +24,9 @@ import {
   Flower2,
   Minus,
   Plus,
+  Printer,
+  ShieldPlus,
+  Gift,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { BreatheView } from "@docbook/business-logic";
@@ -211,6 +215,10 @@ export function BreathePanel({ initial }: { initial: BreatheView }) {
               void send("settings", { action: "settings", redAlerts })
             }
           />
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Gift className="size-4 shrink-0 text-hue-amber" aria-hidden />
+            {t("engage.breathePointsHint")}
+          </p>
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="size-4 shrink-0" aria-hidden />
             {t("engage.breatheNotAdvice")}
@@ -961,6 +969,22 @@ function ActionPlan({ v }: { v: BreatheView }) {
             </div>
           );
         })}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
+        <Link
+          href="/patient/breathe/card"
+          className="inline-flex items-center gap-2 font-medium text-hue-teal underline-offset-4 hover:underline"
+        >
+          <Printer className="size-4" aria-hidden />
+          {t("engage.breatheCardLink")}
+        </Link>
+        <Link
+          href="/patient/emergency"
+          className="inline-flex items-center gap-2 text-muted-foreground underline-offset-4 hover:underline"
+        >
+          <ShieldPlus className="size-4 text-hue-rose" aria-hidden />
+          {t("engage.breatheEmergencyHint")}
+        </Link>
       </div>
     </section>
   );
