@@ -3599,6 +3599,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/quit-support",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan N2: people trying to quit tobacco across the owner's clinic doctors: quit rates at 30 and 90 days per doctor, calls this month by outcome and the quit tobacco camp template."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/recall",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
@@ -5430,6 +5442,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "Count a use, so your most used replies come first."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/quit-support",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan N2: your patients who are trying to quit tobacco, who may need a call, recent patients you can start a plan with, and the dependence questions."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/quit-support",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan N2: `{ action: \"start\", patientUserId, products, perDay, costPerDay, quitDate, reasons, answers? }`, `{ action: \"dependence\", patientUserId, answers }` or `{ action: \"call\", patientUserId, outcome: \"well\" | \"hard\" | \"using\" | \"no_answer\" | \"message\", note? }`."
   },
   {
     "method": "GET",

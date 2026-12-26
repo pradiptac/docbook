@@ -1,6 +1,6 @@
 {
   "name": "@docbook/web",
-  "version": "0.15.67",
+  "version": "0.15.68",
   "private": true,
   "scripts": {
     "dev": "next dev --port 3000",

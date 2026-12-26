@@ -39,6 +39,7 @@ export * from "./daily-checkin";
 export * from "./falls";
 export * from "./older-care";
 export * from "./quit";
+export * from "./quit-care";
 export * from "./procedures";
 export * from "./health-events";
 export * from "./camp-day";

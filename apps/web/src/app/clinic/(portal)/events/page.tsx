@@ -4,6 +4,7 @@ import { prisma } from "@docbook/database";
 import {
   getOwnedClinic,
   hostEvents,
+  QUIT_CAMP_TEMPLATE,
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
@@ -12,7 +13,7 @@ import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
 import { PageHeader } from "@/components/ui/page-header";
 import { EventsManager } from "@/components/events/events-manager";
 
-async function Content() {
+async function Content({ template }: { template?: string }) {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/clinic/events");
   try {
@@ -43,11 +44,17 @@ async function Content() {
       kinds={data.kinds}
       topics={data.topics}
       branches={data.branches}
+      preset={template === "quit" ? { ...QUIT_CAMP_TEMPLATE } : null}
     />
   );
 }
 
-export default function ClinicEventsPage() {
+export default async function ClinicEventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ template?: string }>;
+}) {
+  const { template } = await searchParams;
   return (
     <>
       <PageHeader
@@ -57,7 +64,7 @@ export default function ClinicEventsPage() {
       <Suspense
         fallback={<div className="h-48 animate-pulse rounded-2xl bg-muted" />}
       >
-        <Content />
+        <Content template={template} />
       </Suspense>
     </>
   );
