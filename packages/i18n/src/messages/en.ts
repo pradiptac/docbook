@@ -1235,6 +1235,87 @@ export type MessageTree = {
     sgLogReadings: string;
     sgLogA1c: string;
     sgPointsHint: string;
+    jtTitle: string;
+    jtIntro: string;
+    jtSetupTitle: string;
+    jtSetupHint: string;
+    jtWhere: string;
+    jtWorse: string;
+    jtStart: string;
+    jtStopped: string;
+    jtRestart: string;
+    jtStop: string;
+    jtEdit: string;
+    jtAtodayTitle: string;
+    jtAtodayHint: string;
+    jtAsoonTitle: string;
+    jtAsoonHint: string;
+    jtFindDoctor: string;
+    jtTodayTitle: string;
+    jtTodayHint: string;
+    jtWhichDay: string;
+    jtToday: string;
+    jtYesterday: string;
+    jtPainScale: string;
+    jtPainAria: string;
+    jtBandmild: string;
+    jtBandmoderate: string;
+    jtBandsevere: string;
+    jtStiff: string;
+    jtStiffnone: string;
+    jtStiffshort: string;
+    jtStifflong: string;
+    jtWalkLabel: string;
+    jtWalkeasy: string;
+    jtWalksome: string;
+    jtWalkhard: string;
+    jtFlags: string;
+    jtFlagsHint: string;
+    jtFlare: string;
+    jtFlareHint: string;
+    jtSave: string;
+    jtSaved: string;
+    jtNotedAlready: string;
+    jtFlareTitle: string;
+    jtFlareIntro: string;
+    jtExTitle: string;
+    jtExHint: string;
+    jtExDone: string;
+    jtExDoneYes: string;
+    jtExUndo: string;
+    jtDoctorPlan: string;
+    jtDoctorPlanHint: string;
+    jtWeekTitle: string;
+    jtWeekHint: string;
+    jtAvgPain: string;
+    jtOf10: string;
+    jtBestDay: string;
+    jtHardDay: string;
+    jtPainN: string;
+    jtExDays: string;
+    jtFlareDays: string;
+    jtTrendLabel: string;
+    jtTrendbetter: string;
+    jtTrendsame: string;
+    jtTrendworse: string;
+    jtTrendNone: string;
+    jtLastWeekAvg: string;
+    jtLast14: string;
+    jtLegendNone: string;
+    jtLegendEx: string;
+    jtChartTitle: string;
+    jtChartEmpty: string;
+    jtTipsTitle: string;
+    jtSettingsTitle: string;
+    jtExTime: string;
+    jtExTimeHint: string;
+    jtReminderOff: string;
+    jtFamily: string;
+    jtFamilyHint: string;
+    jtNoFamily: string;
+    jtPrivate: string;
+    jtNotAdvice: string;
+    jtSince: string;
     mindPrivate: string;
     mindNotAdvice: string;
     wkVs: string;
@@ -3458,6 +3539,87 @@ export const en: MessageTree = {
     sgLogReadings: "{n} readings on {days} days",
     sgLogA1c: "Recent HbA1c",
     sgPointsHint: "Earn care points for a week with readings on 5 days and for each HbA1c you add",
+    jtTitle: "Easy joints",
+    jtIntro: "Note your joint or back pain each day, do a few gentle exercises and see how your week is going",
+    jtSetupTitle: "Set up Easy joints",
+    jtSetupHint: "Pick the joints that trouble you and what makes the pain worse",
+    jtWhere: "Where does it hurt",
+    jtWorse: "What makes it worse",
+    jtStart: "Start",
+    jtStopped: "Easy joints is paused",
+    jtRestart: "Start again",
+    jtStop: "Pause Easy joints",
+    jtEdit: "Change joints",
+    jtAtodayTitle: "Please see a doctor today",
+    jtAtodayHint: "Numbness, weakness, or trouble passing urine or stool with back pain should be checked by a doctor today. Call your doctor or visit the nearest clinic",
+    jtAsoonTitle: "Please see a doctor soon",
+    jtAsoonHint: "This sign is best checked by a doctor in the next day or two. Keep the joint rested and comfortable until then",
+    jtFindDoctor: "Find a doctor",
+    jtTodayTitle: "How is today",
+    jtTodayHint: "Tap the number that matches your pain",
+    jtWhichDay: "Which day",
+    jtToday: "Today",
+    jtYesterday: "Yesterday",
+    jtPainScale: "Pain from 0 to 10",
+    jtPainAria: "Pain {n} of 10, {band}",
+    jtBandmild: "Easy day",
+    jtBandmoderate: "Some pain",
+    jtBandsevere: "A hard day",
+    jtStiff: "Morning stiffness",
+    jtStiffnone: "None",
+    jtStiffshort: "Under 30 min",
+    jtStifflong: "Over 30 min",
+    jtWalkLabel: "Walking today",
+    jtWalkeasy: "Easy",
+    jtWalksome: "A bit hard",
+    jtWalkhard: "Very hard",
+    jtFlags: "Any of these",
+    jtFlagsHint: "Tick any you have today, so we can tell you when to see a doctor",
+    jtFlare: "I am having a flare",
+    jtFlareHint: "A spell when the pain is much worse than usual",
+    jtSave: "Save",
+    jtSaved: "Noted for {day}",
+    jtNotedAlready: "Already noted for {day}. Saving again updates it",
+    jtFlareTitle: "Your flare plan",
+    jtFlareIntro: "Hard days pass. These steps help the joint settle",
+    jtExTitle: "Today's exercises",
+    jtExHint: "Go slowly and stop if the pain gets sharp. Tap an exercise to see how",
+    jtExDone: "Done today",
+    jtExDoneYes: "Done for today",
+    jtExUndo: "Not done yet",
+    jtDoctorPlan: "Your doctor's exercise plan",
+    jtDoctorPlanHint: "Follow your doctor's plan first. The moves here are extra",
+    jtWeekTitle: "Last 7 days",
+    jtWeekHint: "{n} of 7 days noted",
+    jtAvgPain: "Average pain",
+    jtOf10: "{n} of 10",
+    jtBestDay: "Best day",
+    jtHardDay: "Hardest day",
+    jtPainN: "Pain {n}",
+    jtExDays: "Exercise days",
+    jtFlareDays: "Flare days",
+    jtTrendLabel: "Against last week",
+    jtTrendbetter: "Better than last week",
+    jtTrendsame: "Same as last week",
+    jtTrendworse: "Harder than last week",
+    jtTrendNone: "Note a few days to see your trend",
+    jtLastWeekAvg: "Last week {n} of 10",
+    jtLast14: "Last 14 days",
+    jtLegendNone: "Not noted",
+    jtLegendEx: "Exercised",
+    jtChartTitle: "Pain over 30 days",
+    jtChartEmpty: "Your chart fills in as you note your pain",
+    jtTipsTitle: "Comfort tips",
+    jtSettingsTitle: "Reminders and family",
+    jtExTime: "Exercise reminder",
+    jtExTimeHint: "Once a day, if you have not ticked your exercises",
+    jtReminderOff: "Off",
+    jtFamily: "Tell my family after a few hard days or a warning sign",
+    jtFamilyHint: "Linked family get a short note, never your pain numbers",
+    jtNoFamily: "Link a family member in Family care to use this",
+    jtPrivate: "Your pain notes are private to you",
+    jtNotAdvice: "This helps you keep track. It doesn't replace your doctor's advice",
+    jtSince: "Since {day}",
     mindPrivate: "Your mood notes and answers are private",
     mindNotAdvice: "This is a self-care diary, not a diagnosis. It doesn't replace a doctor's advice",
     wkVs: "Last week: {count}",

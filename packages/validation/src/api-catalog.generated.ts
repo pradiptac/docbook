@@ -7393,6 +7393,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/joints",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan R1: Easy joints: the chosen joints, today's pain note, the daily home exercises, the last 7, 14 and 30 days, warning signs, the flare plan, comfort tips and settings."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/joints",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan R1: `{ action: \"setup\", areas: (\"knee\" \\| \"back\" \\| \"neck\" \\| \"shoulder\" \\| \"hip\" \\| \"ankle\")[], worseWith?: (\"stairs\" \\| \"sitting\" \\| \"standing\" \\| \"walking\" \\| \"bending\" \\| \"morning\" \\| \"cold\")[] }`, `{ action: \"day\", pain: 0-10, stiffness?: \"none\" \\| \"short\" \\| \"long\", walk?: \"e"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/lab-bookings",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",

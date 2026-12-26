@@ -50,6 +50,7 @@ export * from "./mind-rewards";
 export * from "./sugar";
 export * from "./sugar-care";
 export * from "./sugar-rewards";
+export * from "./joints";
 export * from "./procedures";
 export * from "./health-events";
 export * from "./camp-day";
