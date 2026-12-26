@@ -5623,6 +5623,8 @@ model SugarPlan {
   familyAlerts      Boolean  @default(false)
   /// active | stopped
   status            String   @default("active")
+  /// Plan Q3: linked family see averages and HbA1c in the monthly summary (otherwise only the share in range).
+  shareFamily       Boolean  @default(false)
   /// Plan Q2: doctor profile that started Steady sugar for the patient at a visit, if any.
   startedByDoctorId String?
   createdAt         DateTime @default(now())

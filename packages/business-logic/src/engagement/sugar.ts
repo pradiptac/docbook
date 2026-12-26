@@ -419,6 +419,7 @@ async function sugarView(db: PrismaClient, userId: string, now: Date) {
             : null,
           reminderTime: plan.reminderTime,
           familyAlerts: plan.familyAlerts,
+          shareFamily: plan.shareFamily,
           startLabel: dayLabel(startDay),
         }
       : null,
@@ -518,6 +519,7 @@ export type SugarAction = {
   targets?: unknown;
   reminderTime?: unknown;
   familyAlerts?: unknown;
+  shareFamily?: unknown;
 };
 
 async function claim(db: PrismaClient, userId: string, key: string, now: Date) {
@@ -610,7 +612,7 @@ async function logReading(
 /**
  * `{ action: "setup", conditions, lowRisk? }`, `{ action: "reading", type, value, value2?, context?, takenAt? }`,
  * `{ action: "hba1c", value, takenOn }`, `{ action: "foot", result }`, `{ action: "eye", day? }`,
- * `{ action: "targets", targets }`, `{ action: "settings", reminderTime?, familyAlerts? }`,
+ * `{ action: "targets", targets }`, `{ action: "settings", reminderTime?, familyAlerts?, shareFamily? }`,
  * `{ action: "stop" }` or `{ action: "restart" }`.
  */
 export async function updateMySugar(
@@ -703,7 +705,11 @@ export async function updateMySugar(
     }
     case "settings": {
       await activePlan(db, userId);
-      const data: { reminderTime?: string | null; familyAlerts?: boolean } = {};
+      const data: {
+        reminderTime?: string | null;
+        familyAlerts?: boolean;
+        shareFamily?: boolean;
+      } = {};
       if ("reminderTime" in input) {
         if (input.reminderTime == null || input.reminderTime === "")
           data.reminderTime = null;
@@ -713,6 +719,8 @@ export async function updateMySugar(
       }
       if (typeof input.familyAlerts === "boolean")
         data.familyAlerts = input.familyAlerts;
+      if (typeof input.shareFamily === "boolean")
+        data.shareFamily = input.shareFamily;
       if (!Object.keys(data).length) throw bad("Nothing to change.");
       await db.sugarPlan.update({ where: { userId }, data });
       break;

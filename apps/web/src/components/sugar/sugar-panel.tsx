@@ -11,12 +11,15 @@ import {
   Droplet,
   Eye,
   Footprints,
+  Gift,
   Gauge,
   HeartHandshake,
   HeartPulse,
   Info,
   Lock,
   PhoneCall,
+  Printer,
+  Users,
   Salad,
   Syringe,
   Target,
@@ -1290,6 +1293,26 @@ function SettingsCard({ v, busy, send }: Props) {
           }
         />
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Tile icon={Users} tone="bg-hue-lavender-soft text-hue-lavender" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{t("engage.sgShareNums")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("engage.sgShareNumsHint")}
+          </p>
+        </div>
+        <Switch
+          on={p.shareFamily}
+          label={t("engage.sgShareNums")}
+          disabled={busy === "settings"}
+          onClick={() =>
+            send("settings", {
+              action: "settings",
+              shareFamily: !p.shareFamily,
+            })
+          }
+        />
+      </div>
     </Card>
   );
 }
@@ -1305,6 +1328,17 @@ function Footer({ v, busy, send }: Props) {
         <HeartPulse className="size-4" aria-hidden />
         {t("engage.sgRecord")}
       </Link>
+      <Link
+        href="/patient/sugar/log"
+        className="flex w-fit items-center gap-2 font-medium text-primary hover:underline"
+      >
+        <Printer className="size-4" aria-hidden />
+        {t("engage.sgPrintLog")}
+      </Link>
+      <p className="flex items-center gap-2">
+        <Gift className="size-4 text-hue-peach" aria-hidden />
+        {t("engage.sgPointsHint")}
+      </p>
       <p className="flex items-center gap-2">
         <Lock className="size-4 text-hue-teal" aria-hidden />
         {t("engage.sgPrivate")}

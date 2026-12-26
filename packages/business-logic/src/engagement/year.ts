@@ -3,6 +3,7 @@ import { notifyUser } from "./inbox";
 import { quitFactsFor, quitMoney } from "./quit-rewards";
 import { breatheFactsFor } from "./breathe-rewards";
 import { mindFactsFor } from "./mind-rewards";
+import { sugarFactsFor } from "./sugar-rewards";
 import { listRecallCampaigns } from "./recall-campaigns";
 
 /**
@@ -285,6 +286,23 @@ export async function patientYear(
       value: mind.facts.logged,
       hint: `${mind.facts.checks} two-week check${mind.facts.checks === 1 ? "" : "s"}`,
     });
+  // Plan Q3: sugar and BP readings this year on Steady sugar.
+  const sugar = await sugarFactsFor(
+    db,
+    userId,
+    `${year}-01-01`,
+    `${year}-12-31`,
+  );
+  if (sugar && sugar.facts.readings) {
+    const f = sugar.facts;
+    const judged = f.sugar + f.bp;
+    stats.splice(stats.length - 1, 0, {
+      key: "sugar",
+      label: "Sugar and BP readings",
+      value: f.readings,
+      hint: `${judged ? Math.round(((f.sugarIn + f.bpIn) / judged) * 100) : 0}% in range`,
+    });
+  }
   let next: NextStep;
   if (nextFollowUp) {
     const d = nextFollowUp.doctor;

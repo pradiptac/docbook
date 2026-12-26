@@ -6,6 +6,7 @@ import {
   CigaretteOff,
   Wind,
   Leaf,
+  Droplet,
   ClipboardCheck,
   ClipboardList,
   Download,
@@ -38,6 +39,7 @@ const LOOK: Record<string, { icon: LucideIcon; tone: string }> = {
   tobacco: { icon: CigaretteOff, tone: "bg-hue-mint-soft text-hue-mint" },
   breathing: { icon: Wind, tone: "bg-hue-sky-soft text-hue-sky" },
   mind: { icon: Leaf, tone: "bg-hue-mint-soft text-hue-mint" },
+  sugar: { icon: Droplet, tone: "bg-hue-rose-soft text-hue-rose" },
   patients: {
     icon: Stethoscope,
     tone: "bg-hue-lavender-soft text-hue-lavender",
