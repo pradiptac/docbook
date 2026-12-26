@@ -4,6 +4,7 @@ import { quitFactsFor, quitMoney } from "./quit-rewards";
 import { breatheFactsFor } from "./breathe-rewards";
 import { mindFactsFor } from "./mind-rewards";
 import { sugarFactsFor } from "./sugar-rewards";
+import { jointFactsFor } from "./joint-rewards";
 import { listRecallCampaigns } from "./recall-campaigns";
 
 /**
@@ -303,6 +304,20 @@ export async function patientYear(
       hint: `${judged ? Math.round(((f.sugarIn + f.bpIn) / judged) * 100) : 0}% in range`,
     });
   }
+  // Plan R3: days joint pain was noted this year on Easy joints.
+  const joints = await jointFactsFor(
+    db,
+    userId,
+    `${year}-01-01`,
+    `${year}-12-31`,
+  );
+  if (joints && joints.facts.daysNoted)
+    stats.splice(stats.length - 1, 0, {
+      key: "joints",
+      label: "Joint pain notes",
+      value: joints.facts.daysNoted,
+      hint: `${joints.facts.exerciseDays} exercise day${joints.facts.exerciseDays === 1 ? "" : "s"}`,
+    });
   let next: NextStep;
   if (nextFollowUp) {
     const d = nextFollowUp.doctor;

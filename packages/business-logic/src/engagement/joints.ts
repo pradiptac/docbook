@@ -483,6 +483,8 @@ async function jointView(db: PrismaClient, userId: string, now: Date) {
           worseWith: plan.worseWith as JtWorse[],
           exerciseTime: plan.exerciseTime,
           familyAlerts: plan.familyAlerts,
+          // Plan R3: pain numbers in the monthly family summary.
+          shareFamily: plan.shareFamily,
           startLabel: dayLabel(startDay),
           // Plan R2: the doctor who started it and the review they set.
           startedBy: startedBy
@@ -577,6 +579,7 @@ export type JointsAction = {
   done?: unknown;
   exerciseTime?: unknown;
   familyAlerts?: unknown;
+  shareFamily?: unknown;
 };
 
 async function claim(db: PrismaClient, userId: string, key: string, now: Date) {
@@ -665,7 +668,7 @@ async function familyNote(
 
 /**
  * `{ action: "setup", areas, worseWith? }`, `{ action: "day", pain, stiffness?, walk?, flare?, warnings?, day? }`,
- * `{ action: "exercised", done, day? }`, `{ action: "settings", exerciseTime?, familyAlerts? }`,
+ * `{ action: "exercised", done, day? }`, `{ action: "settings", exerciseTime?, familyAlerts?, shareFamily? }`,
  * `{ action: "stop" }` or `{ action: "restart" }`.
  */
 export async function updateMyJoints(
@@ -766,7 +769,11 @@ export async function updateMyJoints(
     }
     case "settings": {
       await activePlan(db, userId);
-      const data: { exerciseTime?: string | null; familyAlerts?: boolean } = {};
+      const data: {
+        exerciseTime?: string | null;
+        familyAlerts?: boolean;
+        shareFamily?: boolean;
+      } = {};
       if ("exerciseTime" in input) {
         if (input.exerciseTime == null || input.exerciseTime === "")
           data.exerciseTime = null;
@@ -776,6 +783,8 @@ export async function updateMyJoints(
       }
       if (typeof input.familyAlerts === "boolean")
         data.familyAlerts = input.familyAlerts;
+      if (typeof input.shareFamily === "boolean")
+        data.shareFamily = input.shareFamily;
       if (!Object.keys(data).length) throw bad("Nothing to change.");
       await db.jointPlan.update({ where: { userId }, data });
       break;

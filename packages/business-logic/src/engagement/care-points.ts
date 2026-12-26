@@ -9,6 +9,7 @@ import { quitEarnings } from "./quit-rewards";
 import { breatheEarnings } from "./breathe-rewards";
 import { mindEarnings } from "./mind-rewards";
 import { sugarEarnings } from "./sugar-rewards";
+import { jointEarnings } from "./joint-rewards";
 
 /**
  * Care points: patients earn points for looking after their health (visits,
@@ -58,6 +59,8 @@ export function pointsTable(perVisit: number) {
     mindCheck: Math.max(1, Math.round(perVisit / 4)),
     sugarWeek: Math.max(1, Math.round(perVisit / 4)),
     sugarA1c: Math.max(1, Math.round(perVisit / 2)),
+    jointWeek: Math.max(1, Math.round(perVisit / 4)),
+    jointDiary: Math.max(1, Math.round(perVisit / 4)),
   } as const;
 }
 export type EarnReason = keyof ReturnType<typeof pointsTable>;
@@ -88,6 +91,8 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
   mindCheck: "Two-week mood check done",
   sugarWeek: "A steady week of sugar and BP readings",
   sugarA1c: "HbA1c test recorded",
+  jointWeek: "A week of joint exercises",
+  jointDiary: "A steady week of pain notes",
   redeemed: "Turned into a discount code",
 };
 
@@ -321,6 +326,9 @@ export async function syncCarePoints(
     add(e.reason, e.refId, e.at);
   // Plan Q3: a week with sugar or BP readings on 5 days and each HbA1c (at most one every 80 days).
   for (const e of await sugarEarnings(db, userId, since, now))
+    add(e.reason, e.refId, e.at);
+  // Plan R3: a week with the joint exercises ticked on 4 days, and one with pain noted on 5 days.
+  for (const e of await jointEarnings(db, userId, since, now))
     add(e.reason, e.refId, e.at);
   if (!rows.length) return 0;
   const before = await pointsBalance(db, userId);

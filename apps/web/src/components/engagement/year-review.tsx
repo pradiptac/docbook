@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  Bone,
   Activity,
   ArrowRight,
   CalendarCheck,
@@ -40,6 +41,7 @@ const LOOK: Record<string, { icon: LucideIcon; tone: string }> = {
   breathing: { icon: Wind, tone: "bg-hue-sky-soft text-hue-sky" },
   mind: { icon: Leaf, tone: "bg-hue-mint-soft text-hue-mint" },
   sugar: { icon: Droplet, tone: "bg-hue-rose-soft text-hue-rose" },
+  joints: { icon: Bone, tone: "bg-hue-teal-soft text-hue-teal" },
   patients: {
     icon: Stethoscope,
     tone: "bg-hue-lavender-soft text-hue-lavender",

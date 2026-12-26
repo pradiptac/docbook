@@ -14,6 +14,7 @@ import {
   Flame,
   Footprints,
   Frown,
+  Gift,
   HeartHandshake,
   Info,
   Lightbulb,
@@ -23,12 +24,14 @@ import {
   Minus,
   PersonStanding,
   PhoneCall,
+  Printer,
   Smile,
   Stethoscope,
   ThumbsUp,
   TrendingDown,
   TrendingUp,
   UserRound,
+  Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { JointsView } from "@docbook/business-logic";
@@ -1214,6 +1217,26 @@ function SettingsCard({ v, busy, send }: Props) {
           }
         />
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Tile icon={Users} tone="bg-hue-lavender-soft text-hue-lavender" />
+        <div className="min-w-[10rem] flex-1">
+          <p className="font-semibold">{t("engage.jtShareNums")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("engage.jtShareNumsHint")}
+          </p>
+        </div>
+        <Switch
+          on={p.shareFamily}
+          label={t("engage.jtShareNums")}
+          disabled={busy === "settings"}
+          onClick={() =>
+            send("settings", {
+              action: "settings",
+              shareFamily: !p.shareFamily,
+            })
+          }
+        />
+      </div>
     </Card>
   );
 }
@@ -1222,6 +1245,18 @@ function Footer({ v, busy, send, onEdit }: Props & { onEdit: () => void }) {
   const t = useT();
   return (
     <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+      <Link
+        href="/patient/joints/diary"
+        className="flex w-fit items-center gap-2 font-medium text-primary hover:underline"
+        data-testid="jt-diary-link"
+      >
+        <Printer className="size-4" aria-hidden />
+        {t("engage.jtPrintDiary")}
+      </Link>
+      <p className="flex items-start gap-2">
+        <Gift className="mt-0.5 size-4 shrink-0 text-hue-peach" aria-hidden />
+        {t("engage.jtPointsHint")}
+      </p>
       <p className="flex items-start gap-2">
         <Lock className="mt-0.5 size-4 shrink-0 text-hue-teal" aria-hidden />
         {t("engage.jtPrivate")}

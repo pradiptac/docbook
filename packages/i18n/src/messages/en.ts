@@ -1318,6 +1318,29 @@ export type MessageTree = {
     jtSince: string;
     jtReviewOn: string;
     jtStartedBy: string;
+    jtShareNums: string;
+    jtShareNumsHint: string;
+    jtPrintDiary: string;
+    jtPointsHint: string;
+    jtDiaryBack: string;
+    jtDiaryPrint: string;
+    jtDiaryTitle: string;
+    jtDiaryNone: string;
+    jtDiaryFor: string;
+    jtDiaryEmpty: string;
+    jtDiaryDays: string;
+    jtDiaryMix: string;
+    jtDiaryWarnDays: string;
+    jtDiaryAreas: string;
+    jtDiaryWorse: string;
+    jtDiaryPain: string;
+    jtDiaryStiff: string;
+    jtDiaryWalk: string;
+    jtDiaryEx: string;
+    jtDiaryNotes: string;
+    jtDiaryFlare: string;
+    jtDiaryExYes: string;
+    jtDiaryExNo: string;
     mindPrivate: string;
     mindNotAdvice: string;
     wkVs: string;
@@ -3624,6 +3647,29 @@ export const en: MessageTree = {
     jtSince: "Since {day}",
     jtReviewOn: "Your doctor will review on {day}",
     jtStartedBy: "Started by {doctor}",
+    jtShareNums: "Show my pain numbers in the monthly family summary",
+    jtShareNumsHint: "Family always see how many days you noted your pain and did the exercises. Turn this on to also show your average pain, hard days and flare days",
+    jtPrintDiary: "Printable diary",
+    jtPointsHint: "Earn care points for a week with the exercises done on 4 days and a week with pain noted on 5 days",
+    jtDiaryBack: "Back to Easy joints",
+    jtDiaryPrint: "Print the diary",
+    jtDiaryTitle: "Joint pain diary",
+    jtDiaryNone: "Start Easy joints to keep a diary you can print for your doctor",
+    jtDiaryFor: "{name} · {from} to {to}",
+    jtDiaryEmpty: "No pain notes in the last 30 days",
+    jtDiaryDays: "Days noted",
+    jtDiaryMix: "Easy · some pain · hard days",
+    jtDiaryWarnDays: "Days with a warning sign",
+    jtDiaryAreas: "Joints",
+    jtDiaryWorse: "Worse with",
+    jtDiaryPain: "Pain",
+    jtDiaryStiff: "Stiffness",
+    jtDiaryWalk: "Walking",
+    jtDiaryEx: "Exercises",
+    jtDiaryNotes: "Flare and warning signs",
+    jtDiaryFlare: "Flare",
+    jtDiaryExYes: "Done",
+    jtDiaryExNo: "Not done",
     mindPrivate: "Your mood notes and answers are private",
     mindNotAdvice: "This is a self-care diary, not a diagnosis. It doesn't replace a doctor's advice",
     wkVs: "Last week: {count}",

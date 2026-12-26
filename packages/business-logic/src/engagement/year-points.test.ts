@@ -68,6 +68,8 @@ describe("care points", () => {
       mindCheck: 5,
       sugarWeek: 5,
       sugarA1c: 10,
+      jointWeek: 5,
+      jointDiary: 5,
     });
     expect(pointsTable(1).reading).toBe(1);
   });
