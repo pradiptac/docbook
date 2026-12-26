@@ -8,6 +8,7 @@ import {
   BREATHE_CAMP_TEMPLATE,
   MIND_CAMP_TEMPLATE,
   SUGAR_CAMP_TEMPLATE,
+  JOINT_CAMP_TEMPLATE,
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
@@ -56,7 +57,9 @@ async function Content({ template }: { template?: string }) {
               ? { ...MIND_CAMP_TEMPLATE }
               : template === "sugar"
                 ? { ...SUGAR_CAMP_TEMPLATE }
-                : null
+                : template === "joints"
+                  ? { ...JOINT_CAMP_TEMPLATE }
+                  : null
       }
     />
   );

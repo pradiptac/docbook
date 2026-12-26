@@ -1316,6 +1316,8 @@ export type MessageTree = {
     jtPrivate: string;
     jtNotAdvice: string;
     jtSince: string;
+    jtReviewOn: string;
+    jtStartedBy: string;
     mindPrivate: string;
     mindNotAdvice: string;
     wkVs: string;
@@ -3620,6 +3622,8 @@ export const en: MessageTree = {
     jtPrivate: "Your pain notes are private to you",
     jtNotAdvice: "This helps you keep track. It doesn't replace your doctor's advice",
     jtSince: "Since {day}",
+    jtReviewOn: "Your doctor will review on {day}",
+    jtStartedBy: "Started by {doctor}",
     mindPrivate: "Your mood notes and answers are private",
     mindNotAdvice: "This is a self-care diary, not a diagnosis. It doesn't replace a doctor's advice",
     wkVs: "Last week: {count}",
