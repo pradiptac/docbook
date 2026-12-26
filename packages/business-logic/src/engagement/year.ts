@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@docbook/database";
 import { notifyUser } from "./inbox";
 import { quitFactsFor, quitMoney } from "./quit-rewards";
+import { breatheFactsFor } from "./breathe-rewards";
 import { listRecallCampaigns } from "./recall-campaigns";
 
 /**
@@ -259,6 +260,20 @@ export async function patientYear(
       hint: quit.facts.saved
         ? `${quitMoney(quit.facts.saved)} saved`
         : undefined,
+    });
+  // Plan O3: days breathing was noted this year on a breathing plan.
+  const breathe = await breatheFactsFor(
+    db,
+    userId,
+    `${year}-01-01`,
+    `${year}-12-31`,
+  );
+  if (breathe && breathe.facts.logged)
+    stats.splice(stats.length - 1, 0, {
+      key: "breathing",
+      label: "Breathing checks",
+      value: breathe.facts.logged,
+      hint: `${breathe.facts.green} green day${breathe.facts.green === 1 ? "" : "s"}`,
     });
   let next: NextStep;
   if (nextFollowUp) {

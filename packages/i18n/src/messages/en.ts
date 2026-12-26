@@ -1003,6 +1003,21 @@ export type MessageTree = {
     breatheEnded: string;
     breatheRestart: string;
     breatheNotAdvice: string;
+    breatheCardLink: string;
+    breatheCardTitle: string;
+    breatheCardFor: string;
+    breatheCardPrint: string;
+    breatheCardBack: string;
+    breatheCardMeds: string;
+    breatheCardReliever: string;
+    breatheCardPreventer: string;
+    breatheCardPeak: string;
+    breatheCardDoctor: string;
+    breatheCardReviewed: string;
+    breatheCardNone: string;
+    breatheCardKeep: string;
+    breatheEmergencyHint: string;
+    breathePointsHint: string;
     wkVs: string;
     wkOpen: string;
     hcTitle: string;
@@ -2986,12 +3001,27 @@ export const en: MessageTree = {
     breatheLpartlyHint: "Worth mentioning at your next visit",
     breatheLpoorHint: "Please talk to your doctor soon about your plan",
     breatheFamily: "Tell my family on a red day",
-    breatheFamilyHint: "Linked family get a note when you mark the red zone",
+    breatheFamilyHint: "Linked family get a note on a red day, and a short breathing line in their monthly summary",
     breatheEdit: "Edit plan",
     breatheStop: "Stop the breathing plan",
     breatheEnded: "Your breathing plan is stopped",
     breatheRestart: "Start again",
     breatheNotAdvice: "This helps you follow your doctor's plan. It doesn't replace their advice",
+    breatheCardLink: "Print my action plan",
+    breatheCardTitle: "My breathing action plan",
+    breatheCardFor: "For {name}",
+    breatheCardPrint: "Print",
+    breatheCardBack: "Back to Breathe easy",
+    breatheCardMeds: "My medicines",
+    breatheCardReliever: "Reliever (quick relief)",
+    breatheCardPreventer: "Preventer (every day)",
+    breatheCardPeak: "Peak flow (L/min)",
+    breatheCardDoctor: "My doctor",
+    breatheCardReviewed: "Reviewed {date}",
+    breatheCardNone: "Make your breathing plan first, then you can print it.",
+    breatheCardKeep: "Keep this card with your inhaler and show it to anyone helping you",
+    breatheEmergencyHint: "Your reliever and red-zone steps show on your emergency card",
+    breathePointsHint: "Earn care points for a full week of breathing checks and for each monthly check",
     wkVs: "Last week: {count}",
     wkOpen: "See your week",
     hcTitle: "Health checks",
