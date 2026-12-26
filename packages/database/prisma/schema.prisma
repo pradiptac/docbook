@@ -4600,6 +4600,22 @@ model FallRiskCheck {
   @@map("fall_risk_check")
 }
 
+/// Plan M3: a doctor's (or their team's) call to an older patient flagged for a look.
+model OlderCareCall {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  byUserId        String
+  patientUserId   String
+  /// fine | needs_visit | booked | no_answer | message
+  outcome         String
+  note            String?
+  createdAt       DateTime @default(now())
+
+  @@index([doctorProfileId, createdAt])
+  @@index([patientUserId, createdAt])
+  @@map("older_care_call")
+}
+
 /// Something the patient wants to ask the doctor next time.
 model VisitQuestion {
   id                String    @id @default(cuid())
