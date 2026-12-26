@@ -5666,3 +5666,53 @@ model SugarCall {
   @@index([patientUserId, createdAt])
   @@map("sugar_call")
 }
+
+/// Plan R1: Easy joints, a companion for joint and back pain (one per person).
+model JointPlan {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  /// knee | back | neck | shoulder | hip | ankle (one or more)
+  areas             String[]
+  /// What makes it worse: stairs | sitting | standing | walking | bending | morning | cold
+  worseWith         String[]
+  /// "HH:MM" daily exercise reminder, or null.
+  exerciseTime      String?
+  /// Tell linked family after a run of hard days or a warning sign (no numbers).
+  familyAlerts      Boolean  @default(false)
+  /// active | stopped
+  status            String   @default("active")
+  /// Plan R2: doctor profile that started Easy joints for the patient at a visit, if any.
+  startedByDoctorId String?
+  /// Plan R2: IST day "YYYY-MM-DD" the doctor wants to review progress, if any.
+  reviewDay         String?
+  /// Plan R3: linked family see the weekly summary.
+  shareFamily       Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([startedByDoctorId])
+  @@map("joint_plan")
+}
+
+/// Plan R1: one day of joint pain noted on Easy joints.
+model JointDay {
+  id        String   @id @default(cuid())
+  userId    String
+  /// IST day "YYYY-MM-DD".
+  day       String
+  /// 0 (no pain) to 10 (worst pain); null when only the exercise was ticked
+  pain      Int?
+  /// Morning stiffness: none | short (under 30 min) | long (over 30 min)
+  stiffness String?
+  /// Walking today: easy | some | hard
+  walk      String?
+  exercised Boolean  @default(false)
+  flare     Boolean  @default(false)
+  /// Warning signs ticked (keys of JT_RED_FLAGS).
+  warnings  String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, day])
+  @@map("joint_day")
+}
