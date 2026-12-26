@@ -87,11 +87,11 @@ describe("Plan N3: rewards and staying quit", () => {
       ),
     ).toBeNull();
     const text = familySummaryText("Asha", {
-      checkinDays: 0,
+      checkinDays: null,
       checked: 0,
       unwell: 0,
-      falls: 0,
-      safety: 0,
+      falls: [],
+      safety: null,
       riskDue: false,
       riskScore: null,
       older: false,

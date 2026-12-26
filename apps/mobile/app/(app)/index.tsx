@@ -13,6 +13,7 @@ import { useT } from "@/lib/i18n/locale";
 import { GuestHome } from "@/components/guest-home";
 import { SimpleHome } from "@/components/simple-home";
 import { CheckinCard } from "@/components/older-care";
+import { QuitCard } from "@/components/quit";
 import { DailyTipCard, MomentsCard, WeekCard } from "@/components/habits";
 import { useSimpleMode } from "@/lib/simple-mode";
 import { useSession } from "@/lib/session";
@@ -147,6 +148,7 @@ export default function HomeScreen() {
       ))}
 
       <CheckinCard />
+      <QuitCard />
       <WeekCard />
       <MomentsCard />
       <DailyTipCard />
