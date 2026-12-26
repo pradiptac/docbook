@@ -5600,3 +5600,48 @@ model MindCall {
   @@index([patientUserId, createdAt])
   @@map("mind_call")
 }
+
+/// Plan Q1: Steady sugar, a diabetes and blood pressure companion. Readings live in vital_reading and HbA1c in lab_value.
+model SugarPlan {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  /// diabetes | bp (one or both)
+  conditions        String[]
+  /// Takes insulin or a medicine that can bring sugar down too far (lows are more likely).
+  lowRisk           Boolean  @default(false)
+  /// Personal targets (mg/dL and mmHg). Safe defaults until the person or their doctor changes them.
+  fastingLow        Int      @default(80)
+  fastingHigh       Int      @default(130)
+  afterMealHigh     Int      @default(180)
+  sysHigh           Int      @default(140)
+  diaHigh           Int      @default(90)
+  /// Doctor profile that last set the targets, if any.
+  targetsByDoctorId String?
+  /// "HH:MM" daily reminder to log a reading, or null.
+  reminderTime      String?
+  /// Tell linked family when a reading is very low or very high (no numbers).
+  familyAlerts      Boolean  @default(false)
+  /// active | stopped
+  status            String   @default("active")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("sugar_plan")
+}
+
+/// Plan Q1: a foot self-check or an eye test noted on Steady sugar.
+model SugarCheck {
+  id        String   @id @default(cuid())
+  userId    String
+  /// foot | eye
+  kind      String
+  /// IST day "YYYY-MM-DD".
+  day       String
+  /// foot: ok | concern; eye: done
+  result    String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, day])
+  @@index([userId, kind])
+  @@map("sugar_check")
+}

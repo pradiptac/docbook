@@ -8316,6 +8316,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/sugar",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan Q1: Steady sugar: today's readings, the last 7 and 30 days against personal targets, HbA1c, foot and eye checks and settings."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/sugar",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan Q1: `{ action: \"setup\", conditions: (\"diabetes\" \\| \"bp\")[], lowRisk? }`, `{ action: \"reading\", type: \"sugar\" \\| \"bp\", value, value2? (BP lower number), context? (\"fasting\" \\| \"after_meal\" \\| \"random\"), takenAt? }`, `{ action: \"hba1c\", value, takenOn: \"YYYY-MM-DD\" }`, `{ action: \"foot\", resu"
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/timeline",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",
