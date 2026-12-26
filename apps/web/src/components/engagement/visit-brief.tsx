@@ -22,6 +22,7 @@ import {
   Gauge,
   Bandage,
   Tent,
+  Dumbbell,
 } from "lucide-react";
 import type { BriefKey, BriefPoint, VisitBrief } from "@docbook/business-logic";
 
@@ -43,6 +44,7 @@ const ICON: Record<BriefKey, typeof Pill> = {
   checks: Gauge,
   procedure: Bandage,
   camp: Tent,
+  homeplan: Dumbbell,
   questions: MessageCircleQuestion,
 };
 

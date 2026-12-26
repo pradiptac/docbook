@@ -706,6 +706,8 @@ export const pa: MessageTree = {
     wkNext: "ਅਗਲੇ ਹਫ਼ਤੇ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
     wkNoWin: "ਸੋਮਵਾਰ ਤੋਂ ਨਵਾਂ ਹਫ਼ਤਾ। ਛੋਟੇ ਕਦਮ ਵੀ ਮਾਇਨੇ ਰੱਖਦੇ ਹਨ।",
     wkNextVisit: "ਅਗਲੀ ਮੁਲਾਕਾਤ",
+    wkHomePlans: "ਇਸ ਹਫ਼ਤੇ ਦੇ ਘਰੇਲੂ ਪਲਾਨ",
+    wkPlanDays: "{days} ਵਿੱਚੋਂ {logged} ਦਿਨ ਦਰਜ",
     wkVs: "ਪਿਛਲਾ ਹਫ਼ਤਾ: {count}",
     wkOpen: "ਆਪਣਾ ਹਫ਼ਤਾ ਦੇਖੋ",
     hcTitle: "ਸਿਹਤ ਜਾਂਚ",

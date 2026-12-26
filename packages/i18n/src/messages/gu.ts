@@ -706,6 +706,8 @@ export const gu: MessageTree = {
     wkNext: "આવતા અઠવાડિયે અજમાવો",
     wkNoWin: "સોમવારથી નવું અઠવાડિયું. નાના પગલાં પણ મહત્વના છે.",
     wkNextVisit: "આગલી મુલાકાત",
+    wkHomePlans: "આ અઠવાડિયાના ઘરના પ્લાન",
+    wkPlanDays: "{days} માંથી {logged} દિવસ નોંધાયા",
     wkVs: "ગયું અઠવાડિયું: {count}",
     wkOpen: "તમારું અઠવાડિયું જુઓ",
     hcTitle: "આરોગ્ય તપાસ",

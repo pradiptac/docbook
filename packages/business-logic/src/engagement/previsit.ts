@@ -11,6 +11,7 @@ import { adherenceForVisit } from "./medicines";
 import { programsForVisit } from "./programs";
 import { referralIntoVisit } from "./referrals";
 import { proceduresForVisit } from "./procedure-board";
+import { homePlansForVisit } from "./home-plans";
 
 /**
  * Pre-visit brief: the few things worth knowing before the patient walks in,
@@ -36,6 +37,7 @@ export type BriefKey =
   | "checks"
   | "procedure"
   | "camp"
+  | "homeplan"
   | "questions";
 
 export type BriefPoint = {
@@ -384,6 +386,16 @@ export async function visitBrief(
       startsAt: appt.startsAt,
     }))
       points.push({ key: "camp", ...p });
+
+  // Plan L3: how the home exercise and diet plans went before this visit.
+  if (opensFile)
+    for (const p of await homePlansForVisit(db, {
+      doctorProfileId: appt.doctorProfileId,
+      patientUserId: appt.patientUserId,
+      familyMemberId: appt.familyMemberId,
+      startsAt: appt.startsAt,
+    }))
+      points.push({ key: "homeplan", ...p });
 
   // Questions the patient noted down for this doctor after an earlier visit.
   const questions = await questionsForVisit(db, {

@@ -3,6 +3,7 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getSystemSetting } from "../settings/service";
 import { notifyUser } from "./inbox";
+import { homePlanEarnings } from "./home-plans";
 
 /**
  * Care points: patients earn points for looking after their health (visits,
@@ -39,6 +40,8 @@ export function pointsTable(perVisit: number) {
     challenge: perVisit,
     birthday: Math.max(1, Math.round(perVisit / 2)),
     event: Math.max(1, Math.round(perVisit / 2)),
+    homeplan: Math.max(1, Math.round(perVisit / 4)),
+    planDone: perVisit,
   } as const;
 }
 export type EarnReason = keyof ReturnType<typeof pointsTable>;
@@ -56,6 +59,8 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
   challenge: "Finished a health challenge",
   birthday: "Birthday gift",
   event: "Came to a health camp or class",
+  homeplan: "A good week on your home plan",
+  planDone: "Finished a home plan",
   redeemed: "Turned into a discount code",
 };
 
@@ -272,6 +277,9 @@ export async function syncCarePoints(
       add("programme", p.id, p.endedAt!);
   for (const c of new Map(camps.map((c) => [c.eventId, c])).values())
     add("event", c.eventId, c.checkedInAt!);
+  // Plan L3: a good week on a home exercise or diet plan, and finishing one.
+  for (const e of await homePlanEarnings(db, userId, since, now))
+    add(e.reason, e.refId, e.at);
   if (!rows.length) return 0;
   const before = await pointsBalance(db, userId);
   const r = await db.carePointEntry.createMany({

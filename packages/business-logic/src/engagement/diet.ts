@@ -4,6 +4,7 @@ import { notifyUser } from "./inbox";
 import {
   dayLabel,
   daysBetween,
+  earnsCertificate,
   exAddDays,
   exIstDay,
   planEnd,
@@ -286,6 +287,7 @@ type PlanRow = {
   noteHi: string | null;
   sentAt: Date | null;
   createdAt: Date;
+  updatedAt: Date;
 };
 
 type LogRow = DietLogLike & { planId: string; note: string | null };
@@ -776,6 +778,14 @@ export async function myDiet(
       avoid: tipLabels(p.avoid, lang),
       enjoy: tipLabels(p.enjoy, lang),
       waterGlasses: p.waterGlasses,
+      /** Plan L3: finished with at least half its days logged. */
+      certificate: earnsCertificate(
+        p,
+        plog
+          .filter((l) => dietDayState(l, mealIds, p.waterGlasses) !== "none")
+          .map((l) => l.day),
+        today,
+      ),
       today: {
         day: today,
         meals: (todayLog?.meals ?? []).filter((m) => mealIds.includes(m)),

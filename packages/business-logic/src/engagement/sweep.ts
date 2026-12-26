@@ -27,6 +27,7 @@ import { sendProcedureReminders } from "./procedures";
 import { sendRecoveryReminders } from "./procedure-recovery";
 import { sendHealthEventReminders } from "./health-events";
 import { sweepSecondOpinions } from "../opinions/service";
+import { sendHomePlanNudges } from "./home-plans";
 
 export type SweepStep = (db: PrismaClient, now: Date) => Promise<Record<string, number>>;
 
@@ -94,6 +95,8 @@ export async function runEngagementSweep(
     ["recoveryReminders", async (d, n) => sendRecoveryReminders(d, n)],
     // Plan K1: health camp and class reminders (evening before, 2 hours before).
     ["eventReminders", async (d, n) => sendHealthEventReminders(d, n)],
+    // Plan L3: home plans quiet for two days, and "well done" when one is finished.
+    ["homePlans", async (d, n) => sendHomePlanNudges(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
   ];
   for (const [name, step] of steps) {

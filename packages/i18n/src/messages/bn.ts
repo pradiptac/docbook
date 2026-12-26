@@ -706,6 +706,8 @@ export const bn: MessageTree = {
     wkNext: "আগামী সপ্তাহে চেষ্টা করুন",
     wkNoWin: "সোমবার নতুন সপ্তাহ শুরু। ছোট পদক্ষেপও গুরুত্বপূর্ণ।",
     wkNextVisit: "পরের ভিজিট",
+    wkHomePlans: "এই সপ্তাহের বাড়ির প্ল্যান",
+    wkPlanDays: "{days} দিনের মধ্যে {logged} দিন লেখা হয়েছে",
     wkVs: "গত সপ্তাহ: {count}",
     wkOpen: "আপনার সপ্তাহ দেখুন",
     hcTitle: "স্বাস্থ্য পরীক্ষা",

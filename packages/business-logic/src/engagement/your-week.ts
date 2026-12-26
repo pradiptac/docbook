@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { homePlansWeek } from "./home-plans";
 import { AuthorizationError } from "../authz/permissions";
 import { istDateString, istMinuteOfDay } from "./dates";
 import { istWeekStart } from "./daily-tips";
@@ -349,6 +350,8 @@ export async function myWeek(
       .catch(() => null),
     myCheckups(db, userId, "en", now),
   ]);
+  // Plan L3: home exercise and diet plans that ran this week.
+  const homePlans = await homePlansWeek(db, userId, w.start, w.through);
   const closed = await db.patientMoment.findUnique({
     where: { userId_key: { userId, key: `week:${w.start}` } },
     select: { dismissedAt: true },
@@ -379,6 +382,7 @@ export async function myWeek(
       : null,
     activeChallenges,
     checkupsDue: checkups.dueNow,
+    homePlans,
     closed: !!closed?.dismissedAt,
     /** Show the Home card on Sunday (this week) and Monday (last week). */
     homeCard:
@@ -409,8 +413,14 @@ export async function closeWeekCard(
 }
 
 /** Pure: the short line for the Sunday notice. */
-export function weekLine(s: WeekStats): string {
+export function weekLine(
+  s: WeekStats,
+  plans: { logged: number; days: number }[] = [],
+): string {
   const parts: string[] = [];
+  const planDays = plans.reduce((n, p) => n + p.logged, 0);
+  if (planDays)
+    parts.push(`${planDays} home plan ${planDays === 1 ? "day" : "days"}`);
   if (s.diaryDays)
     parts.push(`${s.diaryDays} diary ${s.diaryDays === 1 ? "day" : "days"}`);
   if (s.dosesPlanned) parts.push(`${s.dosesTaken} of ${s.dosesPlanned} doses`);
@@ -436,6 +446,8 @@ export async function sendWeekSummaries(db: PrismaClient, now = new Date()) {
       UNION SELECT m."userId" FROM challenge_checkin c JOIN challenge_member m ON m.id = c."memberId" WHERE c.day >= ${start}
       UNION SELECT "userId" FROM health_tip_view WHERE day >= ${start}
       UNION SELECT "userId" FROM care_point_entry WHERE "createdAt" >= ${fromAt} AND points > 0
+      UNION SELECT p."patientUserId" FROM exercise_plan_log l JOIN exercise_plan p ON p.id = l."planId" WHERE l.day >= ${start}
+      UNION SELECT p."patientUserId" FROM diet_plan_log l JOIN diet_plan p ON p.id = l."planId" WHERE l.day >= ${start}
     ) u LIMIT 3000`;
   let sent = 0;
   for (const u of users) {
@@ -446,11 +458,12 @@ export async function sendWeekSummaries(db: PrismaClient, now = new Date()) {
     });
     if (!r.count) continue;
     const s = await statsFor(db, u.id, start, today);
+    const plans = await homePlansWeek(db, u.id, start, today);
     await notifyUser(db, {
       userId: u.id,
       kind: "summary",
       title: "Your week",
-      body: weekLine(s),
+      body: weekLine(s, plans),
       href: "/patient/week",
     }).catch(() => null);
     sent++;

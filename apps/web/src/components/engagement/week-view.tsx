@@ -9,6 +9,8 @@ import {
   CalendarCheck,
   CalendarDays,
   Coins,
+  Dumbbell,
+  Salad,
   Footprints,
   Lightbulb,
   NotebookPen,
@@ -302,6 +304,80 @@ export function WeekView({ data }: { data: MyWeek }) {
           </span>
           <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
         </Link>
+      ) : null}
+
+      {data.homePlans.length ? (
+        <section
+          aria-labelledby="wk-home-plans"
+          className="uv-panel flex flex-col gap-3 p-4"
+        >
+          <h2 id="wk-home-plans" className="text-sm font-semibold">
+            {t("engage.wkHomePlans")}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {data.homePlans.map((p) => {
+              const share = p.days ? p.logged / p.days : 0;
+              const hue: Hue = p.kind === "exercise" ? "teal" : "peach";
+              const Icon = p.kind === "exercise" ? Dumbbell : Salad;
+              return (
+                <li key={p.id}>
+                  <Link
+                    href={p.href}
+                    className="flex items-center gap-3 rounded-xl bg-muted/40 p-3 transition-colors hover:bg-muted/70"
+                  >
+                    <span
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-xl",
+                        HUE_TILE[hue],
+                      )}
+                    >
+                      <Icon className="size-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        {p.title}
+                        {p.forName ? (
+                          <span className="font-normal text-muted-foreground">
+                            {" "}
+                            · {p.forName}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="mt-1 flex items-center gap-2">
+                        <span
+                          className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+                          aria-hidden
+                        >
+                          <span
+                            className={cn(
+                              "block h-full rounded-full",
+                              share >= 0.7
+                                ? "bg-hue-mint"
+                                : share >= 0.4
+                                  ? "bg-hue-amber"
+                                  : "bg-hue-rose",
+                            )}
+                            style={{ width: `${Math.round(share * 100)}%` }}
+                          />
+                        </span>
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                          {t("engage.wkPlanDays", {
+                            logged: p.logged,
+                            days: p.days,
+                          })}
+                        </span>
+                      </span>
+                    </span>
+                    <ArrowRight
+                      className="size-4 shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
     </div>
   );

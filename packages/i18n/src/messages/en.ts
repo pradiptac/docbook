@@ -702,6 +702,8 @@ export type MessageTree = {
     wkNext: string;
     wkNoWin: string;
     wkNextVisit: string;
+    wkHomePlans: string;
+    wkPlanDays: string;
     wkVs: string;
     wkOpen: string;
     hcTitle: string;
@@ -2390,6 +2392,8 @@ export const en: MessageTree = {
     wkNext: "Try next week",
     wkNoWin: "A fresh week starts on Monday. Small steps count.",
     wkNextVisit: "Next visit",
+    wkHomePlans: "Home plans this week",
+    wkPlanDays: "{logged} of {days} days logged",
     wkVs: "Last week: {count}",
     wkOpen: "See your week",
     hcTitle: "Health checks",

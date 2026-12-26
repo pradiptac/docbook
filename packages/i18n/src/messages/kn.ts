@@ -706,6 +706,8 @@ export const kn: MessageTree = {
     wkNext: "ಮುಂದಿನ ವಾರ ಪ್ರಯತ್ನಿಸಿ",
     wkNoWin: "ಸೋಮವಾರದಿಂದ ಹೊಸ ವಾರ. ಸಣ್ಣ ಹೆಜ್ಜೆಗಳೂ ಮುಖ್ಯ.",
     wkNextVisit: "ಮುಂದಿನ ಭೇಟಿ",
+    wkHomePlans: "ಈ ವಾರದ ಮನೆ ಯೋಜನೆಗಳು",
+    wkPlanDays: "{days} ರಲ್ಲಿ {logged} ದಿನ ದಾಖಲಾಗಿದೆ",
     wkVs: "ಕಳೆದ ವಾರ: {count}",
     wkOpen: "ನಿಮ್ಮ ವಾರ ನೋಡಿ",
     hcTitle: "ಆರೋಗ್ಯ ತಪಾಸಣೆ",

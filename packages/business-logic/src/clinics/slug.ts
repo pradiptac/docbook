@@ -21,7 +21,7 @@ export const RESERVED_CLINIC_SLUGS = new Set([
   "slots",
   "year",
   "attendance",
-  "day-close",
+  "day-close", "home-plans",
   "register",
 ]);
 
