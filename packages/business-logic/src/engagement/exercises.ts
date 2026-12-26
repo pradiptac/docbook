@@ -208,6 +208,16 @@ export type ExerciseItem = {
   note: string | null;
 };
 
+/** Stored JSON comes back with its keys reordered, so compare fields, not text. */
+const itemsKey = (xs: ExerciseItem[]) =>
+  xs
+    .map((x) =>
+      [x.id, x.key, x.reps, x.sets, x.holdSec, x.perDay, x.note ?? ""].join(
+        "|",
+      ),
+    )
+    .join("\n");
+
 function readItems(raw: unknown): ExerciseItem[] {
   return Array.isArray(raw) ? (raw as ExerciseItem[]) : [];
 }
@@ -656,7 +666,7 @@ export async function updateExercisePlan(
     data: { ...data, sentAt: send ? (prev.sentAt ?? now) : null },
   });
   const changed =
-    JSON.stringify(readItems(prev.items)) !== JSON.stringify(data.items) ||
+    itemsKey(readItems(prev.items)) !== itemsKey(data.items) ||
     prev.startsOn !== data.startsOn ||
     prev.weeks !== data.weeks ||
     prev.daysPerWeek !== data.daysPerWeek ||

@@ -80,6 +80,7 @@ model User {
   healthChecks            HealthCheck[]
   procedurePlans          ProcedurePlan[]           @relation("ProcedurePatient")
   exercisePlans           ExercisePlan[]            @relation("ExercisePatient")
+  dietPlans               DietPlan[]                @relation("DietPatient")
   healthEventSignups      HealthEventSignup[]
 
   @@unique([email])
@@ -5169,4 +5170,70 @@ model HealthEventReading {
 
   @@index([eventId])
   @@map("health_event_reading")
+}
+
+/// Plan L2: a diet plan a doctor sets for a patient to follow at home.
+model DietPlan {
+  id              String    @id @default(cuid())
+  doctorProfileId String
+  doctorUserId    String
+  patientUserId   String
+  familyMemberId  String?
+  /// The visit it was set at.
+  appointmentId   String?
+  /// Library template it started from ("custom" for a blank one).
+  templateKey     String
+  title           String
+  titleHi         String?
+  /// veg | egg | nonveg
+  foodType        String    @default("veg")
+  /// Meals: [{ id, slot, time, text, textHi? }]
+  meals           Json
+  /// Food tip keys to keep away from, and to have more of.
+  avoid           String[]  @default([])
+  enjoy           String[]  @default([])
+  /// Glasses of water a day.
+  waterGlasses    Int       @default(8)
+  weeks           Int       @default(4)
+  /// First day, as an India-time calendar date (yyyy-mm-dd).
+  startsOn        String
+  /// active | done | stopped
+  status          String    @default("active")
+  note            String?
+  noteHi          String?
+  /// When the doctor sent it to the patient (drafts are only seen by the doctor).
+  sentAt          DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  patient User          @relation("DietPatient", fields: [patientUserId], references: [id], onDelete: Cascade)
+  logs    DietPlanLog[]
+
+  @@index([patientUserId, status])
+  @@index([doctorProfileId, status])
+  @@map("diet_plan")
+}
+
+/// Plan L2: one day of a patient's diet plan.
+model DietPlanLog {
+  id        String   @id @default(cuid())
+  planId    String
+  /// India-time calendar date (yyyy-mm-dd).
+  day       String
+  /// Meal ids eaten as planned.
+  meals     String[] @default([])
+  /// Food groups on the main plate: veg | protein | grain | curd | fruit
+  plate     String[] @default([])
+  water     Int      @default(0)
+  /// Kept away from the foods to avoid (null: not answered).
+  avoided   Boolean?
+  weightKg  Float?
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  plan DietPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, day])
+  @@map("diet_plan_log")
 }

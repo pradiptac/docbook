@@ -747,6 +747,9 @@ export type MessageTree = {
     exTitle: string;
     exIntro: string;
     exEmpty: string;
+    dtTitle: string;
+    dtIntro: string;
+    dtEmpty: string;
     evTitle: string;
     evIntro: string;
     evEmpty: string;
@@ -2432,6 +2435,9 @@ export const en: MessageTree = {
     exTitle: "My exercises",
     exIntro: "Exercises your doctor set for you to do at home: how to do each one, today's list and how your week is going.",
     exEmpty: "No exercises yet. When your doctor sets home exercises, they will show here.",
+    dtTitle: "My diet plan",
+    dtIntro: "Meals your doctor planned for you: what to eat and when, foods to keep away from, your plate and water for today.",
+    dtEmpty: "No diet plan yet. When your doctor sets one, it will show here.",
     evTitle: "My events",
     evIntro: "Health camps, talks and classes you have booked, and waitlist places.",
     evEmpty: "No events booked yet. Find a free health camp or class near you.",

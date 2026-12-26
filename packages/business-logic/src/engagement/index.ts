@@ -32,6 +32,8 @@ export * from "./voice-notes";
 export * from "./procedure-library";
 export * from "./exercise-library";
 export * from "./exercises";
+export * from "./diet-library";
+export * from "./diet";
 export * from "./procedures";
 export * from "./health-events";
 export * from "./camp-day";
