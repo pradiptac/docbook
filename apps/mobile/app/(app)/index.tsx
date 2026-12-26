@@ -16,6 +16,7 @@ import { CheckinCard } from "@/components/older-care";
 import { QuitCard } from "@/components/quit";
 import { BreatheCard } from "@/components/breathe";
 import { MindCard } from "@/components/mind";
+import { SugarCard } from "@/components/sugar";
 import { DailyTipCard, MomentsCard, WeekCard } from "@/components/habits";
 import { useSimpleMode } from "@/lib/simple-mode";
 import { useSession } from "@/lib/session";
@@ -153,6 +154,7 @@ export default function HomeScreen() {
       <QuitCard />
       <BreatheCard />
       <MindCard />
+      <SugarCard />
       <WeekCard />
       <MomentsCard />
       <DailyTipCard />
