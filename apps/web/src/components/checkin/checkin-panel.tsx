@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   AlarmClock,
   BellRing,
   CheckCircle2,
   CircleAlert,
   Flame,
+  Footprints,
   HeartPulse,
   Phone,
   Smile,
@@ -188,6 +190,19 @@ export function CheckinPanel({
                   {done.feelings.map((f) => t(FEELING_KEY[f])).join(", ")}
                   {done.note ? ` · "${done.note}"` : ""}
                 </p>
+              ) : null}
+              {done.status === "unwell" && done.feelings.includes("fall") ? (
+                <Link
+                  href={
+                    self || !linkId
+                      ? "/patient/falls"
+                      : `/patient/caring/${encodeURIComponent(linkId)}/falls`
+                  }
+                  className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-hue-peach underline-offset-4 hover:underline"
+                >
+                  <Footprints className="size-4" aria-hidden />
+                  {t("engage.fallsFromCheckin")}
+                </Link>
               ) : null}
             </div>
             <button

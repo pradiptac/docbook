@@ -13,6 +13,7 @@ import { referralIntoVisit } from "./referrals";
 import { proceduresForVisit } from "./procedure-board";
 import { homePlansForVisit } from "./home-plans";
 import { checkinsForVisit } from "./daily-checkin";
+import { fallsForVisit } from "./falls";
 
 /**
  * Pre-visit brief: the few things worth knowing before the patient walks in,
@@ -40,6 +41,7 @@ export type BriefKey =
   | "camp"
   | "homeplan"
   | "checkin"
+  | "falls"
   | "questions";
 
 export type BriefPoint = {
@@ -403,6 +405,11 @@ export async function visitBrief(
   if (opensFile)
     for (const p of await checkinsForVisit(db, appt))
       points.push({ key: "checkin", ...p });
+
+  // Plan M2: falls in the last year and the latest fall-risk check.
+  if (opensFile)
+    for (const p of await fallsForVisit(db, appt))
+      points.push({ key: "falls", ...p });
 
   // Questions the patient noted down for this doctor after an earlier visit.
   const questions = await questionsForVisit(db, {

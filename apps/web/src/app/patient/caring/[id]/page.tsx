@@ -9,6 +9,8 @@ import {
   CircleAlert,
   Clock,
   FileText,
+  Footprints,
+  ChevronRight,
   HandHeart,
   MapPin,
   Pill,
@@ -17,6 +19,7 @@ import {
 import { prisma } from "@docbook/database";
 import {
   caringCheckin,
+  caringFalls,
   caringView,
   type CaringView,
 } from "@docbook/business-logic";
@@ -51,7 +54,10 @@ async function Content({ params, searchParams }: Props) {
   if (!ctx) redirect(`/login?next=/patient/caring/${id}`);
   const v = await caringView(prisma, ctx.me.user.id, id).catch(() => null);
   if (!v) notFound();
-  const checkin = await caringCheckin(prisma, ctx.me.user.id, id);
+  const [checkin, falls] = await Promise.all([
+    caringCheckin(prisma, ctx.me.user.id, id),
+    caringFalls(prisma, ctx.me.user.id, id),
+  ]);
   const first = v.name.split(/\s+/)[0];
   const doctors = [
     ...new Map(
@@ -90,6 +96,38 @@ async function Content({ params, searchParams }: Props) {
 
       {/* Plan M1: the daily "I'm okay" check-in. */}
       <CheckinPanel initial={checkin} mode="helper" linkId={v.linkId} />
+
+      {/* Plan M2: falls and home safety. */}
+      <Link
+        href={`/patient/caring/${encodeURIComponent(v.linkId)}/falls`}
+        className="uv-panel flex items-center gap-3 p-4 transition-colors hover:bg-muted/40"
+      >
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-hue-peach-soft text-hue-peach">
+          <Footprints className="size-5" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">
+            Falls and home safety
+          </span>
+          <span className="block text-sm text-muted-foreground">
+            {falls.fallsYear
+              ? `${falls.fallsYear} fall${falls.fallsYear > 1 ? "s" : ""} in the last year`
+              : "No falls noted"}
+            {" · "}
+            {`Home ${falls.safety.safe} of ${falls.safety.of} safe`}
+            {" · "}
+            {falls.risk.last
+              ? `Fall-risk ${falls.risk.last.score} of 14${falls.risk.last.atRisk ? " (higher)" : ""}`
+              : "Fall-risk check not done"}
+          </span>
+        </span>
+        {falls.risk.due ? (
+          <span className="hidden shrink-0 rounded-full bg-hue-amber-soft px-2.5 py-1 text-xs font-semibold text-hue-amber sm:inline">
+            Check due
+          </span>
+        ) : null}
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+      </Link>
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[
