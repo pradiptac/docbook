@@ -4515,6 +4515,43 @@ model CaregiverLink {
   @@map("caregiver_link")
 }
 
+/// Plan M1: a daily "I'm okay" tap for an older person; family are told when it doesn't come.
+model DailyCheckin {
+  id          String   @id @default(cuid())
+  /// The person who taps (usually an older parent with their own account).
+  userId      String   @unique
+  /// India time, minutes from midnight, when the tap is due (600 = 10:00 am).
+  dueMinute   Int      @default(600)
+  active      Boolean  @default(true)
+  /// The parent, or a caregiver who turned it on for them.
+  setByUserId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active])
+  @@map("daily_checkin")
+}
+
+/// One day's check-in.
+model DailyCheckinDay {
+  id        String   @id @default(cuid())
+  userId    String
+  /// India date, yyyy-mm-dd.
+  day       String
+  /// ok | unwell
+  status    String   @default("ok")
+  feelings  String[] @default([])
+  note      String?
+  /// Who tapped: the person, or a caregiver who was with them.
+  byUserId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, day])
+  @@index([day])
+  @@map("daily_checkin_day")
+}
+
 /// Something the patient wants to ask the doctor next time.
 model VisitQuestion {
   id                String    @id @default(cuid())

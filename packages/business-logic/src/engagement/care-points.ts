@@ -4,6 +4,7 @@ import { AuthorizationError } from "../authz/permissions";
 import { getSystemSetting } from "../settings/service";
 import { notifyUser } from "./inbox";
 import { homePlanEarnings } from "./home-plans";
+import { checkinEarnings } from "./daily-checkin";
 
 /**
  * Care points: patients earn points for looking after their health (visits,
@@ -42,6 +43,7 @@ export function pointsTable(perVisit: number) {
     event: Math.max(1, Math.round(perVisit / 2)),
     homeplan: Math.max(1, Math.round(perVisit / 4)),
     planDone: perVisit,
+    checkin: Math.max(1, Math.round(perVisit / 4)),
   } as const;
 }
 export type EarnReason = keyof ReturnType<typeof pointsTable>;
@@ -61,6 +63,7 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
   event: "Came to a health camp or class",
   homeplan: "A good week on your home plan",
   planDone: "Finished a home plan",
+  checkin: "A full week of daily check-ins",
   redeemed: "Turned into a discount code",
 };
 
@@ -279,6 +282,9 @@ export async function syncCarePoints(
     add("event", c.eventId, c.checkedInAt!);
   // Plan L3: a good week on a home exercise or diet plan, and finishing one.
   for (const e of await homePlanEarnings(db, userId, since, now))
+    add(e.reason, e.refId, e.at);
+  // Plan M1: a Monday-to-Sunday week with at least six daily check-ins.
+  for (const e of await checkinEarnings(db, userId, since, now))
     add(e.reason, e.refId, e.at);
   if (!rows.length) return 0;
   const before = await pointsBalance(db, userId);

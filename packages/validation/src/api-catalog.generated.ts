@@ -6274,6 +6274,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Book a visit for the person you help. Same body as a hold; the fee is paid at the visit."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/me/caring/{id}/check-in",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M1: a caregiver sees the daily check-in of the person they help."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/caring/{id}/check-in",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M1: a caregiver who is with the person checks in for them: `{ status, feelings?, note? }`."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/caring/{id}/check-in",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M1: a caregiver turns the daily check-in on or off, or moves its time: `{ active?, dueMinute? }`. The person is told."
+  },
+  {
     "method": "PUT",
     "path": "/api/v1/me/caring/{id}/simple-mode",
     "area": "Me (signed-in user)",
@@ -6349,6 +6382,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "PATIENT"
     ],
     "summary": "Plan I2: join a family challenge with `{ code }`, or a doctor's or clinic's with `{ challengeId }`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/check-in",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M1: the daily \"I'm okay\" check-in: today's state, the last 30 days, the streak and who is told."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/check-in",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M1: check in for today: `{ status: \"ok\" | \"unwell\", feelings?, note? }`. Not feeling well tells caregivers straight away."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/check-in",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M1: turn the daily check-in on or off, or move its time: `{ active?, dueMinute? }` (6:00 am to 12:00 pm, half-hourly)."
   },
   {
     "method": "GET",

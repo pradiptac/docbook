@@ -49,6 +49,7 @@ import { QueuePosition } from "@/components/engagement/queue-position";
 import { MomentsCard } from "@/components/engagement/moments-card";
 import { WeekCard } from "@/components/engagement/week-view";
 import { DailyTipCard } from "@/components/engagement/daily-tip-card";
+import { CheckinHomeCard } from "@/components/checkin/checkin-home-card";
 import { HUE_TILE, hueAt } from "@/lib/hues";
 
 /** Quick-link tile: icon tile beside the label and hint. */
@@ -229,6 +230,7 @@ async function PatientHomeContent() {
 
       {today ? <TodayHealthCard data={today} /> : null}
       {isPatient ? <WeekCard /> : null}
+      {isPatient ? <CheckinHomeCard userId={ctx.me.user.id} /> : null}
       {isPatient ? <MomentsCard /> : null}
       {isPatient ? <DailyTipCard /> : null}
       <YearPointsStrip year={reviewYear()} showYear={isRecapSeason()} points={points} redeemAt={pointsCfg.redeemPoints} />

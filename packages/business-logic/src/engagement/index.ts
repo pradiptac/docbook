@@ -35,6 +35,7 @@ export * from "./exercises";
 export * from "./diet-library";
 export * from "./diet";
 export * from "./home-plans";
+export * from "./daily-checkin";
 export * from "./procedures";
 export * from "./health-events";
 export * from "./camp-day";
