@@ -1084,6 +1084,22 @@ export function createApiClient(options: ApiClientOptions) {
     async getClinicOlderCare() {
       return request<ClinicOlderCareView>("/api/v1/clinics/me/older-patients");
     },
+    // Plan N4: quit tobacco companion.
+    async getMyQuit() {
+      return request<QuitView>("/api/v1/me/quit");
+    },
+    async updateMyQuit(body: QuitAction) {
+      return request<QuitView>("/api/v1/me/quit", json("POST", body));
+    },
+    async getDoctorQuitCare() {
+      return request<DoctorQuitCareView>("/api/v1/doctors/me/quit-support");
+    },
+    async updateDoctorQuitCare(body: DoctorQuitAction) {
+      return request<DoctorQuitCareView>("/api/v1/doctors/me/quit-support", json("POST", body));
+    },
+    async getClinicQuitCare() {
+      return request<ClinicQuitCareView>("/api/v1/clinics/me/quit-support");
+    },
     async getMyProcedures(lang = "en") {
       return request<MyProceduresView>(`/api/v1/me/procedures?lang=${enc(lang)}`);
     },
@@ -4452,4 +4468,185 @@ export type ClinicOlderCareView = {
   byOutcome: { key: OlderCallOutcome; label: string; count: number }[];
   perDoctor: { doctor: string; tracked: number; flagged: number; calls: number }[];
   flagged: OlderPatientRow[];
+};
+
+// ---------------------------------------------------------------------------
+// Plan N: quit tobacco
+
+export type QuitProduct = "cigarette" | "bidi" | "smokeless" | "paan";
+export type QuitReason = "family" | "child" | "money" | "breath" | "heart" | "mouth" | "fitness" | "doctor";
+export type QuitTrigger = "tea" | "meals" | "waking" | "stress" | "friends" | "alcohol" | "boredom" | "work";
+export type QuitStatus = "free" | "slip" | "used";
+export type StayAnswer = "free" | "slips" | "using";
+
+export type QuitView = {
+  name: string;
+  firstName: string;
+  today: string;
+  todayLabel: string;
+  helpers: { name: string; relation: string }[];
+  products: { key: QuitProduct; label: string }[];
+  reasons: QuitReason[];
+  triggers: QuitTrigger[];
+  quitline: { number: string; tel: string };
+  milestones: number[];
+  plan: {
+    products: QuitProduct[];
+    productLabels: string[];
+    perDay: number;
+    costPerDay: number;
+    quitDate: string;
+    quitDateLabel: string;
+    reasons: QuitReason[];
+    status: "active" | "ended";
+    attempt: number;
+    familyNotes: boolean;
+    slipAlerts: boolean;
+    smokes: boolean;
+  } | null;
+  progress: {
+    started: boolean;
+    daysToGo: number;
+    sinceQuit: number;
+    freeDays: number;
+    slips: number;
+    usedDays: number;
+    streak: number;
+    moneySaved: number;
+    moneyLabel: string;
+    notUsed: number;
+    milestone: number | null;
+    next: number | null;
+    nextIn: number | null;
+  } | null;
+  todayDay: { status: QuitStatus; cravings: number; triggers: QuitTrigger[]; note: string | null } | null;
+  yesterdayOpen: boolean;
+  last14: { day: string; label: string; state: "before" | "open" | "blank" | QuitStatus; cravings: number | null }[];
+  topTriggers: { key: QuitTrigger; count: number }[];
+  timeline: {
+    key: string;
+    day: number;
+    when: string;
+    whenHi: string;
+    text: string;
+    textHi: string;
+    dateLabel: string;
+    reached: boolean;
+  }[];
+  certificate: { reached: string; reachedLabel: string } | null;
+  stayCheck: { checkpoint: 6 | 12; label: string } | null;
+  stays: { checkpoint: number; answer: StayAnswer; answerLabel: string; dayLabel: string }[];
+  points: number;
+};
+
+export type QuitAction =
+  | {
+      action: "setup";
+      products: QuitProduct[];
+      perDay: number;
+      costPerDay: number;
+      quitDate: string;
+      reasons: QuitReason[];
+    }
+  | {
+      action: "day";
+      day?: string;
+      status: QuitStatus;
+      cravings?: number;
+      triggers?: QuitTrigger[];
+      note?: string;
+    }
+  | { action: "settings"; familyNotes?: boolean; slipAlerts?: boolean }
+  | { action: "restart"; quitDate: string }
+  | { action: "end" }
+  | { action: "stay"; checkpoint: 6 | 12; answer: StayAnswer };
+
+export type QuitState = "using" | "slipping" | "quiet" | "onTrack" | "notStarted" | "ended";
+export type QuitCallOutcome = "well" | "hard" | "using" | "no_answer" | "message";
+export type DependenceLevel = "veryLow" | "low" | "medium" | "high" | "veryHigh";
+
+export type QuitPatientRow = {
+  patientUserId: string;
+  name: string;
+  phone: string | null;
+  products: string[];
+  perDay: number;
+  quitDateLabel: string;
+  attempt: number;
+  state: QuitState;
+  stateLabel: string;
+  weight: number;
+  sinceQuit: number;
+  daysToGo: number;
+  freeDays: number;
+  streak: number;
+  slips14: number;
+  dependence: { score: number; level: DependenceLevel; label: string; dayLabel: string | null } | null;
+  startedByYou: boolean;
+  stay: { checkpoint: number; answer: StayAnswer; label: string } | null;
+  lastCall: {
+    outcome: QuitCallOutcome;
+    outcomeLabel: string;
+    note: string | null;
+    dayLabel: string;
+    byName: string;
+    daysAgo: number;
+  } | null;
+};
+
+export type DoctorQuitCareView = {
+  todayLabel: string;
+  today: string;
+  needCall: QuitPatientRow[];
+  others: QuitPatientRow[];
+  counts: {
+    trying: number;
+    onTrack: number;
+    needCall: number;
+    startedByYou: number;
+    callsMonth: number;
+    quit30: number | null;
+    eligible30: number;
+  };
+  startable: { patientUserId: string; name: string; visitLabel: string; hasPlan: boolean }[];
+  products: { key: QuitProduct; label: string }[];
+  reasons: QuitReason[];
+  questions: { key: string; text: string; options: string[] }[];
+  outcomes: { key: QuitCallOutcome; label: string }[];
+};
+
+export type DoctorQuitAction =
+  | {
+      action: "start";
+      patientUserId: string;
+      products: QuitProduct[];
+      perDay: number;
+      costPerDay: number;
+      quitDate: string;
+      reasons: QuitReason[];
+      answers?: Record<string, number>;
+    }
+  | { action: "dependence"; patientUserId: string; answers: Record<string, number> }
+  | { action: "call"; patientUserId: string; outcome: QuitCallOutcome; note?: string };
+
+export type QuitRateStats = {
+  trying: number;
+  onTrack: number;
+  needHelp: number;
+  eligible30: number;
+  quit30: number;
+  rate30: number | null;
+  eligible90: number;
+  quit90: number;
+  rate90: number | null;
+  stay6: { asked: number; free: number };
+  stay12: { asked: number; free: number };
+};
+
+export type ClinicQuitCareView = {
+  monthLabel: string;
+  totals: QuitRateStats & { started: number; callsMonth: number };
+  byOutcome: { key: QuitCallOutcome; label: string; count: number }[];
+  perDoctor: (QuitRateStats & { doctor: string; started: number; calls: number })[];
+  camp: { kind: string; topic: string; title: string; summary: string; details: string; audience: string };
 };
