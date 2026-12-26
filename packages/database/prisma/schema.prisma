@@ -5409,3 +5409,20 @@ model QuitCall {
   @@index([patientUserId, createdAt])
   @@map("quit_call")
 }
+
+/// Plan N3: the person's own answer to "are you still tobacco-free?" 6 and 12 months after the quit date.
+model QuitFollowup {
+  id         String   @id @default(cuid())
+  userId     String
+  attempt    Int
+  /// 6 | 12 (months after the quit date)
+  checkpoint Int
+  /// free | slips | using
+  answer     String
+  /// India date it was answered, yyyy-mm-dd.
+  day        String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, attempt, checkpoint])
+  @@map("quit_followup")
+}

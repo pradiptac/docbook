@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  CalendarCheck,
   CalendarPlus,
   CheckCircle2,
   CigaretteOff,
@@ -115,6 +116,41 @@ async function Content() {
         long ago, whose plan is still on and who had no slip and didn&apos;t go
         back to using in the last 7 days.
       </p>
+      {t.stay6.asked || t.stay12.asked ? (
+        <section
+          className="uv-panel flex flex-col gap-3 p-4"
+          aria-labelledby="qc-stay"
+        >
+          <h2
+            id="qc-stay"
+            className="flex items-center gap-2 text-base font-semibold"
+          >
+            <CalendarCheck className="size-4 text-hue-mint" aria-hidden />
+            Still tobacco-free, in their own words
+          </h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[
+              { label: "At 6 months", s: t.stay6, tone: "bg-hue-mint" },
+              { label: "At 1 year", s: t.stay12, tone: "bg-hue-teal" },
+            ].map(({ label, s, tone }) => (
+              <div
+                key={label}
+                className="flex items-center gap-3 rounded-xl bg-muted/40 px-3 py-2.5"
+              >
+                <span className={`size-2.5 shrink-0 rounded-full ${tone}`} />
+                <p className="text-sm">
+                  <span className="font-semibold tabular-nums">
+                    {s.free} of {s.asked}
+                  </span>{" "}
+                  <span className="text-muted-foreground">
+                    {label.toLowerCase()} said they are still tobacco-free
+                  </span>
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <section
           className="uv-panel flex flex-col gap-3 p-4"

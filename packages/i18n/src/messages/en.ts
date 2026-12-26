@@ -880,6 +880,31 @@ export type MessageTree = {
     quitEnded: string;
     quitEdit: string;
     quitCancel: string;
+    quitStay6: string;
+    quitStay12: string;
+    quitStayAsk: string;
+    quitStayFree: string;
+    quitStaySlips: string;
+    quitStayUsing: string;
+    quitStayThanks: string;
+    quitStayUsingHint: string;
+    quitStayAt6: string;
+    quitStayAt12: string;
+    quitCertReady: string;
+    quitCertSee: string;
+    quitShare: string;
+    quitShareHint: string;
+    quitShareDownload: string;
+    quitPoints: string;
+    quitCertTitle: string;
+    quitCertHeading: string;
+    quitCertBody: string;
+    quitCertSaved: string;
+    quitCertSupport: string;
+    quitCertPrint: string;
+    quitCertBack: string;
+    quitCertNote: string;
+    quitCertBy: string;
     wkVs: string;
     wkOpen: string;
     hcTitle: string;
@@ -2746,6 +2771,31 @@ export const en: MessageTree = {
     quitEnded: "Your quit plan is stopped",
     quitEdit: "Edit plan",
     quitCancel: "Cancel",
+    quitStay6: "6 months since your quit date",
+    quitStay12: "1 year since your quit date",
+    quitStayAsk: "Are you still tobacco-free?",
+    quitStayFree: "Still tobacco-free",
+    quitStaySlips: "Mostly, with a few slips",
+    quitStayUsing: "Using tobacco again",
+    quitStayThanks: "Thank you. Your answer helps your doctor",
+    quitStayUsingHint: "That's all right. Many people need more than one try. Pick a new quit date when you are ready",
+    quitStayAt6: "6 months",
+    quitStayAt12: "1 year",
+    quitCertReady: "You reached 90 days tobacco-free on {date}",
+    quitCertSee: "See your certificate",
+    quitShare: "Share your progress",
+    quitShareHint: "A picture of your days and money saved, with no name on it",
+    quitShareDownload: "Download the picture",
+    quitPoints: "{count} care points earned on this plan",
+    quitCertTitle: "Certificate",
+    quitCertHeading: "90 days tobacco-free",
+    quitCertBody: "{name} has stayed free of tobacco for 90 days, from {from} to {to}.",
+    quitCertSaved: "Money saved: {money}",
+    quitCertSupport: "With support from {doctor}",
+    quitCertPrint: "Print or save as PDF",
+    quitCertBack: "Back to your quit plan",
+    quitCertNote: "Every day without tobacco is good for your heart, lungs and mouth. Keep going",
+    quitCertBy: "Given on {date}",
     wkVs: "Last week: {count}",
     wkOpen: "See your week",
     hcTitle: "Health checks",

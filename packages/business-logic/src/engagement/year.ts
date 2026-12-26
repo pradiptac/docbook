@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@docbook/database";
 import { notifyUser } from "./inbox";
+import { quitFactsFor, quitMoney } from "./quit-rewards";
 import { listRecallCampaigns } from "./recall-campaigns";
 
 /**
@@ -242,6 +243,23 @@ export async function patientYear(
       value: points._sum.points ?? 0,
     },
   ];
+  // Plan N3: tobacco-free days this year on a quit plan.
+  const quit = await quitFactsFor(
+    db,
+    userId,
+    `${year}-01-01`,
+    `${year}-12-31`,
+    istDay(now),
+  );
+  if (quit && quit.facts.free)
+    stats.splice(stats.length - 1, 0, {
+      key: "tobacco",
+      label: "Tobacco-free days",
+      value: quit.facts.free,
+      hint: quit.facts.saved
+        ? `${quitMoney(quit.facts.saved)} saved`
+        : undefined,
+    });
   let next: NextStep;
   if (nextFollowUp) {
     const d = nextFollowUp.doctor;

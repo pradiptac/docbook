@@ -5,6 +5,7 @@ import { getSystemSetting } from "../settings/service";
 import { notifyUser } from "./inbox";
 import { homePlanEarnings } from "./home-plans";
 import { checkinEarnings } from "./daily-checkin";
+import { quitEarnings } from "./quit-rewards";
 
 /**
  * Care points: patients earn points for looking after their health (visits,
@@ -44,6 +45,10 @@ export function pointsTable(perVisit: number) {
     homeplan: Math.max(1, Math.round(perVisit / 4)),
     planDone: perVisit,
     checkin: Math.max(1, Math.round(perVisit / 4)),
+    quit1: Math.max(1, Math.round(perVisit / 4)),
+    quit7: Math.max(1, Math.round(perVisit / 2)),
+    quit30: perVisit,
+    quit90: perVisit * 2,
   } as const;
 }
 export type EarnReason = keyof ReturnType<typeof pointsTable>;
@@ -64,6 +69,10 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
   homeplan: "A good week on your home plan",
   planDone: "Finished a home plan",
   checkin: "A full week of daily check-ins",
+  quit1: "First tobacco-free day",
+  quit7: "A tobacco-free week",
+  quit30: "A tobacco-free month",
+  quit90: "90 days tobacco-free",
   redeemed: "Turned into a discount code",
 };
 
@@ -285,6 +294,9 @@ export async function syncCarePoints(
     add(e.reason, e.refId, e.at);
   // Plan M1: a Monday-to-Sunday week with at least six daily check-ins.
   for (const e of await checkinEarnings(db, userId, since, now))
+    add(e.reason, e.refId, e.at);
+  // Plan N3: days ticked tobacco-free on a quit plan (1, 7, 30 and 90).
+  for (const e of await quitEarnings(db, userId, since, now))
     add(e.reason, e.refId, e.at);
   if (!rows.length) return 0;
   const before = await pointsBalance(db, userId);
