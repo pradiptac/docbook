@@ -5338,3 +5338,51 @@ model DietPlanLog {
   @@unique([planId, day])
   @@map("diet_plan_log")
 }
+
+/// Plan N1: a person's plan to quit tobacco (one per person; a new quit date starts a new attempt).
+model QuitPlan {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  /// cigarette | bidi | smokeless | paan
+  products    String[]
+  /// How many a day (sticks, pouches or paans) before quitting.
+  perDay      Int
+  /// Rupees a day spent on tobacco before quitting.
+  costPerDay  Int
+  /// India date, yyyy-mm-dd.
+  quitDate    String
+  /// family | money | breath | heart | child | mouth | doctor | fitness
+  reasons     String[]
+  /// active | ended
+  status      String   @default("active")
+  attempt     Int      @default(1)
+  /// Tell linked family at milestones.
+  familyNotes Boolean  @default(true)
+  /// Also tell linked family about a slip (off unless the person turns it on).
+  slipAlerts  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("quit_plan")
+}
+
+/// Plan N1: one day of a quit attempt: tobacco-free, a slip or back to using.
+model QuitDay {
+  id        String   @id @default(cuid())
+  userId    String
+  /// India date, yyyy-mm-dd.
+  day       String
+  attempt   Int
+  /// free | slip | used
+  status    String
+  /// 0 none, 1 mild, 2 strong, 3 very strong
+  cravings  Int      @default(0)
+  /// tea | meals | stress | friends | alcohol | waking | boredom | work
+  triggers  String[]
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, day])
+  @@map("quit_day")
+}

@@ -798,6 +798,88 @@ export type MessageTree = {
     fallsWhoTold: string;
     fallsFromCheckin: string;
     fallsAnswerNo: string;
+    quitTitle: string;
+    quitIntro: string;
+    quitSetup: string;
+    quitSetupHint: string;
+    quitWhat: string;
+    quitPcigarette: string;
+    quitPbidi: string;
+    quitPsmokeless: string;
+    quitPpaan: string;
+    quitPerDay: string;
+    quitCost: string;
+    quitDate: string;
+    quitWhy: string;
+    quitRfamily: string;
+    quitRchild: string;
+    quitRmoney: string;
+    quitRbreath: string;
+    quitRheart: string;
+    quitRmouth: string;
+    quitRfitness: string;
+    quitRdoctor: string;
+    quitStart: string;
+    quitDaysToGo: string;
+    quitFreeDays: string;
+    quitSaved: string;
+    quitNotUsed: string;
+    quitStreak: string;
+    quitNext: string;
+    quitAsk: string;
+    quitAskYesterday: string;
+    quitTickYesterday: string;
+    quitSfree: string;
+    quitSslip: string;
+    quitSused: string;
+    quitCravings: string;
+    quitC0: string;
+    quitC1: string;
+    quitC2: string;
+    quitC3: string;
+    quitTriggers: string;
+    quitTtea: string;
+    quitTmeals: string;
+    quitTwaking: string;
+    quitTstress: string;
+    quitTfriends: string;
+    quitTalcohol: string;
+    quitTboredom: string;
+    quitTwork: string;
+    quitNote: string;
+    quitSave: string;
+    quitDoneFree: string;
+    quitDoneSlip: string;
+    quitDoneUsed: string;
+    quitChange: string;
+    quitLast14: string;
+    quitLegendBlank: string;
+    quitTop: string;
+    quitHelp: string;
+    quitHelpHint: string;
+    quitBreathe: string;
+    quitBreatheIn: string;
+    quitBreatheOut: string;
+    quitBreatheDone: string;
+    quitD1: string;
+    quitD2: string;
+    quitD3: string;
+    quitD4: string;
+    quitLine: string;
+    quitCall: string;
+    quitBody: string;
+    quitReached: string;
+    quitYourWhy: string;
+    quitFamily: string;
+    quitFamilyNotes: string;
+    quitSlipAlerts: string;
+    quitNoHelpers: string;
+    quitRestart: string;
+    quitRestartSave: string;
+    quitEnd: string;
+    quitEnded: string;
+    quitEdit: string;
+    quitCancel: string;
     wkVs: string;
     wkOpen: string;
     hcTitle: string;
@@ -2582,6 +2664,88 @@ export const en: MessageTree = {
     fallsWhoTold: "Your family are told when a fall is noted",
     fallsFromCheckin: "Note the fall",
     fallsAnswerNo: "No",
+    quitTitle: "Quit tobacco",
+    quitIntro: "A daily tick, money saved and help with cravings, at your own pace",
+    quitSetup: "Make your quit plan",
+    quitSetupHint: "It takes a minute. You can change it any time",
+    quitWhat: "What do you use?",
+    quitPcigarette: "Cigarettes",
+    quitPbidi: "Bidi",
+    quitPsmokeless: "Gutka or khaini",
+    quitPpaan: "Paan with tobacco",
+    quitPerDay: "How many a day?",
+    quitCost: "Rupees spent a day",
+    quitDate: "Quit date",
+    quitWhy: "Why do you want to quit? Pick any",
+    quitRfamily: "My family",
+    quitRchild: "A child at home",
+    quitRmoney: "Save money",
+    quitRbreath: "Breathe easier",
+    quitRheart: "My heart",
+    quitRmouth: "My mouth and teeth",
+    quitRfitness: "Feel fitter",
+    quitRdoctor: "My doctor advised it",
+    quitStart: "Start my plan",
+    quitDaysToGo: "{count} days to your quit date ({date})",
+    quitFreeDays: "Tobacco-free days",
+    quitSaved: "Money saved",
+    quitNotUsed: "Not used",
+    quitStreak: "Since the last slip: {count} days",
+    quitNext: "{count} days to your next milestone",
+    quitAsk: "How did today go?",
+    quitAskYesterday: "You didn't tick yesterday",
+    quitTickYesterday: "Tick yesterday",
+    quitSfree: "Tobacco-free",
+    quitSslip: "A slip",
+    quitSused: "Back to using",
+    quitCravings: "How strong were cravings?",
+    quitC0: "None",
+    quitC1: "Mild",
+    quitC2: "Strong",
+    quitC3: "Very strong",
+    quitTriggers: "What set them off? Pick any",
+    quitTtea: "Tea",
+    quitTmeals: "After meals",
+    quitTwaking: "On waking",
+    quitTstress: "Stress",
+    quitTfriends: "Friends",
+    quitTalcohol: "Alcohol",
+    quitTboredom: "Boredom",
+    quitTwork: "Work breaks",
+    quitNote: "Anything else? (optional)",
+    quitSave: "Save",
+    quitDoneFree: "Tobacco-free today. Well done",
+    quitDoneSlip: "A slip is noted. Many people slip on the way to quitting. Keep going",
+    quitDoneUsed: "Back to using today. When you are ready, pick a new quit date",
+    quitChange: "Change",
+    quitLast14: "Last 14 days",
+    quitLegendBlank: "Not ticked",
+    quitTop: "What sets off cravings most",
+    quitHelp: "Craving now?",
+    quitHelpHint: "Cravings usually pass in 3 to 5 minutes",
+    quitBreathe: "Breathe with me for 2 minutes",
+    quitBreatheIn: "Breathe in",
+    quitBreatheOut: "Breathe out",
+    quitBreatheDone: "Well done. The craving is likely weaker now",
+    quitD1: "Delay: wait 5 minutes before you decide",
+    quitD2: "Deep breaths: slow breaths in and out",
+    quitD3: "Drink water slowly",
+    quitD4: "Do something else: walk, call a friend, chew saunf or elaichi",
+    quitLine: "Free quitline: {number}",
+    quitCall: "Call the quitline",
+    quitBody: "What gets better",
+    quitReached: "Done",
+    quitYourWhy: "Your reasons",
+    quitFamily: "Family",
+    quitFamilyNotes: "Tell my family at milestones",
+    quitSlipAlerts: "Also tell them about a slip",
+    quitNoHelpers: "No family member is linked yet. They can link to you in Family care",
+    quitRestart: "Pick a new quit date",
+    quitRestartSave: "Start again",
+    quitEnd: "Stop the quit plan",
+    quitEnded: "Your quit plan is stopped",
+    quitEdit: "Edit plan",
+    quitCancel: "Cancel",
     wkVs: "Last week: {count}",
     wkOpen: "See your week",
     hcTitle: "Health checks",
