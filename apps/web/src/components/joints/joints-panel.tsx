@@ -1230,6 +1230,28 @@ function Footer({ v, busy, send, onEdit }: Props & { onEdit: () => void }) {
         <Info className="mt-0.5 size-4 shrink-0 text-hue-sky" aria-hidden />
         {t("engage.jtNotAdvice")}
       </p>
+      {v.plan!.reviewLabel || v.plan!.startedBy ? (
+        <p
+          className="flex flex-wrap items-center gap-x-3 gap-y-1"
+          data-testid="jt-review"
+        >
+          {v.plan!.reviewLabel ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-hue-sky-soft px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-hue-sky">
+              <CalendarDays className="size-3.5 shrink-0" aria-hidden />
+              {t("engage.jtReviewOn", { day: v.plan!.reviewLabel })}
+            </span>
+          ) : null}
+          {v.plan!.startedBy ? (
+            <span className="inline-flex items-center gap-1.5 text-xs">
+              <Stethoscope
+                className="size-3.5 shrink-0 text-hue-lavender"
+                aria-hidden
+              />
+              {t("engage.jtStartedBy", { doctor: v.plan!.startedBy })}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         <span>{t("engage.jtSince", { day: v.plan!.startLabel })}</span>
         <button

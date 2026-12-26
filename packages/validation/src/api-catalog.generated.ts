@@ -3169,6 +3169,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/joints",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan R2: Easy joints across the owner's clinic doctors: average pain, warning signs, pain going up, reviews due and exercise days per doctor, calls this month by outcome and the joint and back care camp template."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/lab",
     "area": "Clinics",
     "access": "Signed-in session",
@@ -4899,6 +4911,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "Record the reason for the visit and vitals before the doctor sees the patient. Only these two fields: diagnosis and the prescription stay the doctor's."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/joints",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan R2: your patients using Easy joints: warning signs, pain going up, few exercise days and quiet patients first, with weekly pain, exercise days, review dates and recent patients to start it for."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/joints",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan R2: `{ action: \"start\", patientUserId, areas: (\"knee\" \\| \"back\" \\| \"neck\" \\| \"shoulder\" \\| \"hip\" \\| \"ankle\")[], worseWith?, reviewDay?: \"YYYY-MM-DD\" }`, `{ action: \"review\", patientUserId, reviewDay: \"YYYY-MM-DD\" \\| null }` or `{ action: \"call\", patientUserId, outcome: \"well\" \\| \"advice\""
   },
   {
     "method": "GET",

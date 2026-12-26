@@ -5716,3 +5716,19 @@ model JointDay {
   @@unique([userId, day])
   @@map("joint_day")
 }
+
+/// Plan R2: a doctor's call to an Easy joints patient and how it went.
+model JointCall {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  byUserId        String
+  patientUserId   String
+  /// well | advice | exercises | visit | no_answer | message
+  outcome         String
+  note            String?
+  createdAt       DateTime @default(now())
+
+  @@index([doctorProfileId, createdAt])
+  @@index([patientUserId, createdAt])
+  @@map("joint_call")
+}

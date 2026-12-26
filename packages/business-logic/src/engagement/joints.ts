@@ -437,6 +437,12 @@ async function jointView(db: PrismaClient, userId: string, now: Date) {
   ]);
   const active = plan?.status === "active";
   const areas = (plan?.areas ?? []) as JtArea[];
+  const startedBy = plan?.startedByDoctorId
+    ? await db.doctorProfile.findUnique({
+        where: { id: plan.startedByDoctorId },
+        select: { displayName: true, user: { select: { name: true } } },
+      })
+    : null;
   const startDay = plan ? exIstDay(plan.createdAt) : today;
   const byDay = new Map(rows.map((r) => [r.day, r]));
   const entry = (day: string) => {
@@ -478,6 +484,14 @@ async function jointView(db: PrismaClient, userId: string, now: Date) {
           exerciseTime: plan.exerciseTime,
           familyAlerts: plan.familyAlerts,
           startLabel: dayLabel(startDay),
+          // Plan R2: the doctor who started it and the review they set.
+          startedBy: startedBy
+            ? startedBy.displayName?.trim() || startedBy.user.name || null
+            : null,
+          reviewLabel:
+            active && plan.reviewDay && plan.reviewDay >= today
+              ? dayLabel(plan.reviewDay)
+              : null,
         }
       : null,
     todayEntry,
@@ -795,7 +809,9 @@ export async function updateMyJoints(
  * Sweep step, at most one note per person per run:
  * - the exercise reminder in the hour after the time the person picked, if
  *   the exercises are not ticked today;
- * - 7 pm to 9 pm, a gentle nudge to note today's pain if nothing is noted.
+ * - 7 pm to 9 pm, a gentle nudge to note today's pain if nothing is noted;
+ * - Plan R2: 9 am to 9 pm the day before a doctor's review, a reminder to book
+ *   or attend, once.
  */
 export async function sendJointNotes(db: PrismaClient, now = new Date()) {
   const minute = istMinuteOf(now);
@@ -812,8 +828,29 @@ export async function sendJointNotes(db: PrismaClient, now = new Date()) {
   const todays = new Map(days.map((d) => [d.userId, d]));
   const evening = minute >= 19 * 60 && minute < 21 * 60;
   let sent = 0;
+  const tomorrow = exAddDays(today, 1);
   for (const p of plans) {
     const d = todays.get(p.userId);
+    if (
+      p.reviewDay === tomorrow &&
+      minute >= 9 * 60 &&
+      minute < 21 * 60 &&
+      (await claim(db, p.userId, `jtrv:${p.userId}:${p.reviewDay}`, now))
+    ) {
+      await notifyUser(
+        db,
+        {
+          userId: p.userId,
+          kind: "reminder",
+          title: `Your joint review is tomorrow, ${dayLabel(p.reviewDay)}`,
+          body: "Your doctor would like to see how your joints are doing. Please book a visit if you have not yet, and bring your pain notes.",
+          href: "/patient/joints",
+        },
+        { now, push: true },
+      ).catch(() => null);
+      sent++;
+      continue;
+    }
     const rem = hhmm(p.exerciseTime);
     if (
       rem != null &&
