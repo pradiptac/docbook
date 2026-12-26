@@ -3427,6 +3427,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/older-patients",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan M3: older patients across the owner's clinic doctors: totals, falls this month, calls by outcome, a per-doctor split and who may need a call."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/opd-context",
     "area": "Clinics",
     "access": "Session or API key/OAuth (CLINIC_OWNER, CLINIC_STAFF, SUPER_ADMIN)",
@@ -4941,6 +4953,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Revoke my oauth client"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/older-patients",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan M3: your older patients (daily check-in or falls tools) who may need a call, with the reasons, the last call and this month's call outcomes."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/older-patients",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan M3: note how a call went: `{ patientUserId, outcome: \"fine\" | \"needs_visit\" | \"booked\" | \"no_answer\" | \"message\", note? }`."
   },
   {
     "method": "GET",
