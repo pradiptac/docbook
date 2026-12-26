@@ -1100,6 +1100,24 @@ export function createApiClient(options: ApiClientOptions) {
     async getClinicQuitCare() {
       return request<ClinicQuitCareView>("/api/v1/clinics/me/quit-support");
     },
+    async getMyBreathe() {
+      return request<BreatheView>("/api/v1/me/breathe");
+    },
+    async updateMyBreathe(body: BreatheAction) {
+      return request<BreatheView>("/api/v1/me/breathe", json("POST", body));
+    },
+    async getDoctorBreatheCare() {
+      return request<DoctorBreatheCareView>("/api/v1/doctors/me/breathing");
+    },
+    async updateDoctorBreatheCare(body: DoctorBreatheAction) {
+      return request<DoctorBreatheCareView>(
+        "/api/v1/doctors/me/breathing",
+        json("POST", body),
+      );
+    },
+    async getClinicBreatheCare() {
+      return request<ClinicBreatheCareView>("/api/v1/clinics/me/breathing");
+    },
     async getMyProcedures(lang = "en") {
       return request<MyProceduresView>(`/api/v1/me/procedures?lang=${enc(lang)}`);
     },
@@ -4649,4 +4667,281 @@ export type ClinicQuitCareView = {
   byOutcome: { key: QuitCallOutcome; label: string; count: number }[];
   perDoctor: (QuitRateStats & { doctor: string; started: number; calls: number })[];
   camp: { kind: string; topic: string; title: string; summary: string; details: string; audience: string };
+};
+
+// Plan O: breathing companion (asthma and COPD).
+export type BreatheCondition = "asthma" | "copd" | "other";
+export type BreatheInhaler = "mdi" | "spacer" | "dpi" | "nebuliser";
+export type BreatheTrigger =
+  | "dust"
+  | "smoke"
+  | "cold"
+  | "exercise"
+  | "pollen"
+  | "cold_virus"
+  | "smells"
+  | "pets";
+export type BreatheFeel = "fine" | "tight" | "bad";
+export type BreatheRedFlag =
+  | "not_helping"
+  | "hard_to_talk"
+  | "blue_lips"
+  | "breathless_rest";
+export type BreatheZone = "green" | "amber" | "red";
+export type BreatheControlQ = "day" | "night" | "reliever" | "limit";
+export type BreatheControl = "well" | "partly" | "poor";
+export type BreatheTechniqueType = "mdi" | "spacer" | "dpi";
+
+export type BreatheZoneText = {
+  means: string;
+  meansHi: string;
+  steps: string[];
+  stepsHi: string[];
+};
+
+export type BreatheView = {
+  firstName: string;
+  today: string;
+  todayLabel: string;
+  helpers: { name: string; relation: string | null }[];
+  conditions: BreatheCondition[];
+  inhalers: BreatheInhaler[];
+  triggers: BreatheTrigger[];
+  feels: BreatheFeel[];
+  redFlags: BreatheRedFlag[];
+  relievers: string[];
+  preventers: string[];
+  zoneText: Record<BreatheZone, BreatheZoneText>;
+  controlQs: BreatheControlQ[];
+  emergency: { number: string; tel: string };
+  plan: {
+    condition: BreatheCondition;
+    reliever: string;
+    preventer: string | null;
+    preventerDose: string | null;
+    inhalers: BreatheInhaler[];
+    bestPeakFlow: number | null;
+    peakZones: { amber: number; red: number } | null;
+    triggers: BreatheTrigger[];
+    amberNote: string | null;
+    redNote: string | null;
+    doctorPhone: string | null;
+    redAlerts: boolean;
+    status: "active" | "ended";
+    startLabel: string;
+  } | null;
+  todayDay: {
+    feel: BreatheFeel;
+    zone: BreatheZone;
+    relieverPuffs: number;
+    nightWaking: boolean;
+    peakFlow: number | null;
+    redFlags: BreatheRedFlag[];
+    triggers: BreatheTrigger[];
+    note: string | null;
+  } | null;
+  yesterdayOpen: boolean;
+  week: {
+    logged: number;
+    green: number;
+    amber: number;
+    red: number;
+    relieverDays: number;
+    relieverPuffs: number;
+    nights: number;
+  } | null;
+  reviewHint: boolean;
+  last14: {
+    day: string;
+    label: string;
+    state: "before" | "open" | "blank" | BreatheZone;
+    puffs: number | null;
+  }[];
+  topTriggers: { key: BreatheTrigger; count: number }[];
+  technique: {
+    types: BreatheTechniqueType[];
+    guides: {
+      type: BreatheTechniqueType;
+      steps: { key: string; text: string; textHi: string }[];
+    }[];
+    lastType: string | null;
+    lastDay: string | null;
+    lastLabel: string | null;
+    lastMissed: string[];
+    due: boolean;
+  } | null;
+  control: {
+    month: string;
+    score: number;
+    level: BreatheControl;
+    answers: Record<BreatheControlQ, boolean>;
+  } | null;
+  controlDue: boolean;
+  controls: { month: string; score: number; level: BreatheControl }[];
+};
+
+export type BreathePlanFields = {
+  condition: BreatheCondition;
+  reliever: string;
+  preventer?: string;
+  preventerDose?: string;
+  inhalers: BreatheInhaler[];
+  bestPeakFlow?: number | null;
+  triggers?: BreatheTrigger[];
+  amberNote?: string;
+  redNote?: string;
+  doctorPhone?: string;
+};
+
+export type BreatheAction =
+  | ({ action: "setup" } & BreathePlanFields)
+  | {
+      action: "day";
+      day?: string;
+      feel: BreatheFeel;
+      relieverPuffs?: number;
+      nightWaking?: boolean;
+      peakFlow?: number | null;
+      redFlags?: BreatheRedFlag[];
+      triggers?: BreatheTrigger[];
+      note?: string;
+    }
+  | { action: "technique"; type: BreatheTechniqueType; done: string[] }
+  | { action: "control"; answers: Record<BreatheControlQ, boolean> }
+  | { action: "settings"; redAlerts: boolean }
+  | { action: "end" };
+
+export type BreatheState =
+  | "red"
+  | "poor"
+  | "reliever"
+  | "amber"
+  | "quiet"
+  | "steady"
+  | "ended";
+export type BreatheCallOutcome =
+  | "well"
+  | "advice"
+  | "visit"
+  | "no_answer"
+  | "message";
+
+export type BreathePatientRow = {
+  patientUserId: string;
+  name: string;
+  phone: string | null;
+  condition: string;
+  conditionLabel: string;
+  reliever: string;
+  preventer: string | null;
+  preventerDose: string | null;
+  inhalers: string[];
+  bestPeakFlow: number | null;
+  amberNote: string | null;
+  redNote: string | null;
+  doctorPhone: string | null;
+  state: BreatheState;
+  stateLabel: string;
+  weight: number;
+  week: {
+    logged: number;
+    green: number;
+    amber: number;
+    red: number;
+    relieverDays: number;
+    relieverPuffs: number;
+    nights: number;
+  };
+  last14: { day: string; label: string; zone: string | null }[];
+  lastRedLabel: string | null;
+  topTriggers: { key: string; label: string; days: number }[];
+  control: {
+    score: number;
+    level: BreatheControl;
+    label: string;
+    dayLabel: string;
+  } | null;
+  techniqueMissed: number;
+  techniqueLabel: string | null;
+  startedByYou: boolean;
+  reviewedLabel: string | null;
+  reviewDue: boolean;
+  lastCall: {
+    outcome: BreatheCallOutcome;
+    outcomeLabel: string;
+    note: string | null;
+    dayLabel: string;
+    byName: string;
+    daysAgo: number;
+  } | null;
+};
+
+export type DoctorBreatheCareView = {
+  todayLabel: string;
+  needCall: BreathePatientRow[];
+  others: BreathePatientRow[];
+  counts: {
+    active: number;
+    steady: number;
+    needCall: number;
+    redWeek: number;
+    reviewDue: number;
+    startedByYou: number;
+    callsMonth: number;
+    wellControlled: number | null;
+    checked: number;
+  };
+  startable: { patientUserId: string; name: string; visitLabel: string }[];
+  conditions: { key: BreatheCondition; label: string }[];
+  inhalers: { key: BreatheInhaler; label: string }[];
+  triggers: { key: BreatheTrigger; label: string }[];
+  relievers: string[];
+  preventers: string[];
+  outcomes: { key: BreatheCallOutcome; label: string }[];
+};
+
+export type DoctorBreatheAction =
+  | ({ action: "start"; patientUserId: string } & BreathePlanFields)
+  | {
+      action: "review";
+      patientUserId: string;
+      preventer?: string;
+      preventerDose?: string;
+      bestPeakFlow?: number | null;
+      amberNote?: string;
+      redNote?: string;
+      doctorPhone?: string;
+    }
+  | {
+      action: "call";
+      patientUserId: string;
+      outcome: BreatheCallOutcome;
+      note?: string;
+    };
+
+export type BreatheCareStats = {
+  active: number;
+  asthma: number;
+  copd: number;
+  steady: number;
+  needHelp: number;
+  redWeek: number;
+  reviewDue: number;
+  checked: number;
+  well: number;
+  partly: number;
+  poor: number;
+  wellRate: number | null;
+};
+
+export type ClinicBreatheCareView = {
+  monthLabel: string;
+  totals: BreatheCareStats & { started: number; callsMonth: number };
+  byOutcome: { key: BreatheCallOutcome; label: string; count: number }[];
+  perDoctor: (BreatheCareStats & {
+    doctor: string;
+    started: number;
+    calls: number;
+  })[];
+  camp: { title: string; summary: string; topic: string };
 };

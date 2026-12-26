@@ -14,6 +14,7 @@ import { GuestHome } from "@/components/guest-home";
 import { SimpleHome } from "@/components/simple-home";
 import { CheckinCard } from "@/components/older-care";
 import { QuitCard } from "@/components/quit";
+import { BreatheCard } from "@/components/breathe";
 import { DailyTipCard, MomentsCard, WeekCard } from "@/components/habits";
 import { useSimpleMode } from "@/lib/simple-mode";
 import { useSession } from "@/lib/session";
@@ -149,6 +150,7 @@ export default function HomeScreen() {
 
       <CheckinCard />
       <QuitCard />
+      <BreatheCard />
       <WeekCard />
       <MomentsCard />
       <DailyTipCard />
