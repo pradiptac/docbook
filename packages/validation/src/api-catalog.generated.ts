@@ -7518,6 +7518,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/plan-certificate/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan L3: the certificate for a finished home exercise or diet plan (404 until it is finished with at least half its days logged)."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/points",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",

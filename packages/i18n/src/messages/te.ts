@@ -706,6 +706,8 @@ export const te: MessageTree = {
     wkNext: "వచ్చే వారం ప్రయత్నించండి",
     wkNoWin: "సోమవారం నుండి కొత్త వారం. చిన్న అడుగులూ ముఖ్యమే.",
     wkNextVisit: "తదుపరి సందర్శన",
+    wkHomePlans: "ఈ వారం ఇంటి ప్లాన్లు",
+    wkPlanDays: "{days} రోజుల్లో {logged} రోజులు నమోదు",
     wkVs: "గత వారం: {count}",
     wkOpen: "మీ వారం చూడండి",
     hcTitle: "ఆరోగ్య పరీక్షలు",

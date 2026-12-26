@@ -75,6 +75,52 @@ export function planEnd(startsOn: string, weeks: number): string {
   return exAddDays(startsOn, weeks * 7 - 1);
 }
 
+/** Pure: the plan's real last day: its planned end, or the day it was stopped or marked complete. */
+export function effectiveEnd(p: {
+  startsOn: string;
+  weeks: number;
+  status: string;
+  updatedAt: Date;
+}): string {
+  const end = planEnd(p.startsOn, p.weeks);
+  if (p.status === "active") return end;
+  const at = exIstDay(p.updatedAt);
+  return at < end ? (at < p.startsOn ? p.startsOn : at) : end;
+}
+
+/** Pure: the last day that counts for a certificate (an early "complete" ends it sooner). */
+export function certificateEnd(p: {
+  startsOn: string;
+  weeks: number;
+  status: string;
+  updatedAt: Date;
+}): string {
+  return p.status === "done" ? effectiveEnd(p) : planEnd(p.startsOn, p.weeks);
+}
+
+/**
+ * Pure: a plan earns a certificate once it is over (ended or marked complete,
+ * not stopped) and the patient logged at least half of its days.
+ */
+export function earnsCertificate(
+  p: {
+    startsOn: string;
+    weeks: number;
+    status: string;
+    updatedAt: Date;
+  },
+  loggedDays: string[],
+  today: string,
+): boolean {
+  if (p.status === "stopped") return false;
+  const end = certificateEnd(p);
+  const over = p.status === "done" || today > end;
+  if (!over) return false;
+  const span = daysBetween(p.startsOn, end) + 1;
+  const n = new Set(loggedDays.filter((d) => d >= p.startsOn && d <= end)).size;
+  return span >= 7 && n * 2 >= span;
+}
+
 /** Pure: "10 × 2 sets, hold 5 s, twice a day". */
 export function doseLabel(
   it: { reps: number; sets: number; holdSec: number; perDay: number },
@@ -308,6 +354,7 @@ type PlanRow = {
   noteHi: string | null;
   sentAt: Date | null;
   createdAt: Date;
+  updatedAt: Date;
 };
 
 type LogRow = LogLike & {
@@ -810,6 +857,12 @@ export async function myExercises(
       progress,
       week,
       items: items.map((i) => itemView(i, lang)),
+      /** Plan L3: finished with at least half its days logged. */
+      certificate: earnsCertificate(
+        p,
+        plog.filter((l) => l.done.length).map((l) => l.day),
+        today,
+      ),
       today: {
         day: today,
         done: (todayLog?.done ?? []).filter((d) =>

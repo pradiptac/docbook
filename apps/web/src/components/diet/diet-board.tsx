@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
+  Award,
   Ban,
   CalendarRange,
   Check,
@@ -62,6 +64,7 @@ const L = {
     by: (d: string) => `From ${d}`,
     forName: (n: string) => `For ${n}`,
     past: "Earlier plans",
+    cert: "Your certificate",
     logged: (n: number, t: number) => `Logged ${n} of ${t} days`,
     status: {
       finished: "Finished",
@@ -113,6 +116,7 @@ const L = {
     by: (d: string) => `${d} की ओर से`,
     forName: (n: string) => `${n} के लिए`,
     past: "पिछली योजनाएँ",
+    cert: "आपका प्रमाण पत्र",
     logged: (n: number, t: number) => `${t} में से ${n} दिन लिखा`,
     status: {
       finished: "पूरी हुई",
@@ -772,6 +776,15 @@ export function DietBoard({
                   >
                     {t.status[p.status] ?? p.status}
                   </span>
+                  {p.certificate ? (
+                    <Link
+                      href={`/patient/plan-certificate/${p.id}`}
+                      className="inline-flex items-center gap-1 rounded-full bg-hue-amber-soft px-2 py-0.5 font-medium text-hue-amber hover:underline"
+                    >
+                      <Award className="size-3" aria-hidden />
+                      {t.cert}
+                    </Link>
+                  ) : null}
                   {p.started ? (
                     <span
                       className={cn(

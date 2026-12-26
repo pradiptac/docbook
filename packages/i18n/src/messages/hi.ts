@@ -706,6 +706,8 @@ export const hi: MessageTree = {
     wkNext: "अगले हफ़्ते आज़माएँ",
     wkNoWin: "सोमवार से नया हफ़्ता शुरू होता है। छोटे क़दम भी मायने रखते हैं।",
     wkNextVisit: "अगली विज़िट",
+    wkHomePlans: "इस हफ़्ते घर के प्लान",
+    wkPlanDays: "{days} में से {logged} दिन दर्ज",
     wkVs: "पिछला हफ़्ता: {count}",
     wkOpen: "अपना हफ़्ता देखें",
     hcTitle: "सेहत की जाँच",

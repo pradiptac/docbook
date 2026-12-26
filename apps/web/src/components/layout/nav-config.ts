@@ -229,6 +229,7 @@ const CLINIC_NAV: NavGroup[] = [
       { href: "/clinic/recall", label: "Recall list", icon: BellRing, ownerOnly: true },
       { href: "/clinic/procedures", label: "Procedures", icon: CalendarClock, ownerOnly: true },
       { href: "/clinic/events", label: "Camps and classes", icon: CalendarHeart, ownerOnly: true },
+      { href: "/clinic/home-plans", label: "Home plans", icon: HeartHandshake, ownerOnly: true },
       { href: "/clinic/slots", label: "Slots & no-shows", icon: CalendarCheck, ownerOnly: true },
       { href: "/clinic/year", label: "Year in review", icon: Sparkles, ownerOnly: true },
       { href: "/clinic/roster", label: "Roster", icon: CalendarClock },
