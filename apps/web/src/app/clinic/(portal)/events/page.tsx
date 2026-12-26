@@ -5,6 +5,7 @@ import {
   getOwnedClinic,
   hostEvents,
   QUIT_CAMP_TEMPLATE,
+  BREATHE_CAMP_TEMPLATE,
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext, isClinicStaffOnly } from "@/lib/session";
@@ -44,7 +45,13 @@ async function Content({ template }: { template?: string }) {
       kinds={data.kinds}
       topics={data.topics}
       branches={data.branches}
-      preset={template === "quit" ? { ...QUIT_CAMP_TEMPLATE } : null}
+      preset={
+        template === "quit"
+          ? { ...QUIT_CAMP_TEMPLATE }
+          : template === "breathe"
+            ? { ...BREATHE_CAMP_TEMPLATE }
+            : null
+      }
     />
   );
 }

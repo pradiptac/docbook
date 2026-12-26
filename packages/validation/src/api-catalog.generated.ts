@@ -2825,6 +2825,18 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/clinics/me/breathing",
+    "area": "Clinics",
+    "access": "Signed-in session (CLINIC_OWNER, SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "CLINIC_OWNER",
+      "SUPER_ADMIN"
+    ],
+    "summary": "Plan O2: patients with a breathing plan across the owner's clinic doctors: control, red days and reviews per doctor, calls this month by outcome and the breathing camp template."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/clinics/me/day-close",
     "area": "Clinics",
     "access": "Signed-in session (CLINIC_OWNER, CLINIC_STAFF)",
@@ -4446,6 +4458,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Save my branding"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/breathing",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan O2: your patients with a breathing plan (asthma, COPD): who may need a call, recent patients you can make a plan with, and the form lists."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/doctors/me/breathing",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Plan O2: `{ action: \"start\", patientUserId, condition, reliever, inhalers, preventer?, preventerDose?, bestPeakFlow?, triggers?, amberNote?, redNote?, doctorPhone? }`, `{ action: \"review\", patientUserId, ...fields to change }` or `{ action: \"call\", patientUserId, outcome: \"well\" | \"advice\" | \"visi"
   },
   {
     "method": "GET",

@@ -5455,10 +5455,32 @@ model BreathePlan {
   techniqueType   String?
   techniqueDay    String?
   techniqueMissed String[]
+  /// Plan O2: the doctor (DoctorProfile id) who made the plan at a visit, if any.
+  startedByDoctorId  String?
+  /// Plan O2: last review of the plan by a doctor: India date and DoctorProfile id.
+  reviewedDay        String?
+  reviewedByDoctorId String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
+  @@index([startedByDoctorId])
   @@map("breathe_plan")
+}
+
+/// Plan O2: a doctor's or their team's call to a patient with a breathing plan.
+model BreatheCall {
+  id              String   @id @default(cuid())
+  doctorProfileId String
+  byUserId        String
+  patientUserId   String
+  /// well | advice | visit | no_answer | message
+  outcome         String
+  note            String?
+  createdAt       DateTime @default(now())
+
+  @@index([doctorProfileId, createdAt])
+  @@index([patientUserId, createdAt])
+  @@map("breathe_call")
 }
 
 /// Plan O1: one day of breathing: how it felt, the zone, reliever puffs, night waking and peak flow.

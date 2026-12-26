@@ -221,7 +221,7 @@ const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : null);
 // ---------------------------------------------------------------------------
 // Doctor
 
-async function doctorProfileOf(db: PrismaClient, doctorUserId: string) {
+export async function doctorProfileOf(db: PrismaClient, doctorUserId: string) {
   const d = await db.doctorProfile.findUnique({
     where: { userId: doctorUserId },
     select: { id: true, displayName: true, user: { select: { name: true } } },
@@ -232,7 +232,7 @@ async function doctorProfileOf(db: PrismaClient, doctorUserId: string) {
 }
 
 /** People seen by these doctors (as themselves) in the last two years: patient → most recent of these doctors. */
-async function patientsOf(
+export async function patientsOf(
   db: PrismaClient,
   doctorProfileIds: string[],
   now: Date,
@@ -254,7 +254,7 @@ async function patientsOf(
   return out;
 }
 
-async function seenBy(
+export async function seenBy(
   db: PrismaClient,
   doctorProfileId: string,
   patientUserId: string,
