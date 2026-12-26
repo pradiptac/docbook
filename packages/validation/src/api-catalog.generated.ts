@@ -6307,6 +6307,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Plan M1: a caregiver turns the daily check-in on or off, or moves its time: `{ active?, dueMinute? }`. The person is told."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/me/caring/{id}/falls",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M2: a caregiver sees the falls, home safety checklist and fall-risk check of the person they help."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/caring/{id}/falls",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M2: a caregiver notes a fall, fills in the home safety checklist or takes the fall-risk check with the person. Same body as `/api/v1/me/falls`."
+  },
+  {
     "method": "PUT",
     "path": "/api/v1/me/caring/{id}/simple-mode",
     "area": "Me (signed-in user)",
@@ -6835,6 +6857,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "PATIENT"
     ],
     "summary": "Plan L1: today's exercise log: tick an exercise `{ itemId, done }`, and/or `{ pain: 0-10, hurt, hurtItem, note }`. High or rising pain, or an exercise that hurt, alerts the doctor once a day."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/falls",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M2: falls noted in the last two years, the home safety checklist, the yearly fall-risk check and the balance exercise suggestion."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/falls",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Plan M2: `{ action: \"fall\", fall: { day?, minute?, place, hurt?, gotUp?, note? } }` (caregivers are told), `{ action: \"removeFall\", fallId }`, `{ action: \"safety\", answers: { item: \"yes\" | \"no\" | \"na\" } }` or `{ action: \"risk\", yes: [questionKey] }`."
   },
   {
     "method": "GET",

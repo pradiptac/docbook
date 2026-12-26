@@ -744,6 +744,60 @@ export type MessageTree = {
     imokFlow: string;
     imokFsleep: string;
     imokFfall: string;
+    fallsTitle: string;
+    fallsIntro: string;
+    fallsLog: string;
+    fallsLogHint: string;
+    fallsWhen: string;
+    fallsTime: string;
+    fallsWhere: string;
+    fallsHurt: string;
+    fallsGotUp: string;
+    fallsNote: string;
+    fallsSave: string;
+    fallsCancel: string;
+    fallsNoneYet: string;
+    fallsList: string;
+    fallsYear: string;
+    fallsBy: string;
+    fallsStuck: string;
+    fallsRemove: string;
+    fallsUrgent: string;
+    fallsPbathroom: string;
+    fallsPbedroom: string;
+    fallsPstairs: string;
+    fallsPkitchen: string;
+    fallsPliving: string;
+    fallsPoutside: string;
+    fallsPother: string;
+    fallsHnone: string;
+    fallsHminor: string;
+    fallsHcare: string;
+    fallsSafety: string;
+    fallsSafetyHint: string;
+    fallsSafetyCount: string;
+    fallsYes: string;
+    fallsNo: string;
+    fallsNa: string;
+    fallsToFix: string;
+    fallsSaveList: string;
+    fallsSaved: string;
+    fallsRisk: string;
+    fallsRiskHint: string;
+    fallsRiskStart: string;
+    fallsRiskDue: string;
+    fallsRiskNext: string;
+    fallsRiskLast: string;
+    fallsRiskHigh: string;
+    fallsRiskLow: string;
+    fallsRiskSubmit: string;
+    fallsBalance: string;
+    fallsBalanceHint: string;
+    fallsBalanceOpen: string;
+    fallsBook: string;
+    fallsWhoTold: string;
+    fallsFromCheckin: string;
+    fallsAnswerNo: string;
     wkVs: string;
     wkOpen: string;
     hcTitle: string;
@@ -2474,6 +2528,60 @@ export const en: MessageTree = {
     imokFlow: "Low or sad",
     imokFsleep: "Slept badly",
     imokFfall: "Had a fall",
+    fallsTitle: "Falls and home safety",
+    fallsIntro: "Note any fall, make your home safer and check your balance once a year",
+    fallsLog: "Had a fall?",
+    fallsLogHint: "Noting it helps your family and doctor look after you",
+    fallsWhen: "Day",
+    fallsTime: "Time (optional)",
+    fallsWhere: "Where did it happen?",
+    fallsHurt: "Were you hurt?",
+    fallsGotUp: "I got up on my own",
+    fallsNote: "What happened? (optional)",
+    fallsSave: "Save",
+    fallsCancel: "Cancel",
+    fallsNoneYet: "No falls noted. Keep staying steady",
+    fallsList: "Falls noted",
+    fallsYear: "{count} in the last year",
+    fallsBy: "Noted by {name}",
+    fallsStuck: "Could not get up alone",
+    fallsRemove: "Remove",
+    fallsUrgent: "Badly hurt, hit your head or can't get up? Call 108 now",
+    fallsPbathroom: "Bathroom",
+    fallsPbedroom: "Bedroom",
+    fallsPstairs: "Stairs",
+    fallsPkitchen: "Kitchen",
+    fallsPliving: "Living room",
+    fallsPoutside: "Outside",
+    fallsPother: "Somewhere else",
+    fallsHnone: "Not hurt",
+    fallsHminor: "Small hurt (bruise or scrape)",
+    fallsHcare: "Needed a doctor or hospital",
+    fallsSafety: "Home safety checklist",
+    fallsSafetyHint: "Go room by room. Each yes makes a fall less likely",
+    fallsSafetyCount: "{safe} of {of} safe",
+    fallsYes: "Yes",
+    fallsNo: "Not yet",
+    fallsNa: "Doesn't apply",
+    fallsToFix: "To fix: {count}",
+    fallsSaveList: "Save checklist",
+    fallsSaved: "Saved",
+    fallsRisk: "Fall-risk check",
+    fallsRiskHint: "12 yes-or-no questions from the US CDC. Takes two minutes",
+    fallsRiskStart: "Start the check",
+    fallsRiskDue: "Due now, once a year",
+    fallsRiskNext: "Next check due {date}",
+    fallsRiskLast: "Last check {date}: score {score} of 14",
+    fallsRiskHigh: "Your answers show a higher chance of falling. Talk to your doctor about it at your next visit",
+    fallsRiskLow: "Your answers show a lower chance of falling. Keep active",
+    fallsRiskSubmit: "See my result",
+    fallsBalance: "Exercises for balance",
+    fallsBalanceHint: "These five exercises help you stay steady. Ask your doctor to add them to your plan",
+    fallsBalanceOpen: "Open my exercises",
+    fallsBook: "Book a visit",
+    fallsWhoTold: "Your family are told when a fall is noted",
+    fallsFromCheckin: "Note the fall",
+    fallsAnswerNo: "No",
     wkVs: "Last week: {count}",
     wkOpen: "See your week",
     hcTitle: "Health checks",

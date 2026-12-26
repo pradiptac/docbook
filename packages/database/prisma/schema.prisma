@@ -4552,6 +4552,54 @@ model DailyCheckinDay {
   @@map("daily_checkin_day")
 }
 
+/// Plan M2: a fall, noted by the person or a caregiver.
+model FallEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  /// India date, yyyy-mm-dd.
+  day       String
+  /// India time, minutes from midnight, when known.
+  minute    Int?
+  /// bathroom | bedroom | stairs | kitchen | living | outside | other
+  place     String
+  /// none | minor | care
+  hurt      String   @default("none")
+  /// Could they get up without help?
+  gotUp     Boolean  @default(true)
+  note      String?
+  byUserId  String
+  createdAt DateTime @default(now())
+
+  @@index([userId, day])
+  @@map("fall_event")
+}
+
+/// Plan M2: the home safety checklist (one per person; answers keyed by item: yes | no | na).
+model HomeSafety {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  answers   Json     @default("{}")
+  byUserId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("home_safety")
+}
+
+/// Plan M2: a fall-risk check (CDC STEADI "Stay Independent" questions).
+model FallRiskCheck {
+  id        String   @id @default(cuid())
+  userId    String
+  /// Question keys answered "yes".
+  yes       String[] @default([])
+  score     Int
+  byUserId  String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("fall_risk_check")
+}
+
 /// Something the patient wants to ask the doctor next time.
 model VisitQuestion {
   id                String    @id @default(cuid())

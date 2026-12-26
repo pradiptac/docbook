@@ -24,6 +24,7 @@ import {
   Tent,
   Dumbbell,
   HandHeart,
+  Footprints,
 } from "lucide-react";
 import type { BriefKey, BriefPoint, VisitBrief } from "@docbook/business-logic";
 
@@ -47,6 +48,7 @@ const ICON: Record<BriefKey, typeof Pill> = {
   camp: Tent,
   homeplan: Dumbbell,
   checkin: HandHeart,
+  falls: Footprints,
   questions: MessageCircleQuestion,
 };
 

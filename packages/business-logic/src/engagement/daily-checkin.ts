@@ -64,8 +64,9 @@ export const istMinuteOf = (d: Date) => {
   return t.getUTCHours() * 60 + t.getUTCMinutes();
 };
 
-const firstName = (n: string | null | undefined) =>
+export const personFirstName = (n: string | null | undefined) =>
   (n ?? "").trim().split(/\s+/)[0] || "Your family member";
+const firstName = personFirstName;
 
 export type CheckinState = "done" | "off" | "waiting" | "due" | "late";
 
@@ -131,7 +132,8 @@ const feelingsOf = (raw: string[]) =>
     (CHECKIN_FEELINGS as readonly string[]).includes(f),
   );
 
-async function helpersOf(db: PrismaClient, userId: string) {
+/** Active caregivers of a person, with names and how they are related. */
+export async function careHelpersOf(db: PrismaClient, userId: string) {
   const links = await db.caregiverLink.findMany({
     where: { patientUserId: userId, status: "ACTIVE" },
     select: { id: true, caregiverUserId: true, relation: true },
@@ -166,7 +168,7 @@ async function checkinView(
       where: { userId, day: { gte: exAddDays(today, -59) } },
       orderBy: { day: "asc" },
     }) as Promise<DayRow[]>,
-    helpersOf(db, userId),
+    careHelpersOf(db, userId),
     db.user.findUnique({ where: { id: userId }, select: { name: true } }),
   ]);
   const byDay = new Map(rows.map((r) => [r.day, r]));
@@ -395,7 +397,7 @@ async function saveCheckin(
     create: { userId, day: today, byUserId, ...c, feelings: [...c.feelings] },
     update: { byUserId, ...c, feelings: [...c.feelings] },
   });
-  const helpers = (await helpersOf(db, userId)).filter(
+  const helpers = (await careHelpersOf(db, userId)).filter(
     (h) => h.userId !== byUserId,
   );
   if (!helpers.length) return;
@@ -566,7 +568,7 @@ export async function sendCheckinNudges(db: PrismaClient, now = new Date()) {
       continue;
     }
     if (!(await claim(`cia:${today}`))) continue;
-    const helpers = await helpersOf(db, s.userId);
+    const helpers = await careHelpersOf(db, s.userId);
     if (!helpers.length) continue;
     const person = await db.user.findUnique({
       where: { id: s.userId },
