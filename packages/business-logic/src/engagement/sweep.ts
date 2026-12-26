@@ -32,6 +32,7 @@ import { sendCheckinNudges } from "./daily-checkin";
 import { sendFallRiskReminders } from "./falls";
 import { sendFamilySummaries } from "./older-care";
 import { sendQuitNotes } from "./quit";
+import { sendBreatheNotes } from "./breathe";
 
 export type SweepStep = (db: PrismaClient, now: Date) => Promise<Record<string, number>>;
 
@@ -105,6 +106,7 @@ export async function runEngagementSweep(
     ["fallRisk", async (d, n) => sendFallRiskReminders(d, n)],
     ["familySummaries", async (d, n) => sendFamilySummaries(d, n)],
     ["quitNotes", async (d, n) => sendQuitNotes(d, n)],
+    ["breatheNotes", async (d, n) => sendBreatheNotes(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
   ];
   for (const [name, step] of steps) {

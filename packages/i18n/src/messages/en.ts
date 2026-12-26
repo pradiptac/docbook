@@ -905,6 +905,104 @@ export type MessageTree = {
     quitCertBack: string;
     quitCertNote: string;
     quitCertBy: string;
+    breatheTitle: string;
+    breatheIntro: string;
+    breatheSetup: string;
+    breatheSetupHint: string;
+    breatheCondition: string;
+    breatheCasthma: string;
+    breatheCcopd: string;
+    breatheCother: string;
+    breatheReliever: string;
+    breathePreventer: string;
+    breatheDose: string;
+    breatheInhaler: string;
+    breatheImdi: string;
+    breatheIspacer: string;
+    breatheIdpi: string;
+    breatheInebuliser: string;
+    breatheBest: string;
+    breatheBestHint: string;
+    breatheKnown: string;
+    breatheTdust: string;
+    breatheTsmoke: string;
+    breatheTcold: string;
+    breatheTexercise: string;
+    breatheTpollen: string;
+    breatheTcold_virus: string;
+    breatheTsmells: string;
+    breatheTpets: string;
+    breatheAmberNote: string;
+    breatheRedNote: string;
+    breatheDoctorPhone: string;
+    breatheSave: string;
+    breatheZgreen: string;
+    breatheZamber: string;
+    breatheZred: string;
+    breathePlanTitle: string;
+    breatheDoctorSays: string;
+    breatheToday: string;
+    breatheFfine: string;
+    breatheFtight: string;
+    breatheFbad: string;
+    breathePuffs: string;
+    breatheNight: string;
+    breathePeak: string;
+    breatheFlags: string;
+    breatheRnot_helping: string;
+    breatheRhard_to_talk: string;
+    breatheRblue_lips: string;
+    breatheRbreathless_rest: string;
+    breatheWhat: string;
+    breatheNote: string;
+    breatheDoneGreen: string;
+    breatheDoneAmber: string;
+    breatheDoneRed: string;
+    breatheCall108: string;
+    breatheCallDoctor: string;
+    breatheChange: string;
+    breatheYesterday: string;
+    breatheYesterdayAdd: string;
+    breatheForYesterday: string;
+    breatheWeek: string;
+    breatheWeekGreen: string;
+    breatheWeekReliever: string;
+    breatheWeekPuffs: string;
+    breatheWeekNights: string;
+    breatheReview: string;
+    breatheLast14: string;
+    breatheNotNoted: string;
+    breatheTopTriggers: string;
+    breatheTechnique: string;
+    breatheTechniqueHint: string;
+    breatheTechniqueSave: string;
+    breatheTechniqueLast: string;
+    breatheTechniqueMissed: string;
+    breatheTechniqueAll: string;
+    breatheTechniqueDue: string;
+    breatheControl: string;
+    breatheControlHint: string;
+    breatheQday: string;
+    breatheQnight: string;
+    breatheQreliever: string;
+    breatheQlimit: string;
+    breatheYes: string;
+    breatheNo: string;
+    breatheControlSave: string;
+    breatheControlAgain: string;
+    breatheLwell: string;
+    breatheLpartly: string;
+    breatheLpoor: string;
+    breatheLwellHint: string;
+    breatheLpartlyHint: string;
+    breatheLpoorHint: string;
+    breatheFamily: string;
+    breatheFamilyHint: string;
+    breatheEdit: string;
+    breatheStop: string;
+    breatheEnded: string;
+    breatheRestart: string;
+    breatheNotAdvice: string;
     wkVs: string;
     wkOpen: string;
     hcTitle: string;
@@ -2796,6 +2894,104 @@ export const en: MessageTree = {
     quitCertBack: "Back to your quit plan",
     quitCertNote: "Every day without tobacco is good for your heart, lungs and mouth. Keep going",
     quitCertBy: "Given on {date}",
+    breatheTitle: "Breathe easy",
+    breatheIntro: "Your action plan, a daily breathing check and inhaler tips in one place",
+    breatheSetup: "Make your breathing plan",
+    breatheSetupHint: "Copy what your doctor wrote. You can change it any time",
+    breatheCondition: "What do you have?",
+    breatheCasthma: "Asthma",
+    breatheCcopd: "COPD",
+    breatheCother: "Other breathing problem",
+    breatheReliever: "Reliever inhaler (quick relief)",
+    breathePreventer: "Preventer (optional)",
+    breatheDose: "How you take the preventer (optional)",
+    breatheInhaler: "Kind of inhaler",
+    breatheImdi: "Puffer",
+    breatheIspacer: "Puffer with spacer",
+    breatheIdpi: "Powder inhaler",
+    breatheInebuliser: "Nebuliser",
+    breatheBest: "Best peak flow (optional)",
+    breatheBestHint: "Litres a minute, from a peak-flow meter",
+    breatheKnown: "What sets you off?",
+    breatheTdust: "Dust",
+    breatheTsmoke: "Smoke",
+    breatheTcold: "Cold air",
+    breatheTexercise: "Exercise",
+    breatheTpollen: "Pollen",
+    breatheTcold_virus: "A cold or flu",
+    breatheTsmells: "Strong smells",
+    breatheTpets: "Pets",
+    breatheAmberNote: "Doctor's notes for amber days (optional)",
+    breatheRedNote: "Doctor's notes for red days (optional)",
+    breatheDoctorPhone: "Doctor's phone (optional)",
+    breatheSave: "Save my plan",
+    breatheZgreen: "Green: doing well",
+    breatheZamber: "Amber: take care",
+    breatheZred: "Red: get help now",
+    breathePlanTitle: "Your action plan",
+    breatheDoctorSays: "Your doctor's notes",
+    breatheToday: "How is your breathing today?",
+    breatheFfine: "Breathing fine",
+    breatheFtight: "A bit tight",
+    breatheFbad: "A bad day",
+    breathePuffs: "Reliever puffs today",
+    breatheNight: "Woke up at night because of breathing",
+    breathePeak: "Peak flow (optional)",
+    breatheFlags: "Any of these right now?",
+    breatheRnot_helping: "Reliever isn't helping",
+    breatheRhard_to_talk: "Hard to talk in full sentences",
+    breatheRblue_lips: "Lips or nails turning blue",
+    breatheRbreathless_rest: "Short of breath sitting still",
+    breatheWhat: "What set it off? (optional)",
+    breatheNote: "Anything else? (optional)",
+    breatheDoneGreen: "Breathing well today. Keep it up",
+    breatheDoneAmber: "Amber today. Follow the amber steps of your plan",
+    breatheDoneRed: "Red zone. Use your reliever and call 108 now",
+    breatheCall108: "Call 108",
+    breatheCallDoctor: "Call your doctor",
+    breatheChange: "Change",
+    breatheYesterday: "You didn't note yesterday",
+    breatheYesterdayAdd: "Note yesterday",
+    breatheForYesterday: "Noting yesterday",
+    breatheWeek: "Last 7 days",
+    breatheWeekGreen: "Green days",
+    breatheWeekReliever: "Reliever days",
+    breatheWeekPuffs: "Reliever puffs",
+    breatheWeekNights: "Nights woken",
+    breatheReview: "You needed your reliever on {count} of the last 7 days. It's worth talking to your doctor about a review",
+    breatheLast14: "Last 14 days",
+    breatheNotNoted: "Not noted",
+    breatheTopTriggers: "What set it off most",
+    breatheTechnique: "Inhaler technique",
+    breatheTechniqueHint: "Tick each step you do. Most people miss one without knowing",
+    breatheTechniqueSave: "I checked my technique",
+    breatheTechniqueLast: "Last checked {date}",
+    breatheTechniqueMissed: "Steps to work on: {count}",
+    breatheTechniqueAll: "All steps done. Well done",
+    breatheTechniqueDue: "Time for a technique check",
+    breatheControl: "Monthly breathing check",
+    breatheControlHint: "In the last 4 weeks:",
+    breatheQday: "Breathing symptoms in the day more than twice a week?",
+    breatheQnight: "Woke at night because of your breathing?",
+    breatheQreliever: "Needed the reliever more than twice a week?",
+    breatheQlimit: "Did breathing stop you doing anything?",
+    breatheYes: "Yes",
+    breatheNo: "No",
+    breatheControlSave: "See my result",
+    breatheControlAgain: "Answer again",
+    breatheLwell: "Well controlled",
+    breatheLpartly: "Partly controlled",
+    breatheLpoor: "Not well controlled",
+    breatheLwellHint: "Keep going with your plan",
+    breatheLpartlyHint: "Worth mentioning at your next visit",
+    breatheLpoorHint: "Please talk to your doctor soon about your plan",
+    breatheFamily: "Tell my family on a red day",
+    breatheFamilyHint: "Linked family get a note when you mark the red zone",
+    breatheEdit: "Edit plan",
+    breatheStop: "Stop the breathing plan",
+    breatheEnded: "Your breathing plan is stopped",
+    breatheRestart: "Start again",
+    breatheNotAdvice: "This helps you follow your doctor's plan. It doesn't replace their advice",
     wkVs: "Last week: {count}",
     wkOpen: "See your week",
     hcTitle: "Health checks",

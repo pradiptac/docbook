@@ -83,6 +83,7 @@ import {
   HandHeart,
   Footprints,
   CigaretteOff,
+  Wind,
   Salad,
 } from "lucide-react";
 
@@ -393,6 +394,7 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/check-in", label: "Daily check-in", labelKey: "engage.imokTitle", icon: HandHeart },
       { href: "/patient/falls", label: "Falls and home safety", labelKey: "engage.fallsTitle", icon: Footprints },
       { href: "/patient/quit", label: "Quit tobacco", labelKey: "engage.quitTitle", icon: CigaretteOff },
+      { href: "/patient/breathe", label: "Breathe easy", labelKey: "engage.breatheTitle", icon: Wind },
       { href: "/patient/diary", label: "Health diary", icon: NotebookPen },
       { href: "/patient/goals", label: "Health goals", icon: Target },
       { href: "/patient/challenges", label: "Health challenges", icon: TrophyIcon },
