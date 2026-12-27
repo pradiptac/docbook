@@ -16,6 +16,8 @@ import {
   ChipRow,
   ErrorText,
   Field,
+  IconTile,
+  type IconName,
   Label,
   LinkButton,
   ListRow,
@@ -32,7 +34,7 @@ import { api } from "@/lib/api";
 import { extensionFor, openSignedFile } from "@/lib/files";
 import { formatCalendarDate, formatIstShort, istIsoDate } from "@/lib/format";
 import { openDocbookHref } from "@/lib/routes";
-import { colors } from "@/lib/theme";
+import { colors, type Hue } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 
 const KIND_LABEL: Record<string, string> = {
@@ -44,11 +46,31 @@ const KIND_LABEL: Record<string, string> = {
   other: "Other",
 };
 
+/** Icon tile for each kind of file, in the calm multi-hue palette. */
+const KIND_LOOK: Record<string, { icon: IconName; hue: Hue }> = {
+  lab_report: { icon: "flask-outline", hue: "lavender" },
+  scan: { icon: "scan-outline", hue: "sky" },
+  prescription: { icon: "document-text-outline", hue: "teal" },
+  bill: { icon: "receipt-outline", hue: "amber" },
+  discharge: { icon: "clipboard-outline", hue: "peach" },
+  other: { icon: "folder-outline", hue: "mint" },
+};
+
 const SUGAR_CONTEXT = [
   { value: "fasting", label: "Fasting" },
   { value: "after_meal", label: "After meal" },
   { value: "random", label: "Random" },
 ] as const;
+
+const PILL_TONE: Partial<Record<Hue, "teal" | "sky" | "lavender" | "peach" | "mint" | "amber" | "rose">> = {
+  teal: "teal",
+  sky: "sky",
+  lavender: "lavender",
+  peach: "peach",
+  mint: "mint",
+  amber: "amber",
+  rose: "rose",
+};
 
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`;
 
@@ -237,21 +259,24 @@ function Files({
           </ButtonRow>
         </Panel>
       ) : (
-        <Button label="Add a report or scan" variant="ghost" onPress={() => void pick()} />
+        <Button label="Add a report or scan" onPress={() => void pick()} />
       )}
       <StateView loading={false} error={null} onRetry={() => undefined} empty={!records.length} emptyText="Add lab reports, scans and bills to keep them in one place.">
         {records.map((r) => (
           <Panel key={r.id} style={{ gap: 6 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Text style={{ flex: 1, color: colors.ink, fontWeight: "700" }} numberOfLines={2}>
-                {r.title}
-              </Text>
-              <Pill label={KIND_LABEL[r.kind] ?? r.kind} tone="teal" />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <IconTile icon={(KIND_LOOK[r.kind] ?? KIND_LOOK.other!).icon} tone={(KIND_LOOK[r.kind] ?? KIND_LOOK.other!).hue} size={44} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ color: colors.ink, fontWeight: "600", fontSize: 15 }} numberOfLines={2}>
+                  {r.title}
+                </Text>
+                <Text style={{ color: colors.muted, fontSize: 13 }}>
+                  Dated {formatCalendarDate(r.recordDate, { weekday: false, year: true })}
+                  {r.source === "clinic" ? " · from your clinic" : ""} · {mb(r.sizeBytes)}
+                </Text>
+              </View>
+              <Pill label={KIND_LABEL[r.kind] ?? r.kind} tone={PILL_TONE[(KIND_LOOK[r.kind] ?? KIND_LOOK.other!).hue] ?? "teal"} />
             </View>
-            <Muted>
-              {formatCalendarDate(r.recordDate, { weekday: false, year: true })}
-              {r.source === "clinic" ? " · from your clinic" : ""} · {mb(r.sizeBytes)}
-            </Muted>
             <ToggleRow
               label="Share with my doctors"
               hint="Doctors you visit can open it"

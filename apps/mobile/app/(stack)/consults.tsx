@@ -24,7 +24,7 @@ export default function ConsultsScreen() {
   const rows = list.data?.results ?? [];
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ padding: 20, gap: 14 }}
       refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => void list.reload()} />}
     >

@@ -181,7 +181,7 @@ export default function LoginScreen() {
           >
             <Text
               style={{
-                color: mode === m ? "#fff" : colors.ink,
+                color: mode === m ? colors.onPrimary : colors.ink,
                 fontWeight: "600",
                 fontSize: 13,
               }}

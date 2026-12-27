@@ -162,7 +162,7 @@ export default function AdminHomeScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ padding: spacing.screen, paddingTop: insets.top + spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl + spacing.sm }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={colors.primary} />}
     >

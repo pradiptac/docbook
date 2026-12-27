@@ -966,6 +966,15 @@ export function createApiClient(options: ApiClientOptions) {
       return request<SimpleModeState>("/api/v1/me/simple-mode", json("PUT", { on }));
     },
 
+    /* ---- Colour theme, shared by web and mobile (ids like "docbook-teal") ---- */
+    async getMyColorTheme() {
+      return request<{ colorTheme: string; saved: boolean; options: string[] }>("/api/v1/me/color-theme");
+    },
+
+    async setMyColorTheme(colorTheme: string) {
+      return request<{ colorTheme: string }>("/api/v1/me/color-theme", json("PATCH", { colorTheme }));
+    },
+
     /* ---- Plan I: daily tip, quiz, challenges, moments, check-ups, your week ---- */
     async getDailyTip(lang = "en") {
       return request<DailyTipView>(`/api/v1/me/daily-tip?lang=${enc(lang)}`);

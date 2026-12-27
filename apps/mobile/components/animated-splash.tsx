@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 import { DocbookLogo } from "@/components/docbook-logo";
-import { colors } from "@/lib/theme";
+import { colors, onThemeChange } from "@/lib/theme";
 
 type Props = {
   /** When true, play exit fade then call onFinished. */
@@ -163,57 +163,62 @@ export function AnimatedSplash({ ready, onFinished }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.splashBg,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    zIndex: 100,
-  },
-  orbTop: {
-    position: "absolute",
-    top: -80,
-    left: -60,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: colors.primarySoft,
-    opacity: 0.85,
-  },
-  orbBottom: {
-    position: "absolute",
-    bottom: -40,
-    right: -50,
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: "#c8e8e2",
-    opacity: 0.7,
-  },
-  stage: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ring: {
-    position: "absolute",
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 2,
-    borderColor: colors.primary,
-  },
-  wordmark: {
-    fontSize: 34,
-    fontWeight: "700",
-    letterSpacing: -0.6,
-    color: colors.ink,
-  },
-  tagline: {
-    marginTop: 6,
-    fontSize: 15,
-    color: colors.muted,
-    letterSpacing: 0.2,
-  },
+const makeStyles = () =>
+  StyleSheet.create({
+    root: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.splashBg,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      zIndex: 100,
+    },
+    orbTop: {
+      position: "absolute",
+      top: -80,
+      left: -60,
+      width: 280,
+      height: 280,
+      borderRadius: 140,
+      backgroundColor: colors.primarySoft,
+      opacity: 0.85,
+    },
+    orbBottom: {
+      position: "absolute",
+      bottom: -40,
+      right: -50,
+      width: 240,
+      height: 240,
+      borderRadius: 120,
+      backgroundColor: colors.primarySoft,
+      opacity: 0.7,
+    },
+    stage: {
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    ring: {
+      position: "absolute",
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      borderWidth: 2,
+      borderColor: colors.primary,
+    },
+    wordmark: {
+      fontSize: 34,
+      fontWeight: "700",
+      letterSpacing: -0.6,
+      color: colors.ink,
+    },
+    tagline: {
+      marginTop: 6,
+      fontSize: 15,
+      color: colors.muted,
+      letterSpacing: 0.2,
+    },
+  });
+let styles = makeStyles();
+onThemeChange(() => {
+  styles = makeStyles();
 });

@@ -113,7 +113,7 @@ export function SimpleHome() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{
         padding: spacing.screen,
         paddingTop: insets.top + spacing.lg,

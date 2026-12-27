@@ -16,7 +16,7 @@ import {
 import { api } from "@/lib/api";
 import { formatIst } from "@/lib/format";
 import { openDocbookHref } from "@/lib/routes";
-import { colors, hues, spacing, type, type Hue } from "@/lib/theme";
+import { colors, hues, spacing, type, type Hue, onThemeChange } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 
 const TILES: Array<{
@@ -202,7 +202,7 @@ export default function WeekScreen() {
   );
 }
 
-const tileStyle = {
+const makeTileStyle = () => ({
   width: "48%" as const,
   flexGrow: 1,
   flexDirection: "row" as const,
@@ -213,7 +213,11 @@ const tileStyle = {
   borderWidth: 1,
   borderColor: colors.border,
   backgroundColor: colors.panel,
-};
+});
+let tileStyle = makeTileStyle();
+onThemeChange(() => {
+  tileStyle = makeTileStyle();
+});
 
 function StatTile({
   tile,

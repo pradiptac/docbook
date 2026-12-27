@@ -32,16 +32,20 @@ import {
   StateView,
 } from "@/components/ui";
 import { api } from "@/lib/api";
-import { colors, hues, spacing, type } from "@/lib/theme";
+import { colors, hues, spacing, type, onThemeChange } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 
 type Run = (key: string, body: DoctorBreatheAction) => Promise<boolean>;
 
-const ZONE_DOT: Record<string, string> = {
+const makeZONE_DOT = (): Record<string, string> => ({
   green: hues.mint.ink,
   amber: hues.amber.ink,
   red: hues.rose.ink,
-};
+});
+let ZONE_DOT = makeZONE_DOT();
+onThemeChange(() => {
+  ZONE_DOT = makeZONE_DOT();
+});
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 

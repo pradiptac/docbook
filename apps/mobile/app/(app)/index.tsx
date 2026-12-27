@@ -1,13 +1,14 @@
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
-import { Redirect, router } from "expo-router";
+import { Redirect, router, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { AppointmentDto } from "@docbook/api-client";
-import { Button, ListRow, Notice, Pill, RowGroup, StateView, statusTone } from "@/components/ui";
+import { VITAL_SPECS, type AppointmentDto, type VitalDto, type VitalType } from "@docbook/api-client";
+import { Button, IconTile, ListRow, Notice, Pill, RowGroup, StateView, statusTone, type IconName } from "@/components/ui";
+import { InboxBell } from "@/components/tab-bar";
 import { api } from "@/lib/api";
-import { dayChipLabel, formatCalendarDate, formatIstTime, istIsoDate, istYmdOf, statusLabel } from "@/lib/format";
+import { dayChipLabel, formatCalendarDate, formatIstDate, formatIstTime, istIsoDate, istYmdOf, statusLabel } from "@/lib/format";
 import { isAwaitingPayment } from "@/lib/payments";
-import { colors, hues, radius, spacing, type, type Hue } from "@/lib/theme";
+import { colors, hueFor, hues, radius, shadow, spacing, type, type Hue } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 import { useT } from "@/lib/i18n/locale";
 import { GuestHome } from "@/components/guest-home";
@@ -35,6 +36,20 @@ const QUICK: Array<{ label: string; q: string; icon: keyof typeof Ionicons.glyph
   { label: "Bones", q: "orthopaedics", icon: "body-outline", hue: "amber" },
 ];
 
+/** Four everyday shortcuts under the dashboard, each to an existing screen. */
+const ACTIONS: Array<{ label: string; icon: IconName; hue: Hue; href: Href }> = [
+  { label: "Book visit", icon: "calendar-outline", hue: "teal", href: "/(app)/search" },
+  { label: "Medicines", icon: "medkit-outline", hue: "sky", href: "/medicines" },
+  { label: "Records", icon: "folder-open-outline", hue: "lavender", href: "/health" },
+  { label: "Lab tests", icon: "flask-outline", hue: "peach", href: "/my-lab-tests" },
+];
+
+/** "Good morning" by the time of day in India. */
+function greeting() {
+  const h = new Date(Date.now() + 330 * 60_000).getUTCHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
 type FollowUp = { id: string; dueDate: string; note: string | null; doctor?: { slug?: string; name?: string } };
 
 /**
@@ -59,6 +74,8 @@ export default function HomeScreen() {
     [],
     { enabled },
   );
+  const record = useLoad(() => api.getHealthRecord("self"), [], { enabled });
+  const inbox = useLoad(() => api.unreadInboxCount().then((r) => r.unread).catch(() => 0), [], { enabled });
   if (!me) return <GuestHome />;
   if (workspace !== "patient") return <Redirect href={WORKSPACE_HOME[workspace]} />;
   if (simple.on) return <SimpleHome />;
@@ -68,84 +85,138 @@ export default function HomeScreen() {
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const next = upcoming[0];
   const due = (followUps.data ?? []).slice(0, 2);
+  const first = me.user.name?.trim().split(/\s+/)[0] ?? "";
   const reload = () => {
     void visits.reload();
     void followUps.reload();
+    void record.reload();
+    void inbox.reload();
   };
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{
         padding: spacing.screen,
-        paddingTop: insets.top + spacing.lg,
+        paddingTop: insets.top + spacing.md,
         gap: spacing.lg,
         paddingBottom: spacing.xxl + spacing.sm,
       }}
       refreshControl={<RefreshControl refreshing={visits.refreshing} onRefresh={reload} tintColor={colors.primary} />}
     >
-      <View style={{ gap: spacing.xs }}>
-        <Text style={[type.footnote, { color: colors.muted }]}>{formatCalendarDate(istIsoDate())}</Text>
-        <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.ink }]}>
-          Your care
-        </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+        <RoundButton icon="grid-outline" label="More" onPress={() => router.push("/(app)/more")} />
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={[type.title, { color: colors.ink }]} numberOfLines={1}>
+            {greeting()}
+            {first ? `, ${first}` : ""}
+          </Text>
+          <Text style={[type.footnote, { color: colors.muted }]} numberOfLines={1}>
+            {formatCalendarDate(istIsoDate())}
+          </Text>
+        </View>
+        <View style={{ marginRight: -14 }}>
+          <InboxBell unread={inbox.data ?? 0} />
+        </View>
       </View>
 
       <Pressable
         onPress={() => router.push("/(app)/search")}
         accessibilityRole="search"
-        accessibilityLabel="Find a doctor or speciality"
-        style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.sm + 2,
-          backgroundColor: colors.panel,
-          borderWidth: 1,
-          borderColor: pressed ? colors.primary : colors.border,
-          borderRadius: radius.md,
-          paddingHorizontal: spacing.md + 2,
-          minHeight: 48,
-        })}
+        accessibilityLabel="Search doctors, specialities"
+        style={({ pressed }) => [
+          {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: spacing.sm + 2,
+            backgroundColor: pressed ? colors.greySoft : colors.panel,
+            borderRadius: radius.pill,
+            paddingLeft: spacing.lg + 2,
+            paddingRight: spacing.sm,
+            minHeight: 52,
+          },
+          shadow.card,
+        ]}
       >
-        <Ionicons name="search" size={18} color={colors.muted} />
-        <Text style={[type.subhead, { color: colors.muted }]}>Find a doctor or speciality</Text>
+        <Text style={[type.subhead, { color: colors.muted, flex: 1 }]}>Search doctors, specialities</Text>
+        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name="search" size={18} color={colors.primaryInk} />
+        </View>
       </Pressable>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-        {QUICK.map((n) => (
-          <Pressable
-            key={n.label}
-            onPress={() => router.push({ pathname: "/(app)/search", params: { q: n.q } })}
-            accessibilityRole="button"
-            accessibilityLabel={`Find a doctor for ${n.label}`}
-            style={({ pressed }) => ({
-              width: 92,
-              alignItems: "center",
-              gap: spacing.xs + 2,
-              paddingVertical: spacing.md,
-              borderRadius: radius.md,
-              backgroundColor: pressed ? hues[n.hue].soft : colors.panel,
-              borderWidth: 1,
-              borderColor: colors.border,
-            })}
-          >
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: hues[n.hue].soft, alignItems: "center", justifyContent: "center" }}>
-              <Ionicons name={n.icon} size={20} color={hues[n.hue].ink} />
-            </View>
-            <Text style={[type.caption, { color: colors.ink, textAlign: "center" }]} numberOfLines={2}>
-              {n.label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <HealthOverview vitals={record.data?.vitals ?? []} loaded={!!record.data} />
 
-      <StateView loading={visits.loading} error={visits.error} onRetry={() => void visits.reload()}>
-        {next ? (
-          <NextVisit visit={next} more={upcoming.length - 1} />
-        ) : (
-          <Notice icon="calendar-outline">No upcoming visits. Book one whenever you need care.</Notice>
-        )}
-      </StateView>
+      <View style={{ gap: spacing.sm }}>
+        <SectionHead title="Upcoming visit" action={upcoming.length ? { label: "View all", onPress: () => router.push("/(app)/appointments") } : undefined} />
+        <StateView loading={visits.loading} error={visits.error} onRetry={() => void visits.reload()}>
+          {next ? (
+            <NextVisit visit={next} more={upcoming.length - 1} />
+          ) : (
+            <Notice icon="calendar-outline">No upcoming visits. Book one whenever you need care.</Notice>
+          )}
+        </StateView>
+      </View>
+
+      <View style={{ gap: spacing.sm }}>
+        <SectionHead title="Quick actions" />
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          {ACTIONS.map((a) => (
+            <Pressable
+              key={a.label}
+              onPress={() => router.push(a.href)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                {
+                  flex: 1,
+                  alignItems: "center",
+                  gap: spacing.sm,
+                  paddingVertical: spacing.md,
+                  paddingHorizontal: 2,
+                  borderRadius: radius.lg,
+                  backgroundColor: pressed ? colors.greySoft : colors.panel,
+                },
+                shadow.card,
+              ]}
+            >
+              <IconTile icon={a.icon} tone={a.hue} size={42} />
+              <Text style={[type.caption, { color: colors.ink, textAlign: "center" }]} numberOfLines={1}>
+                {a.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
+      <View style={{ gap: spacing.sm }}>
+        <SectionHead title="Find care for" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingRight: spacing.sm }}>
+          {QUICK.map((n) => (
+            <Pressable
+              key={n.label}
+              onPress={() => router.push({ pathname: "/(app)/search", params: { q: n.q } })}
+              accessibilityRole="button"
+              accessibilityLabel={`Find a doctor for ${n.label}`}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.sm,
+                paddingLeft: 6,
+                paddingRight: spacing.md + 2,
+                paddingVertical: 6,
+                borderRadius: radius.pill,
+                backgroundColor: pressed ? hues[n.hue].soft : colors.panel,
+                borderWidth: 1,
+                borderColor: colors.border,
+              })}
+            >
+              <IconTile icon={n.icon} tone={n.hue} size={30} />
+              <Text style={[type.footnote, { color: colors.ink, fontWeight: "500" }]} numberOfLines={1}>
+                {n.label}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
 
       {due.map((f) => (
         <FollowUpCard key={f.id} followUp={f} />
@@ -164,16 +235,17 @@ export default function HomeScreen() {
       <Pressable
         onPress={() => router.push("/consult")}
         accessibilityRole="button"
-        style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.md,
-          backgroundColor: pressed ? colors.mint : colors.panel,
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: radius.lg,
-          padding: spacing.lg,
-        })}
+        style={({ pressed }) => [
+          {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: spacing.md,
+            backgroundColor: pressed ? colors.greySoft : colors.panel,
+            borderRadius: radius.lg,
+            padding: spacing.lg,
+          },
+          shadow.card,
+        ]}
       >
         <View
           style={{
@@ -216,7 +288,156 @@ export default function HomeScreen() {
   );
 }
 
-/** The appointment slip: date and time on the left, who and where on the right. */
+function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        {
+          width: 42,
+          height: 42,
+          borderRadius: 21,
+          backgroundColor: pressed ? colors.greySoft : colors.panel,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        shadow.card,
+      ]}
+    >
+      <Ionicons name={icon} size={20} color={colors.ink} />
+    </Pressable>
+  );
+}
+
+function SectionHead({ title, action }: { title: string; action?: { label: string; onPress: () => void } }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Text accessibilityRole="header" style={[type.headline, { color: colors.ink, flex: 1 }]}>
+        {title}
+      </Text>
+      {action ? (
+        <Pressable onPress={action.onPress} accessibilityRole="button" hitSlop={8}>
+          <Text style={[type.footnote, { color: colors.primary, fontWeight: "600" }]}>{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const VITAL_LOOK: Record<VitalType, { icon: IconName; hue: Hue; label: string }> = {
+  pulse: { icon: "heart-outline", hue: "rose", label: "Heart rate" },
+  bp: { icon: "pulse-outline", hue: "sky", label: "Blood pressure" },
+  sugar: { icon: "water-outline", hue: "amber", label: "Blood sugar" },
+  weight: { icon: "barbell-outline", hue: "lavender", label: "Weight" },
+  spo2: { icon: "fitness-outline", hue: "mint", label: "Oxygen" },
+  temp: { icon: "thermometer-outline", hue: "peach", label: "Temperature" },
+};
+const VITAL_ORDER: VitalType[] = ["pulse", "bp", "sugar", "weight", "spo2", "temp"];
+
+/** Latest of each reading the patient logged; nothing is shown that was not recorded. */
+function HealthOverview({ vitals, loaded }: { vitals: VitalDto[]; loaded: boolean }) {
+  if (!loaded) return null;
+  const latest = new Map<VitalType, VitalDto>();
+  for (const v of vitals) {
+    const seen = latest.get(v.type);
+    if (!seen || v.takenAt > seen.takenAt) latest.set(v.type, v);
+  }
+  const shown = VITAL_ORDER.filter((k) => latest.has(k)).slice(0, 4);
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <SectionHead title="Health overview" action={{ label: shown.length ? "View all" : "Add", onPress: () => router.push("/health?tab=vitals") }} />
+      {shown.length ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {shown.map((k) => {
+            const v = latest.get(k)!;
+            const look = VITAL_LOOK[k];
+            const value = k === "bp" && v.value2 != null ? `${v.value}/${v.value2}` : String(v.value);
+            return (
+              <Pressable
+                key={k}
+                onPress={() => router.push("/health?tab=vitals")}
+                accessibilityRole="button"
+                accessibilityLabel={`${look.label} ${value} ${VITAL_SPECS[k].unit}, ${formatIstDate(v.takenAt)}`}
+                style={({ pressed }) => [
+                  {
+                    flexBasis: "47%",
+                    flexGrow: 1,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: spacing.sm + 2,
+                    padding: spacing.md,
+                    borderRadius: radius.lg,
+                    backgroundColor: pressed ? colors.greySoft : colors.panel,
+                  },
+                  shadow.card,
+                ]}
+              >
+                <IconTile icon={look.icon} tone={look.hue} size={40} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[type.caption, { color: colors.muted }]} numberOfLines={1}>
+                    {look.label}
+                  </Text>
+                  <Text style={{ color: colors.ink, fontSize: 18, fontWeight: "600", fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+                    {value} <Text style={[type.caption, { color: colors.muted }]}>{VITAL_SPECS[k].unit}</Text>
+                  </Text>
+                  <Text style={{ color: colors.muted, fontSize: 11 }}>{formatIstDate(v.takenAt)}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <ListRowCard
+          icon="pulse-outline"
+          hue="rose"
+          title="Track your BP, sugar and pulse"
+          subtitle="Add a reading and your latest values show here"
+          onPress={() => router.push("/health?tab=vitals")}
+        />
+      )}
+    </View>
+  );
+}
+
+function ListRowCard({ icon, hue, title, subtitle, onPress }: { icon: IconName; hue: Hue; title: string; subtitle: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing.md,
+          padding: spacing.md + 2,
+          borderRadius: radius.lg,
+          backgroundColor: pressed ? colors.greySoft : colors.panel,
+        },
+        shadow.card,
+      ]}
+    >
+      <IconTile icon={icon} tone={hue} size={42} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[type.subhead, { color: colors.ink, fontWeight: "600" }]}>{title}</Text>
+        <Text style={[type.footnote, { color: colors.muted }]}>{subtitle}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+    </Pressable>
+  );
+}
+
+function initials(name: string | null | undefined) {
+  return (name ?? "Dr")
+    .replace(/^dr\.?\s+/i, "")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+/** The appointment card: doctor on the left, date and time below, as in the reference. */
 function NextVisit({ visit, more }: { visit: AppointmentDto; more: number }) {
   const awaiting = isAwaitingPayment(visit);
   const ymd = istYmdOf(visit.startsAt);
@@ -227,40 +448,38 @@ function NextVisit({ visit, more }: { visit: AppointmentDto; more: number }) {
     { enabled: today && (visit.status === "CONFIRMED" || visit.status === "CHECKED_IN"), pollMs: 60_000 },
   );
   const tone = awaiting ? "amber" : statusTone(visit.status);
+  const place = visit.clinicBranch?.name ?? visit.practiceLocation?.name ?? null;
   return (
     <Pressable
       onPress={() => router.push(`/visit/${visit.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`Next visit: ${visit.doctor?.displayName ?? "your doctor"}, ${dayChipLabel(ymd)} at ${formatIstTime(visit.startsAt)}`}
-      style={({ pressed }) => ({
-        backgroundColor: colors.panel,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: pressed ? colors.primary : colors.border,
-        padding: spacing.lg,
-        gap: spacing.md,
-      })}
+      style={({ pressed }) => [
+        {
+          backgroundColor: pressed ? colors.greySoft : colors.panel,
+          borderRadius: radius.lg,
+          padding: spacing.lg,
+          gap: spacing.md,
+        },
+        shadow.card,
+      ]}
     >
-      <View style={{ flexDirection: "row", gap: spacing.md + 2 }}>
+      <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "center" }}>
         <View
           style={{
-            minWidth: 88,
-            paddingHorizontal: spacing.sm,
-            borderRadius: radius.md,
-            backgroundColor: colors.primarySoft,
-            paddingVertical: spacing.sm + 2,
+            width: 52,
+            height: 52,
+            borderRadius: 26,
+            backgroundColor: hues[hueFor(visit.doctor?.slug ?? visit.id)].soft,
             alignItems: "center",
             justifyContent: "center",
-            gap: 2,
           }}
         >
-          <Text style={[type.caption, { color: colors.primaryInk }]}>{dayChipLabel(ymd)}</Text>
-          <Text style={[type.headline, { color: colors.primaryInk, fontVariant: ["tabular-nums"] }]}>
-            {formatIstTime(visit.startsAt)}
+          <Text style={[type.headline, { color: hues[hueFor(visit.doctor?.slug ?? visit.id)].ink }]}>
+            {initials(visit.doctor?.displayName)}
           </Text>
         </View>
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text style={[type.footnote, { color: colors.muted }]}>Next visit</Text>
+        <View style={{ flex: 1, gap: 3 }}>
           <Text style={[type.headline, { color: colors.ink }]} numberOfLines={1}>
             {visit.doctor?.displayName ?? "Your doctor"}
           </Text>
@@ -268,11 +487,41 @@ function NextVisit({ visit, more }: { visit: AppointmentDto; more: number }) {
             <Pill label={awaiting ? "Payment due" : statusLabel(visit.status)} tone={tone} />
             {visit.modality === "TELEMEDICINE" ? (
               <Text style={[type.footnote, { color: colors.muted }]}>Video visit</Text>
+            ) : place ? (
+              <Text style={[type.footnote, { color: colors.muted, flexShrink: 1 }]} numberOfLines={1}>
+                {place}
+              </Text>
             ) : null}
           </View>
           {visit.familyMember?.fullName ? (
             <Text style={[type.footnote, { color: colors.muted }]}>For {visit.familyMember.fullName}</Text>
           ) : null}
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      </View>
+
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing.lg,
+          backgroundColor: colors.mint,
+          borderRadius: radius.md,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.sm + 2,
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 }}>
+          <Ionicons name="calendar-outline" size={16} color={hues.teal.ink} />
+          <Text style={[type.footnote, { color: colors.ink, fontWeight: "600" }]} numberOfLines={1}>
+            {dayChipLabel(ymd)}
+          </Text>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Ionicons name="time-outline" size={16} color={hues.peach.ink} />
+          <Text style={[type.footnote, { color: colors.ink, fontWeight: "600", fontVariant: ["tabular-nums"] }]}>
+            {formatIstTime(visit.startsAt)}
+          </Text>
         </View>
       </View>
 
@@ -282,7 +531,7 @@ function NextVisit({ visit, more }: { visit: AppointmentDto; more: number }) {
             flexDirection: "row",
             alignItems: "center",
             gap: spacing.sm,
-            backgroundColor: colors.bg,
+            backgroundColor: hues.sky.soft,
             borderRadius: radius.sm,
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.sm + 2,
@@ -316,17 +565,10 @@ function FollowUpCard({ followUp }: { followUp: FollowUp }) {
   const overdue = followUp.dueDate.slice(0, 10) < istIsoDate();
   return (
     <View
-      style={{
-        backgroundColor: colors.panel,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.border,
-        padding: spacing.lg,
-        gap: spacing.md,
-      }}
+      style={[{ backgroundColor: colors.panel, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md }, shadow.card]}
     >
       <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "flex-start" }}>
-        <Ionicons name="refresh-circle-outline" size={22} color={colors.primary} />
+        <IconTile icon="refresh-outline" tone="mint" size={38} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[type.headline, { color: colors.ink }]}>
             Follow-up {overdue ? "was due" : "due"} {dayChipLabel(followUp.dueDate.slice(0, 10))}

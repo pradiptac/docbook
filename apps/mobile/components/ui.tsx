@@ -15,7 +15,7 @@ import {
   type TextInputProps,
   type ViewProps,
 } from "react-native";
-import { colors, hueFor, hues, spacing, type Hue } from "@/lib/theme";
+import { colors, hueFor, hues, radius, shadow, spacing, onThemeChange, type Hue } from "@/lib/theme";
 import { useTextScale } from "@/lib/simple-mode";
 
 /** Plan H4: a style's font size (and line height) grown for Simple mode. */
@@ -48,7 +48,7 @@ export function ScrollScreen({
 }) {
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
     >
@@ -272,7 +272,7 @@ export function ListRow({
     >
       {icon ? (
         <View style={[styles.rowIcon, { backgroundColor: hue.soft }]}>
-          <Ionicons name={icon} size={18} color={hue.ink} />
+          <Ionicons name={icon} size={19} color={hue.ink} />
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
@@ -302,6 +302,25 @@ export function ListRow({
   );
 }
 
+/** Soft tinted rounded square with a centred icon (quick actions, list rows, stats). */
+export function IconTile({ icon, tone, size = 44 }: { icon: IconName; tone?: Hue; size?: number }) {
+  const hue = hues[tone ?? hueFor(icon)];
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.32),
+        backgroundColor: hue.soft,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Ionicons name={icon} size={Math.round(size * 0.48)} color={hue.ink} />
+    </View>
+  );
+}
+
 /** Grouped rows in one rounded card. */
 export function RowGroup({ children, title }: { children: ReactNode; title?: string }) {
   return (
@@ -324,17 +343,21 @@ export function Label({ children }: { children: ReactNode }) {
 
 export type PillTone = "teal" | "mint" | "grey" | "amber" | "red" | "sky" | "lavender" | "peach" | "rose";
 
-const PILL: Record<PillTone, { bg: string; fg: string }> = {
+const makePILL = (): Record<PillTone, { bg: string; fg: string }> => ({
   sky: { bg: hues.sky.soft, fg: hues.sky.ink },
   lavender: { bg: hues.lavender.soft, fg: hues.lavender.ink },
   peach: { bg: hues.peach.soft, fg: hues.peach.ink },
   rose: { bg: hues.rose.soft, fg: hues.rose.ink },
-  teal: { bg: colors.primarySoft, fg: colors.primary },
+  teal: { bg: colors.primarySoft, fg: colors.primaryInk },
   mint: { bg: colors.mint, fg: colors.primaryInk },
   grey: { bg: colors.greySoft, fg: colors.muted },
   amber: { bg: colors.amberSoft, fg: colors.amber },
   red: { bg: colors.dangerSoft, fg: colors.danger },
-};
+});
+let PILL = makePILL();
+onThemeChange(() => {
+  PILL = makePILL();
+});
 
 export function Pill({ label, tone = "teal" }: { label: string; tone?: PillTone }) {
   const c = PILL[tone];
@@ -379,7 +402,8 @@ export function ChipRow<T extends string | number>({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 8, paddingRight: 8 }}
+      style={{ flexGrow: 0 }}
+      contentContainerStyle={{ gap: 8, paddingRight: 8, alignItems: "center" }}
     >
       {chips}
     </ScrollView>
@@ -471,213 +495,216 @@ export function LinkButton({
   );
 }
 
-const styles = StyleSheet.create({
-  state: {
-    paddingVertical: 32,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stateBox: {
-    alignItems: "center",
-    paddingVertical: 20,
-  },
-  stateText: {
-    color: colors.muted,
-    fontSize: 15,
-    lineHeight: 21,
-    textAlign: "center",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    minHeight: 52,
-    backgroundColor: colors.panel,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  rowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowTitle: {
-    color: colors.ink,
-    fontSize: 15,
-    fontWeight: "500",
-  },
-  rowSubtitle: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  rowRight: {
-    color: colors.muted,
-    fontSize: 13,
-  },
-  badge: {
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    paddingHorizontal: 6,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeText: {
-    color: colors.onPrimary,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  group: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden",
-    backgroundColor: colors.panel,
-  },
-  sectionTitle: {
-    color: colors.muted,
-    fontSize: 14,
-    fontWeight: "600",
-    marginTop: 4,
-  },
-  label: {
-    color: colors.ink,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  pill: {
-    alignSelf: "flex-start",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  pillText: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  chipWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  toggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 6,
-  },
-  notice: {
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "flex-start",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  noticeText: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  buttonRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    padding: spacing.screen,
-    gap: 12,
-  },
-  scrollContent: {
-    padding: spacing.screen,
-    paddingBottom: spacing.screen * 2,
-    gap: 12,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-  muted: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.muted,
-  },
-  panel: {
-    backgroundColor: colors.panel,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    gap: 10,
-  },
-  field: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.panel,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.ink,
-  },
-  button: {
-    borderRadius: 12,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 16,
-  },
-  buttonPrimary: {
-    backgroundColor: colors.primary,
-  },
-  buttonGhost: {
-    backgroundColor: colors.primarySoft,
-  },
-  buttonDanger: {
-    backgroundColor: colors.danger,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonLabel: {
-    color: colors.onPrimary,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  chip: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.panel,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  chipSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  chipLabel: {
-    color: colors.ink,
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  chipLabelSelected: {
-    color: colors.primaryInk,
-    fontWeight: "600",
-  },
-  error: {
-    color: colors.danger,
-    fontSize: 14,
-  },
+const makeStyles = () =>
+  StyleSheet.create({
+    state: {
+      paddingVertical: 32,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stateBox: {
+      alignItems: "center",
+      paddingVertical: 20,
+    },
+    stateText: {
+      color: colors.muted,
+      fontSize: 15,
+      lineHeight: 21,
+      textAlign: "center",
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      minHeight: 60,
+      backgroundColor: colors.panel,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    rowIcon: {
+      width: 38,
+      height: 38,
+      borderRadius: 12,
+      backgroundColor: colors.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    rowTitle: {
+      color: colors.ink,
+      fontSize: 15,
+      fontWeight: "500",
+    },
+    rowSubtitle: {
+      color: colors.muted,
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    rowRight: {
+      color: colors.muted,
+      fontSize: 13,
+    },
+    badge: {
+      minWidth: 22,
+      height: 22,
+      borderRadius: 11,
+      paddingHorizontal: 6,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    badgeText: {
+      color: colors.onPrimary,
+      fontSize: 12,
+      fontWeight: "600",
+    },
+    group: {
+      borderRadius: radius.lg,
+      overflow: "hidden",
+      backgroundColor: colors.panel,
+      ...shadow.card,
+    },
+    sectionTitle: {
+      color: colors.ink,
+      fontSize: 16,
+      fontWeight: "600",
+      marginTop: 6,
+    },
+    label: {
+      color: colors.ink,
+      fontSize: 14,
+      fontWeight: "600",
+    },
+    pill: {
+      alignSelf: "flex-start",
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+    },
+    pillText: {
+      fontSize: 12,
+      fontWeight: "600",
+    },
+    chipWrap: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    toggleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 6,
+    },
+    notice: {
+      flexDirection: "row",
+      gap: 8,
+      alignItems: "flex-start",
+      borderRadius: radius.md,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+    },
+    noticeText: {
+      flex: 1,
+      fontSize: 14,
+      lineHeight: 20,
+    },
+    buttonRow: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    screen: {
+      flex: 1,
+      padding: spacing.screen,
+      gap: 12,
+    },
+    scrollContent: {
+      padding: spacing.screen,
+      paddingBottom: spacing.screen * 2,
+      gap: 12,
+    },
+    title: {
+      fontSize: 26,
+      fontWeight: "600",
+      color: colors.ink,
+    },
+    muted: {
+      fontSize: 15,
+      lineHeight: 22,
+      color: colors.muted,
+    },
+    panel: {
+      backgroundColor: colors.panel,
+      borderRadius: radius.lg,
+      padding: 16,
+      gap: 10,
+      ...shadow.card,
+    },
+    field: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.panel,
+      borderRadius: radius.md,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 16,
+      color: colors.ink,
+    },
+    button: {
+      borderRadius: radius.pill,
+      minHeight: 50,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 16,
+    },
+    buttonPrimary: {
+      backgroundColor: colors.primary,
+      ...shadow.button,
+    },
+    buttonGhost: {
+      backgroundColor: colors.primarySoft,
+    },
+    buttonDanger: {
+      backgroundColor: colors.danger,
+    },
+    buttonDisabled: {
+      opacity: 0.5,
+    },
+    buttonLabel: {
+      color: colors.onPrimary,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    chip: {
+      minHeight: 38,
+      paddingHorizontal: 16,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.panel,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    chipSelected: {
+      borderColor: colors.primary,
+      backgroundColor: colors.primary,
+    },
+    chipLabel: {
+      color: colors.ink,
+      fontSize: 14,
+      fontWeight: "500",
+    },
+    chipLabelSelected: {
+      color: colors.onPrimary,
+      fontWeight: "600",
+    },
+    error: {
+      color: colors.danger,
+      fontSize: 14,
+    },
+  });
+let styles = makeStyles();
+onThemeChange(() => {
+  styles = makeStyles();
 });

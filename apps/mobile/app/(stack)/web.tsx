@@ -98,7 +98,7 @@ export default function WebScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
       {header}
       {isVideo ? (
         <View style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.primarySoft }}>
@@ -132,7 +132,7 @@ export default function WebScreen() {
               <ActivityIndicator color={colors.primary} />
             </View>
           )}
-          style={{ flex: 1, backgroundColor: colors.bg }}
+          style={{ flex: 1 }}
         />
       ) : (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>

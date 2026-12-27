@@ -38,7 +38,7 @@ import {
 import { api } from "@/lib/api";
 import { useLocale } from "@/lib/i18n/locale";
 import { openWebPage } from "@/lib/routes";
-import { colors, hues, spacing, type } from "@/lib/theme";
+import { colors, hues, spacing, type, onThemeChange } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 
 const k = (s: string) => s as MessageKey;
@@ -49,14 +49,18 @@ const FEEL_ICON = {
   bad: "sad-outline",
 } as const;
 
-const DOT: Record<string, { bg: string; border: string }> = {
+const makeDOT = (): Record<string, { bg: string; border: string }> => ({
   green: { bg: hues.mint.ink, border: hues.mint.ink },
   amber: { bg: hues.amber.ink, border: hues.amber.ink },
   red: { bg: hues.rose.ink, border: hues.rose.ink },
   blank: { bg: colors.greySoft, border: colors.greySoft },
   open: { bg: "transparent", border: colors.border },
   before: { bg: "transparent", border: colors.greySoft },
-};
+});
+let DOT = makeDOT();
+onThemeChange(() => {
+  DOT = makeDOT();
+});
 
 function Row({ children }: { children: React.ReactNode }) {
   return (

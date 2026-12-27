@@ -26,7 +26,7 @@ import {
 } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatCalendarDate } from "@/lib/format";
-import { colors, hues, spacing, type, type Hue } from "@/lib/theme";
+import { colors, hues, spacing, type, type Hue, onThemeChange } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 
 const BADGES: Record<
@@ -45,13 +45,17 @@ const BADGES: Record<
   cheer: { label: "Cheerleader", icon: "heart-outline", hue: "rose" },
 };
 
-const DOT: Record<ChallengeDotState, string> = {
+const makeDOT = (): Record<ChallengeDotState, string> => ({
   done: hues.mint.ink,
   missed: colors.border,
   today: hues.amber.soft,
   open: hues.amber.soft,
   future: colors.greySoft,
-};
+});
+let DOT = makeDOT();
+onThemeChange(() => {
+  DOT = makeDOT();
+});
 
 const date = (d: string) => formatCalendarDate(d, { weekday: false });
 

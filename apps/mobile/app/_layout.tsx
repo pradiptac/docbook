@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
@@ -10,7 +10,8 @@ import { WorkspaceProvider } from "@/lib/workspace";
 import { SimpleModeProvider } from "@/lib/simple-mode";
 import { ensureDefaultNotificationChannel } from "@/lib/push";
 import { openDocbookHref } from "@/lib/routes";
-import { colors } from "@/lib/theme";
+import { colors, wash } from "@/lib/theme";
+import { ColorThemeProvider, ColorThemeSync, useColorTheme } from "@/lib/color-theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   /* already hidden or unavailable in web */
@@ -18,6 +19,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 
 function RootNavigator() {
   const { loading } = useSession();
+  const { theme, def } = useColorTheme();
   const [splashVisible, setSplashVisible] = useState(true);
   const [nativeHidden, setNativeHidden] = useState(false);
 
@@ -54,15 +56,33 @@ function RootNavigator() {
     setSplashVisible(false);
   }, []);
 
+  const base = def.dark ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.primary,
+      background: colors.bg,
+      card: colors.bg,
+      text: colors.ink,
+      border: colors.border,
+      notification: colors.primary,
+    },
+  };
+
   return (
-    <>
-      <StatusBar style="dark" />
+    <ThemeProvider value={navTheme}>
+      <StatusBar style={def.dark ? "light" : "dark"} />
+      <ColorThemeSync />
+      {/* The key redraws every screen when the colour theme changes. */}
       <Stack
+        key={theme}
         screenOptions={{
           headerTitle: "DoctorX",
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.bg },
-          contentStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.ink,
+          contentStyle: wash,
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -80,20 +100,22 @@ function RootNavigator() {
       {splashVisible && nativeHidden ? (
         <AnimatedSplash ready={!loading} onFinished={onSplashFinished} />
       ) : null}
-    </>
+    </ThemeProvider>
   );
 }
 
 export default function RootLayout() {
   return (
-    <SessionProvider>
-      <LocaleProvider>
-        <WorkspaceProvider>
-          <SimpleModeProvider>
-            <RootNavigator />
-          </SimpleModeProvider>
-        </WorkspaceProvider>
-      </LocaleProvider>
-    </SessionProvider>
+    <ColorThemeProvider>
+      <SessionProvider>
+        <LocaleProvider>
+          <WorkspaceProvider>
+            <SimpleModeProvider>
+              <RootNavigator />
+            </SimpleModeProvider>
+          </WorkspaceProvider>
+        </LocaleProvider>
+      </SessionProvider>
+    </ColorThemeProvider>
   );
 }

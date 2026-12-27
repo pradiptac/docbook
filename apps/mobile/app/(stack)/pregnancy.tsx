@@ -236,10 +236,10 @@ function KickCounter({
               transform: [{ scale: pressed ? 0.95 : 1 }],
             })}
           >
-            <Text style={{ color: "#fff", fontSize: 36, fontWeight: "700" }}>
+            <Text style={{ color: colors.onPrimary, fontSize: 36, fontWeight: "700" }}>
               {kicks}
             </Text>
-            <Text style={{ color: "#fff", fontSize: 12 }}>Tap each kick</Text>
+            <Text style={{ color: colors.onPrimary, fontSize: 12 }}>Tap each kick</Text>
           </Pressable>
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={{ color: colors.muted }}>

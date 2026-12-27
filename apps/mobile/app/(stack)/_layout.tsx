@@ -2,7 +2,7 @@ import { Redirect, Stack, usePathname, useSegments } from "expo-router";
 import { loginHref } from "@/lib/return-path";
 import { ActivityIndicator, View } from "react-native";
 import { useSession } from "@/lib/session";
-import { colors } from "@/lib/theme";
+import { colors, wash } from "@/lib/theme";
 
 /** Signed-in detail screens with a native header and back button. */
 const TITLES: Record<string, string> = {
@@ -120,7 +120,7 @@ export default function StackLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.primary,
         headerTitleStyle: { color: colors.ink, fontWeight: "700" },
-        contentStyle: { backgroundColor: colors.bg },
+        contentStyle: wash,
       }}
     >
       {Object.entries(TITLES).map(([name, title]) => (

@@ -80,7 +80,7 @@ export function GuestHome() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ paddingTop: insets.top, paddingBottom: spacing.xxl + spacing.sm }}
       refreshControl={
@@ -104,9 +104,9 @@ export function GuestHome() {
         <Pressable
           onPress={() => router.push("/(auth)/register")}
           accessibilityRole="button"
-          style={({ pressed }) => ({ backgroundColor: pressed ? "#1f2a29" : colors.ink, borderRadius: radius.sm + 2, paddingHorizontal: spacing.md, paddingVertical: spacing.sm })}
+          style={({ pressed }) => ({ backgroundColor: pressed ? colors.muted : colors.ink, borderRadius: radius.sm + 2, paddingHorizontal: spacing.md, paddingVertical: spacing.sm })}
         >
-          <Text style={[type.footnote, { color: "#fff", fontWeight: "600" }]}>Start free</Text>
+          <Text style={[type.footnote, { color: colors.panel, fontWeight: "600" }]}>Start free</Text>
         </Pressable>
       </View>
 
@@ -223,7 +223,7 @@ export function GuestHome() {
                   accessibilityRole="button"
                   style={({ pressed }) => ({ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: pressed ? hue.ink : hue.soft })}
                 >
-                  {({ pressed }) => <Text style={[type.footnote, { color: pressed ? "#fff" : hue.ink, fontWeight: "600" }]}>{s.name}</Text>}
+                  {({ pressed }) => <Text style={[type.footnote, { color: pressed ? colors.onPrimary : hue.ink, fontWeight: "600" }]}>{s.name}</Text>}
                 </Pressable>
               );
             })}
@@ -297,7 +297,7 @@ export function GuestHome() {
         <Text style={[type.title, { color: colors.onPrimary }]}>Your next visit starts here</Text>
         <Text style={[type.subhead, { color: colors.onPrimary, opacity: 0.9 }]}>Search is free and needs no account. Sign in when you book.</Text>
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
-          <Pressable onPress={() => router.push("/(app)/search")} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, alignItems: "center", paddingVertical: spacing.md, borderRadius: radius.md, backgroundColor: pressed ? colors.primarySoft : "#fff" })}>
+          <Pressable onPress={() => router.push("/(app)/search")} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, alignItems: "center", paddingVertical: spacing.md, borderRadius: radius.md, backgroundColor: pressed ? colors.primarySoft : colors.panel })}>
             <Text style={[type.subhead, { color: colors.primaryInk, fontWeight: "600" }]}>Find a doctor</Text>
           </Pressable>
           <Pressable onPress={() => router.push("/(auth)/login")} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, alignItems: "center", paddingVertical: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: "rgba(255,255,255,0.6)", backgroundColor: pressed ? colors.primaryPressed : "transparent" })}>
@@ -378,7 +378,7 @@ function SuggestField({
             value={value}
             onChangeText={onChange}
             placeholder={placeholder}
-            placeholderTextColor="#94a3a0"
+            placeholderTextColor={colors.muted}
             returnKeyType="search"
             onSubmitEditing={onSubmit}
             onFocus={() => setFocused(true)}
