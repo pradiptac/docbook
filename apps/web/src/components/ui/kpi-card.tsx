@@ -53,13 +53,13 @@ function KpiCard({
     <div
       data-slot="kpi-card"
       className={cn(
-        "db-fade-in flex items-center gap-3 rounded-[10px] border border-border bg-card p-4",
+        "db-fade-in flex items-center gap-3.5 rounded-card border border-card-line bg-card p-4 shadow-card sm:p-5",
         className
       )}
       {...props}
     >
       {icon ? (
-        <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-xl [&_svg:not([class*='size-'])]:size-5", HUE_TILE[tone])}>
+        <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-2xl [&_svg:not([class*='size-'])]:size-5", HUE_TILE[tone])}>
           {icon}
         </span>
       ) : null}

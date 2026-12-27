@@ -9,7 +9,7 @@
 @import "../styles/motion.css";
 
 /* `dark:` utilities follow the Midnight Dark theme (data-theme), not only a .dark class. */
-@custom-variant dark (&:is(.dark *, [data-theme="docbook-dark"] *));
+@custom-variant dark (&:is(.dark *, [data-theme="docbook-dark"] *, [data-color-theme="sleek-charcoal"]:is([data-theme="docbook-teal"], [data-theme="docbook-dark"]) *));
 
 @theme inline {
   --font-sans: var(--font-figtree), var(--font-indic), "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
@@ -24,6 +24,8 @@
   --color-canvas: var(--db-canvas);
   --color-cream: var(--db-cream);
   --color-sidebar-bg: var(--db-sidebar);
+  --color-card-line: var(--db-card-border);
+  --color-heading: var(--db-heading);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -94,6 +96,8 @@
   --shadow-low: var(--db-shadow-low);
   --shadow-med: var(--db-shadow-med);
   --shadow-high: var(--db-shadow-high);
+  --shadow-card: var(--db-shadow-card);
+  --radius-card: 20px;
 }
 
 /* Shared tokens. Also matched by any [data-theme] element so values derived
@@ -109,6 +113,11 @@
   --db-shadow-low: 0 1px 1px rgb(0 0 0 / .10), 0 2px 8px rgb(0 0 0 / .10);
   --db-shadow-med: 0 1px 2px rgb(0 0 0 / .10), 0 2px 12px rgb(0 0 0 / .10);
   --db-shadow-high: 0 2px 2px rgb(0 0 0 / .10), 0 8px 24px rgb(0 0 0 / .10);
+  /* Soft diffuse card lift and the app page wash (flat canvas unless a theme sets one). */
+  --db-shadow-card: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px -8px rgb(0 0 0 / .10);
+  --db-wash: var(--db-canvas);
+  --db-card-border: var(--border);
+  --db-heading: var(--foreground);
 
   --background: #FFFFFF;
   --foreground: #15110C;
@@ -208,10 +217,29 @@
 /* --db-brand-ink is brand-tinted text for use on --db-brand-soft. */
 :root,
 [data-theme="docbook-teal"] {
-  --db-brand: #0F6E6A;
-  --db-brand-hover: #0B5956;
-  --db-brand-soft: #E7F1F0;
-  --db-brand-ink: #0A4F4C;
+  --db-brand: #0E8077;
+  --db-brand-hover: #0B6A63;
+  --db-brand-soft: #E0F4F1;
+  --db-brand-ink: #0A5550;
+  /* Mint-to-peach app wash, white cards with a soft teal-tinted lift, teal actions. */
+  --db-canvas: #F3F8F7;
+  --db-sidebar: #FFFFFF;
+  --db-wash: linear-gradient(135deg, #E2F4F0 0%, #F2F8F7 38%, #F9F6F2 68%, #FCEEE6 100%);
+  --db-card-border: rgb(14 74 70 / .07);
+  --db-shadow-low: 0 1px 2px rgb(16 56 54 / .05), 0 4px 14px -4px rgb(16 56 54 / .10);
+  --db-shadow-med: 0 1px 2px rgb(16 56 54 / .05), 0 10px 28px -8px rgb(16 56 54 / .14);
+  --db-shadow-high: 0 2px 4px rgb(16 56 54 / .06), 0 18px 44px -12px rgb(16 56 54 / .18);
+  --db-shadow-card: 0 1px 2px rgb(16 56 54 / .04), 0 10px 30px -12px rgb(16 56 54 / .14);
+  --primary: var(--db-brand);
+  --primary-hover: var(--db-brand-hover);
+  --primary-foreground: var(--db-on-brand);
+  --foreground: #16232E;
+  --card-foreground: #16232E;
+  --popover-foreground: #16232E;
+  --muted-foreground: #556574;
+  --sidebar-primary: var(--db-brand);
+  --sidebar-accent: var(--db-brand-soft);
+  --sidebar-accent-foreground: var(--db-brand-ink);
 }
 
 [data-theme="astryx-mono"] {
@@ -220,6 +248,7 @@
   --db-brand-soft: rgb(21 17 12 / .06);
   --db-brand-ink: #15110C;
   --db-on-brand: #FFFFFF;
+  --db-wash: var(--db-canvas);
 }
 
 /* Cool clinical paper. Cards stay white so the indigo accent reads as ink, not a wash. */
@@ -233,6 +262,8 @@
   --db-brand-soft: #E6EBFA;
   --db-brand-ink: #1C3180;
   --db-on-brand: #FFFFFF;
+  --db-wash: var(--db-canvas);
+  --db-card-border: rgb(30 52 102 / .10);
 
   --background: #F6F8FC;
   --foreground: #141A2B;
@@ -283,6 +314,8 @@
   --db-brand-soft: #E3F0E7;
   --db-brand-ink: #1B4632;
   --db-on-brand: #FFFFFF;
+  --db-wash: var(--db-canvas);
+  --db-card-border: rgb(92 70 40 / .12);
 
   --background: #FBF7F0;
   --foreground: #1C1914;
@@ -340,9 +373,9 @@
   --card-foreground: #F4F7F8;
   --popover: #232C34;
   --popover-foreground: #F4F7F8;
-  --primary: #F4F7F8;
-  --primary-hover: #D5DEE2;
-  --primary-foreground: #101418;
+  --primary: var(--db-brand);
+  --primary-hover: #4CCBC1;
+  --primary-foreground: var(--db-on-brand);
   --secondary: rgb(255 255 255 / .08);
   --secondary-foreground: #F4F7F8;
   --muted: #151C22;
@@ -397,6 +430,220 @@
   --db-shadow-low: 0 1px 2px rgb(0 0 0 / .40), 0 8px 20px rgb(0 0 0 / .35);
   --db-shadow-med: 0 2px 6px rgb(0 0 0 / .45), 0 16px 40px rgb(0 0 0 / .45);
   --db-shadow-high: 0 4px 12px rgb(0 0 0 / .50), 0 24px 56px rgb(0 0 0 / .55);
+  --db-shadow-card: 0 1px 2px rgb(0 0 0 / .30), 0 10px 28px -10px rgb(0 0 0 / .45);
+  /* No pastel wash in dark: slate ground, slate cards. */
+  --db-wash: #0E1317;
+  --db-card-border: rgb(255 255 255 / .07);
+  --sidebar-primary: var(--db-brand);
+  --sidebar-primary-foreground: #04221F;
+  --sidebar-accent: rgb(44 184 174 / .16);
+  --sidebar-accent-foreground: #9AF3EA;
+}
+
+/* ---------------------------------------------------------------------------
+ * Colour themes (data-color-theme on <html>, registry in src/lib/color-themes.ts).
+ * They recolour Docbook Teal (light) and Midnight Dark; Sleek Charcoal is dark
+ * in both. Missing attribute = Docbook Teal, the mint-to-peach default.
+ * Accents used under white text are darkened to keep 4.5:1.
+ * ------------------------------------------------------------------------ */
+[data-theme="docbook-teal"][data-color-theme="minimal-white"] {
+  --db-brand: #3A68CF;
+  --db-brand-hover: #2F58B5;
+  --db-brand-soft: #E7EEFB;
+  --db-brand-ink: #24479A;
+  --db-canvas: #F6F7F9;
+  --db-wash: linear-gradient(135deg, #FFFFFF 0%, #F6F7FA 50%, #EEF2F8 100%);
+  --db-card-border: rgb(30 50 90 / .07);
+  --db-heading: #1B2433;
+  --foreground: #1B2433;
+  --card-foreground: #1B2433;
+  --popover-foreground: #1B2433;
+  --muted-foreground: #556070;
+  --db-shadow-card: 0 1px 2px rgb(30 45 80 / .04), 0 10px 30px -12px rgb(30 45 80 / .12);
+}
+[data-theme="docbook-teal"][data-color-theme="pastel-peach"] {
+  --db-brand: #BC4A42;
+  --db-brand-hover: #A23D36;
+  --db-brand-soft: #FDE7E3;
+  --db-brand-ink: #8E332C;
+  --db-canvas: #FDF2EF;
+  --db-wash: linear-gradient(135deg, #FFF6F1 0%, #FEEFEA 50%, #FCEAE8 100%);
+  --db-card-border: rgb(130 60 50 / .08);
+  --db-heading: #B4443C;
+  --foreground: #2B1D1C;
+  --card-foreground: #2B1D1C;
+  --popover-foreground: #2B1D1C;
+  --muted-foreground: #6B5552;
+  --border: rgb(130 60 50 / .12);
+  --db-shadow-card: 0 1px 2px rgb(120 50 40 / .04), 0 10px 30px -12px rgb(120 50 40 / .14);
+}
+[data-theme="docbook-teal"][data-color-theme="calm-blue"] {
+  --db-brand: #4263C9;
+  --db-brand-hover: #3653B0;
+  --db-brand-soft: #E6EBFB;
+  --db-brand-ink: #2E4799;
+  --db-canvas: #EEF1FB;
+  --db-wash: linear-gradient(135deg, #E6EBFC 0%, #EDEFFB 48%, #F2ECFA 100%);
+  --db-card-border: rgb(40 60 140 / .08);
+  --db-heading: #1E2747;
+  --foreground: #1E2747;
+  --card-foreground: #1E2747;
+  --popover-foreground: #1E2747;
+  --muted-foreground: #535C7A;
+  --border: rgb(40 60 140 / .12);
+  --db-shadow-card: 0 1px 2px rgb(40 55 120 / .05), 0 10px 30px -12px rgb(40 55 120 / .16);
+}
+[data-theme="docbook-teal"][data-color-theme="soft-green"] {
+  --db-brand: #3D7A64;
+  --db-brand-hover: #326753;
+  --db-brand-soft: #E3F1EA;
+  --db-brand-ink: #2A5C49;
+  --db-canvas: #EEF4EF;
+  --db-wash: linear-gradient(135deg, #E6F1EA 0%, #EEF5EF 50%, #F4F5EC 100%);
+  --db-card-border: rgb(40 90 70 / .08);
+  --db-heading: #2F6B55;
+  --foreground: #1B2A24;
+  --card-foreground: #1B2A24;
+  --popover-foreground: #1B2A24;
+  --muted-foreground: #52635B;
+  --border: rgb(40 90 70 / .12);
+  --db-shadow-card: 0 1px 2px rgb(30 70 55 / .05), 0 10px 30px -12px rgb(30 70 55 / .14);
+}
+[data-theme="docbook-teal"][data-color-theme="neutral-beige"] {
+  --db-brand: #8C6241;
+  --db-brand-hover: #775236;
+  --db-brand-soft: #F4EADF;
+  --db-brand-ink: #6B4A30;
+  --db-canvas: #F8F1E7;
+  --db-wash: linear-gradient(135deg, #FBF5EC 0%, #F8EFE4 50%, #F4E8DB 100%);
+  --db-card-border: rgb(110 80 50 / .09);
+  --db-heading: #7F5A3B;
+  --foreground: #2B2119;
+  --card-foreground: #2B2119;
+  --popover-foreground: #2B2119;
+  --muted-foreground: #66584B;
+  --card: #FFFDF9;
+  --popover: #FFFDF9;
+  --border: rgb(110 80 50 / .13);
+  --db-shadow-card: 0 1px 2px rgb(90 60 30 / .05), 0 10px 30px -12px rgb(90 60 30 / .14);
+}
+
+/* Sleek Charcoal: charcoal-navy surfaces, golden accent with dark text. */
+[data-color-theme="sleek-charcoal"]:is([data-theme="docbook-teal"], [data-theme="docbook-dark"]) {
+  color-scheme: dark;
+  --db-cream: #1B1F2A;
+  --db-canvas: #1B1F2A;
+  --db-sidebar: #232838;
+  --db-brand: #F5C542;
+  --db-brand-hover: #E6B42E;
+  --db-brand-soft: rgb(245 197 66 / .15);
+  --db-brand-ink: #F8D872;
+  --db-on-brand: #1B1F2A;
+  --db-wash: linear-gradient(160deg, #282D3C 0%, #1E2230 55%, #171A24 100%);
+  --db-card-border: rgb(255 255 255 / .07);
+  --db-heading: #FFFFFF;
+  --db-shadow-low: 0 1px 2px rgb(0 0 0 / .35), 0 6px 16px rgb(0 0 0 / .30);
+  --db-shadow-med: 0 2px 6px rgb(0 0 0 / .40), 0 14px 36px rgb(0 0 0 / .40);
+  --db-shadow-high: 0 4px 12px rgb(0 0 0 / .45), 0 24px 56px rgb(0 0 0 / .50);
+  --db-shadow-card: 0 1px 2px rgb(0 0 0 / .30), 0 10px 28px -10px rgb(0 0 0 / .45);
+
+  --background: #1B1F2A;
+  --foreground: #EEF0F5;
+  --card: #252A39;
+  --card-foreground: #EEF0F5;
+  --popover: #2C3243;
+  --popover-foreground: #EEF0F5;
+  --primary: var(--db-brand);
+  --primary-hover: var(--db-brand-hover);
+  --primary-foreground: var(--db-on-brand);
+  --secondary: rgb(255 255 255 / .08);
+  --secondary-foreground: #EEF0F5;
+  --muted: #20242F;
+  --muted-foreground: #A9B0C2;
+  --accent: rgb(255 255 255 / .08);
+  --accent-foreground: #EEF0F5;
+  --destructive: #FF9AA3;
+  --destructive-soft: rgb(255 122 134 / .16);
+  --success: #7DDEA6;
+  --success-soft: rgb(80 210 140 / .16);
+  --warning: #F5C56B;
+  --warning-soft: rgb(245 197 107 / .16);
+  --info: #A9C9FF;
+  --info-soft: rgb(120 170 255 / .16);
+  --hue-teal: #5ED6C8;
+  --hue-teal-soft: rgb(94 214 200 / .16);
+  --hue-sky: #7DB9F5;
+  --hue-sky-soft: rgb(125 185 245 / .16);
+  --hue-mint: #7DDEA6;
+  --hue-mint-soft: rgb(125 222 166 / .15);
+  --hue-peach: #F5A57F;
+  --hue-peach-soft: rgb(245 165 127 / .16);
+  --hue-lavender: #B7A5F5;
+  --hue-lavender-soft: rgb(183 165 245 / .17);
+  --hue-amber: #F2C66B;
+  --hue-amber-soft: rgb(242 198 107 / .15);
+  --hue-rose: #F29AB4;
+  --hue-rose-soft: rgb(242 154 180 / .16);
+  --border: rgb(255 255 255 / .10);
+  --input: rgb(255 255 255 / .28);
+  --surface: #252A39;
+  --surface-elevated: #2C3243;
+  --ink-soft: #A9B0C2;
+  --chart-2: #A9B0C2;
+  --chart-3: #7C849A;
+  --chart-4: #E2C48A;
+  --chart-5: #EEF0F5;
+  --sidebar: var(--db-sidebar);
+  --sidebar-foreground: #EEF0F5;
+  --sidebar-primary: var(--db-brand);
+  --sidebar-primary-foreground: #1B1F2A;
+  --sidebar-accent: rgb(245 197 66 / .15);
+  --sidebar-accent-foreground: #F8D872;
+  --sidebar-border: rgb(255 255 255 / .10);
+  --landing-hero-ink: #1B1F2A;
+  --landing-hero-mist: rgb(248 216 114 / .45);
+}
+
+/* Midnight Dark keeps its slate surfaces and takes the colour theme's accent. */
+[data-theme="docbook-dark"][data-color-theme="minimal-white"] {
+  --db-brand: #7FA6F5;
+  --db-brand-hover: #9BB9F7;
+  --db-brand-soft: rgb(127 166 245 / .16);
+  --db-brand-ink: #C4D6FB;
+  --db-on-brand: #0B1A33;
+}
+[data-theme="docbook-dark"][data-color-theme="pastel-peach"] {
+  --db-brand: #F29A90;
+  --db-brand-hover: #F5B0A8;
+  --db-brand-soft: rgb(242 154 144 / .16);
+  --db-brand-ink: #FAD1CB;
+  --db-on-brand: #3A0F0B;
+}
+[data-theme="docbook-dark"][data-color-theme="calm-blue"] {
+  --db-brand: #7D9BF0;
+  --db-brand-hover: #98B0F3;
+  --db-brand-soft: rgb(125 155 240 / .16);
+  --db-brand-ink: #C6D3FA;
+  --db-on-brand: #0D1838;
+}
+[data-theme="docbook-dark"][data-color-theme="soft-green"] {
+  --db-brand: #86C7AE;
+  --db-brand-hover: #9FD4C0;
+  --db-brand-soft: rgb(134 199 174 / .16);
+  --db-brand-ink: #C7E9DC;
+  --db-on-brand: #0B2A1F;
+}
+[data-theme="docbook-dark"][data-color-theme="neutral-beige"] {
+  --db-brand: #D6AE88;
+  --db-brand-hover: #E0BF9F;
+  --db-brand-soft: rgb(214 174 136 / .16);
+  --db-brand-ink: #EFD9C3;
+  --db-on-brand: #2E1D0E;
+}
+[data-theme="docbook-dark"][data-color-theme]:not([data-color-theme="sleek-charcoal"]) {
+  --sidebar-primary-foreground: var(--db-on-brand);
+  --sidebar-accent: var(--db-brand-soft);
+  --sidebar-accent-foreground: var(--db-brand-ink);
 }
 
 [data-theme="docbook-dark"] ::selection {
@@ -439,6 +686,10 @@
     overflow-wrap: break-word;
     min-width: 0;
   }
+  .db-app-wash h1,
+  .db-app-wash h2 {
+    color: var(--db-heading);
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
@@ -452,8 +703,40 @@
   .uv-panel {
     background: var(--card);
     color: var(--card-foreground);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border: 1px solid var(--db-card-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--db-shadow-card);
+  }
+  /* Panels inside panels stay flat so shadows never stack into mud. */
+  .uv-panel .uv-panel,
+  [data-slot="card"] .uv-panel {
+    box-shadow: none;
+    border-color: var(--border);
+  }
+
+  /* App page ground: mint-to-peach wash in Docbook Teal, flat canvas elsewhere. */
+  .db-app-wash {
+    background: var(--db-wash);
+    background-attachment: fixed;
+  }
+
+  /* Rounded search pill (header and home). */
+  .db-search-pill {
+    @apply flex h-11 w-full items-center gap-2 rounded-full px-4 text-sm md:h-10;
+    background: var(--card);
+    border: 1px solid var(--db-card-border);
+    box-shadow: var(--db-shadow-low);
+    transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+  }
+  .db-search-pill:focus-within {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 20%, transparent);
+  }
+  .db-search-pill input {
+    @apply h-full min-w-0 flex-1 bg-transparent text-foreground outline-none;
+  }
+  .db-search-pill input::placeholder {
+    color: var(--muted-foreground);
   }
 
   .uv-label {
@@ -470,7 +753,7 @@
   .uv-input {
     @apply h-11 w-full px-3 text-sm text-foreground md:h-10;
     border: 1px solid var(--input);
-    border-radius: var(--radius);
+    border-radius: 12px;
     background: var(--card);
     transition: border-color var(--dur-micro) var(--ease-out);
   }
@@ -524,9 +807,9 @@
   .uv-btn-secondary,
   .uv-btn-ghost,
   .uv-btn-danger {
-    @apply inline-flex h-11 items-center justify-center gap-2 px-4 text-sm font-medium whitespace-nowrap select-none md:h-10;
+    @apply inline-flex h-11 items-center justify-center gap-2 px-5 text-sm font-medium whitespace-nowrap select-none md:h-10;
     border: 1px solid transparent;
-    border-radius: var(--radius);
+    border-radius: 9999px;
     transition: background-color var(--dur-micro) var(--ease-out),
       border-color var(--dur-micro) var(--ease-out),
       color var(--dur-micro) var(--ease-out),
@@ -558,16 +841,16 @@
   }
 
   .uv-btn-secondary {
-    background: var(--secondary);
-    color: var(--secondary-foreground);
+    background: var(--db-brand-soft);
+    color: var(--db-brand-ink);
   }
   .uv-btn-secondary:hover {
-    background: color-mix(in srgb, var(--foreground) 10%, transparent);
+    background: color-mix(in srgb, var(--db-brand) 18%, var(--db-brand-soft));
   }
 
   /* Ghost keeps a hairline so existing secondary actions stay legible. */
   .uv-btn-ghost {
-    background: transparent;
+    background: var(--card);
     color: var(--foreground);
     border-color: var(--border);
   }
@@ -615,8 +898,8 @@
   }
   .uv-nav-link[aria-current="page"],
   .uv-nav-link.is-active {
-    color: var(--foreground);
-    background: var(--secondary);
+    color: var(--db-brand-ink);
+    background: var(--db-brand-soft);
   }
 
   /* Opacity-only: translateY on <main> overflowed the viewport and toggled
@@ -695,10 +978,12 @@
   }
 
   /* Swap to dark logo when Midnight Dark is active and a dark asset exists. */
-  [data-theme="docbook-dark"] .db-brand-has-dark .db-brand-logo-light {
+  [data-theme="docbook-dark"] .db-brand-has-dark .db-brand-logo-light,
+  [data-color-theme="sleek-charcoal"][data-theme="docbook-teal"] .db-brand-has-dark .db-brand-logo-light {
     opacity: 0;
   }
-  [data-theme="docbook-dark"] .db-brand-has-dark .db-brand-logo-dark {
+  [data-theme="docbook-dark"] .db-brand-has-dark .db-brand-logo-dark,
+  [data-color-theme="sleek-charcoal"][data-theme="docbook-teal"] .db-brand-has-dark .db-brand-logo-dark {
     opacity: 1;
   }
 
@@ -764,22 +1049,24 @@
   .uv-tile {
     @apply flex flex-col gap-1 p-4 text-left;
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border: 1px solid var(--db-card-border);
+    border-radius: 18px;
+    box-shadow: var(--db-shadow-card);
     min-height: 5.5rem;
     transition: background-color var(--dur-micro) var(--ease-out),
-      border-color var(--dur-micro) var(--ease-out);
+      border-color var(--dur-micro) var(--ease-out),
+      box-shadow var(--dur-micro) var(--ease-out);
   }
   .uv-tile:hover {
-    background: var(--db-canvas);
-    border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+    border-color: color-mix(in srgb, var(--db-brand) 28%, transparent);
+    box-shadow: var(--db-shadow-med);
   }
 
   .uv-chip {
     @apply inline-flex h-8 items-center gap-1.5 px-3 text-[13px] font-medium whitespace-nowrap text-foreground;
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 9999px;
     transition: background-color var(--dur-micro) var(--ease-out),
       border-color var(--dur-micro) var(--ease-out),
       color var(--dur-micro) var(--ease-out),
@@ -793,9 +1080,9 @@
   }
   .uv-chip.is-active,
   .uv-chip[aria-pressed="true"] {
-    background: var(--primary);
+    background: var(--db-brand);
     border-color: transparent;
-    color: var(--primary-foreground);
+    color: var(--db-on-brand);
   }
 
   .uv-sticky-search {

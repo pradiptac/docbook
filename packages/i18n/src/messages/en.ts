@@ -364,6 +364,15 @@ export type MessageTree = {
     sageDesc: string;
     dark: string;
     darkDesc: string;
+    colourTitle: string;
+    colourHint: string;
+    cTeal: string;
+    cWhite: string;
+    cPeach: string;
+    cCharcoal: string;
+    cBlue: string;
+    cGreen: string;
+    cBeige: string;
   };
   table: {
     search: string;
@@ -2692,6 +2701,15 @@ export const en: MessageTree = {
     sageDesc: "Sage accents on warm sand surfaces",
     dark: "Midnight Dark",
     darkDesc: "Deep charcoal surfaces with a cyan accent",
+    colourTitle: "Colour theme",
+    colourHint: "Pick the colours you like. Saved to your account and used in the app too.",
+    cTeal: "Docbook Teal",
+    cWhite: "Minimal White",
+    cPeach: "Pastel Peach",
+    cCharcoal: "Sleek Charcoal",
+    cBlue: "Calm Blue",
+    cGreen: "Soft Green",
+    cBeige: "Neutral Beige",
   },
   table: {
     search: "Search…",

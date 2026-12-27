@@ -3,14 +3,14 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] border border-transparent text-sm font-medium whitespace-nowrap outline-none select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-transparent text-sm font-medium whitespace-nowrap outline-none select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         primary:
           "db-press bg-primary text-primary-foreground hover:bg-primary-hover",
         secondary:
-          "db-press bg-foreground/6 text-foreground hover:bg-foreground/10 aria-expanded:bg-foreground/10",
+          "db-press bg-brand-soft text-brand-ink hover:bg-brand/15 aria-expanded:bg-brand/15",
         ghost:
           "db-press bg-transparent text-foreground hover:bg-foreground/6 aria-expanded:bg-foreground/6",
         destructive:
@@ -21,7 +21,7 @@ const buttonVariants = cva(
       },
       size: {
         sm: "h-8 gap-1.5 px-3 text-[13px] [&_svg:not([class*='size-'])]:size-3.5",
-        md: "h-10 px-4 max-md:min-h-11",
+        md: "h-10 px-5 max-md:min-h-11",
         lg: "h-12 px-5 text-base",
         icon: "size-10 max-md:size-11",
       },

@@ -11,6 +11,7 @@ import {
   Hospital,
   MessageCircleHeart,
   LayoutDashboard,
+  Search,
   Stethoscope,
   LogOut,
   Menu as MenuIcon,
@@ -76,7 +77,14 @@ export function SiteHeaderBar({
   const navIcon = "size-4 shrink-0";
 
   return (
-    <header className="uv-chrome-in sticky top-0 z-40 h-[var(--header-h,3rem)] border-b border-border bg-background/85 backdrop-blur-md transition-[background-color,border-color,backdrop-filter] duration-[175ms] ease-[var(--ease-standard)]">
+    <header
+      className={cn(
+        "uv-chrome-in sticky top-0 z-40 border-b backdrop-blur-md transition-[background-color,border-color,backdrop-filter] duration-[175ms] ease-[var(--ease-standard)]",
+        variant === "app"
+          ? "h-[var(--header-h,3rem)] border-card-line bg-card/75"
+          : "h-[var(--header-h,3rem)] border-border bg-background/85",
+      )}
+    >
       <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
         <BrandMark
           href={brandHref}
@@ -86,6 +94,23 @@ export function SiteHeaderBar({
           className="text-base"
           size="sm"
         />
+
+        {variant === "app" && area && area !== "admin" ? (
+          <form
+            action="/search"
+            role="search"
+            className="db-search-pill mx-2 hidden max-w-md flex-1 md:flex md:h-9 lg:mx-6"
+          >
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <input
+              type="search"
+              name="q"
+              aria-label="Search doctors and specialities"
+              placeholder="Search doctors, specialities"
+              autoComplete="off"
+            />
+          </form>
+        ) : null}
 
         <nav
           aria-label="Site"
@@ -118,7 +143,7 @@ export function SiteHeaderBar({
           ) : null}
           {variant === "marketing" && !area ? <ProvidersMenu /> : null}
           <LanguageSwitcher compact />
-          <ThemeSwitcher />
+          <ThemeSwitcher signedIn={Boolean(user)} />
           {user === undefined ? (
             <span aria-hidden className="size-8 rounded-full bg-muted" />
           ) : user ? (
@@ -429,7 +454,7 @@ function MobileMenu({
             </div>
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="text-muted-foreground">Theme</span>
-              <ThemeSwitcher />
+              <ThemeSwitcher signedIn={Boolean(user)} />
             </div>
             {user === undefined ? null : user ? (
               <button

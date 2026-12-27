@@ -4,9 +4,62 @@ import { Popover } from "@base-ui/react/popover";
 import { Check, Palette } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/components/i18n/locale-provider";
+import { COLOR_THEMES } from "@/lib/color-themes";
 import { useTheme } from "./theme-provider";
 
-export function ThemeSwitcher({ className }: { className?: string }) {
+/** Seven colour-theme swatches with names; the selected one is ringed. */
+export function ColorThemePicker({
+  signedIn = false,
+  className,
+}: {
+  /** Also save the choice on the account (signed-in users only). */
+  signedIn?: boolean;
+  className?: string;
+}) {
+  const { colorTheme, setColorTheme } = useTheme();
+  const t = useT();
+  return (
+    <ul
+      role="radiogroup"
+      aria-label={t("theme.colourTitle")}
+      className={cn("grid grid-cols-4 gap-1", className)}
+    >
+      {COLOR_THEMES.map((option) => {
+        const selected = option.id === colorTheme;
+        return (
+          <li key={option.id}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => setColorTheme(option.id, { save: signedIn })}
+              className="db-press flex w-full flex-col items-center gap-1 rounded-[12px] px-1 py-1.5 text-center hover:bg-foreground/6"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "relative flex size-9 overflow-hidden rounded-full border border-border ring-offset-2 ring-offset-popover",
+                  selected && "ring-2 ring-brand",
+                )}
+                style={{ background: option.swatch[0] }}
+              >
+                <span
+                  className="absolute right-0 bottom-0 size-5 rounded-tl-full"
+                  style={{ background: option.swatch[1] }}
+                />
+              </span>
+              <span className={cn("text-[11px] leading-tight", selected ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                {t(option.labelKey)}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function ThemeSwitcher({ className, signedIn = false }: { className?: string; signedIn?: boolean }) {
   const { theme, setTheme, themes } = useTheme();
   const t = useT();
   const labels: Record<string, { label: string; description: string }> = {
@@ -47,8 +100,12 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
           <Popover.Popup className="db-popover w-80 origin-[var(--transform-origin)] rounded-[12px] border border-border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-med)] outline-none">
             <Popover.Title className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
-              {t("theme.title")}
+              {t("theme.colourTitle")}
             </Popover.Title>
+            <ColorThemePicker signedIn={signedIn} className="px-1 pb-1" />
+            <p className="px-2.5 pt-2 pb-1 text-xs font-medium text-muted-foreground">
+              {t("theme.title")}
+            </p>
             <ul role="radiogroup" aria-label={t("theme.title")} className="flex flex-col gap-0.5">
               {themes.map((option) => {
                 const selected = option.id === theme;

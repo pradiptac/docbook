@@ -137,7 +137,7 @@ export function DailyTipCard({ compact = false }: { compact?: boolean }) {
 
   return (
     <section
-      className={cn("grid gap-3", quiz && tip ? "lg:grid-cols-2" : "")}
+      className={cn("grid grid-cols-1 gap-3", quiz && tip ? "lg:grid-cols-2" : "")}
       aria-label={t("engage.tipTitle")}
     >
       {tip && art ? (

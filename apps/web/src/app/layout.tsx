@@ -1,3 +1,4 @@
+import { COLOR_THEME_INIT_SCRIPT } from "@/lib/color-themes";
 import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import { cookies } from "next/headers";
@@ -143,6 +144,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* The <html> shell is static (cacheComponents), so the theme cookie
             is applied pre-paint here; LocaleTree re-reads it for state. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: COLOR_THEME_INIT_SCRIPT }} />
         {/* Plan H1: text size (per device) and Simple mode, also pre-paint. */}
         <script dangerouslySetInnerHTML={{ __html: TEXT_INIT_SCRIPT }} />
       </head>
