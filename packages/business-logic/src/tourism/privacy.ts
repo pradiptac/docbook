@@ -34,6 +34,13 @@ export async function exportTourismData(db: PrismaClient, userId: string) {
         where: { visibility: "PATIENT" },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
+      // Not on any patient screen, but they are personal data about the
+      // patient, so a data copy has them. Without who wrote them.
+      notes: {
+        where: { body: { not: null } },
+        orderBy: { createdAt: "asc" },
+      },
+      inviteLinks: { orderBy: { createdAt: "asc" } },
     },
     orderBy: { createdAt: "asc" },
   });
@@ -52,6 +59,11 @@ export async function exportTourismData(db: PrismaClient, userId: string) {
       homeCountry: c.homeCountry,
       accessibilityNeeds: c.accessibilityNeeds,
       summary: c.summary,
+      contactPhone: c.contactPhone,
+      contactEmail: c.contactEmail,
+      nextStep: c.nextAction,
+      nextStepDue: day(c.nextActionDue),
+      markedUrgent: c.urgent,
       closureReason: c.closureReason,
       closedAt: c.closedAt?.toISOString() ?? null,
       createdAt: c.createdAt.toISOString(),
@@ -70,14 +82,26 @@ export async function exportTourismData(db: PrismaClient, userId: string) {
         byYou: e.actorUserId === userId,
         createdAt: e.createdAt.toISOString(),
       })),
+      inviteLinks: c.inviteLinks.map((l) => ({
+        role: l.role,
+        createdAt: l.createdAt.toISOString(),
+        expiresAt: l.expiresAt.toISOString(),
+        usedAt: l.usedAt?.toISOString() ?? null,
+        withdrawnAt: l.withdrawnAt?.toISOString() ?? null,
+      })),
+      staffNotes: c.notes.map((n) => ({
+        text: n.body,
+        createdAt: n.createdAt.toISOString(),
+      })),
     })),
   };
 }
 
 /**
  * Part of the erasure transaction. Ends sharing, cancels open cases, blanks
- * what the person wrote and their travel details, and ends memberships. The
- * bare rows, the timeline and the audit log stay.
+ * what the person wrote, what staff wrote about them and their travel details,
+ * stops invitation links and ends memberships. The bare rows, the timeline and
+ * the audit log stay.
  */
 export async function eraseTourismData(
   tx: Prisma.TransactionClient,
@@ -115,7 +139,20 @@ export async function eraseTourismData(
         accessibilityNeeds: null,
         summary: null,
         closureReason: null,
+        contactPhone: null,
+        contactEmail: null,
+        nextAction: null,
+        nextActionDue: null,
+        urgent: false,
       },
+    });
+    await tx.tourismCaseNote.updateMany({
+      where: { caseId: c.id },
+      data: { body: null },
+    });
+    await tx.tourismInviteLink.updateMany({
+      where: { caseId: c.id, usedAt: null, withdrawnAt: null },
+      data: { withdrawnAt: now },
     });
     if (open) {
       await recordTourismEvent(tx, {

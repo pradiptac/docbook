@@ -87,12 +87,13 @@ import {
   Leaf,
   Salad,
   Bone,
+  Plane,
 } from "lucide-react";
 
-export type NavArea = "doctor" | "clinic" | "admin" | "patient";
+export type NavArea = "doctor" | "clinic" | "admin" | "patient" | "coordinator";
 
 /** Nav entries behind an admin on/off setting. */
-export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple";
+export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple" | "tourism" | "tourismDesk";
 
 /** Plan H1: the short patient menu in Simple mode, in this order, as one open list. */
 const SIMPLE_PATIENT_HREFS = [
@@ -442,6 +443,13 @@ const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/programs", label: "Health programmes", icon: ClipboardList },
       { href: "/patient/referrals", label: "Referrals", icon: Waypoints },
       { href: "/patient/opinions", label: "Second opinion", icon: MessageSquareText },
+      {
+        href: "/patient/medical-tourism",
+        label: "Travel for care",
+        labelKey: "tourism.nav",
+        icon: Plane,
+        feature: "tourism",
+      },
       { href: "/patient/points", label: "Care points", icon: Gift },
       { href: "/patient/year", label: "Year in review", icon: Sparkles },
       { href: "/patient/children", label: "Child health", icon: Baby },
@@ -651,11 +659,36 @@ const ASSISTANT_NAV: NavGroup[] = [
   },
 ];
 
+/** Medical tourism desk. "My account" stays while the desk is switched off. */
+const COORDINATOR_NAV: NavGroup[] = [
+  {
+    label: "Desk",
+    labelKey: "tourism.deskNavGroup",
+    items: [
+      { href: "/coordinator/tourism", label: "Trip cases", labelKey: "tourism.deskNav", icon: Plane, feature: "tourism" },
+    ],
+  },
+  {
+    label: "Account",
+    labelKey: "engage.menuAccount",
+    items: [{ href: "/coordinator/account", label: "Account", labelKey: "engage.menuAccount", icon: CircleUserRound }],
+  },
+];
+
+/** Added to the last group of any other portal for coordinators and Super Admins. */
+const TOURISM_DESK_ITEM: NavItem = {
+  href: "/coordinator/tourism",
+  label: "Trip cases",
+  labelKey: "tourism.deskNav",
+  icon: Plane,
+};
+
 export const AREA_LABEL: Record<NavArea, string> = {
   doctor: "Doctor",
   clinic: "Clinic",
   admin: "Super Admin",
   patient: "Patient",
+  coordinator: "Coordinator",
 };
 
 /**
@@ -679,7 +712,9 @@ export function navGroupsFor(
         ? CLINIC_NAV
         : area === "patient"
           ? PATIENT_NAV
-          : ADMIN_NAV;
+          : area === "coordinator"
+            ? COORDINATOR_NAV
+            : ADMIN_NAV;
   let groups = all.map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || features.includes(i.feature)) }));
   if (area === "patient" && features.includes("simple")) {
     const items = groups.flatMap((g) => g.items);
@@ -690,6 +725,10 @@ export function navGroupsFor(
         items: SIMPLE_PATIENT_HREFS.map((href) => items.find((i) => i.href === href)).filter((i): i is NavItem => Boolean(i)),
       },
     ];
+  }
+  if (area === "coordinator") return groups.filter((g) => g.items.length > 0);
+  if (features.includes("tourismDesk")) {
+    groups = groups.map((g, i) => (i === groups.length - 1 ? { ...g, items: [TOURISM_DESK_ITEM, ...g.items] } : g));
   }
   if (!clinicStaff) return groups;
   return groups

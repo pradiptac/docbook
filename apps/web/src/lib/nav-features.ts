@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getLabsConfig, getOffersConfig, getSimpleMode, isLabStaff } from "@docbook/business-logic";
+import { getLabsConfig, getOffersConfig, getSimpleMode, getTourismConfig, canBeTourismCoordinator, isLabStaff } from "@docbook/business-logic";
 import type { NavArea, NavFeature } from "@/components/layout/nav-config";
 
 /** Feature-flagged nav entries that are switched on in Settings (and apply to this user). */
@@ -8,6 +8,13 @@ export async function loadNavFeatures(area: NavArea = "patient", userId: string 
   // Settings are read per request (callers sit inside a Suspense boundary).
   await connection();
   const on: NavFeature[] = [];
+  const tourism = (await getTourismConfig(prisma).catch(() => null))?.enabled ?? false;
+  if (tourism && (area === "patient" || area === "coordinator")) on.push("tourism");
+  // The desk link, in whichever portal the coordinator or Super Admin works.
+  if (tourism && area !== "coordinator" && userId && (await canBeTourismCoordinator(prisma, userId).catch(() => false))) {
+    on.push("tourismDesk");
+  }
+  if (area === "admin" || area === "coordinator") return on;
   const labs = await getLabsConfig(prisma).catch(() => null);
   if (area === "patient") {
     const c = await getOffersConfig(prisma).catch(() => null);

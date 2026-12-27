@@ -112,7 +112,7 @@ async function SimpleModeSyncForUser() {
 
 async function SideNavForUser({ area }: { area: NavArea }) {
   const ctx = await getCurrentUserContext();
-  const features = area === "admin" ? [] : await loadNavFeatures(area, ctx?.me.user.id ?? null);
+  const features = await loadNavFeatures(area, ctx?.me.user.id ?? null);
   return (
     <SideNav
       area={area}

@@ -2,10 +2,14 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma as db } from "@docbook/database";
 import {
+  acceptTourismInviteLink,
+  addTourismNote,
   answerTourismInvite,
   assignTourismCoordinator,
   changeTourismCaseStatus,
+  countTourismQueue,
   createTourismCase,
+  createTourismInviteLink,
   getTourismCase,
   getTourismConfig,
   grantTourismConsent,
@@ -13,14 +17,27 @@ import {
   listMyTourismCases,
   listMyTourismInvitations,
   listTourismCasesForStaff,
+  listTourismCities,
   listTourismConsents,
+  listTourismCoordinators,
+  listTourismInviteLinks,
   listTourismMembers,
+  listTourismNotes,
+  previewTourismInviteLink,
   removeTourismMember,
   revokeTourismConsent,
+  setTourismMemberAccess,
+  TOURISM_MAX_LIVE_LINKS,
+  TOURISM_MAX_MEMBERS,
+  TOURISM_MAX_OPEN_CASES,
   tourismGrantAllowsRecord,
+  updateTourismCase,
+  updateTourismDesk,
   withdrawTourismInvite,
+  withdrawTourismInviteLink,
   type TourismStatus,
 } from ".";
+import { addUserRole, removeUserRole } from "../administration/service";
 import { readHealthRecordFile } from "../engagement/health-record";
 import {
   processErasureRequest,
@@ -131,7 +148,24 @@ const input = {
   accessibilityNeeds: `${SECRET} wheelchair`,
   summary: `${SECRET} pain for two years`,
 };
-const mkCase = (patientId: string) => createTourismCase(db, patientId, input);
+/** A new request. Ends the oldest one first when the patient has three open. */
+async function mkCase(patientId: string) {
+  const open = await db.tourismCase.findMany({
+    where: {
+      patientUserId: patientId,
+      status: { notIn: ["CLOSED", "CANCELLED"] },
+    },
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+  if (open.length >= TOURISM_MAX_OPEN_CASES) {
+    await db.tourismCase.update({
+      where: { id: open[0]!.id },
+      data: { status: "CANCELLED", closedAt: new Date() },
+    });
+  }
+  return createTourismCase(db, patientId, input);
+}
 const inDays = (d: number) => new Date(Date.now() + d * DAY);
 const consent = {
   purpose: "treatment_options" as const,
@@ -265,6 +299,18 @@ describe("medical tourism switch", () => {
           recordIds: [record.id],
           expiresAt: inDays(5),
         }),
+      () => updateTourismCase(db, patient.id, c.id, input),
+      () => setTourismMemberAccess(db, patient.id, c.id, "x", true),
+      () => createTourismInviteLink(db, patient.id, c.id, { role: "COMPANION" }),
+      () => listTourismInviteLinks(db, patient.id, c.id),
+      () => withdrawTourismInviteLink(db, patient.id, c.id, "x"),
+      () => previewTourismInviteLink(db, stranger.id, "x".repeat(43)),
+      () => acceptTourismInviteLink(db, stranger.id, "x".repeat(43)),
+      () => countTourismQueue(db, admin.id),
+      () => updateTourismDesk(db, admin.id, c.id, { urgent: true }),
+      () => addTourismNote(db, admin.id, c.id, "note"),
+      () => listTourismNotes(db, admin.id, c.id),
+      () => listTourismCoordinators(db, admin.id),
     ];
     for (const call of calls)
       await expect(call()).rejects.toMatchObject(NOT_FOUND);
@@ -886,6 +932,8 @@ describe("medical tourism timeline, export and erasure", () => {
       partySize: 3,
       preferredLanguage: "English",
       homeCountry: "AE",
+      contactPhone: "+971 50 123 4567",
+      contactEmail: "leaver@example.com",
     });
     const closed = await mkCase(me.id);
     await changeTourismCaseStatus(db, me.id, closed.id, {
@@ -897,6 +945,15 @@ describe("medical tourism timeline, export and erasure", () => {
     await inviteTourismMember(db, me.id, c.id, {
       phone: pending.phone,
       role: "CAREGIVER",
+    });
+    await addTourismNote(db, admin.id, c.id, `${SECRET} asked about cost`);
+    await updateTourismDesk(db, admin.id, c.id, {
+      nextAction: `${SECRET} call on Monday`,
+      nextActionDue: inDays(3).toISOString().slice(0, 10),
+      urgent: true,
+    });
+    const link = await createTourismInviteLink(db, me.id, c.id, {
+      role: "COMPANION",
     });
     const record = await mkRecord(me.id);
     const share = (expiresAt: Date) =>
@@ -939,6 +996,17 @@ describe("medical tourism timeline, export and erasure", () => {
     ]);
     const first = tourism.cases[0]!;
     expect(first.summary).toBe(input.summary);
+    expect(first).toMatchObject({
+      contactPhone: "+971501234567",
+      contactEmail: "leaver@example.com",
+      nextStep: `${SECRET} call on Monday`,
+      markedUrgent: true,
+      inviteLinks: [{ role: "COMPANION", usedAt: null }],
+      // Personal data about the patient, without who wrote it.
+      staffNotes: [{ text: `${SECRET} asked about cost` }],
+    });
+    expect(JSON.stringify(first)).not.toContain(admin.id);
+    expect(JSON.stringify(first)).not.toContain(link.token);
     expect(first.members.map((m) => m.name)).toEqual([`${SECRET} helper`]);
     expect(first.consents.map((g) => [g.id, g.revokedAt !== null])).toEqual([
       [live.id, false],
@@ -969,8 +1037,24 @@ describe("medical tourism timeline, export and erasure", () => {
         accessibilityNeeds: null,
         summary: null,
         closureReason: null,
+        contactPhone: null,
+        contactEmail: null,
+        nextAction: null,
+        nextActionDue: null,
+        urgent: false,
       });
     }
+    expect(
+      await db.tourismCaseNote.findMany({ where: { caseId: c.id } }),
+    ).toMatchObject([{ body: null }]);
+    expect(
+      (await db.tourismInviteLink.findUniqueOrThrow({ where: { id: link.id } }))
+        .withdrawnAt,
+    ).not.toBeNull();
+    await setSwitch("true");
+    await expect(
+      addTourismNote(db, admin.id, c.id, "written after erasure"),
+    ).rejects.toMatchObject({ status: 409 });
     const grants = await db.tourismConsentGrant.findMany({
       where: { patientUserId: me.id },
       include: { records: true },
@@ -1013,6 +1097,9 @@ describe("medical tourism timeline, export and erasure", () => {
       "memberId",
       "role",
       "grantId",
+      "noteId",
+      "linkId",
+      "urgent",
     ];
     for (const e of events) {
       expect(allowed).toEqual(
@@ -1093,5 +1180,480 @@ describe("medical tourism timeline, export and erasure", () => {
     expect(await listTourismConsents(db, patient.id, kept.id)).toEqual([]);
     expect(await listTourismMembers(db, admin.id, kept.id)).toEqual([]);
     await db.auditLog.deleteMany({ where: { entityId: lost.id } });
+  });
+});
+
+describe("coordinator role", () => {
+  it("is granted and removed by an admin, audited, and ends access at once", async () => {
+    const who = await mkUser("newcoord");
+    const c = await mkCase(patient.id);
+    await expect(
+      assignTourismCoordinator(db, admin.id, c.id, who.id),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await addUserRole(db, who.id, "TOURISM_COORDINATOR", admin.id);
+    await assignTourismCoordinator(db, admin.id, c.id, who.id);
+    expect((await getTourismCase(db, who.id, c.id)).myRole).toBe("COORDINATOR");
+    expect((await getTourismCase(db, patient.id, c.id)).coordinatorName).toBe(
+      `${SECRET} newcoord`,
+    );
+    expect(
+      (await listTourismCoordinators(db, admin.id)).find(
+        (p) => p.id === who.id,
+      ),
+    ).toMatchObject({ openCases: 1 });
+
+    await removeUserRole(db, who.id, "TOURISM_COORDINATOR", admin.id);
+    for (const call of [
+      () => getTourismCase(db, who.id, c.id),
+      () => listTourismNotes(db, who.id, c.id),
+      () => listTourismCasesForStaff(db, who.id),
+      () => countTourismQueue(db, who.id),
+      () => updateTourismDesk(db, who.id, c.id, { urgent: true }),
+      () => changeTourismCaseStatus(db, who.id, c.id, { to: "TRIAGE" }),
+    ]) {
+      await expect(call()).rejects.toMatchObject(NOT_FOUND);
+    }
+    // Waits for someone new, and the patient is not told a wrong name.
+    expect(await getTourismCase(db, admin.id, c.id)).toMatchObject({
+      needsReassignment: true,
+    });
+    expect(
+      (await getTourismCase(db, patient.id, c.id)).coordinatorName,
+    ).toBeNull();
+    const queue = await listTourismCasesForStaff(db, admin.id, {
+      view: "unassigned",
+      search: c.reference,
+    });
+    expect(queue.cases).toMatchObject([{ id: c.id, needsReassignment: true }]);
+
+    const audit = await db.auditLog.findMany({
+      where: { entityType: "user", entityId: who.id },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(audit.map((a) => [a.action, a.actorId, a.metadata])).toEqual([
+      ["admin.user_role_added", admin.id, { role: "TOURISM_COORDINATOR" }],
+      ["admin.user_role_removed", admin.id, { role: "TOURISM_COORDINATOR" }],
+    ]);
+    await db.auditLog.deleteMany({
+      where: { entityType: "user", entityId: who.id },
+    });
+  });
+});
+
+describe("coordinator desk", () => {
+  let coord: Awaited<ReturnType<typeof mkUser>>;
+  let other: Awaited<ReturnType<typeof mkUser>>;
+  const mkCoord = async (label: string) => {
+    const u = await mkUser(label);
+    await db.userRole.create({
+      data: { userId: u.id, role: "TOURISM_COORDINATOR" },
+    });
+    return u;
+  };
+  beforeAll(async () => {
+    coord = await mkCoord("deskcoord");
+    other = await mkCoord("othercoord");
+  });
+
+  it("shows a coordinator only the cases assigned to them", async () => {
+    const p = await mkUser("deskpatient");
+    const mine = await mkCase(p.id);
+    const theirs = await mkCase(p.id);
+    const free = await mkCase(p.id);
+    await assignTourismCoordinator(db, admin.id, mine.id, coord.id);
+    await assignTourismCoordinator(db, admin.id, theirs.id, other.id);
+
+    const all = await listTourismCasesForStaff(db, coord.id, { limit: 100 });
+    expect(all.cases.map((c) => c.id)).toEqual([mine.id]);
+    for (const c of [theirs, free]) {
+      for (const call of [
+        () => getTourismCase(db, coord.id, c.id),
+        () => addTourismNote(db, coord.id, c.id, "hello"),
+        () => listTourismNotes(db, coord.id, c.id),
+        () => updateTourismDesk(db, coord.id, c.id, { urgent: true }),
+      ]) {
+        await expect(call()).rejects.toMatchObject(NOT_FOUND);
+      }
+      expect(
+        (
+          await listTourismCasesForStaff(db, coord.id, {
+            search: c.reference,
+          })
+        ).cases,
+      ).toEqual([]);
+    }
+    const { ops, counts } = await countTourismQueue(db, coord.id);
+    expect(ops).toBe(false);
+    expect(counts).toMatchObject({ mine: 1, open: 1, urgent: 0, closed: 0 });
+    expect(counts).not.toHaveProperty("unassigned");
+    // Handing out work is for operations.
+    await expect(
+      assignTourismCoordinator(db, coord.id, mine.id, other.id),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(listTourismCoordinators(db, coord.id)).rejects.toMatchObject({
+      status: expect.any(Number),
+    });
+
+    // Operations see the rest too.
+    const found = await listTourismCasesForStaff(db, admin.id, {
+      view: "unassigned",
+      search: free.reference.toLowerCase(),
+    });
+    expect(found.cases.map((c) => c.id)).toEqual([free.id]);
+
+    await assignTourismCoordinator(db, admin.id, mine.id, other.id);
+    await expect(getTourismCase(db, coord.id, mine.id)).rejects.toMatchObject(
+      NOT_FOUND,
+    );
+  });
+
+  it("keeps notes and staff events away from patients and helpers", async () => {
+    const p = await mkUser("notepatient");
+    const friend = await mkUser("notefriend");
+    const c = await mkCase(p.id);
+    await join(p.id, c.id, friend, true);
+    await assignTourismCoordinator(db, admin.id, c.id, coord.id);
+    await changeTourismCaseStatus(db, coord.id, c.id, { to: "TRIAGE" });
+    await addTourismNote(db, coord.id, c.id, "Zyxnote do not show");
+    await updateTourismDesk(db, coord.id, c.id, {
+      nextAction: "Send your scan",
+      nextActionDue: inDays(2).toISOString().slice(0, 10),
+      urgent: true,
+    });
+    expect(await listTourismNotes(db, coord.id, c.id)).toMatchObject([
+      { body: "Zyxnote do not show", authorName: `${SECRET} deskcoord` },
+    ]);
+
+    const views = {
+      patient: await getTourismCase(db, p.id, c.id),
+      member: await getTourismCase(db, friend.id, c.id),
+      patientList: await listMyTourismCases(db, p.id),
+      memberList: await listMyTourismCases(db, friend.id),
+      members: await listTourismMembers(db, p.id, c.id),
+    };
+    for (const [name, view] of Object.entries(views)) {
+      const text = JSON.stringify(view);
+      for (const word of [
+        "Zyxnote",
+        "note_added",
+        "urgent",
+        "coordinator_assigned",
+        coord.id,
+        admin.id,
+      ]) {
+        expect(text, `${name}: ${word}`).not.toContain(word);
+      }
+    }
+    expect(views.patient).toMatchObject({ nextAction: "Send your scan" });
+    for (const id of [p.id, friend.id]) {
+      for (const call of [
+        () => listTourismNotes(db, id, c.id),
+        () => addTourismNote(db, id, c.id, "me too"),
+        () => updateTourismDesk(db, id, c.id, { urgent: false }),
+      ]) {
+        await expect(call()).rejects.toMatchObject({ status: 403 });
+      }
+    }
+    // A helper without health access: no treatment, needs or next step.
+    const row = await db.tourismCaseMember.findUniqueOrThrow({
+      where: { caseId_userId: { caseId: c.id, userId: friend.id } },
+    });
+    await setTourismMemberAccess(db, p.id, c.id, row.id, false);
+    const reduced = JSON.stringify(await getTourismCase(db, friend.id, c.id));
+    for (const word of [SECRET, "Send your scan", "wheelchair"]) {
+      expect(reduced).not.toContain(word);
+    }
+
+    // Only generic words reach the inbox.
+    const inbox = await db.inAppNotification.findMany({
+      where: { userId: { in: [p.id, coord.id] } },
+    });
+    expect(inbox.length).toBeGreaterThanOrEqual(3);
+    expect(JSON.stringify(inbox)).not.toMatch(
+      new RegExp(`${SECRET}|Zyxnote|scan`),
+    );
+  });
+
+  it("logs a staff view once per person, case and day", async () => {
+    const c = await mkCase(patient.id);
+    const at = new Date("2027-03-01T10:00:00Z");
+    for (const now of [at, at, new Date("2027-03-02T10:00:00Z")]) {
+      await getTourismCase(db, admin.id, c.id, now);
+    }
+    await getTourismCase(db, patient.id, c.id, at);
+    const rows = await db.auditLog.findMany({
+      where: { entityId: c.id, action: "tourism_case.viewed" },
+    });
+    expect(rows.map((r) => r.actorId)).toEqual([admin.id, admin.id]);
+  });
+
+  it("refuses staff work on one's own request", async () => {
+    const own = await mkCase(coord.id);
+    await expect(
+      assignTourismCoordinator(db, admin.id, own.id, coord.id),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    const boss = await mkUser("deskboss", true);
+    const bossCase = await mkCase(boss.id);
+    for (const [who, c] of [
+      [coord, own],
+      [boss, bossCase],
+    ] as const) {
+      expect((await getTourismCase(db, who.id, c.id)).myRole).toBe("PATIENT");
+      for (const call of [
+        () => listTourismNotes(db, who.id, c.id),
+        () => addTourismNote(db, who.id, c.id, "about me"),
+        () => updateTourismDesk(db, who.id, c.id, { urgent: true }),
+      ]) {
+        await expect(call()).rejects.toMatchObject({ status: 403 });
+      }
+      const { cases } = await listTourismCasesForStaff(db, who.id, {
+        search: c.reference,
+      });
+      expect(cases).toEqual([]);
+    }
+  });
+
+  it("checks the next step and its date", async () => {
+    const c = await mkCase(patient.id);
+    const set = (x: Parameters<typeof updateTourismDesk>[3]) =>
+      updateTourismDesk(db, admin.id, c.id, x);
+    await expect(
+      set({ nextAction: "Call", nextActionDue: "2020-01-01" }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      set({ nextActionDue: inDays(1).toISOString().slice(0, 10) }),
+    ).rejects.toMatchObject({ status: 400 });
+    await set({ nextAction: "Call", nextActionDue: "2099-01-01" });
+    // Clearing the text clears the date.
+    await set({ nextAction: "" });
+    expect(
+      await db.tourismCase.findUniqueOrThrow({ where: { id: c.id } }),
+    ).toMatchObject({ nextAction: null, nextActionDue: null });
+  });
+
+  it("pages every case once in the overdue view", async () => {
+    const p = await mkUser("overduepatient");
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const c = await mkCase(p.id);
+      ids.push(c.id);
+      await db.tourismCase.update({
+        where: { id: c.id },
+        data: { nextAction: "x", nextActionDue: new Date("2020-01-01") },
+      });
+    }
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Awaited<ReturnType<typeof listTourismCasesForStaff>> =
+        await listTourismCasesForStaff(db, admin.id, {
+          view: "overdue",
+          limit: 2,
+          cursor,
+        });
+      seen.push(...page.cases.map((c) => c.id));
+      expect(page.cases.every((c) => c.overdue)).toBe(true);
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(seen).toEqual(expect.arrayContaining(ids));
+    const { counts } = await countTourismQueue(db, admin.id);
+    expect(counts.overdue).toBe(seen.length);
+  });
+});
+
+describe("patient limits and details", () => {
+  it("allows three open requests, also when sent at once", async () => {
+    const p = await mkUser("limitpatient");
+    const tries = await Promise.allSettled(
+      Array.from({ length: 5 }, () => createTourismCase(db, p.id, input)),
+    );
+    const refused = tries.filter((x) => x.status === "rejected");
+    expect(refused).toHaveLength(2);
+    for (const x of refused) {
+      expect(x.reason).toMatchObject({ code: "LIMIT_REACHED", status: 409 });
+    }
+    const [first] = await listMyTourismCases(db, p.id);
+    await changeTourismCaseStatus(db, p.id, first!.id, { to: "CANCELLED" });
+    await createTourismCase(db, p.id, input);
+  });
+
+  it("lets only the patient change details, while open", async () => {
+    const friend = await mkUser("editfriend");
+    const c = await mkCase(patient.id);
+    await join(patient.id, c.id, friend, true);
+    const next = {
+      ...input,
+      destinationCity: null,
+      cityUndecided: true,
+      contactPhone: "+44 20 7946 0958",
+      contactEmail: "me@example.com",
+    };
+    await updateTourismCase(db, patient.id, c.id, next);
+    expect(await getTourismCase(db, patient.id, c.id)).toMatchObject({
+      destinationCity: null,
+      contactPhone: "+442079460958",
+      contactEmail: "me@example.com",
+    });
+    expect(JSON.stringify(await getTourismCase(db, friend.id, c.id))).not.toMatch(
+      /442079460958|me@example\.com/,
+    );
+    for (const patch of [
+      { contactPhone: "020 7946 0958" },
+      { contactPhone: "+12" },
+      { contactEmail: "not an address" },
+    ]) {
+      await expect(
+        updateTourismCase(db, patient.id, c.id, { ...next, ...patch }),
+      ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    }
+    await expect(
+      updateTourismCase(db, stranger.id, c.id, next),
+    ).rejects.toMatchObject(NOT_FOUND);
+    for (const id of [friend.id, admin.id]) {
+      await expect(
+        updateTourismCase(db, id, c.id, next),
+      ).rejects.toMatchObject({ status: 403 });
+    }
+    await changeTourismCaseStatus(db, patient.id, c.id, { to: "CANCELLED" });
+    await expect(
+      updateTourismCase(db, patient.id, c.id, next),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("lists cities from verified doctors and clinics", async () => {
+    const owner = await mkUser("cityowner");
+    await mkClinic(owner.id);
+    const cities = await listTourismCities(db);
+    expect(cities).toContain("Chennai");
+    expect(new Set(cities).size).toBe(cities.length);
+  });
+});
+
+describe("invitation links", () => {
+  const LINK_GONE = { code: "INVITE_INVALID", status: 404 };
+  const link = (caseId: string, now?: Date) =>
+    createTourismInviteLink(db, patient.id, caseId, { role: "COMPANION" }, now);
+
+  it("stores a hash only, says little and works once", async () => {
+    const c = await mkCase(patient.id);
+    const friend = await mkUser("linkfriend");
+    const { id, token } = await link(c.id);
+    const row = await db.tourismInviteLink.findUniqueOrThrow({ where: { id } });
+    expect(JSON.stringify(row)).not.toContain(token);
+    expect(
+      JSON.stringify(await listTourismInviteLinks(db, patient.id, c.id)),
+    ).not.toMatch(new RegExp(`${token}|${row.tokenHash}`));
+
+    // First name and role, nothing else.
+    expect(await previewTourismInviteLink(db, friend.id, token)).toEqual({
+      fromFirstName: SECRET,
+      role: "COMPANION",
+    });
+    await expect(getTourismCase(db, friend.id, c.id)).rejects.toMatchObject(
+      NOT_FOUND,
+    );
+    await expect(
+      acceptTourismInviteLink(db, patient.id, token),
+    ).rejects.toMatchObject({ code: "OWN_INVITE", status: 400 });
+
+    expect(await acceptTourismInviteLink(db, friend.id, token)).toEqual({
+      caseId: c.id,
+    });
+    const seen = await getTourismCase(db, friend.id, c.id);
+    expect(seen).toMatchObject({ myRole: "MEMBER", treatmentInterest: null });
+    expect(JSON.stringify(seen)).not.toContain(SECRET);
+    for (const who of [stranger.id, friend.id]) {
+      await expect(
+        acceptTourismInviteLink(db, who, token),
+      ).rejects.toMatchObject(LINK_GONE);
+    }
+
+    // The patient sees who came, may widen what they see, and may end it.
+    const [member] = await listTourismMembers(db, patient.id, c.id);
+    expect(member).toMatchObject({ name: `${SECRET} linkfriend` });
+    await setTourismMemberAccess(db, patient.id, c.id, member!.id, true);
+    expect((await getTourismCase(db, friend.id, c.id)).treatmentInterest).toBe(
+      input.treatmentInterest,
+    );
+    const older = await link(c.id);
+    await removeTourismMember(db, patient.id, c.id, member!.id);
+    await expect(getTourismCase(db, friend.id, c.id)).rejects.toMatchObject(
+      NOT_FOUND,
+    );
+    // Not back in through a link made before that, only a new one.
+    await expect(
+      acceptTourismInviteLink(db, friend.id, older.token),
+    ).rejects.toMatchObject(LINK_GONE);
+    const again = await link(c.id);
+    await acceptTourismInviteLink(db, friend.id, again.token);
+    expect(
+      (await getTourismCase(db, friend.id, c.id)).treatmentInterest,
+    ).toBeNull();
+  });
+
+  it("gives one of two people opening the same link the place", async () => {
+    const c = await mkCase(patient.id);
+    const people = [await mkUser("race1"), await mkUser("race2")];
+    const { token } = await link(c.id);
+    const results = await Promise.allSettled(
+      people.map((p) => acceptTourismInviteLink(db, p.id, token)),
+    );
+    const lost = results.filter((x) => x.status === "rejected");
+    expect(lost).toHaveLength(1);
+    expect(lost[0]!.reason).toMatchObject(LINK_GONE);
+    expect(
+      await db.tourismCaseMember.count({ where: { caseId: c.id } }),
+    ).toBe(1);
+  });
+
+  it("answers the same for expired, withdrawn, closed and unknown links", async () => {
+    const c = await mkCase(patient.id);
+    const old = await link(c.id, inDays(-8));
+    const back = await link(c.id);
+    await expect(
+      withdrawTourismInviteLink(db, stranger.id, c.id, back.id),
+    ).rejects.toMatchObject(NOT_FOUND);
+    await withdrawTourismInviteLink(db, patient.id, c.id, back.id);
+    const left = await link(c.id);
+    await changeTourismCaseStatus(db, patient.id, c.id, { to: "CANCELLED" });
+    for (const token of [
+      old.token,
+      back.token,
+      left.token,
+      "x".repeat(43),
+      "",
+      null,
+    ]) {
+      for (const call of [previewTourismInviteLink, acceptTourismInviteLink]) {
+        await expect(call(db, stranger.id, token)).rejects.toMatchObject(
+          LINK_GONE,
+        );
+      }
+    }
+  });
+
+  it("belongs to the patient alone and has limits", async () => {
+    const c = await mkCase(patient.id);
+    await expect(
+      createTourismInviteLink(db, stranger.id, c.id, { role: "COMPANION" }),
+    ).rejects.toMatchObject(NOT_FOUND);
+    await expect(
+      createTourismInviteLink(db, admin.id, c.id, { role: "COMPANION" }),
+    ).rejects.toMatchObject({ status: 403 });
+    const made = await Promise.allSettled(
+      Array.from({ length: TOURISM_MAX_LIVE_LINKS + 1 }, () => link(c.id)),
+    );
+    expect(made.filter((x) => x.status === "rejected")).toMatchObject([
+      { reason: { code: "LIMIT_REACHED", status: 409 } },
+    ]);
+    const tokens = made.flatMap((x) =>
+      x.status === "fulfilled" ? [x.value.token] : [],
+    );
+    for (let i = 0; i < TOURISM_MAX_MEMBERS; i++) {
+      const p = await mkUser(`full${i}`);
+      await acceptTourismInviteLink(db, p.id, tokens[i]!);
+    }
+    await expect(link(c.id)).rejects.toMatchObject({ code: "LIMIT_REACHED" });
   });
 });

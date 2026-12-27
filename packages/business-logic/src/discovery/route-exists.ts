@@ -22,6 +22,7 @@ export type PublicRoute =
   | { kind: "article"; slug: string }
   | { kind: "labTest"; slug: string }
   | { kind: "labsIndex" }
+  | { kind: "tourism" }
   | { kind: "speciality"; slug: string }
   | { kind: "embedDoctor"; slug: string }
   | { kind: "embedClinic"; slug: string }
@@ -88,6 +89,8 @@ export function publicRouteFor(pathname: string, search?: URLSearchParams | null
   if (pathname === "/lab-tests" || pathname === "/lab-tests/") return { kind: "labsIndex" };
   // Health checkups are lab packages: the page exists only while labs are on.
   if (pathname === "/health-checkups" || pathname === "/health-checkups/") return { kind: "labsIndex" };
+  // Medical tourism: signed-in pages that exist only while it is switched on.
+  if (/^\/(patient\/medical-tourism|coordinator\/tourism)(\/|$)/.test(pathname)) return { kind: "tourism" };
   let m = ONE.exec(pathname);
   if (m) {
     const section = m[1] as keyof typeof ONE_KIND;
@@ -137,6 +140,12 @@ async function labsOn(db: PrismaClient): Promise<boolean> {
   const row = await db.systemSetting.findUnique({ where: { key: "labs.enabled" }, select: { value: true } });
   const raw = row?.value?.trim();
   return raw ? raw === "true" : true;
+}
+
+/** The tourism.enabled switch (default off). Uncached, as above. */
+async function tourismOn(db: PrismaClient): Promise<boolean> {
+  const row = await db.systemSetting.findUnique({ where: { key: "tourism.enabled" }, select: { value: true } });
+  return row?.value?.trim() === "true";
 }
 
 /** Uncached lookup. Throws on database errors. */
@@ -201,6 +210,8 @@ export async function publicRouteExists(db: PrismaClient, route: PublicRoute, no
       return found(
         await db.healthArticle.findFirst({ where: { slug: route.slug, status: "PUBLISHED" }, select: { id: true } }),
       );
+    case "tourism":
+      return tourismOn(db);
     case "labsIndex":
       return labsOn(db);
     case "labTest":
@@ -327,6 +338,13 @@ export async function cachedPublicRouteExists(
   route: PublicRoute,
   opts: { redis?: RedisLike | null } = {},
 ): Promise<boolean | null> {
+  if (route.kind === "tourism") {
+    try {
+      return await tourismOn(db);
+    } catch {
+      return null;
+    }
+  }
   if (route.kind === "labsIndex" || route.kind === "labTest") {
     // The on/off switch is checked on every request; only the test lookup is cached.
     try {

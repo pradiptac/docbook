@@ -1,0 +1,150 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/*
+ * Every medical tourism route while the switch is off, and every admin route
+ * for a coordinator. Files are read from disk, so new routes are covered. No
+ * database: anything read beyond the switch or the roles fails the test.
+ */
+
+const state = vi.hoisted(() => ({
+  on: false,
+  roles: ["PATIENT", "TOURISM_COORDINATOR"] as string[],
+  signedIn: true,
+  touched: [] as string[],
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/server", async (original) => ({ ...(await original<object>()), connection: async () => undefined }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: () => undefined, delete: () => undefined }),
+}));
+vi.mock("@/lib/auth", () => ({
+  auth: {
+    api: {
+      getSession: async () => (state.signedIn ? { user: { id: "u1", email: "u1@example.com" }, session: { id: "s1", userId: "u1" } } : null),
+    },
+  },
+}));
+vi.mock("@docbook/database", async (original) => {
+  const user = () => ({
+    id: "u1",
+    name: "U",
+    email: "u1@example.com",
+    emailVerified: true,
+    bannedAt: null,
+    disabledAt: null,
+    deletedAt: null,
+    roles: state.roles.map((role) => ({ role })),
+    clinicMemberships: [],
+    doctorAssistantOf: [],
+  });
+  const allowed: Record<string, () => unknown> = {
+    "systemSetting.findUnique": () => ({ value: String(state.on) }),
+    "user.findUnique": user,
+    "user.findUniqueOrThrow": user,
+    "userRole.findMany": () => user().roles,
+  };
+  const model = (name: string) =>
+    new Proxy({}, {
+      get: (_t, op: string) => async () => {
+        const key = `${name}.${op}`;
+        if (allowed[key]) return allowed[key]();
+        state.touched.push(key);
+        throw new Error(`unexpected database call ${key}`);
+      },
+    });
+  const prisma = new Proxy({}, { get: (_t, name: string) => (name.startsWith("$") ? async () => { state.touched.push(name); throw new Error(name); } : model(name)) });
+  return { ...(await original<object>()), prisma };
+});
+
+const API = path.resolve(__dirname, "../app/api/v1");
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
+
+function routeFiles(dir: string): string[] {
+  return readdirSync(path.join(API, dir), { recursive: true, encoding: "utf8" })
+    .filter((f) => path.basename(f) === "route.ts")
+    .map((f) => path.join(dir, f));
+}
+
+async function answers(file: string): Promise<{ name: string; status: number; body: string }[]> {
+  const mod = (await import(path.join(API, file))) as Record<string, (req: Request, ctx: unknown) => Promise<Response>>;
+  const out = [];
+  for (const method of METHODS) {
+    const handler = mod[method];
+    if (!handler) continue;
+    const request = new Request("http://localhost/api", method === "GET" ? {} : { method, body: "{}", headers: { "content-type": "application/json" } });
+    // Any dynamic segment gets a value.
+    const params = Promise.resolve(new Proxy({} as Record<string, string>, { get: (_t, k) => (k === "then" ? undefined : "x") }));
+    const res = await handler(request, { params });
+    out.push({ name: `${method} ${file}`, status: res.status, body: await res.text() });
+  }
+  return out;
+}
+
+beforeEach(() => {
+  state.on = false;
+  state.signedIn = true;
+  state.roles = ["PATIENT", "TOURISM_COORDINATOR"];
+  state.touched = [];
+});
+
+describe("medical tourism routes", () => {
+  const files = routeFiles("tourism");
+
+  it("answers the same not-found everywhere while the switch is off", async () => {
+    expect(files.length).toBeGreaterThanOrEqual(18);
+    for (const roles of [["PATIENT"], ["TOURISM_COORDINATOR"], ["SUPER_ADMIN"], null]) {
+      state.signedIn = roles !== null;
+      state.roles = roles ?? [];
+      for (const file of files) {
+        const all = await answers(file);
+        expect(all.length, file).toBeGreaterThan(0);
+        for (const a of all) {
+          expect([a.name, a.status, JSON.parse(a.body)]).toEqual([a.name, 404, { code: "NOT_FOUND", message: "Not found." }]);
+        }
+      }
+    }
+    expect(state.touched).toEqual([]);
+  });
+
+  it("goes through tourismRoute in every handler", () => {
+    for (const file of files) {
+      const source = readFileSync(path.join(API, file), "utf8");
+      const handlers = source.match(/export async function (GET|POST|PUT|PATCH|DELETE)\b/g)?.length ?? 0;
+      expect(source.match(/\btourismRoute\(/g)?.length, file).toBe(handlers);
+    }
+  });
+});
+
+describe("medical tourism pages", () => {
+  const APP = path.resolve(__dirname, "../app");
+  it("check the switch before anything else", () => {
+    const pages = ["patient/medical-tourism", "coordinator/tourism"].flatMap((dir) =>
+      readdirSync(path.join(APP, dir), { recursive: true, encoding: "utf8" })
+        .filter((f) => path.basename(f) === "page.tsx")
+        .map((f) => path.join(APP, dir, f)),
+    );
+    expect(pages.length).toBeGreaterThanOrEqual(6);
+    for (const page of pages) expect(readFileSync(page, "utf8"), page).toMatch(/await requireTourismUser\(/);
+  });
+});
+
+describe("tourism coordinator", () => {
+  it("is refused by every admin route", async () => {
+    const files = routeFiles("admin");
+    expect(files.length).toBeGreaterThan(80);
+    const open: string[] = [];
+    for (const file of files) {
+      for (const a of await answers(file)) if (a.status !== 403) open.push(`${a.name} ${a.status}`);
+    }
+    expect(open).toEqual([]);
+    expect(state.touched).toEqual([]);
+    // The same request from an admin gets further than the role check.
+    state.roles = ["SUPER_ADMIN"];
+    await answers("admin/users/route.ts").catch(() => undefined);
+    expect(state.touched).toContain("user.findMany");
+  }, 120_000);
+});

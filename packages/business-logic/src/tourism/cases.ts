@@ -3,17 +3,25 @@ import type { Prisma, PrismaClient, TourismCase } from "@docbook/database";
 import { isValidIsoDate } from "../appointments/time";
 import { AuthorizationError } from "../authz/permissions";
 import { dateOnly, istDateString } from "../engagement/dates";
+import { lockKey } from "../offers/lock";
 import {
   canBeTourismCoordinator,
   denyTourismAction,
   isTourismOps,
+  lockOpenTourismCase,
   requireTourismAccess,
+  TOURISM_COORDINATOR_ROLES,
   type TourismAccess,
   type TourismAccessRole,
 } from "./access";
 import { assertTourismOn } from "./config";
-import { recordTourismEvent } from "./events";
-import { readTourismText, tourismInvalid } from "./input";
+import { auditTourismView, recordTourismEvent, type TourismEventType } from "./events";
+import {
+  readContactEmail,
+  readContactPhone,
+  readTourismText,
+  tourismInvalid,
+} from "./input";
 import {
   canMoveTourismCase,
   isTourismCaseOpen,
@@ -22,12 +30,17 @@ import {
   TOURISM_TERMINAL_STATUSES,
   type TourismStatus,
 } from "./lifecycle";
+import { sendTourismNotice } from "./notices";
 
 export const TOURISM_MAX_PARTY = 20;
+export const TOURISM_MAX_OPEN_CASES = 3;
 
 export type TourismCaseInput = {
   treatmentInterest: string;
-  destinationCity: string;
+  /** One of listTourismCities, or null with `cityUndecided`. */
+  destinationCity: string | null;
+  /** "Not sure yet": the city is chosen later with the coordinator. */
+  cityUndecided?: boolean;
   destinationCountry?: string | null;
   /** YYYY-MM-DD, IST days. */
   travelFrom?: string | null;
@@ -37,6 +50,8 @@ export type TourismCaseInput = {
   homeCountry?: string | null;
   accessibilityNeeds?: string | null;
   summary?: string | null;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
 };
 
 export type TourismEventDto = {
@@ -47,6 +62,7 @@ export type TourismEventDto = {
   createdAt: string;
   /** Staff only. */
   actorUserId?: string | null;
+  actorName?: string | null;
   visibility?: "PATIENT" | "STAFF";
 };
 
@@ -65,24 +81,68 @@ export type TourismCaseDto = {
   partySize: number;
   preferredLanguage: string | null;
   homeCountry: string | null;
+  /** The patient and staff only; null for members. */
+  contactPhone: string | null;
+  contactEmail: string | null;
+  coordinatorName: string | null;
+  /** From here to closureReason: null for members who may not see health details. */
   accessibilityNeeds: string | null;
-  /** Null for members who may not see health details. */
   treatmentInterest: string | null;
   summary: string | null;
+  /** Written by staff for the patient. */
+  nextAction: string | null;
+  nextActionDue: string | null;
   closureReason: string | null;
   closedAt: string | null;
   createdAt: string;
   updatedAt: string;
   /** Staff only. */
   patientUserId?: string;
+  patientName?: string;
   coordinatorUserId?: string | null;
+  /** The coordinator no longer has the role. */
+  needsReassignment?: boolean;
+  urgent?: boolean;
+  /** Ops only: may assign the case. */
+  canAssign?: boolean;
 };
 
 const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
-function toCaseDto(row: TourismCase, access: TourismAccess): TourismCaseDto {
+/** Names shown on a case, and whether its coordinator still has the role. */
+async function loadPeople(db: PrismaClient, row: TourismCase) {
+  const people = await db.user.findMany({
+    where: {
+      id: {
+        in: [row.patientUserId, row.coordinatorUserId].filter((v) => v != null),
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+      roles: {
+        where: { role: { in: [...TOURISM_COORDINATOR_ROLES] } },
+        select: { id: true },
+        take: 1,
+      },
+    },
+  });
+  const coordinator = people.find((p) => p.id === row.coordinatorUserId);
+  return {
+    patientName: people.find((p) => p.id === row.patientUserId)?.name ?? "",
+    coordinatorName: coordinator?.name ?? null,
+    lapsed: coordinator != null && coordinator.roles.length === 0,
+  };
+}
+
+function toCaseDto(
+  row: TourismCase,
+  access: TourismAccess,
+  people: Awaited<ReturnType<typeof loadPeople>>,
+): TourismCaseDto {
   const stage = { status: row.status, pausedFrom: row.pausedFromStatus };
   const health = access.seesHealthDetails;
+  const staff = access.actor === "staff";
   return {
     id: row.id,
     reference: row.reference,
@@ -97,17 +157,27 @@ function toCaseDto(row: TourismCase, access: TourismAccess): TourismCaseDto {
     partySize: row.partySize,
     preferredLanguage: row.preferredLanguage,
     homeCountry: row.homeCountry,
-    accessibilityNeeds: row.accessibilityNeeds,
+    contactPhone: access.actor ? row.contactPhone : null,
+    contactEmail: access.actor ? row.contactEmail : null,
+    coordinatorName:
+      access.actor && (staff || !people.lapsed) ? people.coordinatorName : null,
+    accessibilityNeeds: health ? row.accessibilityNeeds : null,
     treatmentInterest: health ? row.treatmentInterest : null,
     summary: health ? row.summary : null,
+    nextAction: health ? row.nextAction : null,
+    nextActionDue: health ? day(row.nextActionDue) : null,
     closureReason: health ? row.closureReason : null,
     closedAt: row.closedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    ...(access.actor === "staff"
+    ...(staff
       ? {
           patientUserId: row.patientUserId,
+          patientName: people.patientName,
           coordinatorUserId: row.coordinatorUserId,
+          needsReassignment: people.lapsed,
+          urgent: row.urgent,
+          canAssign: access.assignsCoordinator,
         }
       : {}),
   };
@@ -130,31 +200,42 @@ function readCountry(value: string | null | undefined, label: string) {
   return v;
 }
 
-function readDay(value: string | null | undefined, today: string) {
+/** `kept`: the saved day may stay as it is after it has passed. */
+function readDay(
+  value: string | null | undefined,
+  today: string,
+  kept: Date | null | undefined,
+) {
   if (value == null || value === "") return null;
   if (typeof value !== "string" || !isValidIsoDate(value)) {
     return tourismInvalid("Choose a valid travel date.");
   }
-  if (value < today) return tourismInvalid("Travel dates cannot be past.");
+  if (value < today && value !== day(kept ?? null))
+    return tourismInvalid("Travel dates cannot be past.");
   return value;
 }
 
-function readCaseInput(input: TourismCaseInput, now: Date) {
+function readCaseInput(
+  input: TourismCaseInput,
+  now: Date,
+  saved?: Pick<TourismCase, "travelFrom" | "travelTo">,
+) {
   const treatmentInterest = readTourismText(
     input.treatmentInterest,
     "the treatment",
     160,
   );
   if (!treatmentInterest) tourismInvalid("Tell us the treatment you need.");
-  const destinationCity = readTourismText(
-    input.destinationCity,
-    "the city",
-    80,
-  );
-  if (!destinationCity) tourismInvalid("Choose a city.");
+  const destinationCity =
+    input.cityUndecided === true
+      ? null
+      : readTourismText(input.destinationCity, "the city", 80);
+  if (!destinationCity && input.cityUndecided !== true) {
+    tourismInvalid("Choose a city.");
+  }
   const today = istDateString(now);
-  const travelFrom = readDay(input.travelFrom, today);
-  const travelTo = readDay(input.travelTo, today);
+  const travelFrom = readDay(input.travelFrom, today, saved?.travelFrom);
+  const travelTo = readDay(input.travelTo, today, saved?.travelTo);
   if (travelFrom && travelTo && travelTo < travelFrom) {
     tourismInvalid("The end date must be on or after the start date.");
   }
@@ -186,10 +267,12 @@ function readCaseInput(input: TourismCaseInput, now: Date) {
       500,
     ),
     summary: readTourismText(input.summary, "the summary", 2000),
+    contactPhone: readContactPhone(input.contactPhone),
+    contactEmail: readContactEmail(input.contactEmail),
   };
 }
 
-/** T0: a patient asks for themselves only, so the case is always the caller's. */
+/** A patient asks for themselves only, so the case is always the caller's. */
 export async function createTourismCase(
   db: PrismaClient,
   patientUserId: string,
@@ -199,6 +282,21 @@ export async function createTourismCase(
   await assertTourismOn(db);
   const data = readCaseInput(input, now);
   const id = await db.$transaction(async (tx) => {
+    // One at a time per patient, so the count below holds.
+    await lockKey(tx, `tourism-case:${patientUserId}`);
+    const open = await tx.tourismCase.count({
+      where: {
+        patientUserId,
+        status: { notIn: [...TOURISM_TERMINAL_STATUSES] },
+      },
+    });
+    if (open >= TOURISM_MAX_OPEN_CASES) {
+      throw new AuthorizationError(
+        "LIMIT_REACHED",
+        `You already have ${TOURISM_MAX_OPEN_CASES} open trip requests. Cancel one before you start another.`,
+        409,
+      );
+    }
     const row = await tx.tourismCase.create({
       data: {
         ...data,
@@ -220,26 +318,66 @@ export async function createTourismCase(
   return loadCase(db, patientUserId, id);
 }
 
+/** The patient changes what they typed, while the case is open. */
+export async function updateTourismCase(
+  db: PrismaClient,
+  patientUserId: string,
+  caseId: string,
+  input: TourismCaseInput,
+  now = new Date(),
+): Promise<TourismCaseDto> {
+  const { access } = await requireTourismAccess(db, patientUserId, caseId);
+  if (access.actor !== "patient") denyTourismAction();
+  await db.$transaction(async (tx) => {
+    await lockOpenTourismCase(tx, caseId);
+    const saved = await tx.tourismCase.findUniqueOrThrow({
+      where: { id: caseId },
+    });
+    const data = readCaseInput(input, now, saved);
+    const keys = Object.keys(data) as (keyof typeof data)[];
+    if (keys.every((k) => String(data[k]) === String(saved[k]))) return;
+    await tx.tourismCase.update({ where: { id: caseId }, data });
+    await recordTourismEvent(tx, {
+      caseId,
+      actorUserId: patientUserId,
+      type: "details_updated",
+      data: {},
+      visibility: "PATIENT",
+    });
+  });
+  return loadCase(db, patientUserId, caseId);
+}
+
 async function loadCase(db: PrismaClient, viewerUserId: string, id: string) {
   const { row, access } = await requireTourismAccess(db, viewerUserId, id);
-  return toCaseDto(row, access);
+  return toCaseDto(row, access, await loadPeople(db, row));
 }
+
+/** All a companion needs from the timeline: how far the trip is. */
+const MEMBER_EVENTS: TourismEventType[] = ["created", "status_changed"];
 
 export async function getTourismCase(
   db: PrismaClient,
   viewerUserId: string,
   caseId: string,
+  now = new Date(),
 ): Promise<TourismCaseDto & { events: TourismEventDto[] }> {
   const { row, access } = await requireTourismAccess(db, viewerUserId, caseId);
-  const events = await db.tourismCaseEvent.findMany({
-    where: {
-      caseId,
-      ...(access.seesStaffEvents ? {} : { visibility: "PATIENT" as const }),
-    },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-  });
+  const [events, people] = await Promise.all([
+    db.tourismCaseEvent.findMany({
+      where: {
+        caseId,
+        ...(access.seesStaffEvents ? {} : { visibility: "PATIENT" as const }),
+        ...(access.actor ? {} : { type: { in: MEMBER_EVENTS } }),
+      },
+      include: { actor: { select: { name: true } } },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
+    loadPeople(db, row),
+    access.actor === "staff" && auditTourismView(db, caseId, viewerUserId, now),
+  ]);
   return {
-    ...toCaseDto(row, access),
+    ...toCaseDto(row, access, people),
     events: events.map((e) => ({
       id: e.id,
       type: e.type,
@@ -247,7 +385,11 @@ export async function getTourismCase(
       byPatient: e.actorUserId === row.patientUserId,
       createdAt: e.createdAt.toISOString(),
       ...(access.seesStaffEvents
-        ? { actorUserId: e.actorUserId, visibility: e.visibility }
+        ? {
+            actorUserId: e.actorUserId,
+            actorName: e.actor?.name ?? null,
+            visibility: e.visibility,
+          }
         : {}),
     })),
   };
@@ -290,11 +432,19 @@ function toListItem(
   };
 }
 
+export type TourismMyCase = TourismCaseListItem & {
+  myRole: "PATIENT" | "MEMBER";
+  /** Own cases only. */
+  treatmentInterest: string | null;
+  nextAction: string | null;
+  nextActionDue: string | null;
+};
+
 /** The user's own cases and the ones they accepted to help with. */
 export async function listMyTourismCases(
   db: PrismaClient,
   userId: string,
-): Promise<(TourismCaseListItem & { myRole: "PATIENT" | "MEMBER" })[]> {
+): Promise<TourismMyCase[]> {
   await assertTourismOn(db);
   const rows = await db.tourismCase.findMany({
     where: {
@@ -303,62 +453,194 @@ export async function listMyTourismCases(
         { members: { some: { userId, state: "ACCEPTED" } } },
       ],
     },
-    select: { ...LIST_SELECT, patientUserId: true },
+    select: {
+      ...LIST_SELECT,
+      patientUserId: true,
+      treatmentInterest: true,
+      nextAction: true,
+      nextActionDue: true,
+    },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 100,
   });
-  return rows.map((r) => ({
-    ...toListItem(r),
-    myRole: r.patientUserId === userId ? "PATIENT" : "MEMBER",
-  }));
+  return rows.map((r) => {
+    const own = r.patientUserId === userId;
+    return {
+      ...toListItem(r),
+      myRole: own ? "PATIENT" : "MEMBER",
+      treatmentInterest: own ? r.treatmentInterest : null,
+      nextAction: own ? r.nextAction : null,
+      nextActionDue: own ? day(r.nextActionDue) : null,
+    };
+  });
 }
+
+export const TOURISM_QUEUE_VIEWS = [
+  "unassigned",
+  "mine",
+  "urgent",
+  "overdue",
+  "open",
+  "closed",
+] as const;
+export type TourismQueueView = (typeof TOURISM_QUEUE_VIEWS)[number];
+
+const OPEN = { status: { notIn: [...TOURISM_TERMINAL_STATUSES] } };
+/** Nobody has the case, or the person who has it lost the role. */
+const NEEDS_COORDINATOR: Prisma.TourismCaseWhereInput = {
+  OR: [
+    { coordinatorUserId: null },
+    {
+      coordinator: {
+        is: { roles: { none: { role: { in: [...TOURISM_COORDINATOR_ROLES] } } } },
+      },
+    },
+  ],
+};
+
+function viewWhere(
+  view: TourismQueueView,
+  staffUserId: string,
+  now: Date,
+): Prisma.TourismCaseWhereInput {
+  switch (view) {
+    case "unassigned":
+      return { AND: [OPEN, NEEDS_COORDINATOR] };
+    case "mine":
+      return { ...OPEN, coordinatorUserId: staffUserId };
+    case "urgent":
+      return { ...OPEN, urgent: true };
+    case "overdue":
+      return { ...OPEN, nextActionDue: { lt: dateOnly(istDateString(now)) } };
+    case "open":
+      return OPEN;
+    case "closed":
+      return { status: { in: [...TOURISM_TERMINAL_STATUSES] } };
+  }
+}
+
+/** The cases this person may work on: all for ops, else their own. Never one
+ * where they are the patient. */
+async function staffScope(db: PrismaClient, staffUserId: string) {
+  await assertTourismOn(db);
+  const ops = await isTourismOps(db, staffUserId);
+  if (!ops && !(await canBeTourismCoordinator(db, staffUserId))) {
+    throw new AuthorizationError("NOT_FOUND", "Not found.", 404);
+  }
+  const where: Prisma.TourismCaseWhereInput = {
+    patientUserId: { not: staffUserId },
+    ...(ops ? {} : { coordinatorUserId: staffUserId }),
+  };
+  return { ops, where };
+}
+
+export type TourismQueueItem = TourismCaseListItem & {
+  patientName: string;
+  coordinatorUserId: string | null;
+  coordinatorName: string | null;
+  needsReassignment: boolean;
+  urgent: boolean;
+  nextAction: string | null;
+  nextActionDue: string | null;
+  overdue: boolean;
+};
 
 /** Work list: Super Admins see every case, a coordinator only their own. */
 export async function listTourismCasesForStaff(
   db: PrismaClient,
   staffUserId: string,
   options: {
+    view?: TourismQueueView;
     status?: TourismStatus;
     coordinator?: "me" | "unassigned";
+    /** Part of a reference. */
+    search?: string | null;
     cursor?: string | null;
     limit?: number;
   } = {},
-): Promise<{
-  cases: (TourismCaseListItem & { coordinatorUserId: string | null })[];
-  nextCursor: string | null;
-}> {
-  await assertTourismOn(db);
-  const ops = await isTourismOps(db, staffUserId);
-  if (!ops && !(await canBeTourismCoordinator(db, staffUserId))) {
-    throw new AuthorizationError("NOT_FOUND", "Not found.", 404);
-  }
+  now = new Date(),
+): Promise<{ cases: TourismQueueItem[]; nextCursor: string | null }> {
+  const scope = await staffScope(db, staffUserId);
   const take = Math.min(
     Math.max(Math.trunc(options.limit ?? 25) || 25, 1),
     100,
   );
-  const where: Prisma.TourismCaseWhereInput = { AND: [] };
-  const and = where.AND as Prisma.TourismCaseWhereInput[];
-  if (!ops) and.push({ coordinatorUserId: staffUserId });
+  const and: Prisma.TourismCaseWhereInput[] = [scope.where];
+  if (options.view) and.push(viewWhere(options.view, staffUserId, now));
   if (options.coordinator === "me") {
     and.push({ coordinatorUserId: staffUserId });
   } else if (options.coordinator === "unassigned") {
-    and.push({ coordinatorUserId: null });
+    and.push(NEEDS_COORDINATOR);
   }
   if (options.status) and.push({ status: options.status });
+  const search = options.search?.trim().slice(0, 20).toUpperCase();
+  if (search) and.push({ reference: { contains: search } });
   const rows = await db.tourismCase.findMany({
-    where,
-    select: { ...LIST_SELECT, coordinatorUserId: true },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    where: { AND: and },
+    select: {
+      ...LIST_SELECT,
+      coordinatorUserId: true,
+      urgent: true,
+      nextAction: true,
+      nextActionDue: true,
+      patient: { select: { name: true } },
+      coordinator: {
+        select: {
+          name: true,
+          roles: {
+            where: { role: { in: [...TOURISM_COORDINATOR_ROLES] } },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      },
+    },
+    orderBy:
+      options.view === "overdue"
+        ? [{ nextActionDue: "asc" }, { id: "desc" }]
+        : [{ createdAt: "desc" }, { id: "desc" }],
     take: take + 1,
     ...(options.cursor ? { cursor: { id: options.cursor }, skip: 1 } : {}),
   });
+  const today = istDateString(now);
   const page = rows.slice(0, take);
   return {
-    cases: page.map((r) => ({
-      ...toListItem(r),
-      coordinatorUserId: r.coordinatorUserId,
-    })),
+    cases: page.map((r) => {
+      const due = day(r.nextActionDue);
+      return {
+        ...toListItem(r),
+        patientName: r.patient.name,
+        coordinatorUserId: r.coordinatorUserId,
+        coordinatorName: r.coordinator?.name ?? null,
+        needsReassignment: r.coordinator?.roles.length === 0,
+        urgent: r.urgent,
+        nextAction: r.nextAction,
+        nextActionDue: due,
+        overdue: due != null && due < today && isTourismCaseOpen(r.status),
+      };
+    }),
     nextCursor: rows.length > take ? page[page.length - 1]!.id : null,
+  };
+}
+
+/** How many cases each queue tab holds. "unassigned" is for ops only. */
+export async function countTourismQueue(
+  db: PrismaClient,
+  staffUserId: string,
+  now = new Date(),
+): Promise<{ ops: boolean; counts: Partial<Record<TourismQueueView, number>> }> {
+  const { ops, where } = await staffScope(db, staffUserId);
+  const views = TOURISM_QUEUE_VIEWS.filter((v) => ops || v !== "unassigned");
+  const counts = await Promise.all(
+    views.map((v) =>
+      db.tourismCase.count({
+        where: { AND: [where, viewWhere(v, staffUserId, now)] },
+      }),
+    ),
+  );
+  return {
+    ops,
+    counts: Object.fromEntries(views.map((v, i) => [v, counts[i]!])),
   };
 }
 
@@ -372,7 +654,7 @@ export async function assignTourismCoordinator(
   const { row, access } = await requireTourismAccess(db, actorUserId, caseId);
   if (!access.assignsCoordinator) denyTourismAction();
   if (coordinatorUserId === row.coordinatorUserId)
-    return toCaseDto(row, access);
+    return loadCase(db, actorUserId, caseId);
   await db.$transaction(async (tx) => {
     if (
       coordinatorUserId &&
@@ -398,6 +680,14 @@ export async function assignTourismCoordinator(
       visibility: "STAFF",
     });
   });
+  if (coordinatorUserId) {
+    await Promise.all([
+      sendTourismNotice(db, row.patientUserId, "coordinatorForPatient", row),
+      // Not when an admin takes the case themselves.
+      coordinatorUserId !== actorUserId &&
+        sendTourismNotice(db, coordinatorUserId, "coordinatorForStaff", row),
+    ]);
+  }
   return loadCase(db, actorUserId, caseId);
 }
 
@@ -458,5 +748,13 @@ export async function changeTourismCaseStatus(
       visibility: "PATIENT",
     });
   });
+  if (access.actor === "staff") {
+    await sendTourismNotice(db, row.patientUserId, "status", row);
+  } else if (
+    row.coordinatorUserId &&
+    (await canBeTourismCoordinator(db, row.coordinatorUserId))
+  ) {
+    await sendTourismNotice(db, row.coordinatorUserId, "statusForStaff", row);
+  }
   return loadCase(db, actorUserId, caseId);
 }

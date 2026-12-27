@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  Bell,
   Building2,
   ChevronRight,
   CreditCard,
@@ -17,12 +18,13 @@ import { NameEditor } from "@/app/patient/account/name-editor";
 import { signOutAction } from "@/app/patient/actions";
 import { cn } from "@/lib/utils";
 
-export type AccountArea = "admin" | "doctor" | "clinic";
+export type AccountArea = "admin" | "doctor" | "clinic" | "coordinator";
 
 const AREA_ROLES: Record<AccountArea, string[]> = {
   admin: ["SUPER_ADMIN"],
   doctor: ["DOCTOR"],
   clinic: ["CLINIC_OWNER", "CLINIC_STAFF", "SUPER_ADMIN"],
+  coordinator: ["TOURISM_COORDINATOR", "SUPER_ADMIN"],
 };
 
 const ROLE_LABEL: Record<string, string> = {
@@ -31,6 +33,7 @@ const ROLE_LABEL: Record<string, string> = {
   CLINIC_OWNER: "Clinic owner",
   CLINIC_STAFF: "Clinic staff",
   DOCTOR_ASSISTANT: "Doctor's assistant",
+  TOURISM_COORDINATOR: "Tourism coordinator",
   SUPER_ADMIN: "Super admin",
 };
 
@@ -40,6 +43,7 @@ const ROLE_TONE: Record<string, string> = {
   CLINIC_OWNER: "bg-hue-lavender-soft text-hue-lavender",
   CLINIC_STAFF: "bg-hue-mint-soft text-hue-mint",
   DOCTOR_ASSISTANT: "bg-hue-sky-soft text-hue-sky",
+  TOURISM_COORDINATOR: "bg-hue-rose-soft text-hue-rose",
   SUPER_ADMIN: "bg-hue-peach-soft text-hue-peach",
 };
 
@@ -57,6 +61,9 @@ const AREA_TILES: Record<AccountArea, Tile[]> = {
   clinic: [
     { href: "/clinic/settings", title: "Clinic settings", hint: "Profile, OPD, staff and billing", icon: Settings, tone: "bg-hue-lavender-soft text-hue-lavender" },
     { href: "/clinic/subscription", title: "Plan & billing", hint: "Your subscription and invoices", icon: CreditCard, tone: "bg-hue-amber-soft text-hue-amber" },
+  ],
+  coordinator: [
+    { href: "/notifications", title: "Notifications", hint: "Messages about your cases", icon: Bell, tone: "bg-hue-sky-soft text-hue-sky" },
   ],
 };
 

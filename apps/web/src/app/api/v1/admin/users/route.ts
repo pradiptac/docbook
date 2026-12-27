@@ -10,6 +10,7 @@ const ROLES = new Set([
   "CLINIC_OWNER",
   "CLINIC_STAFF",
   "SUPER_ADMIN",
+  "TOURISM_COORDINATOR",
 ]);
 
 export async function GET(request: Request) {

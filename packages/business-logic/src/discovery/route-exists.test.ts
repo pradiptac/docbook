@@ -12,6 +12,19 @@ import {
 } from "./route-exists";
 
 describe("publicRouteFor", () => {
+  it("knows the medical tourism pages, which exist only while switched on", async () => {
+    for (const p of ["/patient/medical-tourism", "/patient/medical-tourism/new", "/patient/medical-tourism/x/edit", "/coordinator/tourism", "/coordinator/tourism/x"]) {
+      expect(publicRouteFor(p), p).toEqual({ kind: "tourism" });
+    }
+    for (const p of ["/patient", "/patient/medical-tourism-guide", "/coordinator", "/coordinator/account"]) {
+      expect(publicRouteFor(p), p).toBeNull();
+    }
+    for (const [value, exists] of [["true", true], ["false", false], [null, false]] as const) {
+      const db = { systemSetting: { findUnique: async () => (value === null ? null : { value }) } } as unknown as PrismaClient;
+      expect(await publicRouteExists(db, { kind: "tourism" }), String(value)).toBe(exists);
+    }
+  });
+
   it("maps each public dynamic route family", () => {
     expect(publicRouteFor("/doctor/asha-rao")).toEqual({ kind: "doctor", slug: "asha-rao" });
     expect(publicRouteFor("/clinic/city-care/")).toEqual({ kind: "clinic", slug: "city-care" });

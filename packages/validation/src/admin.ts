@@ -16,6 +16,7 @@ export const adminUserRoleSchema = z.object({
     "CLINIC_OWNER",
     "CLINIC_STAFF",
     "SUPER_ADMIN",
+    "TOURISM_COORDINATOR",
   ]),
 });
 

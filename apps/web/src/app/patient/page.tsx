@@ -12,6 +12,7 @@ import {
   FileText,
   FlaskConical,
   ShieldPlus,
+  Plane,
   Syringe,
   Baby,
   CalendarHeart,
@@ -32,6 +33,7 @@ import {
   requireRoles,
   toAppointmentDto,
   getPointsConfig,
+  getTourismConfig,
   pointsBalance,
   isRecapSeason,
   reviewYear,
@@ -123,11 +125,12 @@ async function PatientHomeContent() {
     (await loadPlatformBranding()).platformName?.trim() || "DoctorX";
 
   const isPatient = ctx.roles.includes("PATIENT");
-  const [myDoctors, followUps, familyDueList, pointsCfg, today] = await Promise.all([
+  const [myDoctors, followUps, familyDueList, pointsCfg, tourismOn, today] = await Promise.all([
     listMyDoctors(prisma, ctx.me.user.id, 10),
     listPatientFollowUps(prisma, ctx.me.user.id),
     familyDue(prisma, ctx.me.user.id).catch(() => []),
     getPointsConfig(prisma),
+    getTourismConfig(prisma).then((c) => c.enabled).catch(() => false),
     isPatient ? todayHealth(prisma, ctx.me.user.id).catch(() => null) : Promise.resolve(null),
   ]);
   const points = pointsCfg.enabled ? await syncCarePoints(prisma, ctx.me.user.id).then(() => pointsBalance(prisma, ctx.me.user.id)).catch(() => null) : null;
@@ -210,7 +213,10 @@ async function PatientHomeContent() {
       hint: t("engage.vxTileHint"),
       icon: Syringe,
     },
-  ] as const;
+    ...(tourismOn
+      ? [{ href: "/patient/medical-tourism", label: t("tourism.nav"), hint: t("tourism.homeHint"), icon: Plane }]
+      : []),
+  ];
 
   return (
     <>

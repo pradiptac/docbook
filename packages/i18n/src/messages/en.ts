@@ -413,6 +413,7 @@ export type MessageTree = {
       tabClinicOwners: string;
       tabClinicStaff: string;
       tabSuperAdmins: string;
+      tabTourismCoordinators: string;
       typeTabs: string;
       multiRoleHint: string;
     };
@@ -2315,6 +2316,254 @@ export type MessageTree = {
     navReach: string;
     navWidget: string;
   };
+  tourism: {
+    nav: string;
+    title: string;
+    intro: string;
+    homeHint: string;
+    about: string;
+    emptyTitle: string;
+    emptyHint: string;
+    weDo: string;
+    do1: string;
+    do2: string;
+    do3: string;
+    weDont: string;
+    dont1: string;
+    dont2: string;
+    dont3: string;
+    start: string;
+    yourRequests: string;
+    helping: string;
+    careNotice: string;
+    emergencyNotice: string;
+    call112: string;
+    received: string;
+    progress: string;
+    stepOf: string;
+    status: {
+      SUBMITTED: string;
+      TRIAGE: string;
+      PROVIDER_MATCHING: string;
+      OPTIONS_READY: string;
+      CONFIRMED: string;
+      IN_PROGRESS: string;
+      CLOSED: string;
+      PAUSED: string;
+      CANCELLED: string;
+    };
+    next: {
+      SUBMITTED: string;
+      TRIAGE: string;
+      PROVIDER_MATCHING: string;
+      OPTIONS_READY: string;
+      CONFIRMED: string;
+      IN_PROGRESS: string;
+      CLOSED: string;
+      PAUSED: string;
+      CANCELLED: string;
+    };
+    newTitle: string;
+    newHint: string;
+    editTitle: string;
+    step: {
+      care: string;
+      trip: string;
+      contact: string;
+      more: string;
+    };
+    optional: string;
+    choose: string;
+    fTreatment: string;
+    fTreatmentHint: string;
+    fCity: string;
+    fCityHint: string;
+    cityUnsure: string;
+    fFrom: string;
+    fTo: string;
+    fTravellers: string;
+    fTravellersHint: string;
+    fLanguage: string;
+    fCountry: string;
+    contactHint: string;
+    fPhone: string;
+    fPhoneHint: string;
+    fEmail: string;
+    fSummary: string;
+    fSummaryHint: string;
+    fNeeds: string;
+    fNeedsHint: string;
+    close: string;
+    back: string;
+    continue: string;
+    send: string;
+    saving: string;
+    save: string;
+    eTreatment: string;
+    eCity: string;
+    eDatePast: string;
+    eDateOrder: string;
+    ePhone: string;
+    eEmail: string;
+    eContact: string;
+    eGeneric: string;
+    eRate: string;
+    eChanged: string;
+    eCheck: string;
+    eTooManyCases: string;
+    eTooManyHelpers: string;
+    eTooManyLinks: string;
+    eIndianMobile: string;
+    nextStep: string;
+    details: string;
+    edit: string;
+    timeline: string;
+    coordinator: string;
+    noCoordinator: string;
+    dTreatment: string;
+    dCity: string;
+    dDates: string;
+    dTravellers: string;
+    dLanguage: string;
+    dCountry: string;
+    dHealth: string;
+    notGiven: string;
+    fromDate: string;
+    untilDate: string;
+    reason: string;
+    helpingTitle: string;
+    memberIntro: string;
+    memberHealth: string;
+    pause: string;
+    pauseTitle: string;
+    pauseBody: string;
+    resume: string;
+    resumeTitle: string;
+    resumeBody: string;
+    cancel: string;
+    cancelTitle: string;
+    cancelBody: string;
+    keepIt: string;
+    event: {
+      created: string;
+      status_changed: string;
+      coordinator_assigned: string;
+      member_invited: string;
+      member_accepted: string;
+      member_declined: string;
+      member_removed: string;
+      member_access_changed: string;
+      invite_link_created: string;
+      invite_link_withdrawn: string;
+      details_updated: string;
+      next_step_updated: string;
+      urgent_changed: string;
+      note_added: string;
+      consent_granted: string;
+      consent_revoked: string;
+      details_erased: string;
+    };
+    byYou: string;
+    byTeam: string;
+    staffOnly: string;
+    role: {
+      COMPANION: string;
+      CAREGIVER: string;
+    };
+    helpers: string;
+    helpersHint: string;
+    noHelpers: string;
+    joined: string;
+    removedOn: string;
+    remove: string;
+    removeTitle: string;
+    removeBody: string;
+    shareHealth: string;
+    addHelper: string;
+    byLink: string;
+    byPhone: string;
+    helperRole: string;
+    linkHint: string;
+    createLink: string;
+    copyLink: string;
+    copied: string;
+    linkOnce: string;
+    openLinks: string;
+    withdraw: string;
+    indianMobile: string;
+    sendInvite: string;
+    takeBack: string;
+    phoneSent: string;
+    phoneWithdrawn: string;
+    invitations: string;
+    inviteFrom: string;
+    seesHealth: string;
+    seesTravel: string;
+    accept: string;
+    decline: string;
+    offTitle: string;
+    offBody: string;
+    goHome: string;
+    inviteTitle: string;
+    inviteBody: string;
+    checking: string;
+    signIn: string;
+    register: string;
+    inviteSee: string;
+    inviteHealth: string;
+    notNow: string;
+    goneTitle: string;
+    goneBody: string;
+    ownTitle: string;
+    ownBody: string;
+    deskNavGroup: string;
+    deskNav: string;
+    deskIntroOps: string;
+    deskIntro: string;
+    deskOffTitle: string;
+    deskOffBody: string;
+    view: {
+      unassigned: string;
+      mine: string;
+      urgent: string;
+      overdue: string;
+      open: string;
+      closed: string;
+    };
+    searchLabel: string;
+    search: string;
+    searchFor: string;
+    clear: string;
+    noCases: string;
+    noCasesHint: string;
+    more: string;
+    needsReassignment: string;
+    moveTo: string;
+    moveHint: string;
+    moveTitle: string;
+    endBody: string;
+    reasonLabel: string;
+    nextStepHint: string;
+    due: string;
+    markUrgent: string;
+    coordinatorStaff: string;
+    openCount: string;
+    assign: string;
+    notes: string;
+    notesHint: string;
+    newNote: string;
+    addNote: string;
+    noNotes: string;
+    erased: string;
+    helpersStaff: string;
+    member: {
+      INVITED: string;
+      ACCEPTED: string;
+      DECLINED: string;
+      REMOVED: string;
+    };
+    unverified: string;
+  };
   server: {
     wellWaterTitle: string;
     wellWaterBody: string;
@@ -2333,6 +2582,14 @@ export type MessageTree = {
     reachMore: string;
     reachInboxTitle: string;
     reachInboxBody: string;
+    tourismCoordinatorTitle: string;
+    tourismCoordinatorBody: string;
+    tourismAssignedTitle: string;
+    tourismAssignedBody: string;
+    tourismStatusTitle: string;
+    tourismStatusBody: string;
+    tourismJoinedTitle: string;
+    tourismJoinedBody: string;
   };
 };
 
@@ -2771,6 +3028,7 @@ export const en: MessageTree = {
       tabClinicOwners: "Clinic owners",
       tabClinicStaff: "Clinic staff",
       tabSuperAdmins: "Super admins",
+      tabTourismCoordinators: "Tourism coordinators",
       typeTabs: "User types",
       multiRoleHint:
         "Users with multiple roles appear in each matching tab; counts can overlap.",
@@ -4675,6 +4933,254 @@ export const en: MessageTree = {
     navWidget: "Booking widget",
   },
   /** Text the server sends: push reminders and emails. */
+  tourism: {
+    nav: "Travel for care",
+    title: "Travel for care",
+    intro: "Need treatment in another city or country? Tell us what you need and a coordinator helps you plan the trip.",
+    homeHint: "Help with treatment away from home",
+    about: "How it works",
+    emptyTitle: "Plan a trip for treatment",
+    emptyHint: "Send a short request. It takes about 3 minutes and you can change it later.",
+    weDo: "What we do",
+    do1: "A coordinator reads your request and contacts you.",
+    do2: "We help you find verified doctors and clinics.",
+    do3: "We help you plan appointments and travel dates.",
+    weDont: "What we do not do",
+    dont1: "We do not give medical advice.",
+    dont2: "We do not sell flights, hotels or visas.",
+    dont3: "We do not handle emergencies.",
+    start: "Start a request",
+    yourRequests: "Your requests",
+    helping: "Trips you help with",
+    careNotice: "DoctorX coordinates travel and appointments. The treating doctor decides on your care.",
+    emergencyNotice: "Coordinators are not an emergency service. In an emergency in India, call 112. Elsewhere, call the local emergency number.",
+    call112: "Call 112",
+    received: "Received {date}",
+    progress: "Progress",
+    stepOf: "Step {n} of {total}",
+    status: {
+      SUBMITTED: "Received",
+      TRIAGE: "Being reviewed",
+      PROVIDER_MATCHING: "Finding doctors",
+      OPTIONS_READY: "Options ready",
+      CONFIRMED: "Plan confirmed",
+      IN_PROGRESS: "Trip under way",
+      CLOSED: "Finished",
+      PAUSED: "Paused",
+      CANCELLED: "Cancelled",
+    },
+    next: {
+      SUBMITTED: "We will read your request and give it to a coordinator.",
+      TRIAGE: "Your coordinator is reading your request and may contact you with questions.",
+      PROVIDER_MATCHING: "We are looking for doctors and clinics that fit your request.",
+      OPTIONS_READY: "Your coordinator will go through the options with you.",
+      CONFIRMED: "Your coordinator will share the travel details with you.",
+      IN_PROGRESS: "Ask your coordinator if you need help during the trip.",
+      CLOSED: "This trip is finished.",
+      PAUSED: "Resume the request when you are ready.",
+      CANCELLED: "This request was cancelled. You can start a new one.",
+    },
+    newTitle: "New trip request",
+    newHint: "A few short questions. Nothing is booked until you agree.",
+    editTitle: "Edit your request",
+    step: {
+      care: "Your treatment",
+      trip: "Your trip",
+      contact: "How to reach you",
+      more: "Anything else we should know",
+    },
+    optional: "Optional",
+    choose: "Choose",
+    fTreatment: "What treatment are you looking for?",
+    fTreatmentHint: "For example, knee replacement or dental implants",
+    fCity: "In which city?",
+    fCityHint: "Cities where DoctorX has verified doctors or clinics.",
+    cityUnsure: "Not sure yet",
+    fFrom: "Earliest travel date",
+    fTo: "Latest travel date",
+    fTravellers: "How many people will travel?",
+    fTravellersHint: "Count yourself too.",
+    fLanguage: "Language you prefer",
+    fCountry: "Home country",
+    contactHint: "Give a phone number or an email address, or both. Your coordinator uses them for this request only.",
+    fPhone: "Phone number",
+    fPhoneHint: "With the country code, for example +971 50 123 4567",
+    fEmail: "Email address",
+    fSummary: "About your health",
+    fSummaryHint: "Share only what you are comfortable sharing.",
+    fNeeds: "Accessibility needs",
+    fNeedsHint: "For example, a wheelchair or help on stairs",
+    close: "Close",
+    back: "Back",
+    continue: "Next",
+    send: "Send request",
+    saving: "Saving...",
+    save: "Save",
+    eTreatment: "Tell us the treatment you are looking for.",
+    eCity: "Choose a city, or \"Not sure yet\".",
+    eDatePast: "Choose today or a later date.",
+    eDateOrder: "The latest date must be on or after the earliest date.",
+    ePhone: "Enter the number with its country code, for example +971 50 123 4567.",
+    eEmail: "Enter a valid email address.",
+    eContact: "Add a phone number or an email address, so we can reach you.",
+    eGeneric: "Something went wrong. Please try again.",
+    eRate: "Too many tries. Please wait an hour and try again.",
+    eChanged: "This request has changed. The page now shows the latest version.",
+    eCheck: "Please check the details and try again.",
+    eTooManyCases: "You have 3 open requests. Finish or cancel one to start another.",
+    eTooManyHelpers: "A trip can have up to 5 helpers.",
+    eTooManyLinks: "You can have up to 5 open links. Withdraw one first.",
+    eIndianMobile: "Enter a 10-digit Indian mobile number.",
+    nextStep: "Next step",
+    details: "Details",
+    edit: "Edit",
+    timeline: "Timeline",
+    coordinator: "Your coordinator",
+    noCoordinator: "Not assigned yet",
+    dTreatment: "Treatment",
+    dCity: "City",
+    dDates: "Travel dates",
+    dTravellers: "Travellers",
+    dLanguage: "Language",
+    dCountry: "Home country",
+    dHealth: "Health",
+    notGiven: "Not given",
+    fromDate: "From {date}",
+    untilDate: "Until {date}",
+    reason: "Reason",
+    helpingTitle: "A trip you help with",
+    memberIntro: "You are helping with this trip. You see the travel plan, not the health details.",
+    memberHealth: "You are helping with this trip. The patient also shares the health details with you.",
+    pause: "Pause",
+    pauseTitle: "Pause this request?",
+    pauseBody: "Your coordinator stops working on it until you resume.",
+    resume: "Resume",
+    resumeTitle: "Resume this request?",
+    resumeBody: "Your coordinator starts working on it again.",
+    cancel: "Cancel request",
+    cancelTitle: "Cancel this request?",
+    cancelBody: "This cannot be undone. You can start a new request later.",
+    keepIt: "Keep it",
+    event: {
+      created: "Request sent",
+      status_changed: "Status: {status}",
+      coordinator_assigned: "Coordinator changed",
+      member_invited: "Invitation sent to a phone number",
+      member_accepted: "A helper joined",
+      member_declined: "An invitation was declined",
+      member_removed: "A helper was removed",
+      member_access_changed: "What a helper can see was changed",
+      invite_link_created: "Invitation link created",
+      invite_link_withdrawn: "Invitation link withdrawn",
+      details_updated: "Details updated",
+      next_step_updated: "Next step updated",
+      urgent_changed: "Urgent mark changed",
+      note_added: "Staff note added",
+      consent_granted: "Records shared with a doctor or clinic",
+      consent_revoked: "Record sharing stopped",
+      details_erased: "Details erased",
+    },
+    byYou: "You",
+    byTeam: "DoctorX team",
+    staffOnly: "Staff only",
+    role: {
+      COMPANION: "Travel companion",
+      CAREGIVER: "Caregiver",
+    },
+    helpers: "People who help you",
+    helpersHint: "They see the travel plan. You decide who also sees your health details.",
+    noHelpers: "Nobody yet.",
+    joined: "joined {date}",
+    removedOn: "removed {date}",
+    remove: "Remove",
+    removeTitle: "Remove {name}?",
+    removeBody: "They lose access to this request at once.",
+    shareHealth: "Can see my health details",
+    addHelper: "Add someone",
+    byLink: "With a link",
+    byPhone: "By phone number",
+    helperRole: "What they are to you",
+    linkHint: "For anyone, also outside India. The link works once and for 7 days.",
+    createLink: "Create link",
+    copyLink: "Copy link",
+    copied: "Copied",
+    linkOnce: "Send this to one person only. It works until {date}, and we cannot show it again.",
+    openLinks: "Open links",
+    withdraw: "Withdraw",
+    indianMobile: "Indian mobile number of someone who uses DoctorX",
+    sendInvite: "Send invitation",
+    takeBack: "Take it back",
+    phoneSent: "If this number has a DoctorX account, the invitation is waiting there.",
+    phoneWithdrawn: "If this number had an open invitation, it is withdrawn.",
+    invitations: "Invitations for you",
+    inviteFrom: "{name} asks you to help with a trip",
+    seesHealth: "You will see the travel plan and the health details.",
+    seesTravel: "You will see the travel plan, not the health details.",
+    accept: "Accept",
+    decline: "Decline",
+    offTitle: "This page is not available",
+    offBody: "Please try again later, or go to the home page.",
+    goHome: "Go to the home page",
+    inviteTitle: "Help with a trip",
+    inviteBody: "Someone invited you to help with a trip. Sign in to see who.",
+    checking: "Checking the invitation...",
+    signIn: "Sign in",
+    register: "Create an account",
+    inviteSee: "You will see the travel plan.",
+    inviteHealth: "You see health details only if they allow it later.",
+    notNow: "Not now",
+    goneTitle: "This link does not work",
+    goneBody: "It was already used, withdrawn or is too old. Ask the person who sent it for a new one.",
+    ownTitle: "This is your own link",
+    ownBody: "Send it to the person who will help you.",
+    deskNavGroup: "Desk",
+    deskNav: "Trip cases",
+    deskIntroOps: "All trip requests. Give new ones to a coordinator.",
+    deskIntro: "The trip requests assigned to you.",
+    deskOffTitle: "Nothing to do here at the moment",
+    deskOffBody: "The trip desk is switched off. Your account page still works.",
+    view: {
+      unassigned: "Needs a coordinator",
+      mine: "Mine",
+      urgent: "Urgent",
+      overdue: "Overdue",
+      open: "Open",
+      closed: "Closed",
+    },
+    searchLabel: "Search by reference",
+    search: "Search",
+    searchFor: "Results for \"{q}\"",
+    clear: "Clear",
+    noCases: "No cases here",
+    noCasesHint: "Try another tab, or clear the search.",
+    more: "Show more",
+    needsReassignment: "Needs a new coordinator",
+    moveTo: "Move the case",
+    moveHint: "The patient sees the new status.",
+    moveTitle: "Set the case to \"{status}\"?",
+    endBody: "This cannot be undone.",
+    reasonLabel: "Reason (the patient sees it)",
+    nextStepHint: "The patient sees this text and date.",
+    due: "Due date",
+    markUrgent: "Mark as urgent",
+    coordinatorStaff: "Coordinator",
+    openCount: "{count} open",
+    assign: "Assign",
+    notes: "Staff notes",
+    notesHint: "The patient and helpers do not see these. If the patient asks for a copy of their data, the notes are in it.",
+    newNote: "New note",
+    addNote: "Add note",
+    noNotes: "No notes yet.",
+    erased: "Erased",
+    helpersStaff: "Helpers",
+    member: {
+      INVITED: "Invited",
+      ACCEPTED: "Active",
+      DECLINED: "Declined",
+      REMOVED: "Removed",
+    },
+    unverified: "Typed by the patient. Phone and email are not verified.",
+  },
   server: {
     wellWaterTitle: "Time for a glass of water",
     wellWaterBody: "A few sips now keeps you fresh through the day.",
@@ -4693,5 +5199,13 @@ export const en: MessageTree = {
     reachMore: "See more: {url}",
     reachInboxTitle: "Listing reach for {month}",
     reachInboxBody: "{views} views, {visits} profile visits.",
+    tourismCoordinatorTitle: "You have a coordinator",
+    tourismCoordinatorBody: "A coordinator now looks after your request {reference}.",
+    tourismAssignedTitle: "A case was assigned to you",
+    tourismAssignedBody: "Open case {reference} at your desk.",
+    tourismStatusTitle: "Request {reference} was updated",
+    tourismStatusBody: "Open it to see the new status.",
+    tourismJoinedTitle: "Your invitation was accepted",
+    tourismJoinedBody: "Someone now helps with request {reference}. You decide what they can see.",
   },
 };

@@ -104,6 +104,7 @@ export async function loadUserKpis(
       CLINIC_STAFF: ["Clinic staff", "mint"],
       DOCTOR_ASSISTANT: ["Assistants", "sky"],
       SUPER_ADMIN: ["Super admins", "peach"],
+      TOURISM_COORDINATOR: ["Tourism coordinators", "rose"],
     };
     const [label, tone] = LABEL[role] ?? ["Users", "teal"];
     const [total, newWeek, newMonth, verified] = await Promise.all([
@@ -113,7 +114,7 @@ export async function loadUserKpis(
       prisma.user.count({ where: { ...hasRole(role), emailVerified: true } }),
     ]);
     return [
-      { id: "total", label, value: total, tone, icon: role === "SUPER_ADMIN" ? "shield" : "building" },
+      { id: "total", label, value: total, tone, icon: role === "SUPER_ADMIN" ? "shield" : role === "TOURISM_COORDINATOR" ? "users" : "building" },
       { id: "new", label: "New this week", value: newWeek, tone: "mint", icon: "userPlus" },
       { id: "month", label: "New in last 30 days", value: newMonth, tone: "sky", icon: "calendar" },
       { id: "verified", label: "Email verified", value: verified, tone: "teal", icon: "mail" },

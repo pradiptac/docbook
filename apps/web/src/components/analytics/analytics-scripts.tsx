@@ -21,7 +21,7 @@ type Win = Window & {
 
 const PRIVATE_PREFIXES = [
   "/admin", "/patient", "/cms-builder", "/cms-preview", "/embed", "/notifications",
-  "/pay", "/video", "/lobby", "/login", "/register", "/forbidden", "/book/confirmed",
+  "/pay", "/video", "/lobby", "/login", "/register", "/forbidden", "/book/confirmed", "/coordinator", "/invite",
 ];
 
 /**

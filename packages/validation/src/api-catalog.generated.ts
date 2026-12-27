@@ -9304,6 +9304,222 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Create ticket"
   },
   {
+    "method": "GET",
+    "path": "/api/v1/tourism/cases",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "My trip requests, and the ones I help with."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/cases",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Open a trip request for myself (up to 3 open at a time)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/cases/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "One trip request with its timeline. Helpers get a reduced view; staff opening it is audited."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/tourism/cases/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient replaces the details of an open trip request."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/cases/{id}/invite-links",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient's invitation links and their state. The secret part is never returned again."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/cases/{id}/invite-links",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Create a single-use invitation link, valid for 7 days. `path` is returned once; share it as it is."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/cases/{id}/invite-links/{linkId}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Withdraw an unused invitation link."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/cases/{id}/members",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Helpers on a trip request: for the patient, those who have accepted at some point; for staff, everyone."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/cases/{id}/members",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Invite a helper by Indian mobile number. The answer is the same whether or not the number has an account."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/tourism/cases/{id}/members/{memberId}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Let a helper see the health details of the request, or stop it."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/cases/{id}/members/{memberId}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Remove a helper. Their access ends at once."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/cases/{id}/members/withdraw",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Take back an unanswered phone invitation. The answer is the same for every number."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/cases/{id}/status",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Move a trip request to one of its `nextStatuses` (the patient: pause, resume, cancel; staff: the other steps too)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/desk/cases",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Coordinator desk queue: `view` (unassigned, mine, urgent, overdue, open, closed), `search` by reference, `cursor`, `limit`, with a count per view. Super Admins see every case, a coordinator their own; others get not-found."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/desk/cases/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Staff view of a case: details, full timeline, helpers and staff notes. Audited once a day per person."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/tourism/desk/cases/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Staff: set the next step (the patient sees it), its due date and the urgent flag."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/tourism/desk/cases/{id}/coordinator",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Super Admin: give a case to a coordinator, or take it back with null."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/desk/cases/{id}/notes",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Staff: add a note. Patients and helpers never see it on a screen; a data export includes it."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/desk/coordinators",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Super Admin: everyone who can take a case, with how many open cases they have."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/invitations",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Phone invitations to help with a trip that I have not answered."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/invitations/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Accept or decline my phone invitation."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/invite-links/accept",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Accept an invitation link as the signed-in person. Works once, and starts without health details."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/invite-links/preview",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Who sent an invitation link: a first name and the role, nothing about the trip."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/options",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Choices for the trip request form: cities with verified doctors or clinics, languages and limits."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/views",
     "area": "Views",

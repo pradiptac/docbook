@@ -50,6 +50,7 @@ const ROLES = new Set([
   "CLINIC_OWNER",
   "CLINIC_STAFF",
   "SUPER_ADMIN",
+  "TOURISM_COORDINATOR",
 ]);
 
 async function Content({

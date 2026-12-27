@@ -18,3 +18,25 @@ export function readTourismText(
   }
   return v || null;
 }
+
+/** International number in E.164, spaces and dashes allowed. Not verified. */
+export function readContactPhone(value: unknown): string | null {
+  const text = readTourismText(value, "the phone number", 40);
+  if (!text) return null;
+  const v = text.replace(/[\s().-]/g, "").replace(/^00/, "+");
+  if (!/^\+[1-9]\d{6,14}$/.test(v)) {
+    return tourismInvalid(
+      "Enter the phone number with its country code, for example +971 50 123 4567.",
+    );
+  }
+  return v;
+}
+
+/** Not verified. */
+export function readContactEmail(value: unknown): string | null {
+  const v = readTourismText(value, "the email address", 254);
+  if (v && !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(v)) {
+    return tourismInvalid("Enter a valid email address.");
+  }
+  return v;
+}

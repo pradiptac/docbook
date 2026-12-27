@@ -91,6 +91,9 @@ model User {
   tourismInvitesSent      TourismCaseMember[]       @relation("TourismMemberInviter")
   tourismConsents         TourismConsentGrant[]     @relation("TourismConsentPatient")
   tourismConsentsRevoked  TourismConsentGrant[]     @relation("TourismConsentRevoker")
+  tourismNotesWritten     TourismCaseNote[]         @relation("TourismNoteAuthor")
+  tourismLinksCreated     TourismInviteLink[]       @relation("TourismLinkCreator")
+  tourismLinksUsed        TourismInviteLink[]       @relation("TourismLinkUser")
   tourismCaseEvents       TourismCaseEvent[]
 
   @@unique([email])
@@ -173,6 +176,8 @@ enum UserRoleName {
   SUPER_ADMIN
   /// A doctor's PA or assistant, invited by the doctor (works for that doctor only).
   DOCTOR_ASSISTANT
+  /// Medical tourism desk only: sees the trip cases assigned to them, nothing in admin.
+  TOURISM_COORDINATOR
 }
 
 model UserRole {
@@ -5809,6 +5814,14 @@ model TourismCase {
   /// Why it was closed or cancelled; the patient sees it.
   closureReason      String?
   closedAt           DateTime?
+  /// How the patient wants to be reached about this case. Typed, not verified. E.164.
+  contactPhone       String?
+  contactEmail       String?
+  /// Next step, written by staff. The patient sees it.
+  nextAction         String?
+  nextActionDue      DateTime?          @db.Date
+  /// Staff only.
+  urgent             Boolean            @default(false)
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
@@ -5818,6 +5831,8 @@ model TourismCase {
   members     TourismCaseMember[]
   consents    TourismConsentGrant[]
   events      TourismCaseEvent[]
+  notes       TourismCaseNote[]
+  inviteLinks TourismInviteLink[]
 
   @@index([patientUserId, createdAt])
   @@index([coordinatorUserId, status])
@@ -5849,6 +5864,48 @@ model TourismCaseMember {
   @@unique([caseId, userId])
   @@index([userId, state])
   @@map("tourism_case_member")
+}
+
+/// Staff notes on a case. Never sent to the patient's or a member's screens.
+model TourismCaseNote {
+  id           String   @id @default(cuid())
+  caseId       String
+  /// Null once that account is deleted.
+  authorUserId String?
+  /// Null once erased.
+  body         String?
+  createdAt    DateTime @default(now())
+
+  case   TourismCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  author User?       @relation("TourismNoteAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+
+  @@index([caseId, createdAt])
+  @@index([authorUserId])
+  @@map("tourism_case_note")
+}
+
+/// A single-use link that lets whoever opens it and signs in join one case.
+model TourismInviteLink {
+  id              String            @id @default(cuid())
+  caseId          String
+  role            TourismMemberRole
+  /// Keyed hash. The token itself is shown once and never stored.
+  tokenHash       String            @unique
+  createdByUserId String?
+  expiresAt       DateTime
+  withdrawnAt     DateTime?
+  usedAt          DateTime?
+  usedByUserId    String?
+  createdAt       DateTime          @default(now())
+
+  case      TourismCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  createdBy User?       @relation("TourismLinkCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  usedBy    User?       @relation("TourismLinkUser", fields: [usedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([caseId, createdAt])
+  @@index([createdByUserId])
+  @@index([usedByUserId])
+  @@map("tourism_invite_link")
 }
 
 /// The patient lets one doctor or one clinic see the listed records for a case.

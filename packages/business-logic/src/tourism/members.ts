@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@docbook/database";
+import type { Prisma, PrismaClient } from "@docbook/database";
 import { toE164IndianMobile } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
 import {
@@ -10,15 +10,17 @@ import { assertTourismOn } from "./config";
 import { recordTourismEvent } from "./events";
 import { tourismInvalid } from "./input";
 import { TOURISM_TERMINAL_STATUSES } from "./lifecycle";
+import { sendTourismNotice } from "./notices";
 
-const ROLES = ["CAREGIVER", "COMPANION"] as const;
-export type TourismMemberRoleName = (typeof ROLES)[number];
+export const TOURISM_MEMBER_ROLES = ["CAREGIVER", "COMPANION"] as const;
+export type TourismMemberRoleName = (typeof TOURISM_MEMBER_ROLES)[number];
+export const TOURISM_MAX_MEMBERS = 5;
 
 function notFound(): never {
   throw new AuthorizationError("NOT_FOUND", "Invitation not found.", 404);
 }
 
-async function requirePatient(
+export async function requireTourismPatient(
   db: PrismaClient,
   userId: string,
   caseId: string,
@@ -26,6 +28,23 @@ async function requirePatient(
   const found = await requireTourismAccess(db, userId, caseId);
   if (!found.access.managesSharing) denyTourismAction();
   return found.row;
+}
+
+/** Call it with the case row locked, or two people could take the last place. */
+export async function assertTourismMemberPlace(
+  tx: Prisma.TransactionClient,
+  caseId: string,
+): Promise<void> {
+  const active = await tx.tourismCaseMember.count({
+    where: { caseId, state: "ACCEPTED" },
+  });
+  if (active >= TOURISM_MAX_MEMBERS) {
+    throw new AuthorizationError(
+      "LIMIT_REACHED",
+      `A trip can have up to ${TOURISM_MAX_MEMBERS} helpers.`,
+      409,
+    );
+  }
 }
 
 function readPhone(raw: string): string {
@@ -58,10 +77,10 @@ export async function inviteTourismMember(
     seesDocuments?: boolean;
   },
 ): Promise<{ ok: true }> {
-  await requirePatient(db, patientUserId, caseId);
+  await requireTourismPatient(db, patientUserId, caseId);
   const phone = readPhone(input.phone);
   const { role } = input;
-  if (!ROLES.includes(role)) tourismInvalid("Choose a role.");
+  if (!TOURISM_MEMBER_ROLES.includes(role)) tourismInvalid("Choose a role.");
   const seesDocuments = input.seesDocuments === true;
   const invitee = await findByPhone(db, phone);
   if (invitee?.id === patientUserId) tourismInvalid("That is your own number.");
@@ -115,7 +134,7 @@ export async function withdrawTourismInvite(
   input: { phone: string },
   now = new Date(),
 ): Promise<{ ok: true }> {
-  await requirePatient(db, patientUserId, caseId);
+  await requireTourismPatient(db, patientUserId, caseId);
   const invitee = await findByPhone(db, readPhone(input.phone));
   if (invitee) {
     const member = await db.tourismCaseMember.findUnique({
@@ -155,7 +174,10 @@ async function setState(
     stamp: object;
   };
   return db.$transaction(async (tx) => {
-    if (to.state === "ACCEPTED") await lockOpenTourismCase(tx, member.caseId);
+    if (to.state === "ACCEPTED") {
+      await lockOpenTourismCase(tx, member.caseId);
+      await assertTourismMemberPlace(tx, member.caseId);
+    }
     const { count } = await tx.tourismCaseMember.updateMany({
       where: { id: member.id, state: { in: to.from } },
       data: { state: to.state, ...stamp },
@@ -223,6 +245,9 @@ export async function answerTourismInvite(
   if (!accept && answer !== "decline") tourismInvalid("Accept or decline.");
   const member = await db.tourismCaseMember.findFirst({
     where: { id: memberId, userId, state: "INVITED" },
+    include: {
+      case: { select: { id: true, reference: true, patientUserId: true } },
+    },
   });
   if (!member) notFound();
   const done = await setState(db, member, {
@@ -232,6 +257,10 @@ export async function answerTourismInvite(
     now,
   });
   if (!done) notFound();
+  if (accept) {
+    const c = member.case;
+    await sendTourismNotice(db, c.patientUserId, "joined", c);
+  }
   return { ok: true, caseId: accept ? member.caseId : null };
 }
 
@@ -243,7 +272,7 @@ export async function removeTourismMember(
   memberId: string,
   now = new Date(),
 ): Promise<{ ok: true }> {
-  await requirePatient(db, patientUserId, caseId);
+  await requireTourismPatient(db, patientUserId, caseId);
   const member = await db.tourismCaseMember.findFirst({
     where: { id: memberId, caseId, acceptedAt: { not: null } },
   });
@@ -255,6 +284,43 @@ export async function removeTourismMember(
     state: "REMOVED",
     actorUserId: patientUserId,
     now,
+  });
+  return { ok: true };
+}
+
+/** The patient lets an active helper see the health details, or stops it. */
+export async function setTourismMemberAccess(
+  db: PrismaClient,
+  patientUserId: string,
+  caseId: string,
+  memberId: string,
+  seesDocuments: boolean,
+): Promise<{ ok: true }> {
+  await requireTourismPatient(db, patientUserId, caseId);
+  await db.$transaction(async (tx) => {
+    const member = await tx.tourismCaseMember.findFirst({
+      where: { id: memberId, caseId, state: "ACCEPTED" },
+      select: { id: true, role: true },
+    });
+    if (!member) {
+      throw new AuthorizationError("NOT_FOUND", "Member not found.", 404);
+    }
+    const { count } = await tx.tourismCaseMember.updateMany({
+      where: {
+        id: memberId,
+        state: "ACCEPTED",
+        seesDocuments: !seesDocuments,
+      },
+      data: { seesDocuments },
+    });
+    if (count === 0) return;
+    await recordTourismEvent(tx, {
+      caseId,
+      actorUserId: patientUserId,
+      type: "member_access_changed",
+      data: { memberId, role: member.role, seesDetails: seesDocuments },
+      visibility: "PATIENT",
+    });
   });
   return { ok: true };
 }
