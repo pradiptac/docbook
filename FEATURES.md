@@ -10,7 +10,7 @@ Docbook is a doctor booking and care platform for India. Patients find doctors a
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.15.83**. |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.15.85**. |
 | Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.28.0** (Android versionCode **33**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
@@ -294,6 +294,7 @@ Super Admins use `/admin`.
 | Jobs | Background job queues; retry failed jobs. | `/admin/jobs` | Web view | `/admin/jobs` | MVP |
 | Settings | Branding, payments, storage (S3), OpenAI, analytics (Google Analytics, Meta Pixel), feature switches, app download link. | `/admin/settings` | Web view | `/admin/settings/{category}` | #18, #23, #57, #65, #81 |
 | Demo data and sandbox | Load demo data; create a disposable partner sandbox. | `/admin/demo-data`, `/admin/sandbox` | — | `/admin/demo-data`, `/admin/sandbox/tenants` | #37, MVP |
+| Medical tourism (not available yet) | Hidden foundations only: cases, invited companions, per-record consent and a timeline exist in the database and business rules. No page, app screen or API uses them, and turning the switch on shows nothing to users yet. **Flag** (medical tourism, off by default). | Switch only: `/admin/settings` (Lab tests and reach) | — | — | T0 |
 
 ---
 
