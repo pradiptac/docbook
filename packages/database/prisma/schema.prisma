@@ -84,6 +84,14 @@ model User {
   exercisePlans           ExercisePlan[]            @relation("ExercisePatient")
   dietPlans               DietPlan[]                @relation("DietPatient")
   healthEventSignups      HealthEventSignup[]
+  tourismCases            TourismCase[]             @relation("TourismCasePatient")
+  tourismCasesCreated     TourismCase[]             @relation("TourismCaseCreator")
+  tourismCasesCoordinated TourismCase[]             @relation("TourismCaseCoordinator")
+  tourismMemberships      TourismCaseMember[]       @relation("TourismMemberUser")
+  tourismInvitesSent      TourismCaseMember[]       @relation("TourismMemberInviter")
+  tourismConsents         TourismConsentGrant[]     @relation("TourismConsentPatient")
+  tourismConsentsRevoked  TourismConsentGrant[]     @relation("TourismConsentRevoker")
+  tourismCaseEvents       TourismCaseEvent[]
 
   @@unique([email])
   @@unique([phone])
@@ -423,6 +431,7 @@ model DoctorProfile {
   showThankYous        Boolean                     @default(false)
   /// Plan F3: leaflets this doctor wrote.
   handouts             Handout[]
+  tourismConsents      TourismConsentGrant[]
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
@@ -820,6 +829,7 @@ model Clinic {
   labWindows       LabCollectionWindow[]
   labBookings      LabBooking[]
   labSuggestions   LabSuggestion[]
+  tourismConsents  TourismConsentGrant[]
   landingTemplate  LandingTemplate?          @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
 
   @@index([verificationStatus])
@@ -2540,6 +2550,7 @@ model HealthRecord {
 
   owner   User           @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
   reviews ReportReview[]
+  tourism TourismConsentRecord[]
 
   @@index([ownerUserId, recordDate])
   @@map("health_record")
@@ -5733,4 +5744,176 @@ model JointCall {
   @@index([doctorProfileId, createdAt])
   @@index([patientUserId, createdAt])
   @@map("joint_call")
+}
+
+// ── Medical tourism T0: hidden foundations (setting tourism.enabled, off) ──
+
+/// Allowed moves live in business-logic tourism/lifecycle.ts only.
+enum TourismCaseStatus {
+  SUBMITTED
+  TRIAGE
+  PROVIDER_MATCHING
+  OPTIONS_READY
+  CONFIRMED
+  IN_PROGRESS
+  CLOSED
+  PAUSED
+  CANCELLED
+}
+
+enum TourismMemberRole {
+  CAREGIVER
+  COMPANION
+}
+
+enum TourismMemberState {
+  INVITED
+  ACCEPTED
+  DECLINED
+  REMOVED
+}
+
+enum TourismEventVisibility {
+  /// The patient, accepted members and staff see it.
+  PATIENT
+  /// Docbook staff only.
+  STAFF
+}
+
+/// One patient's request to travel for care. Not an appointment.
+model TourismCase {
+  id                 String             @id @default(cuid())
+  /// Shown to people, e.g. "MT-7K3QW9XDPA": random, no patient data in it.
+  reference          String             @unique
+  patientUserId      String
+  /// Null once that account is deleted.
+  createdByUserId    String?
+  coordinatorUserId  String?
+  status             TourismCaseStatus  @default(SUBMITTED)
+  /// Set only while PAUSED: the status to return to.
+  pausedFromStatus   TourismCaseStatus?
+  /// Free text and travel details are nullable so that erasure can blank them.
+  treatmentInterest  String?
+  destinationCity    String?
+  /// ISO 3166-1 alpha-2.
+  destinationCountry String             @default("IN")
+  travelFrom         DateTime?          @db.Date
+  travelTo           DateTime?          @db.Date
+  /// People travelling, the patient included.
+  partySize          Int                @default(1)
+  preferredLanguage  String?
+  /// ISO 3166-1 alpha-2.
+  homeCountry        String?
+  accessibilityNeeds String?
+  summary            String?
+  /// Why it was closed or cancelled; the patient sees it.
+  closureReason      String?
+  closedAt           DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  patient     User                  @relation("TourismCasePatient", fields: [patientUserId], references: [id], onDelete: Cascade)
+  createdBy   User?                 @relation("TourismCaseCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  coordinator User?                 @relation("TourismCaseCoordinator", fields: [coordinatorUserId], references: [id], onDelete: SetNull)
+  members     TourismCaseMember[]
+  consents    TourismConsentGrant[]
+  events      TourismCaseEvent[]
+
+  @@index([patientUserId, createdAt])
+  @@index([coordinatorUserId, status])
+  @@index([status, createdAt])
+  @@map("tourism_case")
+}
+
+/// Someone the patient invited to one case. Never derived from CaregiverLink.
+model TourismCaseMember {
+  id              String             @id @default(cuid())
+  caseId          String
+  userId          String
+  role            TourismMemberRole
+  state           TourismMemberState @default(INVITED)
+  /// Null once that account is deleted.
+  invitedByUserId String?
+  /// May see the documents and health details the patient shared on the case.
+  seesDocuments   Boolean            @default(false)
+  acceptedAt      DateTime?
+  declinedAt      DateTime?
+  removedAt       DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  case      TourismCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user      User        @relation("TourismMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User?       @relation("TourismMemberInviter", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([caseId, userId])
+  @@index([userId, state])
+  @@map("tourism_case_member")
+}
+
+/// The patient lets one doctor or one clinic see the listed records for a case.
+/// Exactly one recipient (SQL check). Clinical recipients only, by construction.
+model TourismConsentGrant {
+  id                       String    @id @default(cuid())
+  caseId                   String
+  patientUserId            String
+  recipientDoctorProfileId String?
+  recipientClinicId        String?
+  /// treatment_options | treatment_planning | follow_up
+  purpose                  String
+  /// Version and language of the consent text the patient agreed to.
+  textVersion              String
+  textLanguage             String
+  grantedAt                DateTime  @default(now())
+  expiresAt                DateTime
+  revokedAt                DateTime?
+  revokedByUserId          String?
+
+  case            TourismCase            @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  patient         User                   @relation("TourismConsentPatient", fields: [patientUserId], references: [id], onDelete: Cascade)
+  /// Cascade, not SetNull: a grant without its recipient must not remain.
+  recipientDoctor DoctorProfile?         @relation(fields: [recipientDoctorProfileId], references: [id], onDelete: Cascade)
+  recipientClinic Clinic?                @relation(fields: [recipientClinicId], references: [id], onDelete: Cascade)
+  revokedBy       User?                  @relation("TourismConsentRevoker", fields: [revokedByUserId], references: [id], onDelete: SetNull)
+  records         TourismConsentRecord[]
+
+  @@index([caseId])
+  @@index([patientUserId, revokedAt])
+  @@index([recipientDoctorProfileId])
+  @@index([recipientClinicId])
+  @@map("tourism_consent_grant")
+}
+
+/// One record a grant covers. Goes with the record, so a grant never opens a deleted file.
+model TourismConsentRecord {
+  id             String @id @default(cuid())
+  grantId        String
+  healthRecordId String
+
+  grant        TourismConsentGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  healthRecord HealthRecord        @relation(fields: [healthRecordId], references: [id], onDelete: Cascade)
+
+  @@unique([grantId, healthRecordId])
+  @@index([healthRecordId])
+  @@map("tourism_consent_record")
+}
+
+/// Append-only case timeline. `data` holds ids and codes only: no names, free text or health details.
+model TourismCaseEvent {
+  id          String                 @id @default(cuid())
+  caseId      String
+  /// Null for the system, or once that account is deleted.
+  actorUserId String?
+  /// created | status_changed | coordinator_assigned | member_* | consent_*
+  type        String
+  data        Json
+  visibility  TourismEventVisibility @default(STAFF)
+  createdAt   DateTime               @default(now())
+
+  case  TourismCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  actor User?       @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([caseId, createdAt])
+  @@index([actorUserId])
+  @@map("tourism_case_event")
 }

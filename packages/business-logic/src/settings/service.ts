@@ -377,6 +377,7 @@ export function validateSettingValue(
   if (key.startsWith("community.")) return validateCommunitySetting(key, v);
   if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.") || key.startsWith("points.")) return validateOffersSetting(key, v);
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
+  if (key === "tourism.enabled") return v === "true" || v === "false" ? null : "Choose on or off.";
   if (key.startsWith("seo.")) return validateSeoSetting(key, v);
   if (key === "payouts.gst_on_fee_percent") {
     return ["0", "5", "12", "18"].includes(v) ? null : "Choose 0, 5, 12 or 18 percent.";
@@ -537,6 +538,7 @@ export const SETTINGS_DEFS = {
     { key: "reach.enabled" },
     { key: "reach.slots_per_page" },
     { key: "wellness.enabled" },
+    { key: "tourism.enabled" },
   ],
   community: [
     { key: "community.questions_enabled" },

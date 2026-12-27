@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
+import { eraseTourismData, exportTourismData } from "../tourism/privacy";
 
 export async function requestDataExport(db: PrismaClient, userId: string) {
   const row = await db.privacyRequest.create({
@@ -115,6 +116,7 @@ export async function processErasureRequest(
         },
       });
     }
+    await eraseTourismData(tx, userId, actorId ?? userId);
     await tx.privacyRequest.update({
       where: { id: requestId },
       data: {
@@ -166,12 +168,14 @@ export async function processExportRequest(
     },
     take: 500,
   });
+  const tourism = await exportTourismData(db, request.userId);
   const payload = {
     user,
     appointments: appointments.map((a) => ({
       ...a,
       startsAt: a.startsAt.toISOString(),
     })),
+    ...(tourism ? { tourism } : {}),
     exportedAt: new Date().toISOString(),
   };
   await db.privacyRequest.update({
