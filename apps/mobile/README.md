@@ -1,4 +1,4 @@
-# Docbook mobile (Expo)
+# DoctorX mobile (Expo)
 
 ## API URL
 

@@ -69,7 +69,7 @@ export async function CmsPageRenderer({
   after?: ReactNode;
 }) {
   const branding = await loadPlatformBranding();
-  const brand = branding.platformName?.trim() || "Docbook";
+  const brand = branding.platformName?.trim() || "DoctorX";
   const now = new Date();
 
   // A/B test: visitors keep their variant via a cookie; preview picks explicitly.

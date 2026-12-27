@@ -529,7 +529,7 @@ export const JOINT_CAMP_TEMPLATE = {
   summary:
     "Free check for knee, back, neck and shoulder pain, with simple home exercises and posture tips",
   details:
-    "Talk to a doctor about joint or back pain that has been bothering you. We check how your joints move, show a few gentle home exercises, share tips for sitting, sleeping and lifting, and help you start Easy joints in the Docbook app to keep track at home. The camp runs for a morning, about 4 hours. Wear loose clothes and bring any X-rays or reports. Family members are welcome.",
+    "Talk to a doctor about joint or back pain that has been bothering you. We check how your joints move, show a few gentle home exercises, share tips for sitting, sleeping and lifting, and help you start Easy joints in the DoctorX app to keep track at home. The camp runs for a morning, about 4 hours. Wear loose clothes and bring any X-rays or reports. Family members are welcome.",
   audience:
     "Anyone with knee, back, neck, shoulder or hip pain, and older adults who want to stay active",
 } as const;

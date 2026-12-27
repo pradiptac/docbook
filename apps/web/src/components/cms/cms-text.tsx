@@ -12,7 +12,7 @@ export function useCmsText() {
     const v = (value && typeof value === "object" ? value : {}) as LocalizedText;
     const own = (v[locale] ?? "").trim() || (v.en ?? "").trim();
     if (own) return own;
-    return fallbackKey ? t(fallbackKey, { brand: brand || "Docbook" }) : "";
+    return fallbackKey ? t(fallbackKey, { brand: brand || "DoctorX" }) : "";
   };
 }
 

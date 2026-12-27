@@ -1032,7 +1032,7 @@ export async function sendMoments(db: PrismaClient, now = new Date()) {
     await notifyUser(db, {
       userId: b.ownerUserId,
       kind: "health",
-      title: "Happy birthday from Docbook",
+      title: "Happy birthday from DoctorX",
       body: points
         ? `Wishing you a healthy year. We've added ${points} care points as a gift.`
         : "Wishing you a healthy year.",

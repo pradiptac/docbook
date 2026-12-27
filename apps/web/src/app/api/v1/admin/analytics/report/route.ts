@@ -53,7 +53,7 @@ export async function GET(request: Request) {
       return new Response(toCsv(report), {
         headers: {
           "content-type": "text/csv; charset=utf-8",
-          "content-disposition": `attachment; filename="docbook-analytics-${report.range.from}-to-${report.range.to}.csv"`,
+          "content-disposition": `attachment; filename="doctorx-analytics-${report.range.from}-to-${report.range.to}.csv"`,
           "cache-control": "private, no-store",
         },
       });

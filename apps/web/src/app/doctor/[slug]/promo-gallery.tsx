@@ -32,7 +32,7 @@ const MOBILE_ORDER = [
 export function PromoGallery({
   slug,
   titleName,
-  brandName = "Docbook",
+  brandName = "DoctorX",
   templates,
   isOwner,
   profilePath,

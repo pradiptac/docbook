@@ -33,7 +33,7 @@ export default function EventCertificateScreen() {
                 <Text style={[type.headline, { color: colors.ink }]}>{c.hostName}</Text>
                 <Text style={[type.caption, { color: colors.muted }]}>Host</Text>
               </View>
-              <Text style={[type.caption, { color: colors.muted }]}>{`Booking code ${c.code} · Docbook`}</Text>
+              <Text style={[type.caption, { color: colors.muted }]}>{`Booking code ${c.code} · DoctorX`}</Text>
             </Panel>
             <Button label="Print or save as PDF" variant="ghost" onPress={() => openWebPage(`/patient/events/certificate/${encodeURIComponent(id)}`, "Certificate")} />
           </>

@@ -1,3 +1,4 @@
+import { getSmsBrand } from "./sms-brand";
 import { formatIstDateTime } from "../utils/date-format";
 import type { PrismaClient } from "@docbook/database";
 import { getSmsProvider } from "./sms-provider";
@@ -38,7 +39,7 @@ async function resolveReminderBody(
   const tpl = await getNotificationTemplate(db, key, "SMS");
   let body =
     tpl?.bodyText ||
-    `Docbook reminder: appointment with {{doctorName}} on {{when}} IST.`;
+    `${await getSmsBrand(db)} reminder: appointment with {{doctorName}} on {{when}} IST.`;
   body = fillReminderTemplate(body, vars);
   return { body, dltTemplateId: tpl?.dltTemplateId ?? null, dltHeader: tpl?.dltHeader ?? null };
 }

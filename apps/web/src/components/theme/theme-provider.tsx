@@ -101,7 +101,7 @@ export function ThemeProvider({
       if (!isColorThemeId(next)) return;
       const root = document.documentElement;
       root.classList.add("db-theme-tween");
-      // Colour themes recolour Docbook Teal and Midnight Dark only.
+      // Colour themes recolour DoctorX Teal and Midnight Dark only.
       if (!["docbook-teal", "docbook-dark"].includes(root.dataset.theme ?? "")) {
         persistTheme("docbook-teal");
       }

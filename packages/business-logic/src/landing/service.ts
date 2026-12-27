@@ -61,7 +61,7 @@ export function resolveCmsSeoFields(
   const description =
     page.seoDescription?.trim() ||
     fromBody ||
-    `${page.title} — book care on Docbook.`;
+    `${page.title} — book care on DoctorX.`;
   return {
     title,
     description,
@@ -552,7 +552,7 @@ export async function createCmsPage(
   const draftSeoDescription =
     input.seoDescription?.trim() ||
     (input.bodyHtml ? stripHtmlToText(input.bodyHtml) : "") ||
-    `${input.title} — book care on Docbook.`;
+    `${input.title} — book care on DoctorX.`;
   const page = await db.cmsPage.create({
     data: {
       slug: input.slug,

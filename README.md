@@ -1,6 +1,6 @@
-# Docbook
+# DoctorX
 
-Multi-tenant doctor discovery, appointment booking, and clinic SaaS (India-first).
+Multi-tenant doctor discovery, appointment booking, and clinic SaaS (India-first). `docbook` is the code name used by the repository, packages and settings.
 
 ## Stack (locked)
 

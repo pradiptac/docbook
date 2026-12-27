@@ -99,7 +99,7 @@ function StorageNotes() {
           are and still open.
         </li>
         <li>
-          Keep the bucket <strong>private</strong> (block all public access). Docbook checks who may see a file and
+          Keep the bucket <strong>private</strong> (block all public access). DoctorX checks who may see a file and
           streams it; it never shares a bucket link.
         </li>
         <li>

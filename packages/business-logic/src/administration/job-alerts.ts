@@ -92,7 +92,7 @@ export async function checkFailedJobAlerts(
     return { sent: false, total, newFailures, reason: "no recipients" };
   }
 
-  const name = input.config.platformName ?? "Docbook";
+  const name = input.config.platformName ?? "DoctorX";
   const link = input.config.appUrl ? `${input.config.appUrl}/admin/jobs` : "/admin/jobs";
   const lines = input.counts
     .filter((q) => q.failed > 0)

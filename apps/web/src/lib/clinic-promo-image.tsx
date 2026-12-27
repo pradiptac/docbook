@@ -21,7 +21,7 @@ export function renderClinicPromoJsx(
   templateId: PromoTemplateId,
   clinic: ClinicPromoPayload,
   size: { width: number; height: number },
-  brandName = "Docbook",
+  brandName = "DoctorX",
 ) {
   const place = clinic.state ? `${clinic.city}, ${clinic.state}` : clinic.city;
   const rating =

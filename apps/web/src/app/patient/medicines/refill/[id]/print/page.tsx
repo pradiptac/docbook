@@ -49,7 +49,7 @@ async function Slip({ params }: { params: Promise<{ id: string }> }) {
       <article id="refill-slip" className="uv-panel mx-auto max-w-xl p-6">
         <header className="mb-4 flex items-start justify-between gap-3 border-b border-border pb-3">
           <div>
-            <p className="text-xs font-medium text-hue-teal">Docbook</p>
+            <p className="text-xs font-medium text-hue-teal">DoctorX</p>
             <h1 className="font-heading text-xl font-semibold">Refill approval</h1>
           </div>
           <p className="text-right text-xs text-muted-foreground">

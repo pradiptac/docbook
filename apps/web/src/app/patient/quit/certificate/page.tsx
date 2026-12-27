@@ -115,7 +115,7 @@ async function Content() {
             </p>
           ) : null}
           <p className="mt-2 font-mono text-xs text-muted-foreground">
-            {t("engage.quitCertBy", { date: cert.issuedLabel })} · Docbook
+            {t("engage.quitCertBy", { date: cert.issuedLabel })} · DoctorX
           </p>
         </div>
       </article>

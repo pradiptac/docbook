@@ -19,7 +19,7 @@ export function renderDoctorPromoJsx(
   templateId: PromoTemplateId,
   doctor: DoctorPromoPayload,
   size: { width: number; height: number },
-  brandName = "Docbook",
+  brandName = "DoctorX",
 ) {
   const fee = formatFeeInr(doctor.consultationFeePaise);
   const years =

@@ -48,7 +48,7 @@ function when(iso: string) {
 }
 
 async function errorOf(res: Response | null) {
-  if (!res) return "Couldn't reach Docbook. Try again.";
+  if (!res) return "Couldn't reach DoctorX. Try again.";
   const j = (await res.json().catch(() => null)) as { message?: string } | null;
   return j?.message ?? "Something went wrong. Try again.";
 }

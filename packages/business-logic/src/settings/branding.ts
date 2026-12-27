@@ -10,6 +10,9 @@ import {
   validateSettingValue,
 } from "./service";
 
+/** Product name shown when the admin has not set a platform name. */
+export const DEFAULT_PLATFORM_NAME = "DoctorX";
+
 export const BRANDING_ASSET_KINDS = [
   "logo",
   "logo_dark",
@@ -128,7 +131,7 @@ export async function getPlatformBranding(
   ]);
 
   return {
-    platformName: name.value?.trim() || "Docbook",
+    platformName: name.value?.trim() || DEFAULT_PLATFORM_NAME,
     tagline: tagline.value,
     supportEmail: supportEmail.value,
     supportPhone: supportPhone.value,

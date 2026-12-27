@@ -3,7 +3,7 @@ import type { MessageTree } from "./en";
 /** Complete bn catalog. */
 export const bn: MessageTree = {
   common: {
-    brand: "Docbook",
+    brand: "DoctorX",
     loading: "লোড হচ্ছে…",
     back: "ফিরে যান",
     continue: "এগিয়ে যান",
@@ -165,7 +165,7 @@ export const bn: MessageTree = {
     nextDoctors: "পরের ডাক্তার",
     supportLink: "সহায়তা",
     apiDocs: "API ডকুমেন্টেশন",
-    rights: "© Docbook",
+    rights: "© DoctorX",
   },
   auth: {
     welcomeBack: "ফিরে আসার স্বাগত জানাই",
@@ -378,7 +378,7 @@ export const bn: MessageTree = {
   theme: {
     title: "Theme",
     change: "Change theme",
-    teal: "Docbook Teal",
+    teal: "DoctorX Teal",
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
@@ -390,7 +390,7 @@ export const bn: MessageTree = {
     darkDesc: "গাঢ় চারকোল পৃষ্ঠে সায়ান অ্যাকসেন্ট",
     colourTitle: "রঙের থিম",
     colourHint: "আপনার পছন্দের রং বেছে নিন। এটি আপনার অ্যাকাউন্টে সংরক্ষিত হয় এবং অ্যাপেও ব্যবহৃত হয়।",
-    cTeal: "ডকবুক টিল",
+    cTeal: "DoctorX টিল",
     cWhite: "মিনিমাল হোয়াইট",
     cPeach: "প্যাস্টেল পিচ",
     cCharcoal: "স্লিক চারকোল",

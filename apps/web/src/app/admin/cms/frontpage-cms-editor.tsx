@@ -304,7 +304,7 @@ export function FrontpageCmsEditor({
             value={seoTitle}
             maxLength={120}
             onChange={(e) => setSeoTitle(e.target.value)}
-            placeholder="Docbook — find doctors & clinics"
+            placeholder="DoctorX — find doctors & clinics"
           />
         </label>
         <label className="flex flex-col gap-1.5">

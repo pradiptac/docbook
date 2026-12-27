@@ -44,7 +44,7 @@ export function embedOriginAllowed(domains: string[], originOrHost: string | nul
 
 /**
  * The CSP `frame-ancestors` value for a widget: this site plus the listed
- * https sites. With none listed only Docbook itself may frame it.
+ * https sites. With none listed only DoctorX itself may frame it.
  */
 export function embedFrameAncestors(domains: string[]): string {
   const sources = ["'self'"];

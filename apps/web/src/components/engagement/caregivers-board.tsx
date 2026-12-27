@@ -99,7 +99,7 @@ export function CaregiversBoard({ helpers, caringFor, relations }: Props) {
       return setError(String(r.data?.message ?? "Could not send the request."));
     setStep("code");
     setNote(
-      "If this number has a Docbook account, we sent them a code by SMS and a notice in their app. Ask them to read the code to you, or to approve in their app.",
+      "If this number has a DoctorX account, we sent them a code by SMS and a notice in their app. Ask them to read the code to you, or to approve in their app.",
     );
     router.refresh();
   }
@@ -299,7 +299,7 @@ export function CaregiversBoard({ helpers, caringFor, relations }: Props) {
             <p className="text-xs text-muted-foreground">{note}</p>
           ) : null}
           <p className="text-xs text-muted-foreground">
-            They must already use Docbook with this number. Nothing is shared
+            They must already use DoctorX with this number. Nothing is shared
             until they agree, and they can stop it any time.
           </p>
         </form>
@@ -315,7 +315,7 @@ export function CaregiversBoard({ helpers, caringFor, relations }: Props) {
         {helpers.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No one helps with your care yet. A son or daughter can ask from
-            their own Docbook account; you decide.
+            their own DoctorX account; you decide.
           </p>
         ) : (
           <ul className="flex flex-col gap-2">

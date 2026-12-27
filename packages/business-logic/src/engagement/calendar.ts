@@ -77,7 +77,7 @@ export function buildVisitIcs(v: CalendarVisit, now = new Date()): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Docbook//Visits//EN",
+    "PRODID:-//DoctorX//Visits//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

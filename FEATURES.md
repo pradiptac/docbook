@@ -1,20 +1,20 @@
-# Docbook features
+# DoctorX features
 
-This file lists what Docbook does today, who it is for and where each feature lives. It is written for the product owner. Developers: see [API.md](API.md) for the API.
+This file lists what DoctorX does today, who it is for and where each feature lives. It is written for the product owner. Developers: see [API.md](API.md) for the API.
 
 Project rule: update this file in the same PR as any feature change (see "Keeping this file current" at the end).
 
-## About Docbook
+## About DoctorX
 
-Docbook is a doctor booking and care platform for India. Patients find doctors and clinics, book visits (in person, video, home visit, instant chat), keep their health record and get help between visits. Doctors and clinics run their day, write prescriptions, follow up with patients and grow their practice. Docbook operators (Super Admins) verify providers, run the website and watch the numbers.
+DoctorX is a doctor booking and care platform for India. Patients find doctors and clinics, book visits (in person, video, home visit, instant chat), keep their health record and get help between visits. Doctors and clinics run their day, write prescriptions, follow up with patients and grow their practice. DoctorX operators (Super Admins) verify providers, run the website and watch the numbers. In the code the project is called `docbook`.
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.15.85**. |
-| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.28.0** (Android versionCode **33**). |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.15.86**. |
+| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.28.1** (Android versionCode **34**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
-| Look | 7 colour themes (Docbook Teal is the default; also Minimal White, Pastel Peach, Sleek Charcoal, Calm Blue, Soft Green, Neutral Beige) plus dark mode, on web and mobile. |
+| Look | 7 colour themes (DoctorX Teal is the default; also Minimal White, Pastel Peach, Sleek Charcoal, Calm Blue, Soft Green, Neutral Beige) plus dark mode, on web and mobile. |
 | Dates | Every date shown to people is `dd/mm/yyyy`. Days follow India time (IST). |
 
 How to read the tables:
@@ -51,7 +51,7 @@ Anyone can use these pages without signing in.
 | Health Q&A | Ask a health question; verified doctors answer. | `/questions`, `/questions/[slug]`, `/questions/ask` | — | `/questions` | #71 |
 | Camps, talks and classes | Find health camps and classes by city and sign up. | `/events`, `/events/[slug]`, `/events/in/[city]` | `events`, `event` | `/events`, `/events/{id}/signup` | Plan K1, #145 |
 | Newsletter | Subscribe, confirm by email and unsubscribe. | `/newsletter/confirm`, `/newsletter/unsubscribe` | — | `/newsletter/subscribe` | #71 |
-| Verify a prescription or certificate | Anyone can check that a Docbook prescription or medical certificate is real by its code or QR. | `/rx`, `/rx/[code]`, `/cert/[code]` | — | Server-rendered pages (no separate API); PDFs at `/prescriptions/{id}/pdf`, `/certificates/{id}/pdf` | #100, #105 |
+| Verify a prescription or certificate | Anyone can check that a DoctorX prescription or medical certificate is real by its code or QR. | `/rx`, `/rx/[code]`, `/cert/[code]` | — | Server-rendered pages (no separate API); PDFs at `/prescriptions/{id}/pdf`, `/certificates/{id}/pdf` | #100, #105 |
 | Clinic lobby board | TV board for the waiting room: who is being seen and who is next. | `/lobby/[clinicSlug]/[branchSlug]` | — | `/public/lobby/{clinicSlug}/{branchSlug}` | MVP |
 | Booking widget | A booking box doctors and clinics embed on their own website. | `/embed/book/[slug]` | — | `/embed/{slug}` | #73 |
 | Video visit room | The video call page for a booked video visit. | `/video/[roomId]` | In-app video | `/appointments/{id}/video/join` | MVP, #29 |
@@ -322,7 +322,7 @@ Web only (no mobile screen or web view): second opinions, care points page, heal
 | Razorpay payments | Online payment for visits, consults, plans and lab tests; refunds; signed webhooks. | `/payments/*`, `docs/PAYMENTS.md` |
 | Provider payouts | Payout accounts and payout runs for doctors and clinics. | `/me/payouts`, `/admin/payouts` (#83) |
 | WhatsApp | Notices over WhatsApp and a WhatsApp booking bot. | `/notifications/whatsapp/inbound`, `/admin/whatsapp` (#54, #83) |
-| SMS and OTP | OTP sign-in and text notices through DLT-registered templates. Login codes are limited to 10 per 15 minutes per address. | `/auth/otp/request`, `/admin/dlt` (`docs/DLT.md`) |
+| SMS and OTP | OTP sign-in and text notices through DLT-registered templates. SMS texts keep the old name "Docbook" until an admin sets "Name used in SMS texts" (`sms.brand_name`), after the operator approves the new wording. Login codes are limited to 10 per 15 minutes per address. | `/auth/otp/request`, `/admin/dlt` (`docs/DLT.md`) |
 | Email | Transactional email, digests and newsletters, with retry. | Workers `email-retry` |
 | Push notifications | Mobile push for reminders and messages. | `/devices` |
 | ABDM / ABHA | ABHA linking, care contexts, consents and inbound callbacks. | `/patients/me/abha`, `/abdm/callbacks/{kind}` (`docs/ABDM.md`) |

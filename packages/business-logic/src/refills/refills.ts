@@ -1,3 +1,4 @@
+import { getSmsBrand } from "../notifications/sms-brand";
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { channelEnabled, notifyUser } from "../engagement/inbox";
@@ -450,7 +451,7 @@ export async function sendLowStockNudges(db: PrismaClient, now = new Date()): Pr
       if (await channelEnabled(db, r.userId, "sms", now)) {
         const user = await db.user.findUnique({ where: { id: r.userId }, select: { phone: true } });
         const to = user?.phone?.trim();
-        if (to) await getSmsProvider().send({ to, body: `Docbook: ${title}. ${body}`, channel: "sms" });
+        if (to) await getSmsProvider().send({ to, body: `${await getSmsBrand(db)}: ${title}. ${body}`, channel: "sms" });
       }
     } catch {
       /* best effort */

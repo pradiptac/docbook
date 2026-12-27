@@ -105,7 +105,7 @@ export default function PlanCertificateScreen() {
               </View>
               <Text
                 style={[type.caption, { color: colors.muted }]}
-              >{`Issued ${c.issuedLabel} · Docbook`}</Text>
+              >{`Issued ${c.issuedLabel} · DoctorX`}</Text>
             </Panel>
             <Button
               label="Print or save as PDF"

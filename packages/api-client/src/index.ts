@@ -437,7 +437,7 @@ export function createApiClient(options: ApiClientOptions) {
     },
 
     /**
-     * One-time link (60 s, single use) that opens a Docbook page signed in, in
+     * One-time link (60 s, single use) that opens a DoctorX page signed in, in
      * an in-app browser. The server sets the HttpOnly session cookie itself.
      */
     async createWebHandoff(next: string) {

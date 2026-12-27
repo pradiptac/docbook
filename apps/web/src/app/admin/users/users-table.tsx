@@ -357,7 +357,7 @@ export function AdminUsersTable({
                   Log in as {loginAs.name}?
                 </Dialog.Title>
                 <Dialog.Description className="mt-1 text-sm text-muted-foreground">
-                  You&rsquo;ll see Docbook as {loginAs.email} sees it and can edit their data on their behalf. A
+                  You&rsquo;ll see DoctorX as {loginAs.email} sees it and can edit their data on their behalf. A
                   bar at the top shows who you are logged in as, with a button to return to admin. The session
                   ends after one hour and is recorded in the audit log.
                 </Dialog.Description>

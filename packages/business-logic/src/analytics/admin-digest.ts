@@ -118,7 +118,7 @@ export function adminDigestText(
 ): string {
   const base = appUrl.replace(/\/$/, "");
   const lines = [
-    `Docbook week ${formatDateKey(d.range.from)} to ${formatDateKey(d.range.to)}`,
+    `DoctorX week ${formatDateKey(d.range.from)} to ${formatDateKey(d.range.to)}`,
     "",
     "The week in numbers (change vs the week before):",
     `- Visitors: ${d.totals.visitors.toLocaleString("en-IN")} (${fmtChange(d.change.visitors)})`,
@@ -229,7 +229,7 @@ export async function buildAdminDigest(db: PrismaClient, now = new Date()) {
   const digest = { range, totals, change: changeOut, alerts, zeroSearches: z.top };
   return {
     ...digest,
-    subject: `Docbook weekly: ${totals.bookings} bookings, ${alerts.length ? plural(alerts.length, "alert", "alerts") : "no alerts"}`,
+    subject: `DoctorX weekly: ${totals.bookings} bookings, ${alerts.length ? plural(alerts.length, "alert", "alerts") : "no alerts"}`,
     text: adminDigestText(digest, appUrl()),
   };
 }

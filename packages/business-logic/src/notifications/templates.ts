@@ -12,12 +12,12 @@ export type AppointmentEmailContext = {
 
 export function appointmentConfirmedEmail(ctx: AppointmentEmailContext) {
   const when = formatIst(ctx.startsAt);
-  const where = ctx.locationLabel?.trim() || "As listed on Docbook";
+  const where = ctx.locationLabel?.trim() || "As listed on DoctorX";
   const subject = `Appointment confirmed with ${ctx.doctorName}`;
   const text = [
     `Hi ${ctx.patientName},`,
     "",
-    `Your Docbook appointment is confirmed.`,
+    `Your DoctorX appointment is confirmed.`,
     "",
     `Doctor: ${ctx.doctorName}`,
     `When: ${when} (IST)`,
@@ -25,13 +25,13 @@ export function appointmentConfirmedEmail(ctx: AppointmentEmailContext) {
     "",
     ctx.appUrl ? `Manage visits: ${ctx.appUrl.replace(/\/$/, "")}/patient/appointments` : null,
     "",
-    "— Docbook",
+    "— DoctorX",
   ]
     .filter((line) => line !== null)
     .join("\n");
 
   const html = `<p>Hi ${escapeHtml(ctx.patientName)},</p>
-<p>Your Docbook appointment is <strong>confirmed</strong>.</p>
+<p>Your DoctorX appointment is <strong>confirmed</strong>.</p>
 <ul>
 <li><strong>Doctor:</strong> ${escapeHtml(ctx.doctorName)}</li>
 <li><strong>When:</strong> ${escapeHtml(when)} (IST)</li>
@@ -42,7 +42,7 @@ ${
     ? `<p><a href="${escapeHtml(ctx.appUrl.replace(/\/$/, ""))}/patient/appointments">Manage visits</a></p>`
     : ""
 }
-<p>— Docbook</p>`;
+<p>— DoctorX</p>`;
 
   return { subject, text, html };
 }
@@ -53,7 +53,7 @@ export function appointmentCancelledEmail(ctx: AppointmentEmailContext) {
   const text = [
     `Hi ${ctx.patientName},`,
     "",
-    `Your Docbook appointment was cancelled.`,
+    `Your DoctorX appointment was cancelled.`,
     "",
     `Doctor: ${ctx.doctorName}`,
     `When: ${when} (IST)`,
@@ -61,13 +61,13 @@ export function appointmentCancelledEmail(ctx: AppointmentEmailContext) {
     "",
     ctx.appUrl ? `Book again: ${ctx.appUrl.replace(/\/$/, "")}/search` : null,
     "",
-    "— Docbook",
+    "— DoctorX",
   ]
     .filter((line) => line !== null)
     .join("\n");
 
   const html = `<p>Hi ${escapeHtml(ctx.patientName)},</p>
-<p>Your Docbook appointment was <strong>cancelled</strong>.</p>
+<p>Your DoctorX appointment was <strong>cancelled</strong>.</p>
 <ul>
 <li><strong>Doctor:</strong> ${escapeHtml(ctx.doctorName)}</li>
 <li><strong>When:</strong> ${escapeHtml(when)} (IST)</li>
@@ -78,7 +78,7 @@ ${
     ? `<p><a href="${escapeHtml(ctx.appUrl.replace(/\/$/, ""))}/search">Find care</a></p>`
     : ""
 }
-<p>— Docbook</p>`;
+<p>— DoctorX</p>`;
 
   return { subject, text, html };
 }

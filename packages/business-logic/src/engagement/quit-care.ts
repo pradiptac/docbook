@@ -678,7 +678,7 @@ export const QUIT_CAMP_TEMPLATE = {
   summary:
     "Free help to stop smoking, bidi, gutka or khaini: a dependence check, a quit date and follow-up calls",
   details:
-    "Meet a doctor for a short talk about your tobacco use and a simple dependence check. Together you pick a quit date and make a plan in the Docbook app: a daily tick, money saved and help when a craving comes. Our team calls you in the first weeks to see how it is going. Family members are welcome. Free quitline: 1800-11-2356.",
+    "Meet a doctor for a short talk about your tobacco use and a simple dependence check. Together you pick a quit date and make a plan in the DoctorX app: a daily tick, money saved and help when a craving comes. Our team calls you in the first weeks to see how it is going. Family members are welcome. Free quitline: 1800-11-2356.",
   audience: "Anyone who smokes or chews tobacco, and their family",
 } as const;
 

@@ -419,7 +419,7 @@ function ChallengeItem({
   const yesterdayOpen =
     c.me.canYesterday && c.me.dots.some((x) => x.state === "open");
   const share = async () => {
-    const text = `Join my "${c.title}" challenge on Docbook with code ${c.joinCode}`;
+    const text = `Join my "${c.title}" challenge on DoctorX with code ${c.joinCode}`;
     if (typeof navigator.share === "function") {
       await navigator.share({ text }).catch(() => null);
     } else {

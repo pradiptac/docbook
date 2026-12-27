@@ -110,11 +110,11 @@ export async function inviteDoctorAssistant(
   const sent = await (options.email ?? getEmailProvider())
     .send({
       to: email,
-      subject: `${doctorName} invited you to Docbook as their assistant`,
+      subject: `${doctorName} invited you to DoctorX as their assistant`,
       text: [
         `Hello${name ? ` ${name}` : ""},`,
         "",
-        `${doctorName} has invited you to help run their practice on Docbook.`,
+        `${doctorName} has invited you to help run their practice on DoctorX.`,
         `You will be able to: ${permissions.map((p) => ASSISTANT_PERMISSION_LABEL[p].label.toLowerCase()).join(", ")}.`,
         "",
         `Accept the invitation: ${inviteUrl}`,

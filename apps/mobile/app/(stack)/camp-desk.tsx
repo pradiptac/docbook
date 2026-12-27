@@ -97,10 +97,10 @@ function ReadingForm({
       {a.hasAccount ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <Switch value={consent} onValueChange={setConsent} accessibilityLabel="Agrees to save to health record" />
-          <Text style={[type.subhead, { color: colors.ink, flex: 1 }]}>{`${a.name} agrees to save these readings to their Docbook health record.`}</Text>
+          <Text style={[type.subhead, { color: colors.ink, flex: 1 }]}>{`${a.name} agrees to save these readings to their DoctorX health record.`}</Text>
         </View>
       ) : (
-        <Muted>No Docbook account, so the readings stay with this camp.</Muted>
+        <Muted>No DoctorX account, so the readings stay with this camp.</Muted>
       )}
       <ButtonRow>
         <Button label="Save readings" onPress={() => void save()} loading={busy} disabled={busy} flex />

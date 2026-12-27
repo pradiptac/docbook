@@ -3,7 +3,7 @@ import type { MessageTree } from "./en";
 /** Complete hi catalog. */
 export const hi: MessageTree = {
   common: {
-    brand: "Docbook",
+    brand: "DoctorX",
     loading: "लोड हो रहा है…",
     back: "वापस",
     continue: "आगे बढ़ें",
@@ -165,7 +165,7 @@ export const hi: MessageTree = {
     nextDoctors: "अगले डॉक्टर",
     supportLink: "सहायता",
     apiDocs: "API दस्तावेज़",
-    rights: "© Docbook",
+    rights: "© DoctorX",
   },
   auth: {
     welcomeBack: "वापसी पर स्वागत है",
@@ -378,7 +378,7 @@ export const hi: MessageTree = {
   theme: {
     title: "थीम",
     change: "थीम बदलें",
-    teal: "Docbook Teal",
+    teal: "DoctorX Teal",
     tealDesc: "न्यूट्रल सरफेस पर क्लिनिकल टील एक्सेंट",
     mono: "Astryx Mono",
     monoDesc: "नियर-ब्लैक एक्सेंट, मोनोक्रोम क्रोम",
@@ -390,7 +390,7 @@ export const hi: MessageTree = {
     darkDesc: "गहरे चारकोल सरफेस पर सायन एक्सेंट",
     colourTitle: "रंग थीम",
     colourHint: "अपनी पसंद के रंग चुनें। यह आपके खाते में सहेजा जाता है और ऐप में भी लागू होता है।",
-    cTeal: "डॉकबुक टील",
+    cTeal: "DoctorX टील",
     cWhite: "मिनिमल व्हाइट",
     cPeach: "पेस्टल पीच",
     cCharcoal: "स्लीक चारकोल",

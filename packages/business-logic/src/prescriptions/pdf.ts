@@ -148,7 +148,7 @@ export async function renderPrescriptionPdf(
   const doc = await PDFDocument.create();
   doc.setTitle(pdfSafe(`${cert ? cert.title : "Prescription"} ${s.rxNumber ?? ""} - ${s.patient.name}`));
   doc.setAuthor(pdfSafe(s.doctor.name));
-  doc.setCreator("Docbook");
+  doc.setCreator("DoctorX");
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const accent = hexColor(s.letterhead.color);
@@ -541,7 +541,7 @@ export async function renderPrescriptionPdf(
       .filter(Boolean)
       .join("   ·   ");
     const lines = wrap(
-      left || "Issued through Docbook",
+      left || "Issued through DoctorX",
       regular,
       7.5,
       W - 2 * M - 70,

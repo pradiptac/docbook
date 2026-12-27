@@ -110,7 +110,7 @@ Set these before a real deploy (local/dev may omit and use console/sandbox provi
 | `DOCBOOK_CORS_ORIGINS` | Partner browsers | Also seeds Better Auth `trustedOrigins` |
 | `REDIS_URL` | Workers / distributed limits | Optional |
 
-Cursor Apps → [App Secrets](https://cursor.com/dashboard/apps/security/secrets) for values bound to a published Docbook app. Never paste secrets into chat.
+Cursor Apps → [App Secrets](https://cursor.com/dashboard/apps/security/secrets) for values bound to a published DoctorX app. Never paste secrets into chat.
 
 ## Mobile / EAS
 

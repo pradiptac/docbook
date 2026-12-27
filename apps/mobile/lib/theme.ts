@@ -91,7 +91,7 @@ const light = (p: Omit<Palette, "danger" | "dangerSoft" | "amber" | "amberSoft" 
 export const THEMES: ThemeDef[] = [
   {
     key: "docbook-teal",
-    name: "Docbook teal",
+    name: "DoctorX teal",
     dark: false,
     colors: light({
       bg: "#e2f4f0",

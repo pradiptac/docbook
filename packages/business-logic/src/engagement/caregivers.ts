@@ -78,7 +78,7 @@ export async function requestCaregiverLink(
   if (me.phone === phone) fail("VALIDATION_ERROR", "That is your own number.");
   const patient = await findPatientByPhone(db, phone);
   // Same answer whether or not the number has an account, so this cannot be
-  // used to find out who uses Docbook.
+  // used to find out who uses DoctorX.
   if (!patient || patient.id === caregiverUserId) return { sent: true };
 
   const existing = await db.caregiverLink.findUnique({
@@ -127,8 +127,8 @@ export async function requestCaregiverLink(
   const otp = await requestPhoneOtp(db, {
     phone,
     purpose: "caregiver",
-    body: (code) =>
-      `${who} wants to help manage your Docbook care. If you agree, share this code with them: ${code}. Don't share it otherwise.`,
+    body: (code, brand) =>
+      `${who} wants to help manage your ${brand} care. If you agree, share this code with them: ${code}. Don't share it otherwise.`,
   });
   await notifyUser(
     db,
@@ -329,11 +329,11 @@ export async function listCaregiverLinks(
     select: { id: true, name: true },
   });
   const nameOf = new Map(
-    users.map((u) => [u.id, u.name?.trim() || "Docbook user"]),
+    users.map((u) => [u.id, u.name?.trim() || "DoctorX user"]),
   );
   const dto = (r: (typeof rows)[number], other: string): CaregiverLinkDto => ({
     id: r.id,
-    name: nameOf.get(other) ?? "Docbook user",
+    name: nameOf.get(other) ?? "DoctorX user",
     relation: r.relation,
     relationLabel:
       CAREGIVER_RELATIONS[r.relation as CaregiverRelation] ?? r.relation,
@@ -465,7 +465,7 @@ export async function caringView(
   });
   return {
     linkId: link.id,
-    name: patient.name?.trim() || "Docbook user",
+    name: patient.name?.trim() || "DoctorX user",
     relationLabel:
       CAREGIVER_RELATIONS[link.relation as CaregiverRelation] ?? link.relation,
     doseAlerts: link.doseAlerts,

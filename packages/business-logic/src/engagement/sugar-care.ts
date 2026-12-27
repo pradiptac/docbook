@@ -593,7 +593,7 @@ export const SUGAR_CAMP_TEMPLATE = {
   summary:
     "Free sugar and blood pressure checks, a foot check and simple food advice for diabetes and high BP",
   details:
-    "Get your sugar and blood pressure checked and talk to a doctor about what the numbers mean for you. We look at your feet, explain when to test HbA1c and your eyes, share simple food swaps, and help you start Steady sugar in the Docbook app to keep track at home. Bring your medicines and any recent reports. Family members are welcome.",
+    "Get your sugar and blood pressure checked and talk to a doctor about what the numbers mean for you. We look at your feet, explain when to test HbA1c and your eyes, share simple food swaps, and help you start Steady sugar in the DoctorX app to keep track at home. Bring your medicines and any recent reports. Family members are welcome.",
   audience:
     "Anyone with diabetes or high blood pressure, or a family history of them",
 } as const;

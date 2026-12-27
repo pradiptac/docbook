@@ -210,7 +210,7 @@ export async function notifyAppointmentConfirmed(
         patientName: patient.name || "there",
         doctorName,
         when: formatIst(appointment.startsAt),
-        where: locationLabel(appointment) || "As listed on Docbook",
+        where: locationLabel(appointment) || "As listed on DoctorX",
         appUrl: appUrl(),
       },
       fallback,

@@ -26,7 +26,7 @@ Every value can also come from the environment: `STORAGE_PROVIDER=s3`, `S3_BUCKE
 
 `<folder>/<patient user id>/<time>-<hash>-<id>-<file name>`, for example `prescriptions/abc123/1797690710344-5a83…-prescription.pdf`.
 
-- The bucket stays private. Docbook checks who may open a file (the patient, or a doctor they shared it with) and streams it; it never hands out bucket links.
+- The bucket stays private. DoctorX checks who may open a file (the patient, or a doctor they shared it with) and streams it; it never hands out bucket links.
 - AWS uploads ask for server-side encryption (AES-256). Other providers encrypt by default.
 - Files saved before a switch keep working: S3 keys are stored as `s3:<bucket>/<path>`, older keys still read from disk. Moving old files into the bucket is a separate, manual copy.
 - Doctor photos, clinic logos, CMS images and invoices stay on local storage.

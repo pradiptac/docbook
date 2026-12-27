@@ -3,7 +3,7 @@ import type { MessageTree } from "./en";
 /** Complete ml catalog. */
 export const ml: MessageTree = {
   common: {
-    brand: "Docbook",
+    brand: "DoctorX",
     loading: "ലോഡ് ചെയ്യുന്നു…",
     back: "തിരികെ",
     continue: "തുടരുക",
@@ -165,7 +165,7 @@ export const ml: MessageTree = {
     nextDoctors: "അടുത്ത ഡോക്ടർമാർ",
     supportLink: "പിന്തുണ",
     apiDocs: "API ഡോക്യുമെന്റേഷൻ",
-    rights: "© Docbook",
+    rights: "© DoctorX",
   },
   auth: {
     welcomeBack: "വീണ്ടും സ്വാഗതം",
@@ -378,7 +378,7 @@ export const ml: MessageTree = {
   theme: {
     title: "Theme",
     change: "Change theme",
-    teal: "Docbook Teal",
+    teal: "DoctorX Teal",
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
@@ -390,7 +390,7 @@ export const ml: MessageTree = {
     darkDesc: "ഇരുണ്ട ചാർക്കോൾ പ്രതലത്തിൽ സയാൻ ആക്സന്റ്",
     colourTitle: "നിറ തീം",
     colourHint: "നിങ്ങൾക്ക് ഇഷ്ടമുള്ള നിറങ്ങൾ തിരഞ്ഞെടുക്കുക. ഇത് നിങ്ങളുടെ അക്കൗണ്ടിൽ സൂക്ഷിക്കുകയും ആപ്പിലും ഉപയോഗിക്കുകയും ചെയ്യും.",
-    cTeal: "ഡോക്ബുക്ക് ടീൽ",
+    cTeal: "DoctorX ടീൽ",
     cWhite: "മിനിമൽ വൈറ്റ്",
     cPeach: "പാസ്റ്റൽ പീച്ച്",
     cCharcoal: "സ്ലീക്ക് ചാർക്കോൾ",

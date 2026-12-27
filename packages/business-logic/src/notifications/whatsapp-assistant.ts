@@ -226,7 +226,7 @@ export function waStatusLabel(status: string): string {
 
 // ── replies (short, plain, no emoji) ───────────────────────────────────
 
-export function waMenuText(platform = "Docbook"): string {
+export function waMenuText(platform = "DoctorX"): string {
   return [
     `${platform}: how can we help?`,
     "1 Find a doctor",

@@ -3,7 +3,7 @@ import type { MessageTree } from "./en";
 /** Complete te catalog. */
 export const te: MessageTree = {
   common: {
-    brand: "Docbook",
+    brand: "DoctorX",
     loading: "లోడ్ అవుతోంది…",
     back: "వెనుకకు",
     continue: "కొనసాగించు",
@@ -165,7 +165,7 @@ export const te: MessageTree = {
     nextDoctors: "తదుపరి వైద్యులు",
     supportLink: "మద్దతు",
     apiDocs: "API డాక్యుమెంటేషన్",
-    rights: "© Docbook",
+    rights: "© DoctorX",
   },
   auth: {
     welcomeBack: "తిరిగి స్వాగతం",
@@ -378,7 +378,7 @@ export const te: MessageTree = {
   theme: {
     title: "Theme",
     change: "Change theme",
-    teal: "Docbook Teal",
+    teal: "DoctorX Teal",
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
@@ -390,7 +390,7 @@ export const te: MessageTree = {
     darkDesc: "లోతైన చార్‌కోల్ ఉపరితలాలపై సయాన్ యాక్సెంట్",
     colourTitle: "రంగు థీమ్",
     colourHint: "మీకు నచ్చిన రంగులను ఎంచుకోండి. ఇది మీ ఖాతాలో సేవ్ అవుతుంది మరియు యాప్‌లో కూడా ఉపయోగపడుతుంది.",
-    cTeal: "డాక్‌బుక్ టీల్",
+    cTeal: "DoctorX టీల్",
     cWhite: "మినిమల్ వైట్",
     cPeach: "పాస్టెల్ పీచ్",
     cCharcoal: "స్లీక్ చార్‌కోల్",

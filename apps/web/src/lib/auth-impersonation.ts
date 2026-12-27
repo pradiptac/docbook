@@ -8,7 +8,7 @@ import { homePathForRoles } from "@/lib/role-home";
 /**
  * "Log in as": a platform admin opens a short session as a patient, doctor or
  * clinic user to fix data for them. Modelled on Better Auth's admin plugin, but
- * the permission check uses Docbook's own UserRole table.
+ * the permission check uses DoctorX's own UserRole table.
  *
  * - Only SUPER_ADMIN may start it, never for another SUPER_ADMIN, never nested.
  * - The admin's own session token is kept in a signed, httpOnly cookie and

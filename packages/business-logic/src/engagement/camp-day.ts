@@ -22,7 +22,7 @@ import { notifyUser } from "./inbox";
  * Plan K2: the camp desk on the day. The host checks people in by the code on
  * their booking (typed or scanned from the QR), adds walk-ins, and enters
  * readings: BP, sugar, height and weight (BMI is worked out). With the
- * person's agreement the readings go on their Docbook health record. A
+ * person's agreement the readings go on their DoctorX health record. A
  * reading outside the usual range is marked gently, and the patient is asked
  * to book a follow-up.
  */
@@ -591,7 +591,7 @@ function takenBy(host: Host, actorName: string | null) {
 
 /**
  * Save (or correct) a person's readings. With their agreement, and when they
- * have a Docbook account, the readings also go on their health record, where
+ * have a DoctorX account, the readings also go on their health record, where
  * the doctor and clinic see them too. The patient is told once that the
  * readings are ready.
  */

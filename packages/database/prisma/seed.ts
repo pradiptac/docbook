@@ -616,14 +616,14 @@ async function main() {
       channel: "EMAIL" as const,
       subject: "Appointment confirmed with {{doctorName}}",
       bodyText:
-        "Hi {{patientName}},\n\nYour Docbook appointment is confirmed.\n\nDoctor: {{doctorName}}\nWhen: {{when}} (IST)\nWhere: {{where}}\n\n— Docbook",
+        "Hi {{patientName}},\n\nYour DoctorX appointment is confirmed.\n\nDoctor: {{doctorName}}\nWhen: {{when}} (IST)\nWhere: {{where}}\n\n— DoctorX",
     },
     {
       key: "appointment_cancelled",
       channel: "EMAIL" as const,
       subject: "Appointment cancelled with {{doctorName}}",
       bodyText:
-        "Hi {{patientName}},\n\nYour Docbook appointment was cancelled.\n\nDoctor: {{doctorName}}\nWhen: {{when}} (IST)\nReason: {{reason}}\n\n— Docbook",
+        "Hi {{patientName}},\n\nYour DoctorX appointment was cancelled.\n\nDoctor: {{doctorName}}\nWhen: {{when}} (IST)\nReason: {{reason}}\n\n— DoctorX",
     },
     {
       key: "appointment_reminder_24h",
@@ -641,13 +641,15 @@ async function main() {
     },
   ];
   for (const t of templates) {
+    const dlt = await prisma.notificationTemplate.findUnique({
+      where: { key_channel: { key: t.key, channel: t.channel } },
+      select: { dltTemplateId: true },
+    });
     await prisma.notificationTemplate.upsert({
       where: { key_channel: { key: t.key, channel: t.channel } },
       create: t,
-      update: {
-        subject: t.subject,
-        bodyText: t.bodyText,
-      },
+      // Text registered with the DLT operator must not change under its id.
+      update: dlt?.dltTemplateId ? {} : { subject: t.subject, bodyText: t.bodyText },
     });
   }
   console.log("seed: notification templates");
@@ -656,7 +658,7 @@ async function main() {
     where: { path: "/" },
     create: {
       path: "/",
-      title: "Docbook",
+      title: "DoctorX",
       description:
         "Discover approved doctors and clinics across India. Book appointments with clear availability.",
     },
@@ -667,7 +669,7 @@ async function main() {
     create: {
       path: "/search",
       title: "Find care",
-      description: "Search approved doctors and clinics on Docbook.",
+      description: "Search approved doctors and clinics on DoctorX.",
     },
     update: {},
   });
@@ -902,7 +904,7 @@ async function main() {
       title: "Frontpage",
       category: "home",
       status: "DRAFT",
-      seoTitle: "Docbook",
+      seoTitle: "DoctorX",
       seoDescription:
         "Discover approved doctors and clinics across India. Book appointments with clear availability.",
       draftData: {
@@ -924,7 +926,7 @@ async function main() {
     },
     update: {
       category: "home",
-      seoTitle: "Docbook",
+      seoTitle: "DoctorX",
       seoDescription:
         "Discover approved doctors and clinics across India. Book appointments with clear availability.",
     },

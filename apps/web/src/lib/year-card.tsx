@@ -9,7 +9,7 @@ export async function yearCardImage(input: {
   stats: YearStat[];
 }) {
   const branding = await loadPlatformBranding();
-  const brand = branding.platformName || "Docbook";
+  const brand = branding.platformName || "DoctorX";
   const tones = [
     "#E6F4F1",
     "#EAF2FB",

@@ -3,7 +3,7 @@ import type { MessageTree } from "./en";
 /** Complete ta catalog. */
 export const ta: MessageTree = {
   common: {
-    brand: "Docbook",
+    brand: "DoctorX",
     loading: "ஏற்றுகிறது…",
     back: "பின்செல்",
     continue: "தொடரவும்",
@@ -165,7 +165,7 @@ export const ta: MessageTree = {
     nextDoctors: "அடுத்த மருத்துவர்கள்",
     supportLink: "ஆதரவு",
     apiDocs: "API ஆவணங்கள்",
-    rights: "© Docbook",
+    rights: "© DoctorX",
   },
   auth: {
     welcomeBack: "மீண்டும் வரவேற்கிறோம்",
@@ -378,7 +378,7 @@ export const ta: MessageTree = {
   theme: {
     title: "Theme",
     change: "Change theme",
-    teal: "Docbook Teal",
+    teal: "DoctorX Teal",
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
@@ -390,7 +390,7 @@ export const ta: MessageTree = {
     darkDesc: "ஆழ்ந்த கரி மேற்பரப்பில் சயன் உச்சரிப்பு",
     colourTitle: "வண்ணத் தீம்",
     colourHint: "உங்களுக்குப் பிடித்த வண்ணங்களைத் தேர்ந்தெடுக்கவும். இது உங்கள் கணக்கில் சேமிக்கப்பட்டு ஆப்பிலும் பயன்படும்.",
-    cTeal: "டாக்புக் டீல்",
+    cTeal: "DoctorX டீல்",
     cWhite: "மினிமல் வெள்ளை",
     cPeach: "பாஸ்டல் பீச்",
     cCharcoal: "ஸ்லீக் சார்கோல்",

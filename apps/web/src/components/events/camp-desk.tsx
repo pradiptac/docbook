@@ -320,7 +320,7 @@ function ReadingForm({
           />
           <span>
             <span className="font-medium">
-              {a.name} agrees to save these readings to their Docbook health
+              {a.name} agrees to save these readings to their DoctorX health
               record.
             </span>{" "}
             <span className="text-muted-foreground">
@@ -331,7 +331,7 @@ function ReadingForm({
       ) : (
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0 text-hue-sky" aria-hidden />
-          No Docbook account, so the readings stay with this camp.
+          No DoctorX account, so the readings stay with this camp.
         </p>
       )}
       {error ? <NoteLine note={{ tone: "error", text: error }} /> : null}

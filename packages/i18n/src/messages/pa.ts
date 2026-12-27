@@ -3,7 +3,7 @@ import type { MessageTree } from "./en";
 /** Complete pa catalog. */
 export const pa: MessageTree = {
   common: {
-    brand: "Docbook",
+    brand: "DoctorX",
     loading: "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
     back: "ਪਿੱਛੇ",
     continue: "ਅੱਗੇ",
@@ -165,7 +165,7 @@ export const pa: MessageTree = {
     nextDoctors: "ਅਗਲੇ ਡਾਕਟਰ",
     supportLink: "ਸਹਾਇਤਾ",
     apiDocs: "API ਦਸਤਾਵੇਜ਼",
-    rights: "© Docbook",
+    rights: "© DoctorX",
   },
   auth: {
     welcomeBack: "ਵਾਪਸੀ ਤੇ ਸੁਆਗਤ",
@@ -378,7 +378,7 @@ export const pa: MessageTree = {
   theme: {
     title: "Theme",
     change: "Change theme",
-    teal: "Docbook Teal",
+    teal: "DoctorX Teal",
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
@@ -390,7 +390,7 @@ export const pa: MessageTree = {
     darkDesc: "ਡੂੰਘੀ ਚਾਰਕੋਲ ਸਤ੍ਹਾ ਉੱਤੇ ਸਾਇਆਨ ਐਕਸੈਂਟ",
     colourTitle: "ਰੰਗ ਥੀਮ",
     colourHint: "ਆਪਣੇ ਪਸੰਦ ਦੇ ਰੰਗ ਚੁਣੋ। ਇਹ ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਐਪ ਵਿੱਚ ਵੀ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।",
-    cTeal: "ਡੌਕਬੁੱਕ ਟੀਲ",
+    cTeal: "DoctorX ਟੀਲ",
     cWhite: "ਮਿਨੀਮਲ ਵਾਈਟ",
     cPeach: "ਪੇਸਟਲ ਪੀਚ",
     cCharcoal: "ਸਲੀਕ ਚਾਰਕੋਲ",

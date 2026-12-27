@@ -102,7 +102,7 @@ async function Summary({ params }: { params: Promise<{ token: string }> }) {
       </section>
 
       <footer className="border-t border-border pt-3 text-xs text-muted-foreground">
-        Shared from Docbook. This link expires on {until}. Information was entered by the patient and their doctors; check
+        Shared from DoctorX. This link expires on {until}. Information was entered by the patient and their doctors; check
         anything important with the patient.
       </footer>
     </div>

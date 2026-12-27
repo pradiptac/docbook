@@ -21,7 +21,7 @@ export function todayLongLabel(now = new Date()): string {
   return `${weekday}, ${formatDate(now)}`;
 }
 
-/** Words that mark a placeholder account name ("Docbook Admin", "Test User"). */
+/** Words that mark a placeholder account name ("DoctorX Admin", "Test User"). */
 const PLACEHOLDER_NAME_WORDS = new Set([
   "admin",
   "administrator",
@@ -32,6 +32,7 @@ const PLACEHOLDER_NAME_WORDS = new Set([
   "user",
   "demo",
   "staff",
+  "doctorx",
   "docbook",
 ]);
 

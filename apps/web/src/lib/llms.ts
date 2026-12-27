@@ -19,7 +19,7 @@ export async function renderLlms(full: boolean): Promise<string | null> {
       .catch(() => []),
   ]);
   return buildLlmsTxt({
-    name: branding.platformName || "Docbook",
+    name: branding.platformName || "DoctorX",
     baseUrl: siteUrl(),
     summary: seo.llmsSummary,
     tagline: branding.tagline,

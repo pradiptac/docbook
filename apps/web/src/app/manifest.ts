@@ -4,7 +4,7 @@ import { loadPlatformBranding } from "@/lib/platform-branding";
 /** Installable web app manifest, named after the configured platform. */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const branding = await loadPlatformBranding();
-  const name = branding.platformName?.trim() || "Docbook";
+  const name = branding.platformName?.trim() || "DoctorX";
   return {
     name,
     short_name: name.length > 12 ? name.slice(0, 12) : name,

@@ -184,7 +184,7 @@ async function findDoctorsReply(db: PrismaClient, query: string, city: string): 
 type Outcome = { status: string; reply: string; holdId?: string; error?: string };
 
 const NO_ACCOUNT =
-  "We could not find a Docbook account with this verified number. Sign in on the app or website and verify your phone, then try again.";
+  "We could not find a DoctorX account with this verified number. Sign in on the app or website and verify your phone, then try again.";
 
 async function handleIntent(
   db: PrismaClient,

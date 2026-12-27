@@ -424,7 +424,7 @@ export function buildOpenApiDocument(options?: {
   return withCatalog({
     openapi: "3.1.0",
     info: {
-      title: "Docbook API",
+      title: "DoctorX API",
       version: "1.4.0",
       description:
         "Multi-tenant doctor discovery, booking, clinic SaaS, partner integrations, and admin APIs. Schemas from `@docbook/validation` (D-025/D-045/D-053). See docs/INTEGRATIONS.md.",

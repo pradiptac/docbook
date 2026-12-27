@@ -1,4 +1,4 @@
-# Docbook installation manual
+# DoctorX installation manual
 
 India-first doctor discovery, appointment booking, and clinic SaaS.
 

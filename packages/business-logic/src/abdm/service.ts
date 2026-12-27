@@ -53,7 +53,7 @@ export async function linkPatientAbha(
     if (taken) {
       throw new AuthorizationError(
         "ABHA_IN_USE",
-        "This ABHA number is already linked to another Docbook account.",
+        "This ABHA number is already linked to another DoctorX account.",
         409,
       );
     }

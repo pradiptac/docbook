@@ -589,7 +589,7 @@ export const BREATHE_CAMP_TEMPLATE = {
   summary:
     "Free help for asthma, COPD and long coughs: a peak flow test, an inhaler check and a written action plan",
   details:
-    "Meet a doctor about wheeze, breathlessness or a cough that won't go away. We measure your peak flow, watch how you use your inhaler and show the right steps, and make a simple green, amber and red action plan with you in the Docbook app. Bring your inhalers and any old prescriptions. Family members are welcome.",
+    "Meet a doctor about wheeze, breathlessness or a cough that won't go away. We measure your peak flow, watch how you use your inhaler and show the right steps, and make a simple green, amber and red action plan with you in the DoctorX app. Bring your inhalers and any old prescriptions. Family members are welcome.",
   audience:
     "Anyone with asthma, COPD, wheeze or a long cough, and their family",
 } as const;

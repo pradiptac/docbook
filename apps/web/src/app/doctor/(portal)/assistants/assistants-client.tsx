@@ -195,7 +195,7 @@ export function AssistantsClient({
             </button>
             <a
               className="uv-btn-secondary h-9 gap-1.5 px-3 text-sm"
-              href={`https://wa.me/?text=${encodeURIComponent(`Join my practice on Docbook as my assistant: ${sent.url}`)}`}
+              href={`https://wa.me/?text=${encodeURIComponent(`Join my practice on DoctorX as my assistant: ${sent.url}`)}`}
               target="_blank"
               rel="noreferrer"
             >

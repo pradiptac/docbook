@@ -154,7 +154,7 @@ export type CitySuggestion = {
 
 /**
  * City field suggestions: cities (or PIN codes, when digits are typed) where
- * Docbook has clinics or doctor chambers, plus large Indian cities. Matches
+ * DoctorX has clinics or doctor chambers, plus large Indian cities. Matches
  * anywhere in the name once 3 characters are typed.
  */
 export async function suggestCities(

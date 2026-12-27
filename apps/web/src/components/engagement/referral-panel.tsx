@@ -10,7 +10,7 @@ import type {
 import { formatDate } from "@/lib/format-ist";
 import { REF_STATUS, URGENCY } from "@/components/engagement/referral-status";
 
-/** Consult: refer this patient to another doctor on Docbook. */
+/** Consult: refer this patient to another doctor on DoctorX. */
 export function ReferralPanel({
   appointmentId,
   enabled,
@@ -245,7 +245,7 @@ function ReferForm({
               </ul>
             ) : (
               <p className="text-xs text-muted-foreground">
-                No matching doctors on Docbook.
+                No matching doctors on DoctorX.
               </p>
             )
           ) : null}

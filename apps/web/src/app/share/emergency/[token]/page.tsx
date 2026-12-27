@@ -206,7 +206,7 @@ async function Card({ params }: { params: Promise<{ token: string }> }) {
       ) : null}
 
       <p className="text-center text-xs text-muted-foreground">
-        Kept up to date by {c.name.split(" ")[0]} on Docbook · last changed{" "}
+        Kept up to date by {c.name.split(" ")[0]} on DoctorX · last changed{" "}
         {formatDate(c.updatedAt)}. The owner is told when this card is opened.
       </p>
     </div>

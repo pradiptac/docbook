@@ -5,7 +5,7 @@ import { Mic, MicOff } from "lucide-react";
 
 /**
  * Voice dictation with the browser's own speech recognition (Chrome, Edge,
- * Safari). Nothing is recorded or sent to Docbook: the words go straight
+ * Safari). Nothing is recorded or sent to DoctorX: the words go straight
  * into the field. Hidden where the browser can't do it.
  */
 

@@ -120,7 +120,7 @@ async function PatientHomeContent() {
   }
 
   const brand =
-    (await loadPlatformBranding()).platformName?.trim() || "Docbook";
+    (await loadPlatformBranding()).platformName?.trim() || "DoctorX";
 
   const isPatient = ctx.roles.includes("PATIENT");
   const [myDoctors, followUps, familyDueList, pointsCfg, today] = await Promise.all([
