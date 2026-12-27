@@ -18,6 +18,27 @@ export type MessageTree = {
     account: string;
     home: string;
     search: string;
+    quickAdd: string;
+    quickAddClose: string;
+    quickActions: string;
+    nextUp: string;
+    qaBookVisit: string;
+    qaAddReading: string;
+    qaAddMedicine: string;
+    qaEmergencyCard: string;
+    qaWalkIn: string;
+    qaWriteRx: string;
+    qaSchedule: string;
+    qaPatients: string;
+    qaMessages: string;
+    qaSugarCare: string;
+    qaJointCare: string;
+    qaFrontDesk: string;
+    qaDayClose: string;
+    qaReports: string;
+    qaDoctors: string;
+    qaStaff: string;
+    qaAppointments: string;
   };
   home: {
     headline: string;
@@ -2335,6 +2356,27 @@ export const en: MessageTree = {
     account: "Account",
     home: "Home",
     search: "Search",
+    quickAdd: "Quick add",
+    quickAddClose: "Close quick add",
+    quickActions: "Quick actions",
+    nextUp: "Next up",
+    qaBookVisit: "Book a visit",
+    qaAddReading: "Add a reading",
+    qaAddMedicine: "Add a medicine",
+    qaEmergencyCard: "Emergency card",
+    qaWalkIn: "New walk-in",
+    qaWriteRx: "Write prescription",
+    qaSchedule: "Schedule",
+    qaPatients: "Patients",
+    qaMessages: "Messages",
+    qaSugarCare: "Sugar care",
+    qaJointCare: "Joint care",
+    qaFrontDesk: "Front desk",
+    qaDayClose: "Day close",
+    qaReports: "Reports",
+    qaDoctors: "Doctors",
+    qaStaff: "Staff",
+    qaAppointments: "Appointments",
   },
   home: {
     headline: "Search doctors and clinics, then book",

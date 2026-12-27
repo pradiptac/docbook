@@ -2,8 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Fragment } from "react";
 import {
+  CalendarCheck,
+  CalendarClock,
   CalendarDays,
+  FilePenLine,
+  UserPlus,
+  Banknote,
   Home,
   LayoutDashboard,
   Settings,
@@ -11,6 +17,8 @@ import {
   CalendarX2,
 } from "lucide-react";
 import type { NavArea } from "./nav-config";
+import { useT } from "@/components/i18n/locale-provider";
+import { TabQuickAdd, type QuickAddItem } from "./tab-quick-add";
 
 type Tab = {
   href: string;
@@ -111,14 +119,35 @@ export function PortalTabBar({
   assistant?: boolean;
 }) {
   const pathname = usePathname() ?? "/";
+  const t = useT();
   const tabs = area === "doctor" ? (assistant ? ASSISTANT_TABS : DOCTOR_TABS) : CLINIC_TABS;
+  const quickAdd: QuickAddItem[] =
+    area === "clinic"
+      ? [
+          { href: "/clinic/front-desk", label: t("nav.qaWalkIn"), icon: UserPlus, hue: "teal" },
+          { href: "/clinic/appointments", label: t("portal.opdQueue"), icon: CalendarCheck, hue: "sky" },
+          { href: "/clinic/patients", label: t("nav.qaPatients"), icon: Users, hue: "lavender" },
+          { href: "/clinic/day-close", label: t("nav.qaDayClose"), icon: Banknote, hue: "amber" },
+        ]
+      : assistant
+        ? [
+            { href: "/doctor/appointments", label: t("nav.qaWalkIn"), icon: UserPlus, hue: "teal" },
+            { href: "/doctor/schedule-exceptions", label: t("nav.qaSchedule"), icon: CalendarClock, hue: "sky" },
+          ]
+        : [
+            { href: "/doctor/appointments", label: t("nav.qaWalkIn"), icon: UserPlus, hue: "teal" },
+            { href: "/doctor/prescriptions", label: t("nav.qaWriteRx"), icon: FilePenLine, hue: "lavender" },
+            { href: "/doctor/slots", label: t("nav.qaSchedule"), icon: CalendarClock, hue: "sky" },
+            { href: "/doctor/patients", label: t("nav.qaPatients"), icon: Users, hue: "mint" },
+          ];
+  const middle = Math.floor(tabs.length / 2);
 
   return (
-    <nav className="uv-tab-bar md:hidden" data-cols={tabs.length} aria-label="Portal">
-      {tabs.map((tab) => {
+    <nav className="uv-tab-bar md:hidden" data-cols={tabs.length + 1} aria-label="Portal">
+      {tabs.map((tab, i) => {
         const active = tab.match(pathname);
         const Icon = tab.icon;
-        return (
+        const link = (
           <Link
             key={tab.href}
             href={tab.href}
@@ -128,6 +157,14 @@ export function PortalTabBar({
             <Icon className="size-[22px]" aria-hidden />
             <span>{tab.label}</span>
           </Link>
+        );
+        return i === middle ? (
+          <Fragment key={tab.href}>
+            <TabQuickAdd items={quickAdd} label={t("nav.quickAdd")} closeLabel={t("nav.quickAddClose")} />
+            {link}
+          </Fragment>
+        ) : (
+          link
         );
       })}
     </nav>

@@ -22,35 +22,47 @@ export function ColorThemePicker({
     <ul
       role="radiogroup"
       aria-label={t("theme.colourTitle")}
-      className={cn("grid grid-cols-4 gap-1", className)}
+      className={cn("grid max-w-[40rem] grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2", className)}
     >
       {COLOR_THEMES.map((option) => {
         const selected = option.id === colorTheme;
         return (
-          <li key={option.id}>
+          <li key={option.id} className="min-w-0">
             <button
               type="button"
               role="radio"
               aria-checked={selected}
               onClick={() => setColorTheme(option.id, { save: signedIn })}
-              className="db-press flex w-full flex-col items-center gap-1 rounded-[12px] px-1 py-1.5 text-center hover:bg-foreground/6"
+              className={cn(
+                "db-press flex w-full min-w-0 items-center gap-2 rounded-[12px] border px-2 py-1.5 text-start transition-colors",
+                selected
+                  ? "border-brand bg-brand-soft ring-1 ring-brand"
+                  : "border-border bg-card hover:bg-foreground/6",
+              )}
             >
               <span
                 aria-hidden
-                className={cn(
-                  "relative flex size-9 overflow-hidden rounded-full border border-border ring-offset-2 ring-offset-popover",
-                  selected && "ring-2 ring-brand",
-                )}
+                className="relative flex size-7 shrink-0 overflow-hidden rounded-full border border-border"
                 style={{ background: option.swatch[0] }}
               >
                 <span
-                  className="absolute right-0 bottom-0 size-5 rounded-tl-full"
+                  className="absolute right-0 bottom-0 size-4 rounded-tl-full"
                   style={{ background: option.swatch[1] }}
                 />
               </span>
-              <span className={cn("text-[11px] leading-tight", selected ? "font-semibold text-foreground" : "text-muted-foreground")}>
+              <span
+                className={cn(
+                  "min-w-0 flex-1 text-xs leading-tight break-words",
+                  selected ? "font-semibold text-foreground" : "text-muted-foreground",
+                )}
+              >
                 {t(option.labelKey)}
               </span>
+              {selected ? (
+                <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand">
+                  <Check className="size-3" strokeWidth={3} aria-hidden />
+                </span>
+              ) : null}
             </button>
           </li>
         );

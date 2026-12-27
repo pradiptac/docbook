@@ -1,8 +1,11 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { HeartPulse, Pill, Search, ShieldPlus } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
+import { TabQuickAdd, type QuickAddItem } from "./tab-quick-add";
 
 function TabIcon({ name, active }: { name: string; active: boolean }) {
   const stroke = active ? "currentColor" : "currentColor";
@@ -85,11 +88,19 @@ export function MobileTabBar() {
     },
   ];
 
+  const quickAdd: QuickAddItem[] = [
+    { href: "/search", label: t("nav.qaBookVisit"), icon: Search, hue: "teal" },
+    { href: "/patient/health", label: t("nav.qaAddReading"), icon: HeartPulse, hue: "rose" },
+    { href: "/patient/medicines", label: t("nav.qaAddMedicine"), icon: Pill, hue: "lavender" },
+    { href: "/patient/emergency", label: t("nav.qaEmergencyCard"), icon: ShieldPlus, hue: "peach" },
+  ];
+  const middle = Math.floor(tabs.length / 2);
+
   return (
-    <nav className="uv-tab-bar md:hidden" aria-label="Primary">
-      {tabs.map((tab) => {
+    <nav className="uv-tab-bar md:hidden" data-cols={tabs.length + 1} aria-label="Primary">
+      {tabs.map((tab, i) => {
         const active = tab.match(pathname);
-        return (
+        const link = (
           <Link
             key={tab.href}
             href={tab.href}
@@ -99,6 +110,14 @@ export function MobileTabBar() {
             <TabIcon name={tab.key} active={active} />
             <span>{tab.label}</span>
           </Link>
+        );
+        return i === middle ? (
+          <Fragment key={tab.href}>
+            <TabQuickAdd items={quickAdd} label={t("nav.quickAdd")} closeLabel={t("nav.quickAddClose")} />
+            {link}
+          </Fragment>
+        ) : (
+          link
         );
       })}
     </nav>

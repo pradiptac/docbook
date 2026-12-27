@@ -159,7 +159,8 @@ Each companion is a daily helper for one condition. Patients start it themselves
 | Simple mode | Big buttons, a short menu and larger text for older users. A caregiver can switch it on. | `/patient/account` | Simple home | `/me/simple-mode`, `/me/simple-home` | Plan H1, #129, #132 |
 | Read aloud | Reads medicine instructions and visit notes aloud. | Visit and medicine pages | Read-aloud button | — | Plan H2, #130 |
 | Works on weak networks | Saves recent data for offline reading and sends queued actions when back online. | All patient pages | Offline store and outbox | — | Plan H3, #131 |
-| Language and theme | Choose one of 10 languages, a colour theme and dark mode. | `/patient/account`, `/patient/settings` | `account` | `/me/locale`, `/me/color-theme` | #10, #178, #179 |
+| Language and theme | Choose one of 10 languages, a colour theme and dark mode. The web picker is a compact grid of swatch cards (swatch and name side by side, the chosen one ringed with a check), on the account page and in the header palette menu. | `/patient/account`, `/patient/settings`, header palette menu | `account` | `/me/locale`, `/me/color-theme` | #10, #178, #179, web tidy 0.15.84 |
+| Quick add "+" on phone | On a phone-width web page the bottom tab bar is white with a rounded top and a raised round "+" in the middle. It opens a small menu of quick actions: patient (book a visit, add a reading, add a medicine, emergency card), doctor (new walk-in, write prescription, schedule, patients), assistant (new walk-in, schedule), clinic (walk-in, OPD queue, patients, day close). Escape closes it. | Bottom tab bar on `/patient/*`, `/doctor/*`, `/clinic/*` | Raised "+" tab | — | web tidy 0.15.84 |
 
 ---
 
@@ -171,7 +172,7 @@ Doctors use the doctor portal at `/doctor`. A doctor can work from their own cha
 
 | Feature | What it does | Web | Mobile | API | From |
 | --- | --- | --- | --- | --- | --- |
-| Dashboard and morning brief | Today at a glance; a 7 am "your day" notice. | `/doctor` | `doctor-home` tab | `/doctors/me/morning-brief` | Plan D3, #116 |
+| Dashboard and morning brief | Today at a glance: greeting with today's date, today's numbers, the next patient with date and time pills, today's queue, quick action tiles (day queue, write prescription, schedule, patients, messages, sugar care, joint care, analytics); a 7 am "your day" notice. | `/doctor` | `doctor-home` tab | `/doctors/me/morning-brief` | Plan D3, #116, web tidy 0.15.84 |
 | Day queue | Today's patients by place; check in, start, complete, no-show; book for a patient; take a break and handle affected visits. | `/doctor/appointments`, `/doctor/queue` | `doctor-appointments` tab | `/doctors/me/appointments`, `/appointments/{id}/queue`, `/appointments/book-for-patient`, `/me/break` | MVP, #58, #92 |
 | Prepare for the day | Pre-visit brief per patient with diary summary and no-show risk. | `/doctor/prep` | — | `/doctors/me/prep`, `/doctors/me/visit-brief` | #107 |
 | Consult workspace | Write the visit note (templates by complaint, voice dictation), prescription, leaflets and voice message. | `/doctor/consult/[id]` | `consult/[id]` | `/appointments/{id}/visit-note`, `/doctors/me/note-templates` | #52, #107, Plan E2 |
@@ -238,7 +239,7 @@ Clinic owners and staff use `/clinic`. Staff see only the items the owner allows
 
 | Feature | What it does | Web | Mobile | API | From |
 | --- | --- | --- | --- | --- | --- |
-| Dashboard | Today's numbers and to-dos; onboarding checklist. | `/clinic` | Home | `/clinics/me/*` | MVP, #36 |
+| Dashboard | Greeting with today's date, today's numbers, the next patient with date and time pills, today's queue, quick action tiles (front desk, OPD queue, patients, day close, doctors and staff for owners, reports), branches and to-dos; onboarding checklist. | `/clinic` | Home | `/clinics/me/*` | MVP, #36, web tidy 0.15.84 |
 | Front desk | Check-in, walk-ins, payments at the desk, no-show risk badges. | `/clinic/front-desk` | `front-desk` tab | `/clinics/me/front-desk`, `/appointments/walk-ins` | #53, #108 |
 | OPD queue | Queue across doctors and branches; running late. | `/clinic/appointments` | `clinic-queue` tab | `/clinics/me/appointments`, `/clinics/me/running-late` | MVP |
 | OPD counters | Token counters for the waiting room. Owner. | `/clinic/opd-counters` | Web view | `/clinics/me/opd-counters` | MVP |
