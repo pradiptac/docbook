@@ -150,7 +150,7 @@ export default function PayScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
       {header}
       <View
         style={{
@@ -185,7 +185,7 @@ export default function PayScreen() {
               <ActivityIndicator color={colors.primary} />
             </View>
           )}
-          style={{ flex: 1, backgroundColor: colors.bg }}
+          style={{ flex: 1 }}
         />
       ) : (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>

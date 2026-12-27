@@ -3,10 +3,11 @@ import { Tabs } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { OfflineBanner, OfflineScreen } from "@/components/offline";
+import { DocbookTabBar, InboxBell, type PlusAction } from "@/components/tab-bar";
 import type { IconName } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { colors } from "@/lib/theme";
+import { colors, wash } from "@/lib/theme";
 import { useWorkspace, type Workspace } from "@/lib/workspace";
 
 type TabDef = {
@@ -30,9 +31,40 @@ const TABS: TabDef[] = [
   { name: "front-desk", title: "Front desk", icon: "people-outline", iconActive: "people", in: ["clinic"] },
   { name: "clinic-queue", title: "Queue", icon: "list-outline", iconActive: "list", in: ["clinic"] },
   { name: "admin-home", title: "Admin", icon: "shield-checkmark-outline", iconActive: "shield-checkmark", in: ["admin"] },
-  { name: "inbox", title: "Inbox", icon: "notifications-outline", iconActive: "notifications", in: ["patient", "doctor", "clinic", "admin"] },
+  // Patients and doctors reach the Inbox from the bell at the top of each tab.
+  { name: "inbox", title: "Inbox", icon: "notifications-outline", iconActive: "notifications", in: ["clinic", "admin"] },
   { name: "more", title: "More", icon: "grid-outline", iconActive: "grid", in: ["patient", "doctor", "clinic", "admin"] },
 ];
+
+/** What the raised "+" in the tab bar starts, per workspace (existing screens only). */
+function plusActions(workspace: Workspace, signedIn: boolean): PlusAction[] {
+  if (workspace === "patient") {
+    if (!signedIn) return [{ label: "Find a doctor", icon: "search", hue: "teal", href: "/(app)/search" }];
+    return [
+      { label: "Book a visit", hint: "Find a doctor", icon: "calendar-outline", hue: "teal", href: "/(app)/search" },
+      { label: "Video consult", hint: "Talk to a doctor now", icon: "videocam-outline", hue: "lavender", href: "/consult" },
+      { label: "Add a reading", hint: "BP, sugar, weight", icon: "pulse-outline", hue: "rose", href: "/health?tab=vitals" },
+      { label: "Add a report", hint: "Lab report or scan", icon: "document-attach-outline", hue: "sky", href: "/health" },
+    ];
+  }
+  if (workspace === "doctor") {
+    return [
+      { label: "Instant consults", icon: "flash-outline", hue: "amber", href: "/instant" },
+      { label: "Prescriptions", icon: "document-text-outline", hue: "sky", href: "/prescriptions" },
+      { label: "Leave and hours", icon: "cafe-outline", hue: "peach", href: "/schedule-exceptions" },
+      { label: "Slots", icon: "time-outline", hue: "mint", href: "/slots" },
+    ];
+  }
+  if (workspace === "clinic") {
+    return [
+      { label: "Add a walk-in", icon: "person-add-outline", hue: "teal", href: "/(app)/clinic-queue?walkin=1" },
+      { label: "Patients", icon: "people-outline", hue: "sky", href: "/clinic-patients" },
+      { label: "Staff roster", icon: "calendar-number-outline", hue: "lavender", href: "/roster" },
+      { label: "Attendance", icon: "finger-print-outline", hue: "peach", href: "/attendance" },
+    ];
+  }
+  return [];
+}
 
 export default function AppLayout() {
   const { loading, me, offline } = useSession();
@@ -67,16 +99,26 @@ export default function AppLayout() {
   if (!me && offline) return <OfflineScreen />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={[{ flex: 1 }, wash]}>
       <OfflineBanner />
       <Tabs
         backBehavior="history"
+        tabBar={(props) => (
+          <DocbookTabBar
+            {...props}
+            visible={TABS.filter((t) => t.in.includes(workspace) && (me || t.name !== "inbox")).map((t) => t.name)}
+            actions={plusActions(workspace, !!me)}
+          />
+        )}
         screenOptions={{
           ...(offline && me ? { headerStatusBarHeight: 0 } : {}),
           headerStyle: { backgroundColor: colors.bg },
-          headerTitleStyle: { color: colors.ink, fontWeight: "700" },
+          headerTitleStyle: { color: colors.ink, fontWeight: "600" },
           headerShadowVisible: false,
-          sceneStyle: { backgroundColor: colors.bg },
+          headerRight:
+            me && (workspace === "patient" || workspace === "doctor") ? () => <InboxBell unread={unread} /> : undefined,
+          // Opaque: inactive tabs stay mounted underneath the active one.
+          sceneStyle: wash,
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.muted,
           tabBarStyle: { backgroundColor: colors.panel, borderTopColor: colors.border },
@@ -97,6 +139,7 @@ export default function AppLayout() {
               ),
               ...(t.name === "inbox"
                 ? {
+                    headerRight: undefined,
                     tabBarBadge: unread ? (unread > 99 ? "99+" : unread) : undefined,
                     tabBarBadgeStyle: { backgroundColor: colors.primary },
                   }

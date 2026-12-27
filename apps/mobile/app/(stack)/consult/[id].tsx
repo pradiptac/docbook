@@ -85,7 +85,7 @@ export default function ConsultRoomScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
     >
@@ -262,8 +262,8 @@ function Bubble({ m, mine, name }: { m: ConsultMessage; mine: boolean; name: str
           gap: 6,
         }}
       >
-        {file ? <Ionicons name={file.contentType.startsWith("image/") ? "image-outline" : "document-outline"} size={18} color={mine ? "#fff" : colors.primary} /> : null}
-        <Text style={{ color: mine ? "#fff" : colors.ink, fontSize: 15, lineHeight: 21, textDecorationLine: file ? "underline" : "none" }}>
+        {file ? <Ionicons name={file.contentType.startsWith("image/") ? "image-outline" : "document-outline"} size={18} color={mine ? colors.onPrimary : colors.primary} /> : null}
+        <Text style={{ color: mine ? colors.onPrimary : colors.ink, fontSize: 15, lineHeight: 21, textDecorationLine: file ? "underline" : "none" }}>
           {file ? file.name : m.body}
         </Text>
       </Pressable>

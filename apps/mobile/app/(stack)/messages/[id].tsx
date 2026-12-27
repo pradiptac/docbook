@@ -79,7 +79,7 @@ export default function MessagesScreen() {
   const other = t ? (t.role === "patient" ? t.doctorName : t.patientName) : "Messages";
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
     >
@@ -127,12 +127,12 @@ export default function MessagesScreen() {
                         accessibilityLabel="Open photo"
                         style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 }}
                       >
-                        <Ionicons name="image-outline" size={18} color={mine ? "#fff" : colors.primary} />
-                        <Text style={{ color: mine ? "#fff" : colors.primary, fontWeight: "600" }}>Photo · tap to open</Text>
+                        <Ionicons name="image-outline" size={18} color={mine ? colors.onPrimary : colors.primary} />
+                        <Text style={{ color: mine ? colors.onPrimary : colors.primary, fontWeight: "600" }}>Photo · tap to open</Text>
                       </Pressable>
                     ) : null}
-                    {m.body ? <Text style={{ color: mine ? "#fff" : colors.ink, fontSize: 15, lineHeight: 21 }}>{m.body}</Text> : null}
-                    <Text style={{ color: mine ? "#d8f3ef" : colors.muted, fontSize: 11 }}>{formatIstShort(m.at)}</Text>
+                    {m.body ? <Text style={{ color: mine ? colors.onPrimary : colors.ink, fontSize: 15, lineHeight: 21 }}>{m.body}</Text> : null}
+                    <Text style={{ color: mine ? colors.onPrimary : colors.muted, opacity: mine ? 0.85 : 1, fontSize: 11 }}>{formatIstShort(m.at)}</Text>
                   </View>
                 );
               })}

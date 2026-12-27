@@ -36,7 +36,7 @@ import { API_BASE_URL } from "@/lib/config";
 import { openSignedFile } from "@/lib/files";
 import { useLocale } from "@/lib/i18n/locale";
 import { openWebPage } from "@/lib/routes";
-import { colors, hues, spacing, type, type Hue } from "@/lib/theme";
+import { colors, hues, spacing, type, type Hue, onThemeChange } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 
 const k = (s: string) => s as MessageKey;
@@ -77,14 +77,18 @@ const STAY: Record<StayAnswer, { key: MessageKey; icon: IconName; hue: Hue }> =
     },
   };
 
-const DOT: Record<string, { bg: string; border: string }> = {
+const makeDOT = (): Record<string, { bg: string; border: string }> => ({
   free: { bg: hues.mint.ink, border: hues.mint.ink },
   slip: { bg: hues.amber.ink, border: hues.amber.ink },
   used: { bg: hues.rose.ink, border: hues.rose.ink },
   blank: { bg: hues.mint.soft, border: hues.mint.soft },
   open: { bg: "transparent", border: colors.border },
   before: { bg: colors.greySoft, border: colors.greySoft },
-};
+});
+let DOT = makeDOT();
+onThemeChange(() => {
+  DOT = makeDOT();
+});
 
 /** yyyy-mm-dd `n` days after `day`. */
 function addDays(day: string, n: number) {

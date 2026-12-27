@@ -129,7 +129,7 @@ export default function ConsultNowScreen() {
 
   const d = data.data;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
       <View style={{ gap: 4 }}>
         <Text style={{ color: colors.ink, fontWeight: "700", fontSize: 22 }}>{t("consult.landingTitle")}</Text>
         <Muted>{t("consult.landingSubtitle")}</Muted>

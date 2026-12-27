@@ -85,7 +85,7 @@ export default function LabTestsScreen() {
   const cities = filters.data?.cities ?? [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1 }}>
       <Stack.Screen
         options={{
           title: t("labs.title"),
@@ -197,11 +197,11 @@ export default function LabTestsScreen() {
               opacity: pressed ? 0.9 : 1,
             })}
           >
-            <Ionicons name="cart-outline" size={20} color="#fff" />
-            <Text style={{ color: "#fff", fontWeight: "600", flex: 1 }} numberOfLines={1}>
+            <Ionicons name="cart-outline" size={20} color={colors.onPrimary} />
+            <Text style={{ color: colors.onPrimary, fontWeight: "600", flex: 1 }} numberOfLines={1}>
               {t("labs.cartCount", { count: cart.ids.length, lab: cart.labName })}
             </Text>
-            <Text style={{ color: "#fff", fontWeight: "700" }}>{t("labs.viewCart")}</Text>
+            <Text style={{ color: colors.onPrimary, fontWeight: "700" }}>{t("labs.viewCart")}</Text>
           </Pressable>
         </View>
       ) : null}

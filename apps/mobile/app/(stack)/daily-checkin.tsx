@@ -20,7 +20,7 @@ import {
 } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n/locale";
-import { colors, hues, spacing, type } from "@/lib/theme";
+import { colors, hues, spacing, type, onThemeChange } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 
 const FEELING_KEY: Record<CheckinFeeling, string> = {
@@ -35,13 +35,17 @@ const FEELING_KEY: Record<CheckinFeeling, string> = {
   fall: "engage.imokFfall",
 };
 
-const DOT = {
+const makeDOT = () => ({
   ok: { bg: hues.mint.ink, border: hues.mint.ink },
   unwell: { bg: hues.amber.ink, border: hues.amber.ink },
   missed: { bg: hues.rose.soft, border: hues.rose.soft },
   open: { bg: "transparent", border: colors.border },
   off: { bg: colors.greySoft, border: colors.greySoft },
-} as const;
+} as const);
+let DOT = makeDOT();
+onThemeChange(() => {
+  DOT = makeDOT();
+});
 
 /** Plan M4: the daily "I'm okay" check-in: one tap a day so the family know all is well. */
 export default function DailyCheckinScreen() {

@@ -142,7 +142,7 @@ export default function FamilyScreen() {
                   borderWidth: 1,
                   justifyContent: "center",
                   borderColor: active ? colors.primary : colors.border,
-                  backgroundColor: active ? colors.primarySoft : "#fff",
+                  backgroundColor: active ? colors.primarySoft : colors.panel,
                 }}
               >
                 <Text

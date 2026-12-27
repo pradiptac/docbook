@@ -69,7 +69,7 @@ export default function VaccinesScreen() {
                 <View key={i.key} style={{ gap: 4, borderTopColor: colors.border, borderTopWidth: 1, paddingTop: 8 }}>
                   <View style={{ flexDirection: "row" }}>
                     <Text style={{ color: colors.ink, fontWeight: "600", flex: 1 }}>{i.label}</Text>
-                    <Text style={{ color: i.state === "due" ? colors.primary : "#b45309", fontSize: 12, fontWeight: "700" }}>
+                    <Text style={{ color: i.state === "due" ? colors.primary : colors.amber, fontSize: 12, fontWeight: "700" }}>
                       {STATE[i.state]}
                     </Text>
                   </View>

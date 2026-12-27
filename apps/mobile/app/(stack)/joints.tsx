@@ -924,7 +924,7 @@ function WeekCard({ v }: { v: JointsView }) {
                     width: 6,
                     height: 6,
                     borderRadius: 3,
-                    backgroundColor: d.band ? "#ffffff" : hues.mint.ink,
+                    backgroundColor: d.band ? colors.panel : hues.mint.ink,
                   }}
                 />
               ) : null}

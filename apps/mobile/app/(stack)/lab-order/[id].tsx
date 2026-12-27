@@ -62,7 +62,7 @@ export default function LabOrderScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={() => void data.reload()} />}
     >

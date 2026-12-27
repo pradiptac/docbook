@@ -70,7 +70,7 @@ export default function ReferScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={() => void data.reload()} />}
@@ -109,7 +109,7 @@ export default function ReferScreen() {
                 {(["offers.step1", "offers.step2", "offers.step3"] as const).map((k, i) => (
                   <View key={k} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
                     <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ color: "#fff", fontWeight: "700", fontSize: 12 }}>{i + 1}</Text>
+                      <Text style={{ color: colors.onPrimary, fontWeight: "700", fontSize: 12 }}>{i + 1}</Text>
                     </View>
                     <Text style={{ color: colors.ink, flex: 1 }}>{t(k, { amount: rupees(d.creditPaise), days: d.expiryDays })}</Text>
                   </View>

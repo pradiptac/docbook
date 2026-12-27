@@ -15,7 +15,7 @@ import { api } from "@/lib/api";
 import { loginHref } from "@/lib/return-path";
 import { useSession } from "@/lib/session";
 import { rupees } from "@/lib/format";
-import { colors, hues, radius, spacing, type } from "@/lib/theme";
+import { colors, hueFor, hues, radius, shadow, spacing, type } from "@/lib/theme";
 
 export default function DoctorProfileScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -54,14 +54,44 @@ export default function DoctorProfileScreen() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing.screen, gap: spacing.lg, paddingBottom: spacing.xxl }}>
-      <Title>{doctor?.displayName ?? "Doctor"}</Title>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.screen, gap: spacing.lg, paddingBottom: spacing.xxl }}>
+      {doctor ? null : <Title>Doctor</Title>}
       <ErrorText>{error}</ErrorText>
       {doctor ? (
         <Panel>
-          <Text style={{ color: colors.muted }}>
-            {doctor.specialities.map((s) => s.name).join(", ") || "—"}
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+            <View
+              style={[
+                {
+                  width: 64,
+                  height: 64,
+                  borderRadius: 32,
+                  backgroundColor: hues[hueFor(doctor.slug)].soft,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderWidth: 3,
+                  borderColor: colors.panel,
+                },
+                shadow.card,
+              ]}
+            >
+              <Text style={[type.title, { color: hues[hueFor(doctor.slug)].ink }]}>{initials(doctor.displayName)}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text accessibilityRole="header" style={[type.title, { color: colors.ink }]}>
+                {doctor.displayName ?? "Doctor"}
+              </Text>
+              <Text style={[type.footnote, { color: colors.muted }]}>
+                {doctor.specialities.map((s) => s.name).join(", ") || "General practice"}
+              </Text>
+              {doctor.consultsDone ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <Ionicons name="checkmark-circle-outline" size={14} color={hues.lavender.ink} />
+                  <Text style={[type.caption, { color: colors.muted }]}>{doctor.consultsDone} consults</Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
           {doctor.bio ? <Muted>{doctor.bio}</Muted> : null}
           {!me ? <Muted>Sign in to book. It's free for patients.</Muted> : null}
           <Button label={me ? "Book appointment" : "Sign in to book"} onPress={() => book()} />
@@ -125,4 +155,13 @@ function PlaceCard({ place: p, onBook }: { place: DoctorPlaceDto; onBook: () => 
       </View>
     </View>
   );
+}
+
+function initials(name: string | null) {
+  return (name ?? "Dr")
+    .replace(/^dr\.?\s+/i, "")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
 }

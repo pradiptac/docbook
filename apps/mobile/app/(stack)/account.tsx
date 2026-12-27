@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import { useSimpleMode } from "@/lib/simple-mode";
 import { ErrorText, ToggleRow } from "@/components/ui";
 import { colors } from "@/lib/theme";
+import { ThemePicker } from "@/components/theme-picker";
 
 const ROLE_LABEL: Record<string, string> = {
   PATIENT: "Patient",
@@ -41,6 +42,10 @@ export default function AccountScreen() {
         value={locale}
         onChange={(code) => void setLocale(code)}
       />
+
+      <SectionTitle>Colour theme</SectionTitle>
+      <Muted>Saved to your account, here and on the web.</Muted>
+      <ThemePicker />
 
       {roles.includes("PATIENT") ? (
         <>

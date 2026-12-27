@@ -91,7 +91,7 @@ export default function DoctorHomeScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 12, paddingBottom: 48 }}
       refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={() => void data.reload()} />}
     >
@@ -260,15 +260,28 @@ export default function DoctorHomeScreen() {
 function Stat({ label, value, icon, hue }: { label: string; value: number; icon: keyof typeof Ionicons.glyphMap; hue: Hue }) {
   return (
     <View
-      style={{ flex: 1, backgroundColor: colors.panel, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 6 }}
+      style={{
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: colors.panel,
+        borderRadius: 18,
+        padding: 10,
+        gap: 8,
+        boxShadow: "0px 6px 20px rgba(20, 70, 66, 0.07)",
+      }}
       accessible
       accessibilityLabel={`${label}: ${value}`}
     >
-      <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: hues[hue].soft, alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name={icon} size={15} color={hues[hue].ink} />
+      <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: hues[hue].soft, alignItems: "center", justifyContent: "center" }}>
+        <Ionicons name={icon} size={17} color={hues[hue].ink} />
       </View>
-      <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{value}</Text>
-      <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "500" }}>{label}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.ink, fontSize: 20, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{value}</Text>
+        <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "500" }} numberOfLines={1}>
+          {label}
+        </Text>
+      </View>
     </View>
   );
 }
