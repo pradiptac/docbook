@@ -38,7 +38,7 @@ export function PageShell({
   return (
     <div
       className={`flex min-h-full flex-1 flex-col ${
-        useAppChrome ? "uv-app-shell pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0" : ""
+        useAppChrome ? "db-app-wash uv-app-shell pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0" : ""
       }`}
     >
       {showHeader && useAppChrome ? (

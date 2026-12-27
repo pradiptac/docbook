@@ -6760,6 +6760,33 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/color-theme",
+    "area": "Me (signed-in user)",
+    "access": "Session or API key/OAuth",
+    "kind": "bearer",
+    "roles": [],
+    "summary": "GET /api/v1/me/color-theme → { colorTheme, options }. Shared by web and mobile."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/color-theme",
+    "area": "Me (signed-in user)",
+    "access": "Session or API key/OAuth",
+    "kind": "bearer",
+    "roles": [],
+    "summary": "POST { colorTheme } → { colorTheme }. Same as PATCH, for clients that only POST."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/me/color-theme",
+    "area": "Me (signed-in user)",
+    "access": "Session or API key/OAuth",
+    "kind": "bearer",
+    "roles": [],
+    "summary": "PATCH { colorTheme } → { colorTheme }. Also sets the cookie for first paint."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/consult/{id}",
     "area": "Me (signed-in user)",
     "access": "Signed-in session",

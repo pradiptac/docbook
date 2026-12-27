@@ -31,6 +31,8 @@ model User {
   phoneVerifiedAt DateTime?
   /// UI locale preference (en, hi, ta, …). Cookie used when signed out.
   preferredLocale String?
+  /// Colour theme id (docbook-teal, calm-blue, …); shared by web and mobile. Null = default.
+  preferredColorTheme String?
   sessions        Session[]
   accounts        Account[]
 

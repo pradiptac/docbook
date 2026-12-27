@@ -28,7 +28,7 @@ function PageHeader({
         {eyebrow ? (
           <div className="text-xs font-medium text-muted-foreground">{eyebrow}</div>
         ) : null}
-        <h1 className="text-2xl leading-8 font-semibold text-foreground">{title}</h1>
+        <h1 className="text-2xl leading-8 font-semibold text-heading">{title}</h1>
         {description ? (
           <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
         ) : null}

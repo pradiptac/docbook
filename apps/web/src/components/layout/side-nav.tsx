@@ -79,7 +79,7 @@ export function NavGroups({
             className={cn(
               "rounded-xl border transition-[background-color,border-color,box-shadow] duration-300",
               isOpen
-                ? "border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_20px_-16px_rgb(15_42_40/0.35)]"
+                ? "border-transparent bg-foreground/[.025]"
                 : "border-transparent",
             )}
           >
@@ -130,14 +130,14 @@ export function NavGroups({
                         onClick={onNavigate}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "db-press flex h-8 items-center gap-2.5 rounded-[10px] px-2.5 text-sm",
+                          "db-press flex h-9 items-center gap-2.5 rounded-full px-3 text-sm",
                           "focus-visible:outline-2 focus-visible:outline-offset-1",
                           active
-                            ? "bg-brand-soft font-medium text-brand-ink"
-                            : "text-muted-foreground hover:bg-foreground/[.04] hover:text-foreground",
+                            ? "bg-brand font-medium text-on-brand shadow-low"
+                            : "text-muted-foreground hover:bg-brand-soft hover:text-brand-ink",
                         )}
                       >
-                        <Icon aria-hidden className={cn("size-4 shrink-0", HUE_INK[hueAt(gi)])} strokeWidth={1.75} />
+                        <Icon aria-hidden className={cn("size-4 shrink-0", active ? "text-on-brand" : HUE_INK[hueAt(gi)])} strokeWidth={1.75} />
                         <span className="truncate">{item.labelKey ? t(item.labelKey) : item.label}</span>
                       </Link>
                     </li>

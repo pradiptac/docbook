@@ -38,7 +38,7 @@ function EmptyState({
       <div
         data-slot="empty-state"
         className={cn(
-          "flex flex-col gap-3 rounded-[10px] border border-dashed border-border bg-canvas p-5 sm:flex-row sm:items-center",
+          "flex flex-col gap-3 rounded-card border border-dashed border-border bg-card/70 p-5 sm:flex-row sm:items-center",
           className
         )}
         {...props}
@@ -60,7 +60,7 @@ function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-[10px] border border-dashed border-border bg-canvas px-6 py-10 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-card border border-dashed border-border bg-card/70 px-6 py-10 text-center",
         className
       )}
       {...props}

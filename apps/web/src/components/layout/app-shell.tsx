@@ -9,6 +9,7 @@ import { SiteHeader } from "./site-header";
 import { SoftwareNotice } from "./software-notice";
 import { DoctorBreakSlot } from "../visits/doctor-break-slot";
 import { SimpleModeSync } from "./simple-mode-sync";
+import { ColorThemeSync } from "../theme/color-theme-sync";
 
 const WIDTH = {
   md: "max-w-3xl",
@@ -35,7 +36,7 @@ export function AppShell({
 
   return (
     <div
-      className={`flex min-h-full flex-1 flex-col ${
+      className={`db-app-wash flex min-h-full flex-1 flex-col ${
         portalTabs
           ? "pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] md:pb-0"
           : patientTabs
@@ -44,14 +45,17 @@ export function AppShell({
       }`}
     >
       <SiteHeader variant="app" area={area} />
+      <ColorThemeSync />
       <div className="mx-auto flex w-full max-w-[1440px] flex-1">
-        <aside className="sticky top-[var(--header-h)] hidden h-[calc(100dvh-var(--header-h))] w-[var(--sidebar-w)] shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-5 md:block">
-          {/* Clinic fallback is the staff-safe subset so owner-only links never flash for staff. */}
-          <Suspense
-            fallback={<SideNav area={area} clinicStaff={area === "clinic"} />}
-          >
-            <SideNavForUser area={area} />
-          </Suspense>
+        <aside className="sticky top-[var(--header-h)] hidden h-[calc(100dvh-var(--header-h))] w-[var(--sidebar-w)] shrink-0 py-4 pl-4 md:block">
+          <div className="h-full overflow-y-auto rounded-[24px] border border-card-line bg-sidebar px-2.5 py-3 shadow-card">
+            {/* Clinic fallback is the staff-safe subset so owner-only links never flash for staff. */}
+            <Suspense
+              fallback={<SideNav area={area} clinicStaff={area === "clinic"} />}
+            >
+              <SideNavForUser area={area} />
+            </Suspense>
+          </div>
         </aside>
         <main className="flex min-w-0 flex-1 flex-col px-4 py-6 sm:px-6 md:px-8 md:py-8">
           <div

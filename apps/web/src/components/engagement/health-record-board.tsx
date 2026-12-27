@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ChevronRight,
   Activity,
   CalendarCheck2,
   FileImage,
@@ -21,6 +22,14 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DateField } from "@/components/forms/date-field";
 import { ReportValuesButton } from "@/components/engagement/report-values";
 import { AskDoctorButton } from "@/components/engagement/report-reviews";
+import { HUE_TILE, hueFor, type Hue } from "@/lib/hues";
+
+const TYPE_HUE: Record<"visit" | "prescription" | "record" | "lab", Hue> = {
+  visit: "teal",
+  prescription: "lavender",
+  record: "sky",
+  lab: "peach",
+};
 
 type RecordRow = {
   id: string;
@@ -144,7 +153,7 @@ export function HealthRecordBoard({ family }: { family: FamilyOption[] }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" className="inline-flex rounded-full border border-border bg-muted/40 p-1">
+        <div role="tablist" className="inline-flex rounded-full border border-border bg-card p-1">
           {(["timeline", "files", "vitals"] as const).map((k) => (
             <button
               key={k}
@@ -153,7 +162,7 @@ export function HealthRecordBoard({ family }: { family: FamilyOption[] }) {
               aria-selected={tab === k}
               onClick={() => setTab(k)}
               className={`h-8 rounded-full px-3.5 text-sm font-medium transition-colors ${
-                tab === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                tab === k ? "bg-brand text-on-brand shadow-sm" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {t(`engage.hTab_${k}`)}
@@ -224,14 +233,14 @@ function Timeline({ items, memberName }: { items: TimelineItem[]; memberName: (i
   }
   const icon = { visit: CalendarCheck2, prescription: Pill, record: FileText, lab: FlaskConical };
   return (
-    <ol className="relative flex flex-col gap-2 ps-5 before:absolute before:inset-y-2 before:start-[9px] before:w-px before:bg-border">
+    <ol className="flex flex-col gap-2">
       {items.map((it) => {
         const Icon = icon[it.type];
         const who = memberName(it.familyMemberId);
         const body = (
           <>
-            <span className="absolute -start-5 top-3 grid size-[19px] place-items-center rounded-full bg-brand-soft text-brand ring-4 ring-background">
-              <Icon className="size-3" aria-hidden />
+            <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${HUE_TILE[TYPE_HUE[it.type]]}`}>
+              <Icon className="size-5" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{it.title}</span>
@@ -244,11 +253,12 @@ function Timeline({ items, memberName }: { items: TimelineItem[]; memberName: (i
         return (
           <li key={`${it.type}-${it.id}`} className="relative">
             {it.href ? (
-              <Link href={it.href} className="uv-panel flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:border-brand/40">
+              <Link href={it.href} className="uv-panel flex items-center gap-3 px-3.5 py-3 transition-colors hover:border-brand/40">
                 {body}
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               </Link>
             ) : (
-              <div className="uv-panel flex items-center gap-3 px-3.5 py-2.5">{body}</div>
+              <div className="uv-panel flex items-center gap-3 px-3.5 py-3">{body}</div>
             )}
           </li>
         );
@@ -407,7 +417,7 @@ function Files({
                   href={r.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+                  className={`grid size-10 shrink-0 place-items-center rounded-xl ${HUE_TILE[hueFor(r.kind)]}`}
                   aria-label={t("engage.hOpen")}
                 >
                   <Icon className="size-5" aria-hidden />

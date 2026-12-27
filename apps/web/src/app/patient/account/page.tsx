@@ -10,6 +10,7 @@ import { getTranslator } from "@/lib/i18n/server-t";
 import { NameEditor } from "./name-editor";
 import { prisma } from "@docbook/database";
 import { getSimpleMode } from "@docbook/business-logic";
+import { ColorThemePicker } from "@/components/theme/theme-switcher";
 import { SimpleModeSettings } from "@/components/engagement/simple-mode-settings";
 
 async function Content() {
@@ -90,6 +91,18 @@ async function Content() {
           </p>
         </div>
         <LanguageSwitcher />
+      </section>
+
+      <section className="uv-fade-up-delay uv-panel flex flex-col gap-3 p-4">
+        <div>
+          <p className="font-heading text-lg font-semibold">
+            {t("theme.colourTitle")}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {t("theme.colourHint")}
+          </p>
+        </div>
+        <ColorThemePicker signedIn className="max-w-md sm:grid-cols-7 sm:max-w-none" />
       </section>
 
       <section className="uv-fade-up-delay flex flex-col gap-2">

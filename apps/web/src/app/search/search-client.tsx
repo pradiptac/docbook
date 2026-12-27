@@ -4,7 +4,8 @@ import { trackEvent } from "@/lib/track";
 import { MedicalArt } from "@/components/illustrations/medical-art";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Building2, HeartHandshake, House, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
+import { BriefcaseMedical, Building2, CalendarClock, CalendarPlus, HeartHandshake, House, MapPin, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
+import { HUE_TILE, hueFor } from "@/lib/hues";
 import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
 import { RatingInline } from "@/components/profile/profile-parts";
 import { useT } from "@/components/i18n/locale-provider";
@@ -379,13 +380,13 @@ export function SearchClient({
 
       <form
         role="search"
-        className="uv-fade-up-delay flex flex-col gap-2 rounded-2xl border border-border bg-card p-2 sm:flex-row sm:items-center sm:gap-0"
+        className="uv-fade-up-delay flex flex-col gap-2 rounded-[28px] border border-card-line bg-card p-2 shadow-card sm:flex-row sm:items-center sm:gap-0"
         onSubmit={(e) => {
           e.preventDefault();
           apply({});
         }}
       >
-        <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 focus-within:bg-muted">
+        <label className="flex min-w-0 flex-1 items-center gap-3 rounded-full px-4 py-2.5 focus-within:bg-muted">
           <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />
           <span className="sr-only">
             {filters.tab === "doctors" ? "Doctor, speciality or symptom" : "Clinic name"}
@@ -399,7 +400,7 @@ export function SearchClient({
           />
         </label>
         <span aria-hidden className="mx-1 hidden h-8 w-px bg-border sm:block" />
-        <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 focus-within:bg-muted sm:max-w-[16rem]">
+        <label className="flex min-w-0 flex-1 items-center gap-3 rounded-full px-4 py-2.5 focus-within:bg-muted sm:max-w-[16rem]">
           <MapPin className="size-5 shrink-0 text-muted-foreground" aria-hidden />
           <span className="sr-only">City</span>
           <input
@@ -417,7 +418,7 @@ export function SearchClient({
         <button
           type="submit"
           disabled={loading}
-          className="uv-btn-primary h-11 shrink-0 rounded-xl px-6 text-[15px] font-semibold disabled:opacity-60 sm:ml-1"
+          className="uv-btn-primary h-11 shrink-0 px-6 text-[15px] font-semibold disabled:opacity-60 sm:ml-1"
         >
           Search
         </button>
@@ -429,7 +430,7 @@ export function SearchClient({
         </aside>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="sticky top-[3.6rem] z-30 -mx-4 flex items-center justify-between gap-3 border-b border-border/60 bg-canvas/95 px-4 py-2.5 backdrop-blur-md md:top-[3.9rem] lg:hidden">
+          <div className="sticky top-[3.6rem] z-30 -mx-4 flex items-center justify-between gap-3 border-b border-border/60 bg-background/90 px-4 py-2.5 backdrop-blur-md md:top-[3.9rem] lg:hidden">
             <button
               type="button"
               onClick={() => sheetRef.current?.showModal()}
@@ -567,7 +568,7 @@ export function SearchClient({
           <button
             type="button"
             onClick={() => sheetRef.current?.close()}
-            className="uv-btn-primary h-12 rounded-xl text-[15px] font-semibold"
+            className="uv-btn-primary h-12 text-[15px] font-semibold"
           >
             {loading ? "Searching…" : `Show ${summary ?? "results"}`}
           </button>
@@ -605,19 +606,19 @@ function FilterPanel({
   canClear: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5">
+    <div className="flex flex-col gap-5 rounded-card border border-card-line bg-card p-5 shadow-card">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-semibold text-foreground">Looking for</legend>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-full border border-border bg-card p-1">
           {(["doctors", "clinics"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               aria-pressed={filters.tab === tab}
               onClick={() => onTab(tab)}
-              className={`db-press h-9 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring ${
+              className={`db-press h-9 rounded-full text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring ${
                 filters.tab === tab
-                  ? "bg-card text-foreground shadow-sm"
+                  ? "bg-brand text-on-brand shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -833,7 +834,7 @@ function AvailabilityChips({
             onClick={() => onChange(opt.value)}
             className={`db-press inline-flex h-9 items-center rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               selected
-                ? "border-primary bg-primary text-primary-foreground"
+                ? "border-brand bg-brand text-on-brand"
                 : "border-border bg-card text-foreground/85 hover:border-foreground/30"
             }`}
           >
@@ -849,7 +850,7 @@ function Avatar({ label, square = false }: { label: string; square?: boolean }) 
   return (
     <span
       aria-hidden
-      className={`inline-flex size-16 shrink-0 items-center justify-center bg-brand-soft text-lg font-semibold text-brand-ink ${
+      className={`inline-flex size-16 shrink-0 items-center justify-center text-lg font-semibold ${HUE_TILE[hueFor(label)]} ${
         square ? "rounded-2xl" : "rounded-full"
       }`}
     >
@@ -859,13 +860,13 @@ function Avatar({ label, square = false }: { label: string; square?: boolean }) 
 }
 
 const cardClass =
-  "group relative flex flex-wrap gap-4 rounded-xl border border-border bg-card p-4 transition-[border-color,box-shadow] duration-200 hover:border-foreground/20 hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.18)] focus-within:border-foreground/25 sm:flex-nowrap";
+  "group relative flex flex-wrap items-center gap-4 rounded-card border border-card-line bg-card p-4 shadow-card transition-[border-color,box-shadow] duration-200 hover:border-brand/25 hover:shadow-med focus-within:border-brand/30 sm:flex-nowrap sm:p-5";
 const stretchedLink =
-  "after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring";
+  "after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring";
 const ghostBtn =
-  "relative z-10 inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-none";
+  "relative z-10 inline-flex h-10 flex-1 items-center justify-center rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-brand/30 hover:bg-brand-soft hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-none";
 const solidBtn =
-  "uv-btn-primary relative z-10 h-10 flex-1 rounded-lg px-5 text-sm font-semibold sm:flex-none";
+  "uv-btn-primary relative z-10 h-10 flex-1 px-5 text-sm font-semibold sm:flex-none";
 
 function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
   const t = useT();
@@ -905,10 +906,13 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
             </span>
           ) : null}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          {speciality}
-          {d.yearsExperience != null ? `, ${d.yearsExperience} yrs experience` : ""}
-        </p>
+        <p className="text-sm text-muted-foreground">{speciality}</p>
+        {d.yearsExperience != null ? (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <BriefcaseMedical className="size-3.5 shrink-0 text-hue-lavender" aria-hidden />
+            {d.yearsExperience}+ years experience
+          </p>
+        ) : null}
         <RatingInline
           average={d.averageRating}
           count={d.reviewCount}
@@ -925,17 +929,18 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
             {fee ? (fee === "Free" ? "Free consultation" : `${fee} fee`) : "Fee on request"}
           </span>
           {d.nextAvailableAt ? (
-            <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink">
+              <CalendarClock className="size-3.5" aria-hidden />
               Next {formatIstDateTime(d.nextAvailableAt)}
             </span>
           ) : null}
           {d.consultsDone ? (
-            <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
+            <span className="inline-flex items-center rounded-full bg-hue-sky-soft px-2.5 py-1 text-xs font-medium text-hue-sky">
               {t("consult.consultsDone", { n: d.consultsDone })}
             </span>
           ) : null}
           {d.responseMin != null ? (
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200">
+            <span className="inline-flex items-center rounded-full bg-hue-mint-soft px-2.5 py-1 text-xs font-medium text-hue-mint">
               {t("consult.respondsIn", { n: Math.max(1, d.responseMin) })}
             </span>
           ) : null}
@@ -943,9 +948,11 @@ function DoctorCard({ doctor: d }: { doctor: DoctorResult }) {
       </div>
       <div className="flex w-full gap-2 sm:w-auto sm:flex-col sm:justify-center">
         <Link href={`/doctor/${d.slug}`} className={ghostBtn} tabIndex={-1}>
+          <UserRound className="size-4" aria-hidden />
           View profile
         </Link>
         <Link href={`/book/${d.slug}`} className={solidBtn}>
+          <CalendarPlus className="size-4" aria-hidden />
           Book
         </Link>
       </div>
@@ -1001,7 +1008,7 @@ function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-border bg-card/80 px-6 py-12 text-center">
       <MedicalArt name="find" className="w-36" />
       <p className="text-lg font-semibold text-foreground">{title}</p>
       <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
@@ -1014,7 +1021,7 @@ export function SearchResultsSkeleton({ bare = false }: { bare?: boolean }) {
   const cards = (
     <ul className="flex flex-col gap-3" aria-hidden>
       {Array.from({ length: 3 }, (_, i) => (
-        <li key={i} className="flex gap-4 rounded-xl border border-border/60 bg-card p-4">
+        <li key={i} className="flex gap-4 rounded-card border border-card-line bg-card p-4 shadow-card">
           <span className="db-shimmer size-16 shrink-0 rounded-full" />
           <span className="flex flex-1 flex-col gap-2 pt-1">
             <span className="db-shimmer h-4 w-1/2 rounded" />

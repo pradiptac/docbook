@@ -65,7 +65,7 @@ function SegmentedControl<T extends string>({
       data-slot="segmented-control"
       onKeyDown={onKeyDown}
       className={cn(
-        "inline-flex w-fit items-center gap-0.5 rounded-[10px] bg-foreground/6 p-0.5",
+        "inline-flex w-fit items-center gap-0.5 rounded-full border border-border bg-card p-0.5",
         className
       )}
     >
@@ -85,9 +85,9 @@ function SegmentedControl<T extends string>({
             data-selected={isSelected || undefined}
             onClick={() => select(option.value)}
             className={cn(
-              "db-press inline-flex items-center justify-center gap-1.5 rounded-[8px] px-3 font-medium whitespace-nowrap text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
+              "db-press inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 font-medium whitespace-nowrap text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
               size === "sm" ? "h-7 text-xs" : "h-8 text-[13px] max-md:min-h-10",
-              isSelected && "bg-card text-foreground shadow-low transition-[background-color,box-shadow,color] duration-[200ms] ease-[var(--ease-move)]"
+              isSelected && "bg-brand text-on-brand hover:text-on-brand shadow-low transition-[background-color,box-shadow,color] duration-[200ms] ease-[var(--ease-move)]"
             )}
           >
             {option.label}
