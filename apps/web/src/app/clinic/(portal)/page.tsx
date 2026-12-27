@@ -1,4 +1,16 @@
-import { CalendarDays, CircleCheck, Hourglass, UserX } from "lucide-react";
+import {
+  Banknote,
+  BarChart3,
+  Building2,
+  CalendarDays,
+  CircleCheck,
+  Hourglass,
+  MonitorPlay,
+  Stethoscope,
+  UserCog,
+  UserX,
+  Users,
+} from "lucide-react";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -27,8 +39,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PendingAssociationInbox } from "@/components/associations/pending-association-inbox";
 import { ProfileStrengthCard } from "@/components/profile/profile-strength-card";
 import { PatientConfirmedBadge } from "@/components/appointments/patient-confirmed-badge";
-import { humanizeEnum, fmtTime } from "@/lib/status";
-import { dayGreeting, todayLongLabel } from "@/lib/greeting";
+import { humanizeEnum } from "@/lib/status";
+import { dayGreeting, greetingName, todayLongLabel } from "@/lib/greeting";
+import { HUE_TILE } from "@/lib/hues";
+import { InitialsAvatar, NextUpCard, QuickActionsGrid, TimePill, type QuickAction } from "@/components/dashboard/home-parts";
 
 function BranchRequired({
   name,
@@ -148,14 +162,28 @@ async function Content() {
       a.status === "CHECKED_IN" ||
       a.status === "IN_CONSULTATION",
   );
-  const greeting = `${dayGreeting()}, ${clinic.name}`;
+  const firstName = greetingName(ctx.me.user.name, [clinic.name]);
+  const greeting = `${dayGreeting()}, ${firstName ?? clinic.name}`;
+  const actions: QuickAction[] = [
+    { href: "/clinic/front-desk", label: t("nav.qaFrontDesk"), icon: MonitorPlay, hue: "teal" },
+    { href: "/clinic/appointments", label: t("portal.opdQueue"), icon: CalendarDays, hue: "sky" },
+    { href: "/clinic/patients", label: t("nav.qaPatients"), icon: Users, hue: "mint" },
+    { href: "/clinic/day-close", label: t("nav.qaDayClose"), icon: Banknote, hue: "amber" },
+    ...(isOwner
+      ? ([
+          { href: "/clinic/associations", label: t("nav.qaDoctors"), icon: Stethoscope, hue: "lavender" },
+          { href: "/clinic/staff", label: t("nav.qaStaff"), icon: UserCog, hue: "peach" },
+        ] as const)
+      : []),
+    { href: "/clinic/analytics", label: t("nav.qaReports"), icon: BarChart3, hue: "rose" },
+  ];
 
   return (
     <>
       <PageHeader
         className="uv-fade-up"
         title={greeting}
-        description={todayLongLabel()}
+        description={firstName ? `${todayLongLabel()} · ${clinic.name}` : todayLongLabel()}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -224,84 +252,85 @@ async function Content() {
       ) : null}
 
 
-      <div className="uv-fade-up-delay-2 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section className="uv-panel flex flex-col gap-3 p-4 sm:p-5">
-          <div className="flex items-end justify-between gap-3">
-            <h2 className="text-base font-semibold">Today&apos;s queue</h2>
-            <Link
-              href="/clinic/appointments"
-              className="text-sm font-medium text-brand"
-            >
-              Open board
-            </Link>
-          </div>
-          {queue.length === 0 ? (
-            <EmptyState art="calendar"
-              title="No appointments today"
-              description="OPD visits for this clinic will appear here."
-            />
-          ) : (
-            <ul className="divide-y divide-border">
-              {queue.slice(0, 8).map((a) => (
-                <li
-                  key={a.id}
-                  className="flex min-h-11 items-center gap-3 py-2.5"
-                >
-                  <div className="w-16 shrink-0 text-sm font-medium tabular-nums">
-                    {fmtTime(a.startsAt)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {a.patient?.name ?? "Patient"}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {a.doctor?.displayName ?? "Doctor"}
-                      {a.tokenNumber != null ? ` · Token ${a.tokenNumber}` : ""}
-                    </p>
-                  </div>
-                  <PatientConfirmedBadge confirmedAt={a.patientConfirmedAt} status={a.status} className="max-sm:hidden" />
-                  <StatusBadge status={a.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <aside className="flex flex-col gap-4">
-          <section className="uv-panel flex flex-col gap-2 p-4 sm:p-5">
-            <h2 className="text-base font-semibold">Next patient</h2>
-            {nextUp ? (
-              <>
-                <p className="text-lg font-semibold">
-                  {nextUp.patient?.name ?? "Patient"}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {fmtTime(nextUp.startsAt)}
-                  {nextUp.doctor?.displayName
-                    ? ` · ${nextUp.doctor.displayName}`
-                    : ""}
-                </p>
-                <StatusBadge status={nextUp.status} />
-              </>
+      <div className="uv-fade-up-delay grid gap-5 lg:grid-cols-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
+          <NextUpCard
+            title={t("nav.nextUp")}
+            href="/clinic/appointments"
+            linkLabel="Open board"
+            emptyText="Nobody waiting right now."
+            next={
+              nextUp
+                ? {
+                    name: nextUp.patient?.name ?? "Patient",
+                    startsAt: nextUp.startsAt,
+                    status: nextUp.status,
+                    detail: nextUp.doctor?.displayName ?? null,
+                    tokenNumber: nextUp.tokenNumber,
+                  }
+                : null
+            }
+          />
+          <section className="uv-panel flex flex-col gap-3 p-4 sm:p-5">
+            <div className="flex items-end justify-between gap-3">
+              <h2 className="text-base font-semibold">Today&apos;s queue</h2>
+              <Link
+                href="/clinic/appointments"
+                className="text-sm font-medium text-brand"
+              >
+                Open board
+              </Link>
+            </div>
+            {queue.length === 0 ? (
+              <EmptyState art="calendar"
+                title="No appointments today"
+                description="OPD visits for this clinic will appear here."
+              />
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Nobody waiting right now.
-              </p>
+              <ul className="divide-y divide-border">
+                {queue.slice(0, 8).map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex min-h-11 items-center gap-3 py-2.5"
+                  >
+                    <InitialsAvatar name={a.patient?.name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">
+                        {a.patient?.name ?? "Patient"}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {a.doctor?.displayName ?? "Doctor"}
+                        {a.tokenNumber != null ? ` · Token ${a.tokenNumber}` : ""}
+                      </p>
+                    </div>
+                    <TimePill kind="time" value={a.startsAt} />
+                    <PatientConfirmedBadge confirmedAt={a.patientConfirmedAt} status={a.status} className="max-sm:hidden" />
+                    <StatusBadge status={a.status} />
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
-          <section className="uv-panel flex flex-col gap-2 p-4 text-sm sm:p-5">
-            <h2 className="text-base font-semibold">{t("portal.branches")}</h2>
-            <ul className="text-muted-foreground">
-              {clinic.branches.map((b) => (
-                <li key={b.id}>
-                  {b.isPrimary ? "★ " : ""}
-                  {b.name}, {b.city}
-                </li>
-              ))}
-            </ul>
-          </section>
-        </aside>
+        </div>
+        <QuickActionsGrid title={t("nav.quickActions")} items={actions} className="lg:col-span-2" />
       </div>
+
+      <section className="uv-fade-up-delay-2 uv-panel flex items-start gap-3 p-4 text-sm sm:p-5">
+        <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-2xl ${HUE_TILE.sky}`}>
+          <Building2 className="size-5" aria-hidden />
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-base font-semibold">{t("portal.branches")}</h2>
+          <ul className="text-muted-foreground">
+            {clinic.branches.map((b) => (
+              <li key={b.id}>
+                {b.isPrimary ? "★ " : ""}
+                {b.name}, {b.city}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       <UpcomingBookingsPanel data={upcoming} href="/clinic/appointments" showDoctor patientBase="/clinic/patients" className="uv-fade-up-delay-2" />
     </>

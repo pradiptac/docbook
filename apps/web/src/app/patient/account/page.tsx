@@ -102,7 +102,7 @@ async function Content() {
             {t("theme.colourHint")}
           </p>
         </div>
-        <ColorThemePicker signedIn className="max-w-md sm:grid-cols-7 sm:max-w-none" />
+        <ColorThemePicker signedIn />
       </section>
 
       <section className="uv-fade-up-delay flex flex-col gap-2">
