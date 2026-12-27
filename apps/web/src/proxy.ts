@@ -281,6 +281,8 @@ export const config = {
     "/lab-tests",
     "/lab-tests/:slug",
     "/health-checkups",
+    "/patient/medical-tourism/:path*",
+    "/coordinator/tourism/:path*",
     "/specialities/:slug",
     "/doctors/:city/:speciality",
     "/india/:state/:city",

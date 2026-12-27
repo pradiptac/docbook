@@ -10,7 +10,7 @@ DoctorX is a doctor booking and care platform for India. Patients find doctors a
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.15.86**. |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.15.87**. |
 | Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.28.1** (Android versionCode **34**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
@@ -294,7 +294,9 @@ Super Admins use `/admin`.
 | Jobs | Background job queues; retry failed jobs. | `/admin/jobs` | Web view | `/admin/jobs` | MVP |
 | Settings | Branding, payments, storage (S3), OpenAI, analytics (Google Analytics, Meta Pixel), feature switches, app download link. | `/admin/settings` | Web view | `/admin/settings/{category}` | #18, #23, #57, #65, #81 |
 | Demo data and sandbox | Load demo data; create a disposable partner sandbox. | `/admin/demo-data`, `/admin/sandbox` | — | `/admin/demo-data`, `/admin/sandbox/tenants` | #37, MVP |
-| Medical tourism (not available yet) | Hidden foundations only: cases, invited companions, per-record consent and a timeline exist in the database and business rules. No page, app screen or API uses them, and turning the switch on shows nothing to users yet. **Flag** (medical tourism, off by default). | Switch only: `/admin/settings` (Lab tests and reach) | — | — | T0 |
+| Medical tourism: patient requests | A patient asks for help with treatment away from home (treatment, city, dates, travellers, language, country, contact), follows the status, next step and timeline, edits, pauses or cancels. Up to 3 open requests. Tells the patient that DoctorX coordinates and is not an emergency service. **Flag** (medical tourism, off by default: pages and APIs answer not found). | `/patient/medical-tourism`, `/patient/medical-tourism/new`, `/patient/medical-tourism/[id]`, `/patient/medical-tourism/[id]/edit` | — | `/api/v1/tourism/cases` | T0, T1 |
+| Medical tourism: helpers | The patient invites up to 5 people, by Indian mobile number or by a one-time link (7 days, only its hash is stored). Helpers see the travel plan; health details only if the patient allows it. **Flag** (medical tourism). | `/patient/medical-tourism/[id]`, `/invite/trip` | — | `/api/v1/tourism/invite-links`, `/api/v1/tourism/cases/[id]/members` | T0, T1 |
+| Medical tourism: coordinator desk | Tourism coordinators (a role a Super Admin gives) work on the cases assigned to them; Super Admins see and assign all. Queue with counts and search, status moves, next step and due date, urgent mark, staff notes and full timeline. In-app notices only. **Flag** (medical tourism). | `/coordinator`, `/coordinator/tourism`, `/coordinator/tourism/[id]`, `/admin/users` (role), `/admin/settings` (switch) | — | `/api/v1/tourism/desk/cases` | T1 |
 
 ---
 

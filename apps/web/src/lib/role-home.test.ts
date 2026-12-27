@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homePathForRoles, safeCallbackPath } from "./role-home";
+import { accountPathForHome, homePathForRoles, safeCallbackPath } from "./role-home";
 
 describe("homePathForRoles", () => {
   it("maps each role to its portal", () => {
@@ -23,6 +23,30 @@ describe("homePathForRoles", () => {
   it("falls back to /patient", () => {
     expect(homePathForRoles([])).toBe("/patient");
     expect(homePathForRoles(undefined)).toBe("/patient");
+  });
+});
+
+describe("tourism coordinator", () => {
+  it("sends nobody with another role somewhere new", () => {
+    for (const roles of [
+      ["SUPER_ADMIN"],
+      ["DOCTOR"],
+      ["CLINIC_OWNER"],
+      ["CLINIC_STAFF"],
+      ["DOCTOR_ASSISTANT"],
+      ["PATIENT"],
+      ["PATIENT", "DOCTOR"],
+      ["PATIENT", "DOCTOR_ASSISTANT"],
+    ]) {
+      const before = homePathForRoles(roles);
+      expect(homePathForRoles([...roles, "TOURISM_COORDINATOR"])).toBe(before);
+      expect(homePathForRoles(["TOURISM_COORDINATOR", ...roles])).toBe(before);
+    }
+  });
+
+  it("gives someone with only this role their own area", () => {
+    expect(homePathForRoles(["TOURISM_COORDINATOR"])).toBe("/coordinator");
+    expect(accountPathForHome("/coordinator")).toBe("/coordinator/account");
   });
 });
 

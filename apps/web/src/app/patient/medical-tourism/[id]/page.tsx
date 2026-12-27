@@ -1,0 +1,109 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, History, Pencil, UserRound } from "lucide-react";
+import { prisma } from "@docbook/database";
+import { getTourismCase, isTourismCaseOpen, listTourismInviteLinks, listTourismMembers } from "@docbook/business-logic";
+import { redirect } from "next/navigation";
+import { PatientPage } from "@/components/layout/patient-page";
+import { TripActions } from "@/components/tourism/case-actions";
+import { TripDetailsCard, TripProgress, TripTimeline } from "@/components/tourism/case-view";
+import { HelpersCard } from "@/components/tourism/helpers-card";
+import { TourismCard, TourismNotices, TourismStatusPill } from "@/components/tourism/parts";
+import { PageHeader } from "@/components/ui/page-header";
+import { formatDateKey } from "@/lib/format-ist";
+import { getTranslator } from "@/lib/i18n/server-t";
+import { orNotFound, requireTourismUser } from "@/lib/tourism-page";
+
+export const metadata: Metadata = { title: "Trip request", robots: { index: false, follow: false } };
+
+async function Content({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const here = `/patient/medical-tourism/${id}`;
+  const ctx = await requireTourismUser(here);
+  const userId = ctx.me.user.id;
+  const c = await orNotFound(getTourismCase(prisma, userId, id));
+  // Staff work at the desk, not on the patient's page.
+  if (c.myRole === "COORDINATOR" || c.myRole === "OPS") redirect(`/coordinator/tourism/${id}`);
+  const { t, locale } = await getTranslator();
+  const own = c.myRole === "PATIENT";
+  const open = isTourismCaseOpen(c.status);
+  const [members, links] = own
+    ? await Promise.all([listTourismMembers(prisma, userId, id), listTourismInviteLinks(prisma, userId, id)])
+    : [[], []];
+  const next = open && c.nextAction ? c.nextAction : null;
+
+  return (
+    <>
+      <PageHeader
+        className="uv-fade-up"
+        eyebrow={
+          <Link href="/patient/medical-tourism" className="inline-flex items-center gap-1 font-medium text-brand">
+            <ArrowLeft className="size-3.5" aria-hidden />
+            {t("tourism.title")}
+          </Link>
+        }
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 break-words">{c.treatmentInterest ?? t("tourism.helpingTitle")}</span>
+            <TourismStatusPill status={c.status} t={t} />
+          </span>
+        }
+        description={<span className="tabular-nums">{c.reference}</span>}
+        actions={own && open ? <TripActions caseId={c.id} next={c.nextStatuses} resumeTo={c.pausedFromStatus} /> : undefined}
+      />
+      {own ? null : (
+        <p className="rounded-2xl bg-hue-sky-soft px-4 py-3 text-sm">{t(c.summary !== null || c.treatmentInterest ? "tourism.memberHealth" : "tourism.memberIntro")}</p>
+      )}
+      <TripProgress c={c} t={t} />
+      {/* The standing texts speak to the patient. */}
+      {own || next ? (
+        <TourismCard icon={ArrowRight} hue="amber" title={t("tourism.nextStep")}>
+          <p className="text-sm break-words whitespace-pre-line">{next ?? t(`tourism.next.${c.status}`)}</p>
+          {next && c.nextActionDue ? (
+            <p className="text-xs text-muted-foreground tabular-nums">{t("tourism.untilDate", { date: formatDateKey(c.nextActionDue) })}</p>
+          ) : null}
+        </TourismCard>
+      ) : null}
+      <div className="grid items-start gap-5 lg:grid-cols-5">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-3">
+          <TripDetailsCard
+            c={c}
+            t={t}
+            locale={locale}
+            action={
+              own && open ? (
+                <Link href={`${here}/edit`} className="uv-btn-secondary h-9 gap-1.5 px-3 text-sm max-md:min-h-11">
+                  <Pencil className="size-4" aria-hidden />
+                  {t("tourism.edit")}
+                </Link>
+              ) : undefined
+            }
+          />
+          <TourismCard icon={History} hue="lavender" title={t("tourism.timeline")}>
+            <TripTimeline events={c.events} t={t} mine={own} />
+          </TourismCard>
+        </div>
+        {own ? (
+          <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
+            <TourismCard icon={UserRound} hue="teal" title={t("tourism.coordinator")}>
+              <p className="text-sm">{c.coordinatorName ?? t("tourism.noCoordinator")}</p>
+            </TourismCard>
+            <HelpersCard caseId={c.id} members={members} links={links} open={open} />
+          </div>
+        ) : null}
+      </div>
+      <TourismNotices t={t} />
+    </>
+  );
+}
+
+export default function TripRequestPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <PatientPage>
+      <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-muted" />}>
+        <Content params={params} />
+      </Suspense>
+    </PatientPage>
+  );
+}

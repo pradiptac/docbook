@@ -2,12 +2,16 @@ export * from "./config";
 export * from "./lifecycle";
 export {
   canBeTourismCoordinator,
+  isTourismOps,
   requireTourismAccess,
   type TourismAccess,
   type TourismAccessRole,
 } from "./access";
 export * from "./cases";
 export * from "./members";
+export * from "./desk";
+export * from "./invite-links";
+export * from "./options";
 export {
   grantTourismConsent,
   listTourismConsents,

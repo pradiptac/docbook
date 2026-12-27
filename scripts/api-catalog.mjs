@@ -89,7 +89,7 @@ function accessOf(text, path) {
   const roles = rolesIn(text);
   const roleText = roles.length ? ` (${roles.join(", ")})` : "";
   if (/requireAuthedUser\(|requirePrincipalScope\(/.test(text)) return { kind: "bearer", label: `Session or API key/OAuth${roleText}`, roles };
-  if (/requireSessionUser\(|meRoute\(|getCurrentUserContext\(|requireOwnedClinic\(/.test(text)) {
+  if (/requireSessionUser\(|meRoute\(|tourismRoute\(|getCurrentUserContext\(|requireOwnedClinic\(/.test(text)) {
     return { kind: "session", label: `Signed-in session${roleText}`, roles };
   }
   if (/auth\.api\.getSession\(/.test(text)) {

@@ -58,7 +58,7 @@ async function SiteHeaderWithSession({
     loadPlatformBranding(),
     getSiteOptions(prisma).catch(() => ({ headerIcons: true })),
   ]);
-  const features = area && area !== "admin" ? await loadNavFeatures(area, ctx?.me.user.id ?? null) : [];
+  const features = area ? await loadNavFeatures(area, ctx?.me.user.id ?? null) : [];
   const headerBranding = { ...toHeaderBranding(branding), menuIcons: site.headerIcons };
   if (!ctx) {
     return (

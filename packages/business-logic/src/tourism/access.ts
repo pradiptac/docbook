@@ -1,4 +1,9 @@
-import type { Prisma, PrismaClient, TourismCase } from "@docbook/database";
+import type {
+  Prisma,
+  PrismaClient,
+  TourismCase,
+  UserRoleName,
+} from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { assertTourismOn } from "./config";
 import { TOURISM_TERMINAL_STATUSES, type TourismActor } from "./lifecycle";
@@ -17,27 +22,33 @@ export type TourismAccess = {
   assignsCoordinator: boolean;
 };
 
-async function isSuperAdmin(
+async function hasRole(
   db: PrismaClient | Prisma.TransactionClient,
   userId: string,
+  roles: readonly UserRoleName[],
 ) {
   const row = await db.userRole.findFirst({
-    where: { userId, role: "SUPER_ADMIN" },
+    where: { userId, role: { in: [...roles] } },
     select: { id: true },
   });
   return row != null;
 }
 
 /**
- * Who can hold cases as coordinator. T0: Super Admins only, until the product
- * owner decides on a coordinator role. Change it here and nowhere else. It is
- * asked again on every access, so losing the role ends access at once.
+ * Who can hold cases as coordinator: the coordinator role, given by a Super
+ * Admin, or a Super Admin. Change it here and nowhere else.
  */
+export const TOURISM_COORDINATOR_ROLES = [
+  "SUPER_ADMIN",
+  "TOURISM_COORDINATOR",
+] as const satisfies readonly UserRoleName[];
+
+/** Asked again on every access, so losing the role ends access at once. */
 export async function canBeTourismCoordinator(
   db: PrismaClient | Prisma.TransactionClient,
   userId: string,
 ): Promise<boolean> {
-  return isSuperAdmin(db, userId);
+  return hasRole(db, userId, TOURISM_COORDINATOR_ROLES);
 }
 
 /** Platform operations: sees every case and assigns coordinators. */
@@ -45,7 +56,7 @@ export async function isTourismOps(
   db: PrismaClient,
   userId: string,
 ): Promise<boolean> {
-  return isSuperAdmin(db, userId);
+  return hasRole(db, userId, ["SUPER_ADMIN"]);
 }
 
 function notFound(): never {
@@ -145,4 +156,15 @@ export async function lockOpenTourismCase(
   if (count === 0) {
     throw new AuthorizationError("INVALID_STATE", "This case is closed.", 409);
   }
+}
+
+/** Staff side only. The patient, also when they are an admin, is not staff here. */
+export async function requireTourismStaff(
+  db: PrismaClient,
+  viewerUserId: string,
+  caseId: string,
+): Promise<{ access: TourismAccess; row: TourismCase }> {
+  const found = await requireTourismAccess(db, viewerUserId, caseId);
+  if (found.access.actor !== "staff") denyTourismAction();
+  return found;
 }

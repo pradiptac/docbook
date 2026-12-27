@@ -9,6 +9,10 @@ export function homePathForRoles(
   if (set.has("CLINIC_OWNER") || set.has("CLINIC_STAFF")) return "/clinic";
   // A PA or assistant works in the doctor portal, starting at the day queue.
   if (set.has("DOCTOR_ASSISTANT")) return "/doctor/appointments";
+  // Last, and only without a patient account: everyone who already had a home
+  // keeps it and opens the desk from the menu. /coordinator itself decides what
+  // to show, as the desk can be switched off.
+  if (set.has("TOURISM_COORDINATOR") && !set.has("PATIENT")) return "/coordinator";
   return "/patient";
 }
 
@@ -17,6 +21,7 @@ export function accountPathForHome(homeHref: string): string {
   if (homeHref.startsWith("/admin")) return "/admin/account";
   if (homeHref.startsWith("/doctor")) return "/doctor/account";
   if (homeHref.startsWith("/clinic")) return "/clinic/account";
+  if (homeHref.startsWith("/coordinator")) return "/coordinator/account";
   return "/patient/account";
 }
 

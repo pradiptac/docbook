@@ -78,6 +78,7 @@ export const STATUS = {
   CLINIC_OWNER: { label: "Clinic owner", tone: "info" },
   CLINIC_STAFF: { label: "Clinic staff", tone: "info" },
   DOCTOR_ASSISTANT: { label: "Doctor's assistant", tone: "info" },
+  TOURISM_COORDINATOR: { label: "Medical tourism coordinator", tone: "info" },
   SUPER_ADMIN: { label: "Super admin", tone: "danger" },
   OWNER: { label: "Owner", tone: "info" },
   STAFF: { label: "Staff", tone: "muted" },

@@ -17,6 +17,7 @@ function areaFor(roles: readonly string[]): NavArea {
   if (roles.includes("DOCTOR")) return "doctor";
   if (roles.includes("CLINIC_OWNER") || roles.includes("CLINIC_STAFF")) return "clinic";
   if (roles.includes("SUPER_ADMIN")) return "admin";
+  if (roles.includes("TOURISM_COORDINATOR") && !roles.includes("PATIENT")) return "coordinator";
   return "patient";
 }
 

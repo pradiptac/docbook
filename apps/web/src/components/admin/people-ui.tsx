@@ -38,6 +38,7 @@ export const ROLE_KIND: Record<string, EntityKind> = {
   CLINIC_OWNER: "clinic",
   CLINIC_STAFF: "staff",
   DOCTOR_ASSISTANT: "staff",
+  TOURISM_COORDINATOR: "staff",
   SUPER_ADMIN: "admin",
 };
 
@@ -47,6 +48,7 @@ const ROLE_LABEL: Record<string, string> = {
   CLINIC_OWNER: "Clinic owner",
   CLINIC_STAFF: "Clinic staff",
   DOCTOR_ASSISTANT: "Doctor's assistant",
+  TOURISM_COORDINATOR: "Tourism coordinator",
   SUPER_ADMIN: "Super admin",
 };
 

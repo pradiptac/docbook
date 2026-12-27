@@ -110,6 +110,8 @@ const meResponseSchema = z.object({
       "CLINIC_OWNER",
       "CLINIC_STAFF",
       "SUPER_ADMIN",
+      "DOCTOR_ASSISTANT",
+      "TOURISM_COORDINATOR",
     ]),
   ),
   patientProfileId: z.string().nullable(),

@@ -9,6 +9,7 @@ const ALL_ROLES = [
   "CLINIC_OWNER",
   "CLINIC_STAFF",
   "SUPER_ADMIN",
+  "TOURISM_COORDINATOR",
 ] as const;
 
 export function UserRoleControls({

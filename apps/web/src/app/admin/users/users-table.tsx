@@ -40,7 +40,7 @@ export type AdminUserRow = {
 };
 
 /** Main role decides the avatar colour: admin, doctor, clinic, staff, then patient. */
-const ROLE_PRIORITY = ["SUPER_ADMIN", "DOCTOR", "CLINIC_OWNER", "CLINIC_STAFF", "PATIENT"];
+const ROLE_PRIORITY = ["SUPER_ADMIN", "DOCTOR", "CLINIC_OWNER", "CLINIC_STAFF", "TOURISM_COORDINATOR", "PATIENT"];
 function mainKind(roles: string[]) {
   const r = ROLE_PRIORITY.find((p) => roles.includes(p));
   return r ? ROLE_KIND[r] : undefined;

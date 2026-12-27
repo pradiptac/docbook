@@ -1,0 +1,98 @@
+import { z } from "zod";
+import { preferredLocaleSchema } from "./patient";
+
+/* Medical tourism request bodies. business-logic checks the same limits again
+ * with messages for people; these keep out wrong types and unknown shapes. */
+
+const text = (max: number) => z.string().trim().max(max).nullish();
+const day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.")
+  .nullish();
+
+export const TOURISM_HELPER_ROLES = ["CAREGIVER", "COMPANION"] as const;
+const helperRole = z.enum(TOURISM_HELPER_ROLES);
+
+/** Open a request, or replace its details. */
+export const tourismCaseSchema = z
+  .object({
+    treatmentInterest: z
+      .string()
+      .trim()
+      .min(1, "Tell us the treatment you need.")
+      .max(160),
+    destinationCity: text(80),
+    /** "Not sure yet". */
+    cityUndecided: z.boolean().optional(),
+    travelFrom: day,
+    travelTo: day,
+    partySize: z.number().int().min(1).max(20).nullish(),
+    preferredLanguage: preferredLocaleSchema.nullish(),
+    homeCountry: z
+      .string()
+      .regex(/^[A-Za-z]{2}$/, "Choose your home country.")
+      .nullish(),
+    contactPhone: text(40),
+    contactEmail: text(254),
+    accessibilityNeeds: text(500),
+    summary: text(2000),
+  })
+  .refine((v) => Boolean(v.contactPhone || v.contactEmail), {
+    message: "Add a phone number or an email address, so we can reach you.",
+    path: ["contactPhone"],
+  })
+  .transform((v) => ({ ...v, destinationCity: v.destinationCity || null }));
+
+export const tourismStatusSchema = z.object({
+  to: z.enum([
+    "SUBMITTED",
+    "TRIAGE",
+    "PROVIDER_MATCHING",
+    "OPTIONS_READY",
+    "CONFIRMED",
+    "IN_PROGRESS",
+    "CLOSED",
+    "PAUSED",
+    "CANCELLED",
+  ]),
+  closureReason: text(500),
+});
+
+export const tourismInviteSchema = z.object({
+  phone: z.string().trim().min(1).max(40),
+  role: helperRole,
+  seesDocuments: z.boolean().optional(),
+});
+export const tourismInviteWithdrawSchema = tourismInviteSchema.pick({
+  phone: true,
+});
+export const tourismInviteAnswerSchema = z.object({
+  answer: z.enum(["accept", "decline"]),
+});
+export const tourismInviteLinkSchema = z.object({ role: helperRole });
+export const tourismInviteTokenSchema = z.object({
+  token: z.string().min(1).max(200),
+});
+export const tourismMemberAccessSchema = z.object({
+  seesDocuments: z.boolean(),
+});
+
+export const tourismAssignSchema = z.object({
+  coordinatorUserId: z.string().min(1).max(100).nullable(),
+});
+export const tourismDeskSchema = z.object({
+  nextAction: text(300),
+  nextActionDue: z.union([day, z.literal("")]),
+  urgent: z.boolean().optional(),
+});
+export const tourismNoteSchema = z.object({
+  body: z.string().trim().min(1, "Write the note first.").max(2000),
+});
+export const tourismQueueQuerySchema = z.object({
+  view: z
+    .enum(["unassigned", "mine", "urgent", "overdue", "open", "closed"])
+    .optional(),
+  search: z.string().trim().max(20).optional(),
+  cursor: z.string().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});

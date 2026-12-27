@@ -217,7 +217,7 @@ export function settingOptions(key: string): SettingOption[] | null {
     case "tourism.enabled":
       return [
         { value: "false", label: "Off (default)" },
-        { value: "true", label: "On: still being built, users see nothing yet" },
+        { value: "true", label: "On: patients and coordinators can use it" },
       ];
     case "community.questions_enabled":
       return [
@@ -283,7 +283,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "labs",
     label: "Lab tests and reach",
-    description: "Patient lab test orders, sponsored listings (view packages are managed under Sponsored listings), wellness reminders and medical tourism (being built).",
+    description: "Patient lab test orders, sponsored listings (view packages are managed under Sponsored listings), wellness reminders and medical tourism.",
   },
   {
     id: "community",
@@ -436,7 +436,7 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "reach.enabled": "Sponsored listings",
   "reach.slots_per_page": "Sponsored cards on one results page",
   "wellness.enabled": "Wellness reminders (water, movement, checkup)",
-  "tourism.enabled": "Medical tourism (being built)",
+  "tourism.enabled": "Medical tourism",
   "community.questions_enabled": "Public health questions",
   "community.questions_daily_limit": "Questions a patient can ask per day",
   "community.digest_enabled": "Monthly patient digest",
@@ -562,7 +562,7 @@ export const SETTINGS_FIELD_HINTS: Record<string, string> = {
   "join.clinic_stats": "Up to 3. Only use figures that are true for every new sign-up.",
   "join.clinic_chips": "Up to 5 short points, shown with a tick.",
   "sms.brand_name": "Blank keeps \"Docbook\", the wording SMS were first sent with. Change it to DoctorX only after your SMS operator approves templates with the new name, or login codes may be blocked.",
-  "tourism.enabled": "This feature is still being built. Turning it on shows nothing to users yet. Leave it off.",
+  "tourism.enabled": "Turning it on shows patients the travel for care page and opens the coordinator desk. Doctor offers, partners and payments are not built yet. Keep it off until your coordinators are ready.",
   "analytics.weekly_digest": "Visitors, bookings, revenue and sign-ups for the week, plus alerts such as searches with no results and doctors who cannot be booked.",
   "analytics.digest_recipients": "Comma separated email addresses, in addition to every Super Admin.",
   "payouts.schedule_note": "Shown on the doctor earnings and clinic payouts pages. Plain words, one line.",
