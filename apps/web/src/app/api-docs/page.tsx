@@ -4,7 +4,7 @@ import { ScalarReference } from "./scalar-reference";
 
 export const metadata: Metadata = {
   title: "API docs",
-  description: "Docbook REST API reference for partner apps: doctors, clinics, slots and bookings.",
+  description: "DoctorX REST API reference for partner apps: doctors, clinics, slots and bookings.",
   alternates: { canonical: "/api-docs" },
   openGraph: { title: "API docs", url: "/api-docs", type: "website" },
 };

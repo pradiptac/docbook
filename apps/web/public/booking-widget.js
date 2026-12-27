@@ -1,4 +1,4 @@
-/* Docbook booking widget loader: replaces #docbook-booking (or sits after this
+/* DoctorX booking widget loader: replaces #docbook-booking (or sits after this
  * script) with an iframe showing the next open times. Booking opens in a new tab. */
 (function () {
   var script = document.currentScript;

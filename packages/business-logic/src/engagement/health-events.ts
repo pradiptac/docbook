@@ -921,7 +921,7 @@ async function hostNames(db: PrismaClient, rows: EventRow[]) {
       ? d.get(r.doctorProfileId)
       : r.clinicId
         ? c.get(r.clinicId)
-        : null) ?? { name: "Docbook", path: "/" };
+        : null) ?? { name: "DoctorX", path: "/" };
 }
 
 function card(
@@ -1180,7 +1180,7 @@ export function buildEventIcs(
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Docbook//Events//EN",
+    "PRODID:-//DoctorX//Events//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ];

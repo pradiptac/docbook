@@ -82,7 +82,7 @@ export default async function PublicCmsPage({ params }: Props) {
         />
         <article className="flex flex-col gap-6">
           <header className="flex flex-col gap-3">
-            <p className="uv-label">Docbook</p>
+            <p className="uv-label">DoctorX</p>
             <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance">
               {page.title}
             </h1>

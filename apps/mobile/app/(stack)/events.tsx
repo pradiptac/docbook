@@ -20,7 +20,7 @@ export default function EventsScreen() {
   return (
     <ScrollScreen refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={() => void data.reload()} />}>
       <Stack.Screen options={{ title: "Camps and classes", headerTitle: "Camps and classes" }} />
-      <Muted>Free and low-cost health camps, talks and classes near you, run by doctors and clinics on Docbook.</Muted>
+      <Muted>Free and low-cost health camps, talks and classes near you, run by doctors and clinics on DoctorX.</Muted>
       {d ? (
         <>
           <ChipRow

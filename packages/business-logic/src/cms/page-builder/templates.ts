@@ -198,7 +198,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
           }),
           make("comparison", (s) => {
             s.props.title = en("Why clinics switch");
-            s.props.colA = en("With Docbook");
+            s.props.colA = en("With DoctorX");
             s.props.colB = en("Phone and register");
             s.props.rows = [
               { _id: "r1", label: en("Bookings at any hour"), a: en("yes"), b: en("no"), c: {} },

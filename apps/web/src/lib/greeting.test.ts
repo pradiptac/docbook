@@ -9,6 +9,7 @@ describe("greetingName", () => {
 
   it("skips placeholder and role names", () => {
     expect(greetingName("Docbook Admin")).toBeNull();
+    expect(greetingName("DoctorX Admin")).toBeNull();
     expect(greetingName("Super Admin")).toBeNull();
     expect(greetingName("Test User")).toBeNull();
     expect(greetingName("")).toBeNull();

@@ -3007,7 +3007,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "CLINIC_OWNER",
       "SUPER_ADMIN"
     ],
-    "summary": "Plan K2: save or correct a person's camp readings `{ systolic, diastolic, sugar, sugarContext, heightCm, weightKg, note, consent }`. With `consent` the readings also go on the person's Docbook health record."
+    "summary": "Plan K2: save or correct a person's camp readings `{ systolic, diastolic, sugar, sugarContext, heightCm, weightKg, note, consent }`. With `consent` the readings also go on the person's DoctorX health record."
   },
   {
     "method": "GET",
@@ -4716,7 +4716,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "roles": [
       "DOCTOR"
     ],
-    "summary": "Plan K2: save or correct a person's camp readings `{ systolic, diastolic, sugar, sugarContext, heightCm, weightKg, note, consent }`. With `consent` the readings also go on the person's Docbook health record."
+    "summary": "Plan K2: save or correct a person's camp readings `{ systolic, diastolic, sugar, sugarContext, heightCm, weightKg, note, consent }`. With `consent` the readings also go on the person's DoctorX health record."
   },
   {
     "method": "GET",

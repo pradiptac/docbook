@@ -81,14 +81,14 @@ describe("branding helpers", () => {
 });
 
 describe("getPlatformBranding", () => {
-  it("falls back to Docbook when platform name is blank", async () => {
+  it("falls back to DoctorX when platform name is blank", async () => {
     const branding = await getPlatformBranding(
       dbWith({
         "general.platform_name": { value: "   " },
         "general.tagline": { value: null },
       }),
     );
-    expect(branding.platformName).toBe("Docbook");
+    expect(branding.platformName).toBe("DoctorX");
     expect(branding.tagline).toBeNull();
   });
 

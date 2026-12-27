@@ -81,7 +81,7 @@ export function cmsWebPageJsonLd(
     dateModified: (page.updatedAt ?? page.publishedAt)?.toISOString?.() ?? undefined,
     isPartOf: {
       "@type": "WebSite",
-      name: "Docbook",
+      name: "DoctorX",
       url: siteUrl,
     },
   };

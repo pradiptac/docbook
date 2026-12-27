@@ -1,4 +1,4 @@
-# Docbook web — Next.js standalone production image
+# DoctorX web — Next.js standalone production image
 # Build from monorepo root:
 #   docker build -f infrastructure/docker/Dockerfile.web -t docbook-web .
 

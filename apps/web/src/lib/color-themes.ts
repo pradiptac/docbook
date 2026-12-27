@@ -2,7 +2,7 @@ export const COLOR_THEME_COOKIE = "docbook_color_theme";
 export const COLOR_THEME_STORAGE_KEY = "docbook_color_theme";
 
 /**
- * Colour themes recolour Docbook Teal (light) and Midnight Dark through
+ * Colour themes recolour DoctorX Teal (light) and Midnight Dark through
  * `<html data-color-theme>`; each id has a token block in globals.css.
  * `docbook-teal` is the default and leaves the attribute off.
  * Swatch colours are for the picker only: [wash, accent].

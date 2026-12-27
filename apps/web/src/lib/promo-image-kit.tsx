@@ -76,7 +76,7 @@ export function Canvas({
 export function BrandRow({
   light = true,
   right,
-  brandName = "Docbook",
+  brandName = "DoctorX",
 }: {
   light?: boolean;
   right?: string;

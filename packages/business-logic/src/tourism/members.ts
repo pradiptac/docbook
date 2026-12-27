@@ -44,7 +44,7 @@ async function findByPhone(db: PrismaClient, phone: string) {
 }
 
 /**
- * Invite an existing Docbook user. The answer is the same whether or not the
+ * Invite an existing DoctorX user. The answer is the same whether or not the
  * number has an account; an invitation shows up for the patient only once it
  * has been accepted.
  */

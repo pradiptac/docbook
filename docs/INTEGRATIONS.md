@@ -1,6 +1,6 @@
-# Docbook Integrations Guide
+# DoctorX Integrations Guide
 
-**Audience:** HIS/EMR vendors, clinic software, channel partners, and internal platform teams integrating with Docbook.  
+**Audience:** HIS/EMR vendors, clinic software, channel partners, and internal platform teams integrating with DoctorX.  
 **API base:** `{APP_ORIGIN}/api/v1`  
 **Live contract:** `GET {APP_ORIGIN}/api/v1/openapi` · Interactive UI: `{APP_ORIGIN}/api-docs`  
 **Decision:** D-042
@@ -11,12 +11,12 @@ This document describes **what you can integrate today**, **how auth and webhook
 
 ## 1. Integration model (today)
 
-Docbook is a modular monolith. All product surfaces share one versioned REST API under `/api/v1`.
+DoctorX is a modular monolith. All product surfaces share one versioned REST API under `/api/v1`.
 
 | Consumer | How it integrates |
 | --- | --- |
-| Docbook Web (Next.js) | Same-origin session cookies (Better Auth) |
-| Docbook Mobile (Expo) | Better Auth Expo + cookie injection into `@docbook/api-client` |
+| DoctorX Web (Next.js) | Same-origin session cookies (Better Auth) |
+| DoctorX Mobile (Expo) | Better Auth Expo + cookie injection into `@docbook/api-client` |
 | Payment provider (Razorpay) | **Inbound** signed webhook |
 | External HIS / partners | Same `/api/v1` with **session**, **Bearer API key** (`dbk_live_…`, D-043), or **OAuth access token** (`dbk_at_…`, D-048). Outbound signed webhooks (D-044). |
 
@@ -203,7 +203,7 @@ Verifications · users/roles · plans · specialities · DLT · reviews moderati
 
 ---
 
-## 6. Inbound webhooks (providers → Docbook)
+## 6. Inbound webhooks (providers → DoctorX)
 
 ### Razorpay payment webhook — **live**
 
@@ -227,7 +227,7 @@ x-razorpay-signature: <HMAC hex>
 
 1. URL: `https://{your-domain}/api/v1/payments/razorpay/webhook`
 2. Subscribe at least: `payment.captured` (and `payment.authorized` if used).
-3. Set the same webhook secret in Docbook env.
+3. Set the same webhook secret in DoctorX env.
 
 **Local / CI:** without Razorpay keys, sandbox provider is used; `POST /api/v1/payments/:id/simulate-capture` exists for tests and is rejected when live keys are configured.
 
@@ -244,11 +244,11 @@ See `docs/PAYMENTS.md`.
 
 ---
 
-## 7. Outbound webhooks (Docbook → your software)
+## 7. Outbound webhooks (DoctorX → your software)
 
 **Status: available (D-044).**
 
-Register HTTPS endpoints to receive Docbook domain events. Signing secret (`whsec_…`) is shown once at create; verify `X-Docbook-Signature` = HMAC-SHA256 hex of the **raw** body.
+Register HTTPS endpoints to receive DoctorX domain events. Signing secret (`whsec_…`) is shown once at create; verify `X-Docbook-Signature` = HMAC-SHA256 hex of the **raw** body.
 
 ### Manage endpoints
 
@@ -275,7 +275,7 @@ Register HTTPS endpoints to receive Docbook domain events. Signing secret (`whse
 
 - HTTPS POST JSON (localhost `http://` allowed for local testing).
 - Headers: `X-Docbook-Signature`, `X-Docbook-Event`, `X-Docbook-Delivery-Id`, `X-Docbook-Timestamp`.
-- At-least-once via BullMQ `webhook-delivery` (5 attempts, exponential backoff). Without `REDIS_URL`, Docbook attempts inline delivery.
+- At-least-once via BullMQ `webhook-delivery` (5 attempts, exponential backoff). Without `REDIS_URL`, DoctorX attempts inline delivery.
 - Consumers must be idempotent on `deliveryId` / business ids.
 - Delivery history: `GET …/webhooks/:id/deliveries`.
 
@@ -287,7 +287,7 @@ Register HTTPS endpoints to receive Docbook domain events. Signing secret (`whse
 
 1. `GET /doctors?q=&city=&speciality=`
 2. `GET /doctors/{slug}/availability?date=YYYY-MM-DD&associationId=` or `locationId=`
-3. Authenticate the patient (Docbook login or future SSO).
+3. Authenticate the patient (DoctorX login or future SSO).
 4. `POST /appointments/holds` with `idempotencyKey` + slot + venue XOR.
 5. `POST /appointments/holds/{id}/confirm`
 6. If `feePaise > 0`: `POST /payments/appointments/checkout` → redirect user to Razorpay / `/pay/{paymentId}`; wait for inbound payment webhook.
@@ -309,8 +309,8 @@ Deep links: `/book/{slug}?date&startsAt&associationId|locationId&modality&from=w
 
 ### D. Payments / finance system
 
-1. Prefer Docbook invoices: `GET /invoices`, `GET /invoices/{id}/pdf`.
-2. Do **not** invent capture state from Checkout redirects; subscribe to Razorpay → Docbook webhook, then read payment/invoice APIs.
+1. Prefer DoctorX invoices: `GET /invoices`, `GET /invoices/{id}/pdf`.
+2. Do **not** invent capture state from Checkout redirects; subscribe to Razorpay → DoctorX webhook, then read payment/invoice APIs.
 3. GST e-invoice / IRN handoff: `POST /api/v1/invoices/{id}/einvoice` (D-050; console without `EINVOICE_API_KEY`).
 
 ---
@@ -318,8 +318,8 @@ Deep links: `/book/{slug}?date&startsAt&associationId|locationId&modality&from=w
 ## 9. Security checklist for partners
 
 - Use HTTPS only; never log session cookies, OTPs, webhook secrets, or ABHA full numbers.
-- Verify Razorpay signatures if you proxy webhooks (prefer pointing Razorpay directly at Docbook).
-- Treat Docbook error `code` as stable; `message` may change.
+- Verify Razorpay signatures if you proxy webhooks (prefer pointing Razorpay directly at DoctorX).
+- Treat DoctorX error `code` as stable; `message` may change.
 - Respect plan entitlement errors (`PLAN_LIMIT_REACHED`) instead of retrying blindly.
 - Honour `429 RATE_LIMITED` / `Retry-After` and `X-RateLimit-*` (D-047); back off before retrying.
 - Public lobby and review endpoints omit or minimise PII — do not scrape for patient identity.

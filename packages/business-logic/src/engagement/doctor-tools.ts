@@ -41,7 +41,7 @@ export const STARTER_REPLIES: Array<{ title: string; body: string }> = [
   },
   {
     title: "Share your reports",
-    body: "Hello {patient}, please upload your latest reports in Docbook (Health records) so I can look at them before I reply.",
+    body: "Hello {patient}, please upload your latest reports in DoctorX (Health records) so I can look at them before I reply.",
   },
   {
     title: "Report looks normal",

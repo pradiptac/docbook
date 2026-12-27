@@ -1,3 +1,4 @@
+import { getSmsBrand } from "./sms-brand";
 import { formatIstDateTime } from "../utils/date-format";
 import type { PrismaClient } from "@docbook/database";
 import type { NotifiableAppointment } from "./service";
@@ -35,7 +36,7 @@ export async function smsAppointmentConfirmed(
     const result = await provider.send({
       to: phone,
       channel,
-      body: `Docbook: appointment confirmed with ${doctor} on ${formatIst(appointment.startsAt)} IST.`,
+      body: `${await getSmsBrand(db)}: appointment confirmed with ${doctor} on ${formatIst(appointment.startsAt)} IST.`,
     });
 
     await db.auditLog.create({
@@ -88,7 +89,7 @@ export async function smsWaitlistSlotAvailable(
     const result = await provider.send({
       to: phone,
       channel,
-      body: `Docbook: slot opened with ${doctor} on ${formatIst(input.startsAt)} IST. Book: ${input.bookUrl}`,
+      body: `${await getSmsBrand(db)}: slot opened with ${doctor} on ${formatIst(input.startsAt)} IST. Book: ${input.bookUrl}`,
     });
 
     await db.auditLog.create({
@@ -138,8 +139,8 @@ export async function smsAppointmentCancelled(
       to: phone,
       channel,
       body: reason?.trim()
-        ? `Docbook: appointment with ${doctor} cancelled — ${reason.trim()}`
-        : `Docbook: appointment with ${doctor} on ${formatIst(appointment.startsAt)} IST was cancelled.`,
+        ? `${await getSmsBrand(db)}: appointment with ${doctor} cancelled — ${reason.trim()}`
+        : `${await getSmsBrand(db)}: appointment with ${doctor} on ${formatIst(appointment.startsAt)} IST was cancelled.`,
     });
 
     await db.auditLog.create({

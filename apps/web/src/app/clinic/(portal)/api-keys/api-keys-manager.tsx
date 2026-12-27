@@ -81,7 +81,7 @@ export function ApiKeysManager({ listPath }: { listPath: string }) {
         <section className="uv-panel flex flex-col gap-2 border border-primary/30 p-6 text-sm">
           <h2 className="font-heading text-lg font-medium">Copy secret now</h2>
           <p className="text-muted-foreground">
-            This value is shown once. Store it in your HIS vault; Docbook only
+            This value is shown once. Store it in your HIS vault; DoctorX only
             keeps a hash.
           </p>
           <code className="break-all rounded-md bg-muted/60 p-3 font-mono text-xs">

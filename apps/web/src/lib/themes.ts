@@ -14,7 +14,7 @@ export type ThemeDefinition = {
 export const DOCBOOK_THEMES = [
   {
     id: "docbook-teal",
-    label: "Docbook Teal",
+    label: "DoctorX Teal",
     description: "Calm teal brand accents on neutral surfaces.",
   },
   {

@@ -44,13 +44,13 @@ export const URLISH = /^https:\/\/[^\s]+$/;
 export function validateSeoSetting(key: string, v: string): string | null {
   switch (key) {
     case "seo.title_template":
-      return v.includes("%s") && v.length <= 80 ? null : "Include %s where the page title goes, for example: %s · Docbook";
+      return v.includes("%s") && v.length <= 80 ? null : "Include %s where the page title goes, for example: %s · DoctorX";
     case "seo.default_description":
       return v.length >= 50 && v.length <= 170 ? null : "Aim for 50 to 170 characters: search results cut longer text.";
     case "seo.keywords":
       return v.length <= 400 ? null : "Keep keywords under 400 characters.";
     case "seo.twitter_handle":
-      return /^@?[A-Za-z0-9_]{1,15}$/.test(v) ? null : "Use the X (Twitter) handle, for example @docbook.";
+      return /^@?[A-Za-z0-9_]{1,15}$/.test(v) ? null : "Use the X (Twitter) handle, for example @yourhandle.";
     case "seo.google_verification":
     case "seo.bing_verification":
     case "seo.yandex_verification":

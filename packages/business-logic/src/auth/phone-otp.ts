@@ -1,3 +1,4 @@
+import { getSmsBrand } from "../notifications/sms-brand";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { PrismaClient } from "@docbook/database";
 import { toE164IndianMobile } from "@docbook/validation";
@@ -23,7 +24,7 @@ function normalizePhone(phone: string) {
 
 export async function requestPhoneOtp(
   db: PrismaClient,
-  input: { phone: string; purpose?: "login" | "register" | "caregiver"; body?: (code: string) => string },
+  input: { phone: string; purpose?: "login" | "register" | "caregiver"; body?: (code: string, smsBrand: string) => string },
 ) {
   const phone = normalizePhone(input.phone);
   const purpose = input.purpose ?? "login";
@@ -54,10 +55,11 @@ export async function requestPhoneOtp(
     process.env.SMS_CHANNEL?.trim().toLowerCase() === "whatsapp"
       ? "whatsapp"
       : "sms";
+  const brand = await getSmsBrand(db);
   await provider.send({
     to: phone,
     channel,
-    body: input.body ? input.body(code) : `Docbook OTP: ${code}. Valid for 10 minutes.`,
+    body: input.body ? input.body(code, brand) : `${brand} OTP: ${code}. Valid for 10 minutes.`,
   });
 
   return {

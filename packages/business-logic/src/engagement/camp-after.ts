@@ -720,7 +720,7 @@ export async function eventCertificate(
     title: e.title,
     hostName: host
       ? host.displayName || host.user.name || "Doctor"
-      : (clinic?.name ?? "Docbook"),
+      : (clinic?.name ?? "DoctorX"),
     venue: `${e.venue}, ${e.city}`,
     firstDay: istDateLabel(e.startsAt),
     lastDay: istDateLabel(e.endsAt),

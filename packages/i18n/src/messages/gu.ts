@@ -3,7 +3,7 @@ import type { MessageTree } from "./en";
 /** Complete gu catalog. */
 export const gu: MessageTree = {
   common: {
-    brand: "Docbook",
+    brand: "DoctorX",
     loading: "લોડ થઈ રહ્યું છે…",
     back: "પાછા",
     continue: "આગળ",
@@ -165,7 +165,7 @@ export const gu: MessageTree = {
     nextDoctors: "આગળના ડૉક્ટરો",
     supportLink: "સહાય",
     apiDocs: "API દસ્તાવેજો",
-    rights: "© Docbook",
+    rights: "© DoctorX",
   },
   auth: {
     welcomeBack: "ફરી સ્વાગત",
@@ -378,7 +378,7 @@ export const gu: MessageTree = {
   theme: {
     title: "Theme",
     change: "Change theme",
-    teal: "Docbook Teal",
+    teal: "DoctorX Teal",
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
@@ -390,7 +390,7 @@ export const gu: MessageTree = {
     darkDesc: "ઘેરી ચારકોલ સપાટી પર સાયન એક્સેન્ટ",
     colourTitle: "રંગ થીમ",
     colourHint: "તમને ગમતા રંગો પસંદ કરો. તે તમારા ખાતામાં સાચવાય છે અને એપમાં પણ વપરાય છે.",
-    cTeal: "ડૉકબુક ટીલ",
+    cTeal: "DoctorX ટીલ",
     cWhite: "મિનિમલ વ્હાઇટ",
     cPeach: "પેસ્ટલ પીચ",
     cCharcoal: "સ્લીક ચારકોલ",

@@ -79,7 +79,7 @@ export function createResendEmailProvider(input: {
 export function getEmailProvider(): EmailProvider {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from =
-    process.env.EMAIL_FROM?.trim() || "Docbook <noreply@docbook.local>";
+    process.env.EMAIL_FROM?.trim() || "DoctorX <noreply@docbook.local>";
   if (apiKey) {
     return createResendEmailProvider({ apiKey, from });
   }

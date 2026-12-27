@@ -4,7 +4,7 @@ import { meRoute, readJson } from "@/lib/me-route";
 
 /**
  * Plan K2: save or correct a person's camp readings `{ systolic, diastolic, sugar, sugarContext, heightCm, weightKg, note, consent }`.
- * With `consent` the readings also go on the person's Docbook health record.
+ * With `consent` the readings also go on the person's DoctorX health record.
  */
 export async function PUT(
   request: Request,

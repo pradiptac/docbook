@@ -40,7 +40,7 @@ export default async function HomePage() {
   const [{ page, doc }, seo, branding] = await Promise.all([loadHome(), loadSeoConfig(), loadPlatformBranding()]);
   const jsonLd = page?.publishedData ? cmsWebPageJsonLd(page) : null;
   const entity = siteEntityJsonLd({
-    name: branding.platformName || "Docbook",
+    name: branding.platformName || "DoctorX",
     description: seo.defaultDescription ?? branding.tagline,
     logoUrl: seo.org.logoUrl ?? branding.logoUrl,
     legalName: seo.org.legalName,

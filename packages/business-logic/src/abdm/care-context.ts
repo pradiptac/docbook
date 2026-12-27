@@ -185,7 +185,7 @@ export async function createConsent(
         patientUserId,
         purpose: input.purpose,
         scope: input.scope as Prisma.InputJsonValue,
-        requesterName: input.requesterName ?? "Docbook patient",
+        requesterName: input.requesterName ?? "DoctorX patient",
         requesterType: input.requesterType ?? "PATIENT",
         status: "GRANTED",
         grantedAt: new Date(),

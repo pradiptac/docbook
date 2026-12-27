@@ -24,7 +24,7 @@ export function analyticsToCsv(
   data: Record<string, unknown>,
 ): string {
   const chunks: string[] = [];
-  chunks.push(`# Docbook ${kind} analytics export`);
+  chunks.push(`# DoctorX ${kind} analytics export`);
   chunks.push(`# generated,${new Date().toISOString()}`);
 
   const series = data.series as

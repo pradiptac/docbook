@@ -139,7 +139,7 @@ async function List({ params }: { params: Promise<{ token: string }> }) {
       </section>
 
       <footer className="border-t border-border pt-3 text-xs text-muted-foreground">
-        Shared from Docbook. This link expires on {until}. The list comes from
+        Shared from DoctorX. This link expires on {until}. The list comes from
         the patient&apos;s medicine reminders and prescriptions; check anything
         important with the patient or their doctor.
       </footer>

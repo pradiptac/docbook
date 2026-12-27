@@ -42,7 +42,7 @@ const siteUrl =
 
 export async function generateMetadata(): Promise<Metadata> {
   const [branding, seo] = await Promise.all([loadPlatformBranding(), loadSeoConfig()]);
-  const name = branding.platformName || "Docbook";
+  const name = branding.platformName || "DoctorX";
   const description =
     seo.defaultDescription ||
     branding.tagline?.trim() ||

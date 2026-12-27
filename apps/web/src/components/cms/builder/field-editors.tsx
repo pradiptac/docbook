@@ -123,7 +123,7 @@ function LocalizedInput({
   const loc = localized ? asLocalized(value) : null;
   const current = localized ? (loc![ctx.locale] ?? "") : typeof value === "string" ? value : "";
   const englishHint = localized && ctx.locale !== "en" ? loc!.en : undefined;
-  const fallback = def.fallbackKey ? translate(ctx.locale, def.fallbackKey, { brand: "Docbook" }).replace(/\*\*/g, "") : undefined;
+  const fallback = def.fallbackKey ? translate(ctx.locale, def.fallbackKey, { brand: "DoctorX" }).replace(/\*\*/g, "") : undefined;
   const placeholder = englishHint || fallback || def.placeholder || "";
   const set = (text: string) => {
     if (!localized) return onChange(text);

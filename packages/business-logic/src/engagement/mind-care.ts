@@ -442,7 +442,7 @@ export const MIND_CAMP_TEMPLATE = {
   summary:
     "A free, private chat about stress, low mood, worry and sleep, with simple tools to feel better",
   details:
-    "Talk to a doctor in private about stress, worry, low mood or poor sleep. We take a short two-question check for mood and worry, share sleep habits that help and show you breathing and grounding exercises. You can start Calm mind in the Docbook app to note your mood and sleep each day. Everything you share stays private. Family members are welcome.",
+    "Talk to a doctor in private about stress, worry, low mood or poor sleep. We take a short two-question check for mood and worry, share sleep habits that help and show you breathing and grounding exercises. You can start Calm mind in the DoctorX app to note your mood and sleep each day. Everything you share stays private. Family members are welcome.",
   audience:
     "Anyone feeling stressed, low, worried or sleeping badly, students and older people too",
 } as const;

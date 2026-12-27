@@ -54,7 +54,7 @@ function contrast(foreground: string, background: string) {
 }
 
 describe("theme registry", () => {
-  it("registers five themes and keeps Docbook Teal as the default", () => {
+  it("registers five themes and keeps DoctorX Teal as the default", () => {
     expect(THEME_IDS).toEqual([
       "docbook-teal",
       "astryx-mono",

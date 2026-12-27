@@ -55,7 +55,7 @@ export async function EventsListing({
             ? `Health camps and classes in ${cityName}`
             : "Free health camps, talks and classes near you"
         }
-        subtitle="Run by doctors and clinics on Docbook: screening camps, health talks and class series like antenatal and diabetes classes. Book a place for yourself or your family."
+        subtitle="Run by doctors and clinics on DoctorX: screening camps, health talks and class series like antenatal and diabetes classes. Book a place for yourself or your family."
       />
       <div className="flex flex-col gap-3">
         <div

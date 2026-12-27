@@ -465,6 +465,7 @@ export const SETTINGS_DEFS = {
     { key: "sms.dlt_entity_id", envFallback: "DLT_ENTITY_ID" },
     { key: "sms.dlt_api_key", envFallback: "DLT_API_KEY", isSecret: true },
     { key: "sms.app_link_template_id" },
+    { key: "sms.brand_name" },
   ],
   whatsapp: [
     { key: "whatsapp.from", envFallback: "TWILIO_WHATSAPP_FROM" },
@@ -670,8 +671,8 @@ export async function testSettingsCategory(
         const provider = getEmailProvider();
         await provider.send({
           to: input.to,
-          subject: "Docbook settings test",
-          text: "This is a test email from Docbook admin settings.",
+          subject: "DoctorX settings test",
+          text: "This is a test email from DoctorX admin settings.",
         });
         return {
           ok: true,

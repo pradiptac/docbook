@@ -60,7 +60,7 @@ export async function requireLabStaff(
   });
   const lab = memberships.find((m) => m.clinic.isLab) ?? null;
   if (!lab) {
-    if (memberships.length) fail("LAB_NOT_ENABLED", "Your clinic isn't a partner lab yet. Ask Docbook support to switch it on.", 403);
+    if (memberships.length) fail("LAB_NOT_ENABLED", "Your clinic isn't a partner lab yet. Ask DoctorX support to switch it on.", 403);
     fail("FORBIDDEN", "Only lab staff can do this.", 403);
   }
   if (need && lab.role !== "OWNER" && !lab.permissions.includes(need))

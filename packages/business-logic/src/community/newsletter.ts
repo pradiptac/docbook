@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { PrismaClient } from "@docbook/database";
 import { newsletterSubscribeSchema, productUpdateSchema } from "@docbook/validation";
 import { getEmailProvider, type EmailProvider } from "../notifications/provider";
-import { getPlatformBranding } from "../settings/branding";
+import { DEFAULT_PLATFORM_NAME, getPlatformBranding } from "../settings/branding";
 import { utcToIstParts } from "../appointments/time";
 import { appUrl, fail, getCommunityConfig, parseInput } from "./config";
 
@@ -180,7 +180,7 @@ export async function subscribeNewsletter(
       });
   const flags = { digest: input.digest, productUpdates: input.productUpdates };
   const token = createNewsletterToken({ id: sub.id, email, purpose: "confirm", flags }, options.secret ?? newsletterSecret(), now.getTime());
-  const branding = await getPlatformBranding(db).catch(() => ({ platformName: "Docbook" }));
+  const branding = await getPlatformBranding(db).catch(() => ({ platformName: DEFAULT_PLATFORM_NAME }));
   const msg = confirmationEmail({
     platformName: branding.platformName,
     confirmUrl: `${appUrl()}/newsletter/confirm?token=${encodeURIComponent(token)}`,
@@ -351,7 +351,7 @@ async function digestWindow(db: PrismaClient, until: Date, excludeId?: string) {
 export async function previewDigest(db: PrismaClient, now = new Date()) {
   const { since, until } = await digestWindow(db, now);
   const content = await buildDigestContent(db, since, until);
-  const branding = await getPlatformBranding(db).catch(() => ({ platformName: "Docbook" }));
+  const branding = await getPlatformBranding(db).catch(() => ({ platformName: DEFAULT_PLATFORM_NAME }));
   const periodKey = istMonthKey(now);
   const rendered = digestEmail({ platformName: branding.platformName, periodKey, content, unsubscribeUrl: `${appUrl()}/newsletter/unsubscribe` });
   const [recipients, existing] = await Promise.all([
@@ -393,7 +393,7 @@ export async function queueDigestNow(db: PrismaClient, adminId: string, now = ne
 
 export async function previewProductUpdate(db: PrismaClient, raw: unknown) {
   const input = parseInput(productUpdateSchema, raw);
-  const branding = await getPlatformBranding(db).catch(() => ({ platformName: "Docbook" }));
+  const branding = await getPlatformBranding(db).catch(() => ({ platformName: DEFAULT_PLATFORM_NAME }));
   const recipients = await db.newsletterSubscriber.count({ where: { status: "ACTIVE", productUpdates: true } });
   return {
     recipients,
@@ -470,7 +470,7 @@ export async function runNewsletterStep(
       const { since, until } = await digestWindow(db, now);
       const content = await buildDigestContent(db, since, until);
       const empty = !content.articles.length && !content.questions.length;
-      const branding = await getPlatformBranding(db).catch(() => ({ platformName: "Docbook" }));
+      const branding = await getPlatformBranding(db).catch(() => ({ platformName: DEFAULT_PLATFORM_NAME }));
       await db.newsletterIssue
         .create({
           data: {
@@ -512,7 +512,7 @@ export async function sendQueuedNewsletter(
     });
     if (!claimed.count) return 0;
   }
-  const branding = await getPlatformBranding(db).catch(() => ({ platformName: "Docbook" }));
+  const branding = await getPlatformBranding(db).catch(() => ({ platformName: DEFAULT_PLATFORM_NAME }));
   const audience = issue.kind === "DIGEST" ? { digest: true } : { productUpdates: true };
   const batch = await db.newsletterSubscriber.findMany({
     where: { status: "ACTIVE", ...audience, ...(issue.cursor ? { id: { gt: issue.cursor } } : {}) },

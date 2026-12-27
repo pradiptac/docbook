@@ -1,6 +1,6 @@
-# Docbook API guide
+# DoctorX API guide
 
-This is the developer guide to the Docbook HTTP API. The top part is written by hand. The index at the bottom is generated from the route files and is refreshed by `pnpm -s api:catalog`.
+This is the developer guide to the DoctorX HTTP API. The top part is written by hand. The index at the bottom is generated from the route files and is refreshed by `pnpm -s api:catalog`.
 
 Project rule: any change that adds, changes or removes an endpoint runs `pnpm -s api:catalog` in the same PR. Update the hand-written part when authentication or conventions change.
 
@@ -45,7 +45,7 @@ Roles come from the `user_role` table on the server. A role sent in a request bo
 | `DOCTOR_ASSISTANT` | A doctor's PA or assistant, invited by the doctor; works for that doctor only. |
 | `CLINIC_OWNER` | Owns one or more clinics and branches. |
 | `CLINIC_STAFF` | Clinic staff with permissions set by the owner (for example `queue:manage`). |
-| `SUPER_ADMIN` | Docbook operators. Admin routes are not in the public OpenAPI document. |
+| `SUPER_ADMIN` | DoctorX operators. Admin routes are not in the public OpenAPI document. |
 
 Some checks go beyond roles. Examples: a doctor sees a patient's health record only after a real visit with that patient; a caregiver sees a parent's data only after the parent agrees; family sharing needs consent.
 

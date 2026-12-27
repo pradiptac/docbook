@@ -5,7 +5,7 @@ import { Translated } from "./translated";
 
 async function BrandedInner({ id }: { id: MessageKey }) {
   const branding = await loadPlatformBranding();
-  const brand = branding.platformName?.trim() || "Docbook";
+  const brand = branding.platformName?.trim() || "DoctorX";
   return <Translated id={id} params={{ brand }} />;
 }
 
@@ -19,7 +19,7 @@ export function BrandedTranslated({ id }: { id: MessageKey }) {
     <Suspense
       fallback={
         <span className="invisible">
-          <Translated id={id} params={{ brand: "Docbook" }} />
+          <Translated id={id} params={{ brand: "DoctorX" }} />
         </span>
       }
     >

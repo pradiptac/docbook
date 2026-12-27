@@ -116,7 +116,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
             </span>
           </div>
           <p className="mt-2 font-mono text-xs text-muted-foreground">
-            Issued {cert.issuedLabel} · Docbook
+            Issued {cert.issuedLabel} · DoctorX
           </p>
         </div>
       </article>

@@ -17,7 +17,7 @@ type Props = { params: Promise<{ slug: string }> };
 export default async function Image({ params }: Props) {
   const { slug } = await params;
   const branding = await loadPlatformBranding();
-  const brandName = branding.platformName || "Docbook";
+  const brandName = branding.platformName || "DoctorX";
   const doctor = await getPublicDoctorBySlug(prisma, slug);
   if (!doctor) {
     return new ImageResponse(

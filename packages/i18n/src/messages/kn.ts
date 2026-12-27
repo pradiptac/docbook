@@ -3,7 +3,7 @@ import type { MessageTree } from "./en";
 /** Complete kn catalog. */
 export const kn: MessageTree = {
   common: {
-    brand: "Docbook",
+    brand: "DoctorX",
     loading: "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
     back: "ಹಿಂದೆ",
     continue: "ಮುಂದುವರಿಸಿ",
@@ -165,7 +165,7 @@ export const kn: MessageTree = {
     nextDoctors: "ಮುಂದಿನ ವೈದ್ಯರು",
     supportLink: "ಬೆಂಬಲ",
     apiDocs: "API ದಾಖಲೆಗಳು",
-    rights: "© Docbook",
+    rights: "© DoctorX",
   },
   auth: {
     welcomeBack: "ಮರಳಿ ಸ್ವಾಗತ",
@@ -378,7 +378,7 @@ export const kn: MessageTree = {
   theme: {
     title: "Theme",
     change: "Change theme",
-    teal: "Docbook Teal",
+    teal: "DoctorX Teal",
     tealDesc: "Clinical teal accent on neutral surfaces",
     mono: "Astryx Mono",
     monoDesc: "Near-black accent, monochrome chrome",
@@ -390,7 +390,7 @@ export const kn: MessageTree = {
     darkDesc: "ಗಾಢ ಇದ್ದಿಲು ಮೇಲ್ಮೈಯಲ್ಲಿ ಸಯಾನ್ ಉಚ್ಚಾರ",
     colourTitle: "ಬಣ್ಣದ ಥೀಮ್",
     colourHint: "ನಿಮಗೆ ಇಷ್ಟವಾದ ಬಣ್ಣಗಳನ್ನು ಆರಿಸಿ. ಇದು ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ ಮತ್ತು ಆ್ಯಪ್‌ನಲ್ಲೂ ಬಳಸಲಾಗುತ್ತದೆ.",
-    cTeal: "ಡಾಕ್‌ಬುಕ್ ಟೀಲ್",
+    cTeal: "DoctorX ಟೀಲ್",
     cWhite: "ಮಿನಿಮಲ್ ವೈಟ್",
     cPeach: "ಪ್ಯಾಸ್ಟೆಲ್ ಪೀಚ್",
     cCharcoal: "ಸ್ಲೀಕ್ ಚಾರ್ಕೋಲ್",

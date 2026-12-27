@@ -1,4 +1,4 @@
-/* Docbook × Astryx · flat neutral surfaces, near-black actions, brand via --db-brand
+/* DoctorX × Astryx · flat neutral surfaces, near-black actions, brand via --db-brand
  * themes: docbook-teal (default), astryx-mono, clinical-indigo, warm-sage, docbook-dark
  * registry in src/lib/themes.ts
  * type: Figtree + Noto Sans Indic · radius 10px controls · hairline borders · no button lift
@@ -303,7 +303,7 @@
   --sidebar-ring: var(--db-brand);
 }
 
-/* Warm sand ground with a forest-sage accent, distinct from Docbook Teal. */
+/* Warm sand ground with a forest-sage accent, distinct from DoctorX Teal. */
 [data-theme="warm-sage"] {
   color-scheme: light;
   --db-cream: #F6F0E4;
@@ -442,8 +442,8 @@
 
 /* ---------------------------------------------------------------------------
  * Colour themes (data-color-theme on <html>, registry in src/lib/color-themes.ts).
- * They recolour Docbook Teal (light) and Midnight Dark; Sleek Charcoal is dark
- * in both. Missing attribute = Docbook Teal, the mint-to-peach default.
+ * They recolour DoctorX Teal (light) and Midnight Dark; Sleek Charcoal is dark
+ * in both. Missing attribute = DoctorX Teal, the mint-to-peach default.
  * Accents used under white text are darkened to keep 4.5:1.
  * ------------------------------------------------------------------------ */
 [data-theme="docbook-teal"][data-color-theme="minimal-white"] {
@@ -714,7 +714,7 @@
     border-color: var(--border);
   }
 
-  /* App page ground: mint-to-peach wash in Docbook Teal, flat canvas elsewhere. */
+  /* App page ground: mint-to-peach wash in DoctorX Teal, flat canvas elsewhere. */
   .db-app-wash {
     background: var(--db-wash);
     background-attachment: fixed;

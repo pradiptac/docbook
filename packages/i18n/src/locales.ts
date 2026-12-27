@@ -1,4 +1,4 @@
-/** Supported UI locales for Docbook India. */
+/** Supported UI locales for DoctorX India. */
 export const LOCALES = [
   "en",
   "hi",

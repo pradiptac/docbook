@@ -707,7 +707,7 @@ async function enqueueTestDelivery(
     type: "webhook.test",
     createdAt: new Date().toISOString(),
     data: {
-      message: "Docbook webhook test ping",
+      message: "DoctorX webhook test ping",
       clinicId: owners.clinicId,
       doctorProfileId: owners.doctorProfileId,
     },

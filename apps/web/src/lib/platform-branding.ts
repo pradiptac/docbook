@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getPlatformBranding } from "@docbook/business-logic";
+import { DEFAULT_PLATFORM_NAME, getPlatformBranding } from "@docbook/business-logic";
 
 /** Request-scoped platform branding (Issue 2 helper + logo URLs). */
 export const loadPlatformBranding = cache(async () => {
@@ -10,7 +10,7 @@ export const loadPlatformBranding = cache(async () => {
     return await getPlatformBranding(prisma);
   } catch {
     return {
-      platformName: "Docbook",
+      platformName: DEFAULT_PLATFORM_NAME,
       tagline: null,
       supportEmail: null,
       supportPhone: null,
