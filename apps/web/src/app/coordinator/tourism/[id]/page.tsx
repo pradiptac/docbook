@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, FileLock2, Flag, HeartHandshake, History } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getTourismCase, isTourismCaseOpen, listTourismConsentStatus, listTourismCoordinators, listTourismMembers, listTourismNotes } from "@docbook/business-logic";
+import { canRequestTourismCare, getTourismCase, isTourismCaseOpen, listTourismBookings, listTourismConsentStatus, listTourismCoordinators, listTourismMembers, listTourismNotes, listTourismRequests } from "@docbook/business-logic";
 import { InitialsAvatar } from "@/components/dashboard/home-parts";
 import type { MessageKey } from "@docbook/i18n";
 import { ConsentStateBadge, RecipientIcon } from "@/components/tourism/consent-parts";
 import { TripDetailsCard, TripProgress, TripTimeline } from "@/components/tourism/case-view";
 import { CoordinatorCard, NextStepCard, NotesCard, StatusCard } from "@/components/tourism/desk-case";
+import { DeskRequests } from "@/components/tourism/desk-requests";
+import { TripBookings } from "@/components/tourism/trip-bookings";
 import { TourismCard, TourismStatusPill } from "@/components/tourism/parts";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format-ist";
@@ -23,8 +25,14 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const userId = ctx.me.user.id;
   // First: it refuses anyone who is not staff on this case, its own patient too.
   const notes = await orNotFound(listTourismNotes(prisma, userId, id));
-  const [c, members, consents] = await orNotFound(
-    Promise.all([getTourismCase(prisma, userId, id), listTourismMembers(prisma, userId, id), listTourismConsentStatus(prisma, userId, id)]),
+  const [c, members, consents, requests, bookings] = await orNotFound(
+    Promise.all([
+      getTourismCase(prisma, userId, id),
+      listTourismMembers(prisma, userId, id),
+      listTourismConsentStatus(prisma, userId, id),
+      listTourismRequests(prisma, userId, id),
+      listTourismBookings(prisma, userId, id),
+    ]),
   );
   const people = c.canAssign ? (await listTourismCoordinators(prisma, userId)).filter((p) => p.id !== c.patientUserId) : null;
   const { t, locale } = await getTranslator();
@@ -65,6 +73,16 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       <div className="grid items-start gap-5 lg:grid-cols-5">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-3">
           <TripDetailsCard c={c} t={t} locale={locale} staff />
+          {open || requests.length ? (
+            <DeskRequests
+              caseId={c.id}
+              requests={requests}
+              canWrite={canRequestTourismCare(c.status)}
+              treatment={c.treatmentInterest ?? ""}
+              hasDates={Boolean(c.travelFrom || c.travelTo)}
+              hasLanguage={Boolean(c.preferredLanguage)}
+            />
+          ) : null}
           <NotesCard caseId={c.id} notes={notes} open={open} />
           <TourismCard icon={History} hue="lavender" title={t("tourism.timeline")}>
             <TripTimeline events={c.events} t={t} />
@@ -74,6 +92,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           {open ? <StatusCard caseId={c.id} next={c.nextStatuses} pausedFrom={c.pausedFromStatus} /> : null}
           <NextStepCard key={`${c.nextAction}|${c.nextActionDue}|${c.urgent}`} caseId={c.id} nextAction={c.nextAction} due={c.nextActionDue} urgent={c.urgent === true} open={open} />
           <CoordinatorCard key={c.coordinatorUserId ?? "none"} caseId={c.id} current={c.coordinatorUserId ?? null} name={c.coordinatorName} people={open ? people : null} />
+          {open || bookings.length ? <TripBookings bookings={bookings} /> : null}
           <TourismCard icon={HeartHandshake} hue="rose" title={t("tourism.helpersStaff")}>
             {members.length ? (
               <ul className="flex flex-col gap-2 text-sm">

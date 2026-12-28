@@ -2,6 +2,7 @@
 export const RESERVED_CLINIC_SLUGS = new Set([
   "settings",
   "tips",
+  "travel-requests",
   "challenges",
   "appointments",
   "analytics",

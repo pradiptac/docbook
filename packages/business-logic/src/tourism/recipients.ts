@@ -12,7 +12,7 @@ export type TourismRecipient = {
 };
 
 /** Best first: the name starts with it, a word does, anywhere. */
-function rank(name: string, q: string) {
+export function rank(name: string, q: string) {
   const n = name.toLowerCase();
   if (n.startsWith(q)) return 0;
   return n.split(/[\s/&,.()-]+/).some((w) => w.startsWith(q)) ? 1 : 2;

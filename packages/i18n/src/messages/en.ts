@@ -2510,6 +2510,143 @@ export type MessageTree = {
         stopped: string;
       };
     };
+    req: {
+      title: string;
+      hint: string;
+      empty: string;
+      clinic: string;
+      doctor: string;
+      lab: string;
+      toRead: string;
+      willSee: string;
+      reference: string;
+      message: string;
+      textDoctor: string;
+      textClinic: string;
+      textOnly: string;
+      textNot: string;
+      textUntil: string;
+      textStop: string;
+      agree: string;
+      send: string;
+      dontSend: string;
+      recordsAsk: string;
+      recordsShared: string;
+      recordsNotYet: string;
+      asks: string;
+      question: string;
+      answer: string;
+      answerHint: string;
+      sendAnswer: string;
+      compare: string;
+      compareHint: string;
+      estimate: string;
+      service: string;
+      price: string;
+      included: string;
+      notIncluded: string;
+      earliest: string;
+      stay: string;
+      validUntil: string;
+      note: string;
+      choose: string;
+      refuse: string;
+      refuseTitle: string;
+      refuseBody: string;
+      chosen: string;
+      chosenHint: string;
+      undo: string;
+      expired: string;
+      unavailable: string;
+      takeBackTitle: string;
+      takeBackBody: string;
+      past: string;
+      bookWith: string;
+      bookDoctor: string;
+      bookTest: string;
+      noPages: string;
+      addBooking: string;
+      noBookings: string;
+      add: string;
+      bookings: string;
+      bookingsHint: string;
+      noLinks: string;
+      remove: string;
+      removeTitle: string;
+      removeBody: string;
+      openBooking: string;
+      write: string;
+      staffHint: string;
+      staffEmpty: string;
+      statusFirst: string;
+      who: string;
+      searchHint: string;
+      writeHint: string;
+      addDates: string;
+      addLanguage: string;
+      needRecords: string;
+      askPatient: string;
+      asked: string;
+      eAsked: string;
+      eMax: string;
+      eExpired: string;
+      eChosen: string;
+      eLinked: string;
+      eBooking: string;
+      eQuestions: string;
+      nav: string;
+      intro: string;
+      neutral: string;
+      none: string;
+      untitled: string;
+      seeUntil: string;
+      yourEstimate: string;
+      giveEstimate: string;
+      sendEstimate: string;
+      withdrawTitle: string;
+      withdrawBody: string;
+      ask: string;
+      askHint: string;
+      sendQuestion: string;
+      noAnswer: string;
+      decline: string;
+      declineTitle: string;
+      declineBody: string;
+      choseYou: string;
+      minPrice: string;
+      maxPrice: string;
+      optional: string;
+      seeRecords: string;
+      sent: string;
+      eGone: string;
+      status: {
+        AWAITING_APPROVAL: string;
+        REFUSED: string;
+        SENT: string;
+        QUESTION: string;
+        OPTION: string;
+        CHOSEN: string;
+        NOT_CHOSEN: string;
+        DECLINED: string;
+        WITHDRAWN: string;
+        CLOSED: string;
+        over: string;
+        answering: string;
+        asked: string;
+        answered: string;
+      };
+      visit: {
+        HELD: string;
+        PENDING_CONFIRMATION: string;
+        CONFIRMED: string;
+        CHECKED_IN: string;
+        IN_CONSULTATION: string;
+        CANCELLED: string;
+        EXPIRED: string;
+        COMPLETED: string;
+        NO_SHOW: string;
+      };
+    };
     event: {
       created: string;
       status_changed: string;
@@ -2528,6 +2665,23 @@ export type MessageTree = {
       consent_granted: string;
       consent_revoked: string;
       record_opened: string;
+      request_created: string;
+      request_approved: string;
+      request_refused: string;
+      request_withdrawn: string;
+      request_taken_back: string;
+      requests_closed: string;
+      request_asked: string;
+      request_answered: string;
+      request_declined: string;
+      option_sent: string;
+      option_changed: string;
+      option_withdrawn: string;
+      option_chosen: string;
+      option_refused: string;
+      option_unchosen: string;
+      booking_linked: string;
+      booking_unlinked: string;
       details_erased: string;
     };
     byYou: string;
@@ -2659,6 +2813,14 @@ export type MessageTree = {
     tourismJoinedBody: string;
     tourismSharedTitle: string;
     tourismSharedBody: string;
+    tourismApproveTitle: string;
+    tourismApproveBody: string;
+    tourismAnswerTitle: string;
+    tourismAnswerBody: string;
+    tourismChoiceTitle: string;
+    tourismChoiceBody: string;
+    tourismRequestTitle: string;
+    tourismRequestBody: string;
   };
 };
 
@@ -5196,6 +5358,143 @@ export const en: MessageTree = {
         stopped: "Stopped",
       },
     },
+    req: {
+      title: "Requests to providers",
+      hint: "Nothing goes to a doctor, clinic or lab until you agree.",
+      empty: "No requests yet. Your coordinator writes them, and you decide what is sent.",
+      clinic: "Clinic or hospital",
+      doctor: "Doctor",
+      lab: "Lab",
+      toRead: "Read this before it is sent",
+      willSee: "What they will see",
+      reference: "Reference",
+      message: "Message",
+      textDoctor: "This text goes to {name} and nobody else.",
+      textClinic: "This text goes to {name}. The owner and the staff who manage bookings there can read it.",
+      textOnly: "It can say something about your health. They see only this text and your answers to their questions.",
+      textNot: "DoctorX does not add your name, phone, email, helpers or health records.",
+      textUntil: "They can see it until {date} at the latest.",
+      textStop: "You can take it back at any time. What they already read cannot be undone.",
+      agree: "I agree to send this text to {name}.",
+      send: "Send it",
+      dontSend: "Do not send",
+      recordsAsk: "They may also need health records. You decide whether to share any, and which.",
+      recordsShared: "Records shared",
+      recordsNotYet: "Records not shared",
+      asks: "{name} asks",
+      question: "Question",
+      answer: "Answer",
+      answerHint: "Your answer goes to them exactly as you write it.",
+      sendAnswer: "Send answer",
+      compare: "Compare the estimates",
+      compareHint: "Choosing does not book, confirm or charge anything. You pay the provider directly.",
+      estimate: "Estimate from the provider",
+      service: "Treatment or service",
+      price: "Estimated price",
+      included: "Included",
+      notIncluded: "Not included",
+      earliest: "Earliest date",
+      stay: "Expected stay in days",
+      validUntil: "Valid until",
+      note: "Note",
+      choose: "Choose",
+      refuse: "No, thanks",
+      refuseTitle: "Say no to this estimate?",
+      refuseBody: "The request to them ends. Your coordinator can ask them again later.",
+      chosen: "You chose {name}",
+      chosenHint: "Nothing is booked yet. Book on their normal page, then add the booking here.",
+      undo: "Take my choice back",
+      expired: "No longer valid",
+      unavailable: "They are not available on DoctorX right now.",
+      takeBackTitle: "Take back the request to {name}?",
+      takeBackBody: "They stop seeing it at once. Bookings stay as they are.",
+      past: "Earlier requests",
+      bookWith: "Book",
+      bookDoctor: "Which doctor?",
+      bookTest: "Which test?",
+      noPages: "Online booking is not open with them right now. Please contact them directly.",
+      addBooking: "Already booked? Add your booking",
+      noBookings: "You have no upcoming booking with them yet.",
+      add: "Add",
+      bookings: "Bookings for this trip",
+      bookingsHint: "Always shows how the booking stands now.",
+      noLinks: "No booking added yet.",
+      remove: "Remove",
+      removeTitle: "Remove this booking from the trip?",
+      removeBody: "The booking itself is not cancelled.",
+      openBooking: "Open booking",
+      write: "Write a request",
+      staffHint: "The patient reads each request first and decides whether it is sent.",
+      staffEmpty: "No requests yet.",
+      statusFirst: "To write to providers, first set the status to \"{status}\".",
+      who: "Who do you want to ask?",
+      searchHint: "Only verified doctors, clinics and partner labs are listed.",
+      writeHint: "Leave out the patient's name and contact details.",
+      addDates: "Include the travel dates",
+      addLanguage: "Include the preferred language",
+      needRecords: "They will need health records. The patient shares them, or not.",
+      askPatient: "Show it to the patient",
+      asked: "The patient can read it now. It is not sent yet.",
+      eAsked: "There is already an open request to them. Take it back first.",
+      eMax: "8 requests are already open. Take one back first.",
+      eExpired: "This estimate is no longer valid. Ask for a new one.",
+      eChosen: "You already chose an estimate. Take that choice back first.",
+      eLinked: "This booking is already on another trip request.",
+      eBooking: "Choose one of your upcoming bookings with them.",
+      eQuestions: "You can ask up to 5 questions.",
+      nav: "Travel care requests",
+      intro: "Patients planning treatment away from home ask what you can offer.",
+      neutral: "You do not have to reply. Your answer is an estimate, not a diagnosis or a consultation, and it books nothing. The patient pays you directly.",
+      none: "No requests right now.",
+      untitled: "Request",
+      seeUntil: "You can see this until {date}.",
+      yourEstimate: "Your estimate",
+      giveEstimate: "Give an estimate",
+      sendEstimate: "Send estimate",
+      withdrawTitle: "Take your estimate back?",
+      withdrawBody: "The patient no longer sees it. The request stays open for a new one.",
+      ask: "Ask a question",
+      askHint: "The patient and their coordinator read it.",
+      sendQuestion: "Send question",
+      noAnswer: "No answer yet",
+      decline: "Decline",
+      declineTitle: "Decline this request?",
+      declineBody: "It leaves your list, and the patient is told.",
+      choseYou: "The patient chose your estimate. It is not a booking: they book on your normal page if they want to go ahead.",
+      minPrice: "Lowest price",
+      maxPrice: "Highest price",
+      optional: "optional",
+      seeRecords: "Open the shared records",
+      sent: "Sent to the patient.",
+      eGone: "This request is no longer available.",
+      status: {
+        AWAITING_APPROVAL: "Not sent yet",
+        REFUSED: "Not sent",
+        SENT: "Waiting for a reply",
+        QUESTION: "Question to answer",
+        OPTION: "Estimate received",
+        CHOSEN: "Chosen",
+        NOT_CHOSEN: "Not chosen",
+        DECLINED: "Declined by them",
+        WITHDRAWN: "Taken back",
+        CLOSED: "Closed",
+        over: "Time is over",
+        answering: "Your answer is waited for",
+        asked: "You asked a question",
+        answered: "Estimate sent",
+      },
+      visit: {
+        HELD: "Being booked",
+        PENDING_CONFIRMATION: "Waiting for confirmation",
+        CONFIRMED: "Confirmed",
+        CHECKED_IN: "At the clinic",
+        IN_CONSULTATION: "With the doctor",
+        CANCELLED: "Cancelled",
+        EXPIRED: "Not confirmed in time",
+        COMPLETED: "Completed",
+        NO_SHOW: "Missed",
+      },
+    },
     event: {
       created: "Request sent",
       status_changed: "Status: {status}",
@@ -5214,6 +5513,23 @@ export const en: MessageTree = {
       consent_granted: "Records shared with a doctor or clinic",
       consent_revoked: "Record sharing stopped",
       record_opened: "{name} opened a shared record",
+      request_created: "Request to a provider written",
+      request_approved: "Request sent to a provider",
+      request_refused: "Request not sent",
+      request_withdrawn: "Request taken back",
+      request_taken_back: "Request taken back",
+      requests_closed: "Open requests to providers closed",
+      request_asked: "A provider asked a question",
+      request_answered: "Question answered",
+      request_declined: "A provider declined",
+      option_sent: "Estimate received",
+      option_changed: "Estimate changed",
+      option_withdrawn: "Estimate taken back by the provider",
+      option_chosen: "Estimate chosen",
+      option_refused: "Estimate not chosen",
+      option_unchosen: "Choice taken back",
+      booking_linked: "Booking added",
+      booking_unlinked: "Booking removed from the trip",
       details_erased: "Details erased",
     },
     byYou: "You",
@@ -5345,5 +5661,13 @@ export const en: MessageTree = {
     tourismJoinedBody: "Someone now helps with request {reference}. You decide what they can see.",
     tourismSharedTitle: "Records were shared with you",
     tourismSharedBody: "A patient chose to show you some records. You do not have to reply.",
+    tourismApproveTitle: "Something needs your answer",
+    tourismApproveBody: "Read a request on {reference} and decide whether it is sent.",
+    tourismAnswerTitle: "A provider has answered",
+    tourismAnswerBody: "Open {reference} to see it.",
+    tourismChoiceTitle: "The patient has decided",
+    tourismChoiceBody: "Something changed on {reference}.",
+    tourismRequestTitle: "A travel care request is waiting",
+    tourismRequestBody: "A patient asks what you can offer. You do not have to reply.",
   },
 };

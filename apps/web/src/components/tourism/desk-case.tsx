@@ -10,11 +10,11 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { formatDateKey, formatDateTime, istDateKey } from "@/lib/format-ist";
 import { callTourism, TOURISM_STATUS_LOOK, TourismCard, type TourismResult } from "./parts";
 
-const AREA =
+export const AREA =
   "min-h-20 w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20";
 
 /** One change at a time, then the page is read again. */
-function useSave() {
+export function useSave() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

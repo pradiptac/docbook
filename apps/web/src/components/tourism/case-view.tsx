@@ -62,6 +62,8 @@ export function TripDetailsCard({ c, t, locale, action, staff = false }: { c: To
   );
 }
 
+const NOT_THE_TEAM = new Set(["record_opened", "request_asked", "request_declined", "option_sent", "option_changed", "option_withdrawn"]);
+
 /** Newest first. */
 export function TripTimeline({ events, t, mine = false }: { events: TourismEventDto[]; t: T; mine?: boolean }) {
   return (
@@ -72,8 +74,8 @@ export function TripTimeline({ events, t, mine = false }: { events: TourismEvent
         const label = to ? t("tourism.event.status_changed", { status: t(`tourism.status.${to}`) }) : t(`tourism.event.${e.type as TourismEventType}`, { name: e.doctorName ?? t("tourism.consent.aDoctor") });
         // Staff see names, the patient "you" or the team, a helper nobody.
         const who = e.actorUserId !== undefined ? e.actorName : mine ? t(e.byPatient ? "tourism.byYou" : "tourism.byTeam") : null;
-        // Done by a helper or a doctor, not by the team.
-        const other = mine && !e.byPatient && (e.type.startsWith("member_") || e.type === "record_opened");
+        // Done by a helper, a doctor or a provider, not by the team.
+        const other = mine && !e.byPatient && (e.type.startsWith("member_") || NOT_THE_TEAM.has(e.type));
         return (
           <li key={e.id} className="flex items-start gap-2.5 text-sm">
             <span className={`mt-1.5 size-2 shrink-0 rounded-full ${look ? "bg-brand" : "bg-border"}`} aria-hidden />

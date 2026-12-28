@@ -217,7 +217,7 @@ export function settingOptions(key: string): SettingOption[] | null {
     case "tourism.enabled":
       return [
         { value: "false", label: "Off (default)" },
-        { value: "true", label: "On: patients and coordinators can use it" },
+        { value: "true", label: "On: patients, coordinators and the providers they ask can use it" },
       ];
     case "community.questions_enabled":
       return [
@@ -565,7 +565,7 @@ export const SETTINGS_FIELD_HINTS: Record<string, string> = {
   "join.clinic_stats": "Up to 3. Only use figures that are true for every new sign-up.",
   "join.clinic_chips": "Up to 5 short points, shown with a tick.",
   "sms.brand_name": "Blank keeps \"Docbook\", the wording SMS were first sent with. Change it to DoctorX only after your SMS operator approves templates with the new name, or login codes may be blocked.",
-  "tourism.enabled": "Turning it on shows patients the travel for care page and opens the coordinator desk. Patients can then share chosen health records with a verified doctor, or with all verified doctors of a clinic, for up to 180 days; coordinators and admins cannot open them. Turning it off closes the shared files at once, and patients can still see and stop their sharing. Doctor offers, partners and payments are not built yet. Keep it off until your coordinators are ready.",
+  "tourism.enabled": "Turning it on shows patients the travel for care page and opens the coordinator desk. Patients can then share chosen health records with a verified doctor, or with all verified doctors of a clinic, for up to 180 days; coordinators and admins cannot open them. Coordinators can write requests to verified doctors, clinics and partner labs; nothing is sent until the patient agrees, and providers answer with an estimate the patient can compare and choose. Patients then book on the normal pages and pay the provider as usual. Turning it off closes the shared files and hides requests and estimates at once; bookings are not affected, and patients can still see and stop their sharing. Travel partners, itineraries, DoctorX fees, and email, SMS or push notices are not built yet. Keep it off until your coordinators are ready.",
   "analytics.weekly_digest": "Visitors, bookings, revenue and sign-ups for the week, plus alerts such as searches with no results and doctors who cannot be booked.",
   "analytics.digest_recipients": "Comma separated email addresses, in addition to every Super Admin.",
   "payments.invoice_seller_name": "Your registered company name, printed on invoices. While this is blank, invoices may show only the product name. An invoice PDF is made the first time it is opened and does not change after that.",

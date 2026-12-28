@@ -3,14 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, History, Pencil, UserRound } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getTourismCase, isTourismCaseOpen, listTourismConsents, listTourismInviteLinks, listTourismMembers, TOURISM_CONSENT_TEXT_VERSION, tourismConsentPresets } from "@docbook/business-logic";
+import { getTourismCase, isTourismCaseOpen, listTourismBookings, listTourismConsents, listTourismInviteLinks, listTourismMembers, listTourismRequests, TOURISM_CONSENT_TEXT_VERSION, TOURISM_REQUEST_TEXT_VERSION, tourismConsentPresets, tourismRequestLastDay } from "@docbook/business-logic";
 import { redirect } from "next/navigation";
 import { PatientPage } from "@/components/layout/patient-page";
 import { TripActions } from "@/components/tourism/case-actions";
+import { CareRequests } from "@/components/tourism/care-requests";
 import { TripDetailsCard, TripProgress, TripTimeline } from "@/components/tourism/case-view";
 import { SharingCard } from "@/components/tourism/sharing-card";
 import { HelpersCard } from "@/components/tourism/helpers-card";
 import { TourismCard, TourismNotices, TourismStatusPill } from "@/components/tourism/parts";
+import { TripBookings } from "@/components/tourism/trip-bookings";
 import { PageHeader } from "@/components/ui/page-header";
 import { isImpersonated } from "@/lib/api-auth";
 import { formatDateKey } from "@/lib/format-ist";
@@ -33,6 +35,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const [members, links, consents] = own
     ? await Promise.all([listTourismMembers(prisma, userId, id), listTourismInviteLinks(prisma, userId, id), listTourismConsents(prisma, userId, id)])
     : [[], [], []];
+  // Both are empty for a helper who may not see health details.
+  const [requests, bookings] = await Promise.all([listTourismRequests(prisma, userId, id), listTourismBookings(prisma, userId, id)]);
+  const act = own && !isImpersonated(ctx.session);
   const next = open && c.nextAction ? c.nextAction : null;
 
   return (
@@ -67,6 +72,10 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           ) : null}
         </TourismCard>
       ) : null}
+      {own || requests.length ? (
+        <CareRequests requests={requests} bookings={bookings} act={act && open} paused={c.status === "PAUSED"} textVersion={TOURISM_REQUEST_TEXT_VERSION} lastDay={tourismRequestLastDay()} />
+      ) : null}
+      {bookings.length ? <TripBookings bookings={bookings} own={own} act={act} /> : null}
       <div className="grid items-start gap-5 lg:grid-cols-5">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-3">
           <TripDetailsCard
@@ -83,13 +92,15 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
             }
           />
           {own ? (
-            <SharingCard
-              caseId={c.id}
-              consents={consents}
-              canShare={open && !isImpersonated(ctx.session)}
-              presets={tourismConsentPresets()}
-              textVersion={TOURISM_CONSENT_TEXT_VERSION}
-            />
+            <div id="share-records" className="scroll-mt-24">
+              <SharingCard
+                caseId={c.id}
+                consents={consents}
+                canShare={act && open}
+                presets={tourismConsentPresets()}
+                textVersion={TOURISM_CONSENT_TEXT_VERSION}
+              />
+            </div>
           ) : null}
           <TourismCard icon={History} hue="lavender" title={t("tourism.timeline")}>
             <TripTimeline events={c.events} t={t} mine={own} />

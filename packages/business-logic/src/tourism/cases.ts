@@ -37,6 +37,7 @@ import {
   type TourismStatus,
 } from "./lifecycle";
 import { sendTourismNotice } from "./notices";
+import { closeTourismRequests } from "./request-rules";
 
 export const TOURISM_MAX_PARTY = 20;
 export const TOURISM_MAX_OPEN_CASES = 3;
@@ -760,6 +761,7 @@ export async function changeTourismCaseStatus(
       data: { from: row.status, to },
       visibility: "PATIENT",
     });
+    if (ends) await closeTourismRequests(tx, caseId, actorUserId, now);
   });
   if (access.actor === "staff") {
     await sendTourismNotice(db, row.patientUserId, "status", row);

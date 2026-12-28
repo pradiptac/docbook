@@ -36,13 +36,24 @@ import {
   requestDataErasure,
   requestDataExport,
 } from "../privacy/service";
-import { bustSettingCache } from "../settings/service";
 import { logTourismOpening } from "./record-access";
 
 /* Record sharing through readHealthRecordFile, on the real database and object
  * store. Everything made here carries this prefix and is removed. */
 const run = `ts${Date.now().toString(36)}`;
-const KEY = "tourism.enabled";
+/* This file's own switch: other files change the real setting while this runs. */
+const tourismSwitch = vi.hoisted(() => ({ value: "false" }));
+vi.mock("../settings/service", async (original) => {
+  const real = await original<typeof import("../settings/service")>();
+  return {
+    ...real,
+    getSystemSetting: async (...args: Parameters<typeof real.getSystemSetting>) => {
+      if (args[1] !== "tourism.enabled") return real.getSystemSetting(...args);
+      void args[0].systemSetting; // Still counts as a look at the settings.
+      return { value: tourismSwitch.value, source: "database" as const };
+    },
+  };
+});
 /** Words that must never reach the timeline, the audit log or staff. */
 const SECRET = "Qwzliver";
 const FILE = Buffer.from(`%PDF-1.4 ${run}`);
@@ -52,7 +63,6 @@ const DENIED = "404 NOT_FOUND Record not found.";
 const userIds: string[] = [];
 const recordIds: string[] = [];
 let clinicId = "";
-let settingBefore: Awaited<ReturnType<typeof db.systemSetting.findUnique>>;
 
 type Doctor = { id: string; profileId: string };
 let patient = "";
@@ -110,12 +120,7 @@ async function mkCase(patientUserId: string) {
 }
 
 async function setSwitch(value: string) {
-  await db.systemSetting.upsert({
-    where: { key: KEY },
-    create: { key: KEY, category: "labs", value },
-    update: { value },
-  });
-  await bustSettingCache(KEY);
+  tourismSwitch.value = value;
 }
 
 async function open(
@@ -178,7 +183,6 @@ function patched(changes: Record<string, object>): PrismaClient {
 }
 
 beforeAll(async () => {
-  settingBefore = await db.systemSetting.findUnique({ where: { key: KEY } });
   patient = await mkUser("patient");
   admin = await mkUser("admin", { roles: { create: { role: "SUPER_ADMIN" } } });
   coordinator = await mkUser("coordinator", { roles: { create: { role: "TOURISM_COORDINATOR" } } });
@@ -232,11 +236,6 @@ afterAll(async () => {
     const r = await db.healthRecord.findUnique({ where: { id }, select: { ownerUserId: true } });
     if (r) await deleteHealthRecord(db, r.ownerUserId, id);
   }
-  if (settingBefore) {
-    const { value, category, updatedById } = settingBefore;
-    await db.systemSetting.update({ where: { key: KEY }, data: { value, category, updatedById } });
-  } else await db.systemSetting.deleteMany({ where: { key: KEY } });
-  await bustSettingCache(KEY);
   const cases = await db.tourismCase.findMany({ where: { patientUserId: { in: userIds } }, select: { id: true } });
   const requests = await db.privacyRequest.findMany({ where: { userId: { in: userIds } }, select: { id: true } });
   await db.auditLog.deleteMany({ where: { entityId: { in: [...cases, ...requests].map((r) => r.id) } } });

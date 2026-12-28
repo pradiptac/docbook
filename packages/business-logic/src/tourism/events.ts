@@ -7,6 +7,9 @@ import type { TourismStatus } from "./lifecycle";
  * conditions, record titles or anything a person typed.
  */
 type MemberEvent = { memberId: string; role: "CAREGIVER" | "COMPANION" };
+type RequestEvent = { requestId: string };
+type OptionEvent = RequestEvent & { optionId: string };
+type BookingEvent = { linkId: string; kind: "appointment" | "lab" };
 
 export type TourismEventData = {
   created: Record<string, never>;
@@ -26,6 +29,23 @@ export type TourismEventData = {
   consent_granted: { grantId: string };
   consent_revoked: { grantId: string };
   record_opened: { grantId: string; recordId: string };
+  request_created: RequestEvent & { kind: "DOCTOR" | "CLINIC" | "LAB" };
+  request_approved: RequestEvent;
+  request_refused: RequestEvent;
+  request_withdrawn: RequestEvent;
+  request_taken_back: RequestEvent;
+  requests_closed: { count: number };
+  request_asked: RequestEvent & { questionId: string };
+  request_answered: RequestEvent & { questionId: string };
+  request_declined: RequestEvent;
+  option_sent: OptionEvent;
+  option_changed: OptionEvent;
+  option_withdrawn: OptionEvent;
+  option_chosen: OptionEvent;
+  option_refused: OptionEvent;
+  option_unchosen: OptionEvent;
+  booking_linked: BookingEvent;
+  booking_unlinked: BookingEvent;
   details_erased: Record<string, never>;
 };
 export type TourismEventType = keyof TourismEventData;

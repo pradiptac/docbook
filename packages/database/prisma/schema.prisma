@@ -94,6 +94,8 @@ model User {
   tourismNotesWritten     TourismCaseNote[]         @relation("TourismNoteAuthor")
   tourismLinksCreated     TourismInviteLink[]       @relation("TourismLinkCreator")
   tourismLinksUsed        TourismInviteLink[]       @relation("TourismLinkUser")
+  tourismRequestsMade     TourismProviderRequest[]
+  tourismOptionsWritten   TourismProviderOption[]
   tourismCaseEvents       TourismCaseEvent[]
 
   @@unique([email])
@@ -437,6 +439,7 @@ model DoctorProfile {
   /// Plan F3: leaflets this doctor wrote.
   handouts             Handout[]
   tourismConsents      TourismConsentGrant[]
+  tourismRequests      TourismProviderRequest[]
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
@@ -835,6 +838,7 @@ model Clinic {
   labBookings      LabBooking[]
   labSuggestions   LabSuggestion[]
   tourismConsents  TourismConsentGrant[]
+  tourismRequests  TourismProviderRequest[]
   landingTemplate  LandingTemplate?          @relation(fields: [landingTemplateId], references: [id], onDelete: SetNull)
 
   @@index([verificationStatus])
@@ -1364,6 +1368,7 @@ model Appointment {
   /// Plan F3: leaflets the doctor gave at this visit.
   handouts         VisitHandout[]
   voiceNote        VisitVoiceNote?
+  tourismLink      TourismBookingLink?
 
   @@index([doctorProfileId, startsAt])
   @@index([patientUserId, startsAt])
@@ -3738,6 +3743,7 @@ model LabBooking {
   items    LabBookingItem[]
   history  LabBookingStatusHistory[]
   payments Payment[]
+  tourismLink TourismBookingLink?
 
   @@index([patientUserId, createdAt])
   @@index([clinicId, status, slotStart])
@@ -5833,6 +5839,8 @@ model TourismCase {
   events      TourismCaseEvent[]
   notes       TourismCaseNote[]
   inviteLinks TourismInviteLink[]
+  requests    TourismProviderRequest[]
+  bookings    TourismBookingLink[]
 
   @@index([patientUserId, createdAt])
   @@index([coordinatorUserId, status])
@@ -5961,7 +5969,7 @@ model TourismCaseEvent {
   caseId      String
   /// Null for the system, or once that account is deleted.
   actorUserId String?
-  /// created | status_changed | coordinator_assigned | member_* | consent_*
+  /// created | status_changed | coordinator_assigned | member_* | consent_* | request_* | option_* | booking_*
   type        String
   data        Json
   visibility  TourismEventVisibility @default(STAFF)
@@ -5973,4 +5981,156 @@ model TourismCaseEvent {
   @@index([caseId, createdAt])
   @@index([actorUserId])
   @@map("tourism_case_event")
+}
+
+enum TourismProviderKind {
+  DOCTOR
+  /// A clinic or hospital.
+  CLINIC
+  /// A clinic with isLab, asked as a lab.
+  LAB
+}
+
+/// Moves live in business-logic tourism/requests.ts and provider-desk.ts only.
+enum TourismRequestStatus {
+  /// Written by staff. The provider sees nothing until the patient agrees.
+  AWAITING_APPROVAL
+  /// The patient did not want it sent.
+  REFUSED
+  /// Sent, or the patient answered a question: the provider's turn.
+  SENT
+  /// The provider asked the patient something.
+  QUESTION
+  /// An estimate is waiting for the patient.
+  OPTION
+  CHOSEN
+  /// The patient said no to the estimate.
+  NOT_CHOSEN
+  /// The provider said no.
+  DECLINED
+  /// Taken back by staff, or by the patient.
+  WITHDRAWN
+  /// The case ended first.
+  CLOSED
+}
+
+/// One question to one doctor, clinic or lab for a case. The text is written
+/// once and never changed, so the patient agrees to exactly what is sent.
+model TourismProviderRequest {
+  id                  String               @id @default(cuid())
+  /// Shown to people, also to the provider, e.g. "TR-7K3QW9XD": random, not the case's.
+  reference           String               @unique
+  caseId              String
+  kind                TourismProviderKind
+  /// Exactly one of the two (SQL check).
+  doctorProfileId     String?
+  clinicId            String?
+  status              TourismRequestStatus @default(AWAITING_APPROVAL)
+  /// Null once that account is deleted.
+  createdByUserId     String?
+  /// Of the form that made it: a second send of the same form changes nothing.
+  idempotencyKey      String
+  /// All that the provider gets about the patient. Nullable for erasure.
+  treatment           String?
+  message             String?
+  travelFrom          DateTime?            @db.Date
+  travelTo            DateTime?            @db.Date
+  preferredLanguage   String?
+  /// Staff think health records would help: the patient is asked to share them (T2).
+  recordsWanted       Boolean              @default(false)
+  /// The patient's agreement to send it: when, and which words in which language.
+  approvedAt          DateTime?
+  approvedTextVersion String?
+  approvedLanguage    String?
+  /// The provider sees it until then at the latest.
+  visibleUntil        DateTime?
+  /// When the patient, the provider or staff ended or chose it.
+  decidedAt           DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  case          TourismCase               @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  /// Cascade, not SetNull: a request without its provider means nothing.
+  doctorProfile DoctorProfile?            @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  clinic        Clinic?                   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy     User?                     @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  questions     TourismProviderQuestion[]
+  options       TourismProviderOption[]
+  bookings      TourismBookingLink[]
+
+  @@unique([caseId, idempotencyKey])
+  @@index([caseId, createdAt])
+  @@index([doctorProfileId, status])
+  @@index([clinicId, status])
+  @@index([createdByUserId])
+  @@map("tourism_provider_request")
+}
+
+/// A provider's question and the patient's own answer. Both see both.
+model TourismProviderQuestion {
+  id         String    @id @default(cuid())
+  requestId  String
+  question   String
+  answer     String?
+  askedAt    DateTime  @default(now())
+  answeredAt DateTime?
+
+  request TourismProviderRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, askedAt])
+  @@map("tourism_provider_question")
+}
+
+/// A provider's estimate. Never edited: a change ends this row and adds one, so
+/// a patient cannot choose words or a price they did not see.
+model TourismProviderOption {
+  id              String    @id @default(cuid())
+  requestId       String
+  service         String
+  /// Whole paise (SQL check: 0 < min <= max).
+  minPaise        Int
+  maxPaise        Int
+  currency        String    @default("INR")
+  included        String?
+  notIncluded     String?
+  earliestDate    DateTime  @db.Date
+  stayDays        Int?
+  /// Last IST day on which the patient can choose it.
+  validUntil      DateTime  @db.Date
+  note            String?
+  /// Null once that account is deleted.
+  createdByUserId String?
+  createdAt       DateTime  @default(now())
+  /// Set when the provider replaced it or took it back. One row per request has null.
+  endedAt         DateTime?
+
+  request   TourismProviderRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  createdBy User?                  @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([requestId, endedAt])
+  @@index([createdByUserId])
+  @@map("tourism_provider_option")
+}
+
+/// The patient's own booking, shown on a case. Holds no copy of it: time and
+/// status are read from the booking. Goes with the booking and never blocks it.
+model TourismBookingLink {
+  id            String   @id @default(cuid())
+  caseId        String
+  /// Null once the request is deleted with its clinic.
+  requestId     String?
+  /// Exactly one of the two (SQL check), each on one case only.
+  appointmentId String?  @unique
+  labBookingId  String?  @unique
+  createdAt     DateTime @default(now())
+
+  case        TourismCase             @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  request     TourismProviderRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  /// Cascade, not SetNull: the check above would stop the booking's own deletion.
+  appointment Appointment?            @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  labBooking  LabBooking?             @relation(fields: [labBookingId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+  @@index([requestId])
+  @@map("tourism_booking_link")
 }

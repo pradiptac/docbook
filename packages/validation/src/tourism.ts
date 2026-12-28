@@ -115,3 +115,70 @@ export const tourismQueueQuerySchema = z.object({
   cursor: z.string().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
+
+/* ---------------- Requests to providers ---------------- */
+
+const providerKind = z.enum(["DOCTOR", "CLINIC", "LAB"]);
+const id = z.string().min(1).max(100);
+
+export const tourismProviderQuerySchema = z.object({
+  kind: providerKind,
+  q: z.string().trim().max(60).default(""),
+});
+export const tourismRequestSchema = z.object({
+  kind: providerKind,
+  providerId: id,
+  treatment: z
+    .string()
+    .trim()
+    .min(1, "Write what the request is about.")
+    .max(160),
+  message: text(1000),
+  includeDates: z.boolean().optional(),
+  includeLanguage: z.boolean().optional(),
+  recordsWanted: z.boolean().optional(),
+  idempotencyKey: id,
+});
+/** The patient sends a request, or not. `textVersion` is the consent text on the screen. */
+export const tourismApprovalSchema = z.discriminatedUnion("send", [
+  z.object({
+    send: z.literal(true),
+    textVersion: z.string().min(1).max(40),
+    textLanguage: preferredLocaleSchema,
+    confirmed: z.literal(true, "Tick the box to agree."),
+  }),
+  z.object({ send: z.literal(false) }),
+]);
+export const tourismAnswerSchema = z.object({
+  questionId: id,
+  answer: z.string().trim().min(1, "Write your answer first.").max(1000),
+});
+export const tourismDecisionSchema = z.object({
+  answer: z.enum(["choose", "decline", "undo"]),
+  /** The estimate on the screen. */
+  optionId: id,
+});
+export const tourismLinkBookingSchema = z.object({ bookingId: id });
+
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.");
+export const tourismOptionSchema = z.object({
+  service: z.string().trim().min(1, "Write the treatment or service.").max(160),
+  /** Whole paise. */
+  minPaise: z.number().int().positive(),
+  maxPaise: z.number().int().positive(),
+  included: text(1000),
+  notIncluded: text(1000),
+  earliestDate: isoDay,
+  stayDays: z.number().int().min(0).max(365).nullish(),
+  validUntil: isoDay,
+  note: text(1000),
+  /** The estimate this one takes the place of, or null for the first. */
+  replaces: id.nullable(),
+});
+export const tourismProviderAreaSchema = z.object({
+  area: z.enum(["doctor", "clinic"]),
+});
+export const tourismOptionWithdrawSchema = z.object({ optionId: id });
+export const tourismQuestionSchema = z.object({
+  question: z.string().trim().min(1, "Write the question first.").max(500),
+});
