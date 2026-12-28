@@ -2920,6 +2920,7 @@ export type MessageTree = {
     seesTravel: string;
     accept: string;
     decline: string;
+    retry: string;
     offTitle: string;
     offBody: string;
     goHome: string;
@@ -3025,6 +3026,23 @@ export type MessageTree = {
     tourismPartnerNewsBody: string;
     tourismPartnerReviewTitle: string;
     tourismPartnerReviewBody: string;
+    tourismSharingTitle: string;
+    tourismEndedTitle: string;
+    tourismBookingTitle: string;
+    tourismPlanTitle: string;
+    tourismWaitingTitle: string;
+    tourismWaitingBody: string;
+    tourismLateTitle: string;
+    tourismNextTitle: string;
+    tourismSoonTitle: string;
+    tourismSoonBody: string;
+    tourismDayTitle: string;
+    tourismAfterTitle: string;
+    tourismAfterBody: string;
+    tourismDueTitle: string;
+    tourismDueBody: string;
+    tourismApplicationTitle: string;
+    tourismApplicationBody: string;
   };
 };
 
@@ -5972,6 +5990,7 @@ export const en: MessageTree = {
     seesTravel: "You will see the travel plan, not the health details.",
     accept: "Accept",
     decline: "Decline",
+    retry: "Try again",
     offTitle: "This page is not available",
     offBody: "Please try again later, or go to the home page.",
     goHome: "Go to the home page",
@@ -6077,5 +6096,22 @@ export const en: MessageTree = {
     tourismPartnerNewsBody: "Open your requests to see it.",
     tourismPartnerReviewTitle: "News about your travel business",
     tourismPartnerReviewBody: "Open your business page to read the decision.",
+    tourismSharingTitle: "Sharing has changed",
+    tourismEndedTitle: "Request {reference} has ended",
+    tourismBookingTitle: "A booking has changed",
+    tourismPlanTitle: "The trip plan has changed",
+    tourismWaitingTitle: "Something still needs your answer",
+    tourismWaitingBody: "Open {reference} when you have a moment.",
+    tourismLateTitle: "Still waiting for an answer",
+    tourismNextTitle: "A next step is due",
+    tourismSoonTitle: "The trip is coming up",
+    tourismSoonBody: "Open {reference} to check the plan.",
+    tourismDayTitle: "Coming up in the trip plan",
+    tourismAfterTitle: "How did the trip go?",
+    tourismAfterBody: "Open {reference} to see if anything is left to do.",
+    tourismDueTitle: "A travel request still waits for you",
+    tourismDueBody: "Please answer, or say that you cannot help.",
+    tourismApplicationTitle: "A travel partner application is waiting",
+    tourismApplicationBody: "Open travel partners to check it.",
   },
 };

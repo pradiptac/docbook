@@ -40,12 +40,18 @@ export function DateInput({
   min,
   max,
   placeholder = "dd/mm/yyyy",
+  problemText,
+  label,
 }: {
   value: string;
   onChange: (ymd: string) => void;
   min?: string;
   max?: string;
   placeholder?: string;
+  /** Said for any wrong date, in place of the English sentences below. */
+  problemText?: string;
+  /** What a screen reader calls the field. */
+  label?: string;
 }) {
   const [text, setText] = useState(dmy(value));
   useEffect(() => {
@@ -67,6 +73,7 @@ export function DateInput({
       <Field
         value={text}
         placeholder={placeholder}
+        accessibilityLabel={label}
         keyboardType="number-pad"
         maxLength={10}
         onChangeText={(raw) => {
@@ -76,7 +83,7 @@ export function DateInput({
           onChange(y && !(max && y > max) && !(min && y < min) ? y : "");
         }}
       />
-      {problem ? <ErrorText>{problem}</ErrorText> : null}
+      {problem ? <ErrorText>{problemText ?? problem}</ErrorText> : null}
     </View>
   );
 }

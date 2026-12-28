@@ -5,7 +5,7 @@ import type { MessageKey } from "@docbook/i18n";
  * the order shown. Changed any of them, in any language? Raise the version, as
  * with the other texts: a test compares them.
  */
-export const TOURISM_PARTNER_TEXT_VERSION = "1";
+export { TOURISM_PARTNER_TEXT_VERSION } from "@docbook/i18n";
 
 export const TOURISM_PARTNER_TEXT_KEYS = [
   "tourism.partner.textTo",
@@ -18,7 +18,7 @@ export const TOURISM_PARTNER_TEXT_KEYS = [
 ] as const satisfies readonly MessageKey[];
 
 /** The words before a chosen partner gets the patient's phone number. */
-export const TOURISM_PHONE_TEXT_VERSION = "1";
+export { TOURISM_PHONE_TEXT_VERSION } from "@docbook/i18n";
 
 export const TOURISM_PHONE_TEXT_KEYS = [
   "tourism.partner.phoneTo",

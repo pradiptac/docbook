@@ -25,7 +25,7 @@ import {
   readTourismText,
   tourismInvalid,
 } from "./input";
-import { noticeTourismPartner } from "./notices";
+import { noticeTourismApplication, noticeTourismPartner } from "./notices";
 import { listTourismCities } from "./options";
 import { NO_PHONE } from "./partner-rules";
 
@@ -373,6 +373,7 @@ export async function submitTourismPartner(
     });
     await auditTourismPartner(tx, row.id, userId, "submitted");
   });
+  await noticeTourismApplication(db, userId);
   return (await getMyTourismPartner(db, userId)) ?? notFound();
 }
 

@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import Constants from "expo-constants";
 import { Button, ChipRow, ListRow, Muted, RowGroup, type IconName } from "@/components/ui";
+import { TourismMenu } from "@/components/tourism-menu";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n/locale";
 import { useSession } from "@/lib/session";
@@ -304,6 +305,8 @@ function MoreScreenSigned() {
           ) : null}
         </RowGroup>
       ) : null}
+
+      {workspace === "patient" && simpleOn ? null : <TourismMenu workspace={workspace} />}
 
       {(workspace === "patient" && simpleOn ? SIMPLE_PATIENT : SECTIONS[workspace]).map((section) => (
         <RowGroup key={section.title} title={section.title}>

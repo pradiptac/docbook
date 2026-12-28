@@ -33,7 +33,7 @@ export function docbookPath(urlOrPath: string): string | null {
 }
 
 /** Web sections the in-app web screen may open (signed-in portal pages). */
-const ALLOWED_PREFIXES = ["/patient", "/doctor", "/clinic", "/admin", "/video", "/pay", "/lobby", "/help", "/legal", "/privacy", "/terms"];
+const ALLOWED_PREFIXES = ["/patient", "/doctor", "/clinic", "/admin", "/partner", "/coordinator", "/video", "/pay", "/lobby", "/help", "/legal", "/privacy", "/terms"];
 
 export function isAllowedPortalPath(path: string) {
   if (!path.startsWith("/") || path.startsWith("//")) return false;

@@ -30,6 +30,7 @@ import {
   StateView,
   ToggleRow,
 } from "@/components/ui";
+import { LiveSharing } from "@/components/tourism-sharing";
 import { api } from "@/lib/api";
 import { extensionFor, openSignedFile } from "@/lib/files";
 import { formatCalendarDate, formatIstShort, istIsoDate } from "@/lib/format";
@@ -144,6 +145,7 @@ export default function HealthScreen() {
             )
           ) : null}
         </StateView>
+        {tab === "files" ? <LiveSharing /> : null}
       </ScrollView>
     </Screen>
   );

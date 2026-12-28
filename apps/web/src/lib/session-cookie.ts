@@ -28,7 +28,7 @@ export async function sessionCookieFor(token: string, maxAgeSeconds?: number) {
 }
 
 /** Web sections the app may open signed in (mirrors apps/mobile/lib/web-session.ts). */
-const HANDOFF_PREFIXES = ["/patient", "/doctor", "/clinic", "/admin", "/video", "/pay", "/lobby", "/help", "/legal", "/privacy", "/terms"];
+const HANDOFF_PREFIXES = ["/patient", "/doctor", "/clinic", "/admin", "/partner", "/coordinator", "/video", "/pay", "/lobby", "/help", "/legal", "/privacy", "/terms"];
 
 /** True for a same-site portal path such as `/patient/invoices?x=1`. */
 export function isHandoffPath(path: unknown): path is string {
