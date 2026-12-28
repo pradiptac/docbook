@@ -6,6 +6,7 @@ import {
 } from "../webhooks/crypto";
 import { validateStorageSetting } from "../storage/record-store";
 import { validateTourismFeeSetting } from "../tourism/fee-settings";
+import { validateTourismPilotSetting } from "../tourism/pilot-settings";
 import { announceSettingChange, listenForSettingChanges } from "./invalidation";
 
 export type SettingSource = "database" | "environment" | "unset";
@@ -380,6 +381,7 @@ export function validateSettingValue(
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
   if (key === "tourism.enabled" || key.startsWith("tourism.partner_")) return v === "true" || v === "false" ? null : "Choose on or off.";
   if (key.startsWith("tourism.fee_")) return validateTourismFeeSetting(key, v);
+  if (key === "tourism.pilot_cities" || key === "tourism.max_open_cases") return validateTourismPilotSetting(key, v);
   if (key.startsWith("seo.")) return validateSeoSetting(key, v);
   if (key === "payments.invoice_seller_gstin") {
     return /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/i.test(v) ? null : "Enter the 15-character GSTIN, like 22AAAAA0000A1Z5.";
@@ -551,6 +553,8 @@ export const SETTINGS_DEFS = {
     { key: "reach.slots_per_page" },
     { key: "wellness.enabled" },
     { key: "tourism.enabled" },
+    { key: "tourism.pilot_cities" },
+    { key: "tourism.max_open_cases" },
     { key: "tourism.partner_travel_agent" },
     { key: "tourism.partner_hotel" },
     { key: "tourism.partner_transport" },

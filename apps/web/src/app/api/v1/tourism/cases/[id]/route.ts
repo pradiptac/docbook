@@ -16,6 +16,6 @@ export async function PUT(request: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   return tourismRoute(
     async (userId) => ({ case: await updateTourismCase(prisma, userId, id, await tourismBody(request, tourismCaseSchema)) }),
-    { limit: { key: "edit", perHour: 60 } },
+    { inPerson: true, limit: { key: "edit", perHour: 60 } },
   );
 }

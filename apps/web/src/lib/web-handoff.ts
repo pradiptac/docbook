@@ -38,3 +38,9 @@ export async function redeemWebHandoff(db: PrismaClient, code: string, now = new
     .catch(() => undefined);
   return row.value;
 }
+
+/** The app's own web screen: an Android WebView, or an iOS one (no "Safari/" in its name). */
+export function isAppWebView(userAgent: string | null): boolean {
+  if (!userAgent) return false;
+  return /; wv\)/.test(userAgent) || (/\((iPhone|iPad|iPod)/.test(userAgent) && !/Safari\//.test(userAgent));
+}

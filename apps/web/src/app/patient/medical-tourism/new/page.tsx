@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { prisma } from "@docbook/database";
+import { isTourismIntakeFull } from "@docbook/business-logic";
 import { PatientPage } from "@/components/layout/patient-page";
-import { TourismNotices } from "@/components/tourism/parts";
+import { TourismIntakeFull, TourismNotices } from "@/components/tourism/parts";
 import { TripRequestForm } from "@/components/tourism/request-form";
 import { PageHeader } from "@/components/ui/page-header";
 import { getTranslator } from "@/lib/i18n/server-t";
@@ -14,6 +16,15 @@ async function Content() {
   const ctx = await requireTourismUser("/patient/medical-tourism/new");
   const { t, locale } = await getTranslator();
   const { email, phone } = ctx.me.user;
+  if (await isTourismIntakeFull(prisma)) {
+    return (
+      <>
+        <PageHeader className="uv-fade-up" title={t("tourism.newTitle")} />
+        <TourismIntakeFull t={t} />
+        <TourismNotices t={t} />
+      </>
+    );
+  }
   return (
     <>
       <PageHeader className="uv-fade-up" title={t("tourism.newTitle")} description={t("tourism.newHint")} />

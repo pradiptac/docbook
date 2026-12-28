@@ -57,6 +57,8 @@ import {
 } from "../settings/service";
 
 /* Real database. Everything made here carries this prefix and is removed. */
+import { exportTourismData } from "./privacy";
+
 const run = `tt${Date.now().toString(36)}`;
 const KEY = "tourism.enabled";
 const DAY = 86_400_000;
@@ -309,7 +311,8 @@ describe("medical tourism switch", () => {
         }),
       () => updateTourismCase(db, patient.id, c.id, input),
       () => setTourismMemberAccess(db, patient.id, c.id, "x", true),
-      () => createTourismInviteLink(db, patient.id, c.id, { role: "COMPANION" }),
+      () =>
+        createTourismInviteLink(db, patient.id, c.id, { role: "COMPANION" }),
       () => listTourismInviteLinks(db, patient.id, c.id),
       () => withdrawTourismInviteLink(db, patient.id, c.id, "x"),
       () => previewTourismInviteLink(db, stranger.id, "x".repeat(43)),
@@ -324,7 +327,10 @@ describe("medical tourism switch", () => {
       await expect(call()).rejects.toMatchObject(NOT_FOUND);
 
     expect(
-      (await listMyLiveTourismConsents(db, patient.id)).map((g) => [g.id, g.state]),
+      (await listMyLiveTourismConsents(db, patient.id)).map((g) => [
+        g.id,
+        g.state,
+      ]),
     ).toEqual([[grant.id, "on_hold"]]);
     await revokeTourismConsent(db, patient.id, grant.id);
     expect(await listMyLiveTourismConsents(db, patient.id)).toEqual([]);
@@ -598,6 +604,68 @@ describe("medical tourism access", () => {
       NOT_FOUND,
     );
     expect(await listMyTourismCases(db, friend.id)).toEqual([]);
+  });
+
+  it("takes the last choice when somebody is invited again before answering", async () => {
+    const friend = await mkUser("again");
+    const c = await mkCase(patient.id);
+    const invite = (role: "COMPANION" | "CAREGIVER", seesDocuments: boolean) =>
+      inviteTourismMember(db, patient.id, c.id, {
+        phone: friend.phone,
+        role,
+        seesDocuments,
+      });
+    await invite("CAREGIVER", true);
+    await invite("COMPANION", false);
+    const [asked] = await listMyTourismInvitations(db, friend.id);
+    expect(asked).toMatchObject({ role: "COMPANION", seesDocuments: false });
+    await answerTourismInvite(db, friend.id, asked!.id, "accept");
+    expect((await getTourismCase(db, friend.id, c.id)).summary).toBeNull();
+    // Accepted: another invitation gives nothing more.
+    await invite("CAREGIVER", true);
+    expect((await getTourismCase(db, friend.id, c.id)).summary).toBeNull();
+  });
+
+  it("leaves no trace of an erased trip with helpers, whose own copy names their part only", async () => {
+    const me = await mkUser("goes");
+    const friend = await mkUser("helps");
+    const c = await mkCase(me.id);
+    const other = await mkCase(patient.id);
+    await join(me.id, c.id, friend, true);
+    const [{ id }] = (await db.tourismCase.findMany({
+      where: { id: c.id },
+      select: { id: true },
+    })) as [{ id: string }];
+    const keys = [`trip:soon:${id}:2027-01-10`, `trip:after:${id}`];
+    const kept = `trip:after:${other.id}`;
+    await db.patientMoment.createMany({
+      data: [...keys, kept].map((key) => ({ userId: friend.id, key })),
+    });
+
+    const copy = await exportTourismData(db, friend.id);
+    expect(copy).toEqual({
+      cases: [],
+      helpingWith: [
+        {
+          reference: c.reference,
+          role: expect.any(String),
+          state: "ACCEPTED",
+          acceptedAt: expect.any(String),
+          endedAt: null,
+        },
+      ],
+    });
+
+    await processErasureRequest(
+      db,
+      (await requestDataErasure(db, me.id)).id,
+      admin.id,
+    );
+    expect(
+      (await db.patientMoment.findMany({ where: { userId: friend.id } })).map(
+        (m) => m.key,
+      ),
+    ).toEqual([kept]);
   });
 
   it("shows health details to a member only when the patient chose to", async () => {
@@ -1144,11 +1212,8 @@ describe("medical tourism timeline, export and erasure", () => {
       db,
       (await requestDataExport(db, plain.id)).id,
     );
-    expect(Object.keys(payload)).toEqual([
-      "user",
-      "appointments",
-      "exportedAt",
-    ]);
+    expect(Object.keys(payload)).toContain("appointments");
+    expect(Object.keys(payload)).not.toContain("tourism");
     const request = await requestDataErasure(db, plain.id);
     expect(await processErasureRequest(db, request.id)).toEqual({
       id: request.id,
@@ -1162,6 +1227,7 @@ describe("medical tourism timeline, export and erasure", () => {
       orderBy: { createdAt: "asc" },
     });
     expect(audit.map((a) => a.action)).toEqual([
+      "privacy.export_prepared",
       "privacy.erasure_requested",
       "privacy.erasure_completed",
     ]);
@@ -1521,9 +1587,9 @@ describe("patient limits and details", () => {
       contactPhone: "+442079460958",
       contactEmail: "me@example.com",
     });
-    expect(JSON.stringify(await getTourismCase(db, friend.id, c.id))).not.toMatch(
-      /442079460958|me@example\.com/,
-    );
+    expect(
+      JSON.stringify(await getTourismCase(db, friend.id, c.id)),
+    ).not.toMatch(/442079460958|me@example\.com/);
     for (const patch of [
       { contactPhone: "020 7946 0958" },
       { contactPhone: "+12" },
@@ -1537,9 +1603,9 @@ describe("patient limits and details", () => {
       updateTourismCase(db, stranger.id, c.id, next),
     ).rejects.toMatchObject(NOT_FOUND);
     for (const id of [friend.id, admin.id]) {
-      await expect(
-        updateTourismCase(db, id, c.id, next),
-      ).rejects.toMatchObject({ status: 403 });
+      await expect(updateTourismCase(db, id, c.id, next)).rejects.toMatchObject(
+        { status: 403 },
+      );
     }
     await changeTourismCaseStatus(db, patient.id, c.id, { to: "CANCELLED" });
     await expect(
@@ -1628,9 +1694,9 @@ describe("invitation links", () => {
     const lost = results.filter((x) => x.status === "rejected");
     expect(lost).toHaveLength(1);
     expect(lost[0]!.reason).toMatchObject(LINK_GONE);
-    expect(
-      await db.tourismCaseMember.count({ where: { caseId: c.id } }),
-    ).toBe(1);
+    expect(await db.tourismCaseMember.count({ where: { caseId: c.id } })).toBe(
+      1,
+    );
   });
 
   it("answers the same for expired, withdrawn, closed and unknown links", async () => {

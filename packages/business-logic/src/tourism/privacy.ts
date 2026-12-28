@@ -46,15 +46,39 @@ export async function exportTourismData(
   userId: string,
   now = new Date(),
 ) {
-  const [mine, partner] = await Promise.all([
+  const [mine, partner, helping] = await Promise.all([
     exportCases(db, userId, now),
     exportPartner(db, userId, now),
+    exportHelping(db, userId),
   ]);
-  if (!mine && !partner) return null;
+  if (!mine && !partner && !helping.length) return null;
   return {
     ...(mine ?? { cases: [] }),
+    ...(helping.length ? { helpingWith: helping } : {}),
     ...(partner ? { partnerBusiness: partner } : {}),
   };
+}
+
+/** Trips of other people they help with: their own part, nothing of the patient. */
+async function exportHelping(db: PrismaClient, userId: string) {
+  const rows = await db.tourismCaseMember.findMany({
+    where: { userId, acceptedAt: { not: null } },
+    select: {
+      role: true,
+      state: true,
+      acceptedAt: true,
+      removedAt: true,
+      case: { select: { reference: true } },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  return rows.map((m) => ({
+    reference: m.case.reference,
+    role: m.role,
+    state: m.state,
+    acceptedAt: m.acceptedAt?.toISOString() ?? null,
+    endedAt: m.removedAt?.toISOString() ?? null,
+  }));
 }
 
 const partnerWork = {
@@ -309,7 +333,8 @@ async function exportCases(db: PrismaClient, userId: string, now: Date) {
  * what the person wrote, what staff wrote about them and their travel details,
  * stops invitation links and ends memberships. Requests to providers are closed
  * and blanked; questions, answers, estimates and links to bookings are deleted.
- * Requests to travel partners are closed and blanked with their questions; the
+ * Requests to travel partners are closed and blanked with their questions and
+ * the free text partners wrote about how it went; the
  * quotes stay, as they are the partner's own business. The trip plan is deleted.
  * A travel business of theirs is ended and blanked, see erasePartner.
  * The other bare rows, the timeline and the audit log stay.
@@ -411,6 +436,9 @@ export async function eraseTourismData(
         language: null,
         message: null,
         accessibilityNeeds: null,
+        // Free text of the partner about this trip.
+        cannotReason: null,
+        bookingReference: null,
       },
     });
     await tx.tourismItineraryItem.deleteMany({ where: { caseId: c.id } });
@@ -456,6 +484,15 @@ export async function eraseTourismData(
 
   // Which reminders were sent, by case, request and booking time.
   await tx.patientMoment.deleteMany({ where: { userId, ...TOURISM_MOMENTS } });
+  // Rows of helpers and staff name the case and its travel dates.
+  for (const { id } of cases) {
+    await tx.patientMoment.deleteMany({
+      where: { AND: [TOURISM_MOMENTS, { key: { contains: `:${id}:` } }] },
+    });
+    await tx.patientMoment.deleteMany({
+      where: { AND: [TOURISM_MOMENTS, { key: { endsWith: `:${id}` } }] },
+    });
+  }
 
   return erasePartner(tx, userId, actorUserId, now);
 }

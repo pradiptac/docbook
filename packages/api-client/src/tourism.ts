@@ -374,8 +374,12 @@ export function tourismMethods(request: Request, json: Json) {
       request<{ cases: TourismMyCase[] }>(`${base}/cases`),
     getTourismCase: (id: string) =>
       request<{ case: TourismCase }>(`${base}/cases/${enc(id)}`),
-    moveTourismCase: (id: string, to: TourismStatus) =>
-      send("POST", `cases/${enc(id)}/status`, { to }),
+    /** On cancelling, `cancelRefundPaise` is the refund that was shown: 409 REFUND_CHANGED if it is another one by now. */
+    moveTourismCase: (
+      id: string,
+      to: TourismStatus,
+      cancelRefundPaise?: number | null,
+    ) => send("POST", `cases/${enc(id)}/status`, { to, cancelRefundPaise }),
     /** Null for helpers. */
     getTourismFee: (id: string) =>
       request<{ fee: TourismFeeView | null }>(`${base}/cases/${enc(id)}/fee`),

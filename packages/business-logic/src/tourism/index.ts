@@ -1,6 +1,9 @@
 export * from "./config";
 export * from "./lifecycle";
 export * from "./fee-settings";
+export { TOURISM_PILOT_KEYS, readPilotCities } from "./pilot-settings";
+export * from "./report";
+export * from "./readiness";
 export {
   getTourismFee,
   getTourismFeeFinance,

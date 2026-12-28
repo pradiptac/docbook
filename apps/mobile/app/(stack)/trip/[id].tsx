@@ -546,7 +546,12 @@ function Actions({
         danger: kind === "cancel",
       })
     ) {
-      await send(() => api.moveTourismCase(c.id, to));
+      await send(() => api.moveTourismCase(
+          c.id,
+          to,
+          to === "CANCELLED" ? feeBackPaise : undefined,
+        ),
+      );
     }
   }
   return (

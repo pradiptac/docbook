@@ -78,6 +78,16 @@ export function TourismCard({
   );
 }
 
+/** The admin's limit on open trips is reached: no form, and what still works. */
+export function TourismIntakeFull({ t }: { t: T }) {
+  return (
+    <p className="flex items-start gap-3 rounded-2xl bg-hue-amber-soft p-4 text-sm">
+      <CirclePause className="mt-0.5 size-5 shrink-0 text-hue-amber" aria-hidden />
+      <span className="min-w-0">{t("tourism.intakeFull")}</span>
+    </p>
+  );
+}
+
 /** The usual path of a case. A paused or cancelled one stays where it was. */
 export function TourismStepper({ steps, status, at, t }: { steps: TourismStatus[]; status: TourismStatus; at: TourismStatus; t: T }) {
   const current = Math.max(steps.indexOf(at), 0);
@@ -164,6 +174,7 @@ export function TourismNotices({ t }: { t: T }) {
 const ERROR_KEY: Partial<Record<string, MessageKey>> = {
   RATE_LIMITED: "tourism.eRate",
   INVALID_STATE: "tourism.eChanged",
+  REFUND_CHANGED: "tourism.eRefundChanged",
   ALREADY_PAID: "tourism.eChanged",
   VALIDATION_ERROR: "tourism.eCheck",
   ALREADY_SHARED: "tourism.consent.already",
@@ -175,6 +186,8 @@ const ERROR_KEY: Partial<Record<string, MessageKey>> = {
   PROVIDER_UNAVAILABLE: "tourism.req.unavailable",
   PRIVATE_DETAILS: "tourism.partner.ePrivate",
   TYPE_CLOSED: "tourism.partner.closedType",
+  CITY_NOT_OPEN: "tourism.eCityClosed",
+  INTAKE_FULL: "tourism.intakeFull",
   CHECKED_DETAILS: "tourism.partner.checkedHint",
   FILE_TOO_LARGE: "tourism.partner.eBig",
   INVALID_FILE_TYPE: "tourism.partner.eFile",

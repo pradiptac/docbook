@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
+import { Check, Plus } from "lucide-react";
 import type { SettingFieldView } from "@docbook/business-logic";
 import { cn } from "@/lib/utils";
 import {
@@ -59,17 +60,63 @@ function SettingSelect({
   );
 }
 
+/** Several choices as chips. A saved one that left the list stays, so it can be taken off. */
+function SettingChips({ value, choices, onChange }: { value: string; choices: string[]; onChange: (value: string) => void }) {
+  const chosen = value.split("\n").map((v) => v.trim()).filter(Boolean);
+  const all = [...chosen.filter((c) => !choices.includes(c)), ...choices];
+  if (!all.length) return <p className="text-sm text-muted-foreground">Nothing to choose from yet.</p>;
+  return (
+    <div className="flex max-h-56 flex-wrap gap-2 overflow-y-auto">
+      {all.map((c) => {
+        const on = chosen.includes(c);
+        return (
+          <label
+            key={c}
+            className={cn(
+              "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring max-md:min-h-11",
+              on ? "border-transparent bg-hue-teal-soft font-medium text-hue-teal" : "border-border hover:bg-muted",
+            )}
+          >
+            <input
+              type="checkbox"
+              className="sr-only"
+              checked={on}
+              onChange={() => onChange((on ? chosen.filter((x) => x !== c) : [...chosen, c]).join("\n"))}
+            />
+            {on ? <Check className="size-3.5" aria-hidden /> : <Plus className="size-3.5 text-muted-foreground" aria-hidden />}
+            {c}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A label around one input, or a named group around several. */
+function FieldBox({ group, children }: { group?: string; children: ReactNode }) {
+  return group ? (
+    <div role="group" aria-label={group} className="flex flex-col gap-1.5">
+      {children}
+    </div>
+  ) : (
+    <label className="flex flex-col gap-1.5">{children}</label>
+  );
+}
+
 export function SettingsForm({
   category,
   initial,
   saveLabel,
   showTest,
+  choices,
 }: {
   category: string;
   initial: SettingFieldView[];
   /** Button text; defaults to "Save <category>". */
   saveLabel?: string;
   showTest?: boolean;
+  /** Settings where several can be chosen from a list, saved one a line. */
+  choices?: Record<string, string[]>;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -173,7 +220,7 @@ export function SettingsForm({
     <div className="uv-panel flex flex-col gap-5 p-5 sm:p-6">
       <div className="flex flex-col gap-4">
         {editableFields.map((f) => (
-          <label key={f.key} className="flex flex-col gap-1.5">
+          <FieldBox key={f.key} group={choices?.[f.key] ? (SETTINGS_FIELD_LABELS[f.key] ?? f.key) : undefined}>
             <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
               {SETTINGS_FIELD_LABELS[f.key] ?? f.key}
               <SourceBadge source={f.source} />
@@ -208,6 +255,14 @@ export function SettingsForm({
                   Clear stored secret
                 </label>
               </>
+            ) : choices?.[f.key] ? (
+              <SettingChips
+                value={drafts[f.key] ?? ""}
+                choices={choices[f.key]!}
+                onChange={(value) =>
+                  setDrafts((d) => ({ ...d, [f.key]: value }))
+                }
+              />
             ) : settingOptions(f.key) ? (
               <SettingSelect
                 value={drafts[f.key] ?? ""}
@@ -245,7 +300,7 @@ export function SettingsForm({
                 Env fallback: {f.envFallback}
               </span>
             ) : null}
-          </label>
+          </FieldBox>
         ))}
       </div>
 

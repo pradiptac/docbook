@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   on: false,
   roles: ["PATIENT", "TOURISM_COORDINATOR"] as string[],
   signedIn: true,
+  impersonated: false,
   touched: [] as string[],
   consents: false,
   reached: [] as string[],
@@ -26,7 +27,7 @@ vi.mock("next/headers", () => ({
 vi.mock("@/lib/auth", () => ({
   auth: {
     api: {
-      getSession: async () => (state.signedIn ? { user: { id: "u1", email: "u1@example.com" }, session: { id: "s1", userId: "u1" } } : null),
+      getSession: async () => (state.signedIn ? { user: { id: "u1", email: "u1@example.com" }, session: { id: "s1", userId: "u1", ...(state.impersonated ? { impersonatedBy: "admin" } : {}) } } : null),
     },
   },
 }));
@@ -79,10 +80,10 @@ function routeFiles(dir: string): string[] {
     .map((f) => path.join(dir, f));
 }
 
-async function answers(file: string): Promise<{ name: string; status: number; body: string }[]> {
+async function answers(file: string, methods: readonly string[] = METHODS): Promise<{ name: string; status: number; body: string }[]> {
   const mod = (await import(path.join(API, file))) as Record<string, (req: Request, ctx: unknown) => Promise<Response>>;
   const out = [];
-  for (const method of METHODS) {
+  for (const method of methods) {
     const handler = mod[method];
     if (!handler) continue;
     const request = new Request("http://localhost/api", method === "GET" ? {} : { method, body: "{}", headers: { "content-type": "application/json" } });
@@ -97,6 +98,7 @@ async function answers(file: string): Promise<{ name: string; status: number; bo
 beforeEach(() => {
   state.on = false;
   state.signedIn = true;
+  state.impersonated = false;
   state.roles = ["PATIENT", "TOURISM_COORDINATOR"];
   state.touched = [];
   state.consents = false;
@@ -140,13 +142,45 @@ describe("medical tourism routes", () => {
       expect(source.match(/\bmeRoute\(/g)?.length, file).toBe(1);
     }
     state.consents = true;
-    const ask = async () => (await Promise.all(Object.keys(SWITCH_FREE).map(answers))).flat().map((a) => [a.status, JSON.parse(a.body).code ?? JSON.parse(a.body)]);
+    const ask = async () => (await Promise.all(Object.keys(SWITCH_FREE).map((f) => answers(f)))).flat().map((a) => [a.status, JSON.parse(a.body).code ?? JSON.parse(a.body)]);
     expect(await ask()).toEqual([[200, { consents: [] }], [404, "NOT_FOUND"]]);
     expect(state.reached.sort()).toEqual(["find", "list"]);
     expect(state.touched).toEqual([]);
     state.signedIn = false;
     expect(await ask()).toEqual([[401, "UNAUTHORIZED"], [401, "UNAUTHORIZED"]]);
   });
+
+  it("refuses an admin signed in as the person wherever something is decided for them", async () => {
+    // The answer about the switch is kept for a while: start afresh.
+    vi.resetModules();
+    state.on = true;
+    state.impersonated = true;
+    state.roles = ["PATIENT"];
+    const decide = [
+      "tourism/cases/route.ts",
+      "tourism/cases/[id]/route.ts",
+      "tourism/cases/[id]/status/route.ts",
+      "tourism/cases/[id]/members/route.ts",
+      "tourism/cases/[id]/members/[memberId]/route.ts",
+      "tourism/cases/[id]/invite-links/route.ts",
+      "tourism/cases/[id]/invite-links/[linkId]/route.ts",
+      "tourism/cases/[id]/fee/route.ts",
+      "tourism/invitations/[id]/route.ts",
+      "tourism/invite-links/accept/route.ts",
+      "privacy/export/route.ts",
+      "privacy/erasure/route.ts",
+      "privacy/requests/[id]/download/route.ts",
+    ];
+    for (const file of decide) {
+      const all = (await answers(file, file.includes("download") ? METHODS : ["POST", "PUT", "PATCH", "DELETE"])).map((a) => [a.name, a.status, JSON.parse(a.body).code]);
+      expect(all.length, file).toBeGreaterThan(0);
+      for (const a of all) expect(a).toEqual([a[0], 403, "FORBIDDEN"]);
+    }
+    state.roles = ["SUPER_ADMIN"];
+    expect((await answers("admin/privacy-requests/[id]/route.ts")).map((a) => a.status)).toEqual([403]);
+    expect(state.touched).toEqual([]);
+    vi.resetModules();
+  }, 60_000);
 
   it("goes through tourismRoute in every handler", () => {
     for (const file of files) {

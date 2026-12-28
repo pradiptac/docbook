@@ -59,7 +59,7 @@ export function StatusCard({
     const label = t(`tourism.status.${to}`);
     const ends = to === "CLOSED" || to === "CANCELLED";
     if (ends && !(await confirm({ title: t("tourism.moveTitle", { status: label }), description: [t("tourism.endBody"), to === "CANCELLED" && feeBackPaise ? t("tourism.fee.deskCancelBack", { amount: rupees(feeBackPaise) }) : null].filter(Boolean).join(" "), confirmLabel: label, cancelLabel: t("tourism.keepIt"), destructive: to === "CANCELLED" }))) return;
-    if (await save(callTourism(t, "POST", `cases/${caseId}/status`, { to, closureReason }))) setEnding(null);
+    if (await save(callTourism(t, "POST", `cases/${caseId}/status`, { to, closureReason, ...(to === "CANCELLED" ? { cancelRefundPaise: feeBackPaise } : {}) }))) setEnding(null);
   }
 
   return (

@@ -136,6 +136,7 @@ export function zoneName({ at, zone, local }: TourismPlanMoment): string {
 const ERROR_KEY: Partial<Record<string, MessageKey>> = {
   RATE_LIMITED: "tourism.eRate",
   INVALID_STATE: "tourism.eChanged",
+  REFUND_CHANGED: "tourism.eRefundChanged",
   VALIDATION_ERROR: "tourism.eCheck",
   ALREADY_ASKED: "tourism.req.eAsked",
   ALREADY_CHOSEN: "tourism.req.eChosen",

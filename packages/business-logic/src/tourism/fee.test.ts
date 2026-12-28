@@ -163,6 +163,40 @@ function createRefundingProvider() {
   };
 }
 
+let refundNo = 0;
+/** What the gateway says later about a refund it first called "pending". */
+function refundEvent(
+  kind: "processed" | "failed",
+  refundId: string,
+  input: { createdAt?: number; eventId?: string; signature?: string } = {},
+) {
+  const payload = {
+    event: `refund.${kind}`,
+    payload: {
+      refund: {
+        entity: {
+          id: refundId,
+          created_at: input.createdAt ?? Math.floor(Date.now() / 1000),
+        },
+      },
+    },
+  };
+  const rawBody = JSON.stringify(payload);
+  return processPaymentWebhook(
+    db,
+    {
+      provider: "sandbox",
+      eventId: input.eventId ?? `${run}_refund_${refundNo++}`,
+      eventType: payload.event,
+      rawBody,
+      signature:
+        input.signature ?? razorpayWebhookSignature(rawBody, "sandbox_whsec"),
+      payload,
+    },
+    createRefundingProvider(),
+  );
+}
+
 async function paidCase(status?: TourismStatus) {
   const c = await mkCase();
   const { paymentId } = await start(c.id);
@@ -206,6 +240,9 @@ afterAll(async () => {
   const ids = payments.flatMap((p) => [p.id, p.tourismFeeId ?? p.id]);
   await db.auditLog.deleteMany({
     where: { OR: [{ entityId: { in: ids } }, { actorId: { in: userIds } }] },
+  });
+  await db.webhookEvent.deleteMany({
+    where: { eventId: { startsWith: `${run}_refund_` } },
   });
   for (const p of payments) {
     await db.webhookEvent.deleteMany({
@@ -696,6 +733,158 @@ describe("giving back", () => {
       offer: null,
       fees: [{ status: "REFUND_ON_WAY", refundedPaise: 106_200 }],
     });
+  });
+});
+
+describe("what the gateway says about a refund later", () => {
+  const refundOf = async (caseId: string) => {
+    const [fee] = await feesOf(caseId);
+    return {
+      fee: fee!,
+      payment: fee!.payments[0]!,
+      all: fee!.payments[0]!.refunds,
+    };
+  };
+
+  it("finishes a pending refund, once, and an old failure cannot undo that twice", async () => {
+    h.refund = "pending";
+    const { caseId } = await paidCase();
+    await cancel(caseId);
+    const { all } = await refundOf(caseId);
+    expect(all).toMatchObject([{ status: "PENDING" }]);
+    const id = all[0]!.providerRefundId!;
+    for (let i = 0; i < 2; i++) {
+      expect(await refundEvent("processed", id)).toMatchObject({
+        status: "PROCESSED",
+      });
+    }
+    const after = await refundOf(caseId);
+    expect(after.all).toMatchObject([{ status: "PROCESSED" }]);
+    expect(after.fee.state).toBe("REFUNDED");
+    expect(h.refunds).toHaveLength(1);
+  });
+
+  it("asks an admin after a failure, and sending again pays exactly once more", async () => {
+    h.refund = "pending";
+    const { caseId } = await paidCase();
+    await cancel(caseId);
+    const id = (await refundOf(caseId)).all[0]!.providerRefundId!;
+    await refundEvent("failed", id);
+    const failed = await refundOf(caseId);
+    expect(failed.fee.state).toBe("REFUND_FAILED");
+    expect(failed.payment.status).toBe("PAID");
+    expect(failed.all).toMatchObject([{ status: "FAILED" }]);
+    // Late news of the failed one changes nothing any more.
+    await refundEvent("processed", id);
+    expect((await refundOf(caseId)).fee.state).toBe("REFUND_FAILED");
+
+    h.refund = "ok";
+    await resolveTourismFeeRefund(db, admin.id, failed.fee.id, "retry");
+    const sent = await refundOf(caseId);
+    expect(sent.fee.state).toBe("REFUNDED");
+    expect(sent.all.filter((r) => r.status !== "FAILED")).toMatchObject([
+      { status: "PROCESSED", amountPaise: 106_200 },
+    ]);
+    // The same failure once more is about the old refund, not the new one.
+    await refundEvent("failed", id);
+    expect((await refundOf(caseId)).fee.state).toBe("REFUNDED");
+    await expect(
+      resolveTourismFeeRefund(db, admin.id, failed.fee.id, "retry"),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(h.refunds).toEqual([106_200, 106_200]);
+  });
+
+  it("asks for an event again that came before our own row, and ignores refunds made by hand", async () => {
+    const eventId = `${run}_refund_early`;
+    const early = await refundEvent("processed", "rfnd_not_ours", { eventId });
+    expect(early.status).toBe("FAILED"); // The route answers 400: sent again.
+    expect(
+      (
+        await refundEvent("processed", "rfnd_not_ours", {
+          eventId,
+          createdAt: Math.floor(Date.now() / 1000) - 3600,
+        })
+      ).status,
+    ).toBe("IGNORED");
+  });
+
+  it("needs the gateway's signature", async () => {
+    h.refund = "pending";
+    const { caseId } = await paidCase();
+    await cancel(caseId);
+    const id = (await refundOf(caseId)).all[0]!.providerRefundId!;
+    await refundEvent("failed", id, { signature: "bad" }).catch(() => null);
+    expect((await refundOf(caseId)).all).toMatchObject([{ status: "PENDING" }]);
+  });
+
+  it("leaves the status of other payments alone when one fails", async () => {
+    const payment = await db.payment.create({
+      data: {
+        provider: "sandbox",
+        amountPaise: 50_000,
+        status: "REFUNDED",
+        purpose: "APPOINTMENT",
+        idempotencyKey: randomUUID(),
+        payerUserId: patient.id,
+        refunds: {
+          create: {
+            amountPaise: 50_000,
+            status: "PROCESSED",
+            providerRefundId: `rfnd_${run}_visit`,
+          },
+        },
+      },
+    });
+    await refundEvent("failed", `rfnd_${run}_visit`);
+    expect(
+      await db.payment.findUniqueOrThrow({
+        where: { id: payment.id },
+        include: { refunds: true },
+      }),
+    ).toMatchObject({ status: "REFUNDED", refunds: [{ status: "FAILED" }] });
+    expect(
+      await db.auditLog.count({
+        where: { entityId: payment.id, action: "payment.refund_failed" },
+      }),
+    ).toBe(1);
+  });
+});
+
+describe("the refund shown before cancelling", () => {
+  const cancelSeeing = (caseId: string, cancelRefundPaise?: number | null) =>
+    changeTourismCaseStatus(db, patient.id, caseId, {
+      to: "CANCELLED",
+      cancelRefundPaise,
+    });
+
+  it("must still be right, or nothing is cancelled", async () => {
+    const { caseId } = await paidCase();
+    const seen = (await getTourismFee(db, patient.id, caseId))!
+      .cancelRefundPaise!;
+    await setStatus(caseId, "PROVIDER_MATCHING");
+    await expect(cancelSeeing(caseId, seen)).rejects.toMatchObject({
+      status: 409,
+      code: "REFUND_CHANGED",
+    });
+    await expect(cancelSeeing(caseId, null)).rejects.toMatchObject({
+      code: "REFUND_CHANGED",
+    });
+    expect((await feesOf(caseId))[0]!.state).toBe("PAID");
+    const now = (await getTourismFee(db, patient.id, caseId))!
+      .cancelRefundPaise!;
+    expect(now).toBeLessThan(seen);
+    expect((await cancelSeeing(caseId, now)).status).toBe("CANCELLED");
+    expect(h.refunds).toEqual([now]);
+  });
+
+  it("is not needed without a fee, nor from an older app", async () => {
+    const free = await mkCase();
+    await expect(cancelSeeing(free.id, 100)).rejects.toMatchObject({
+      code: "REFUND_CHANGED",
+    });
+    expect((await cancelSeeing(free.id, null)).status).toBe("CANCELLED");
+    const { caseId } = await paidCase();
+    expect((await cancelSeeing(caseId)).status).toBe("CANCELLED");
   });
 });
 

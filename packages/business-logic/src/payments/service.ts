@@ -843,6 +843,21 @@ export async function processPaymentWebhook(
       return { webhookEventId: stored.id, status: handled ? "PROCESSED" : "IGNORED" };
     }
 
+    if (opts.eventType === "refund.processed" || opts.eventType === "refund.failed") {
+      const { applyRefundEvent } = await import("./refund-events");
+      const result = await applyRefundEvent(db, {
+        provider: opts.provider,
+        failed: opts.eventType === "refund.failed",
+        payload: opts.payload,
+      });
+      const status = result === "done" ? "PROCESSED" : result === "later" ? "FAILED" : "IGNORED";
+      await db.webhookEvent.update({
+        where: { id: stored.id },
+        data: { status, error: result === "later" ? "Refund not recorded yet" : null, processedAt: new Date() },
+      });
+      return { webhookEventId: stored.id, status };
+    }
+
     // Only a capture moves money: "authorized" can still be voided.
     const isCapture = opts.eventType === "payment.captured";
 

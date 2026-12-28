@@ -191,6 +191,9 @@ export function createRazorpayProvider(opts: {
         throw new Error(`Razorpay refund failed: ${res.status} ${text}`);
       }
       const body = (await res.json()) as { id: string; status: string };
+      if (body.status === "failed") {
+        throw new Error(`Razorpay refund failed: ${body.id}`);
+      }
       return {
         providerRefundId: body.id,
         status: body.status === "processed" ? "processed" : "pending",

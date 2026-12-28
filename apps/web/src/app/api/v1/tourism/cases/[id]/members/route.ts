@@ -16,6 +16,6 @@ export async function POST(request: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   return tourismRoute(
     async (userId) => inviteTourismMember(prisma, userId, id, await tourismBody(request, tourismInviteSchema)),
-    { limit: { key: "invite", perHour: 10 } },
+    { inPerson: true, limit: { key: "invite", perHour: 10 } },
   );
 }
