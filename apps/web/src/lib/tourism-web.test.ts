@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
  * Every medical tourism route while the switch is off, and every admin route
- * for a coordinator. Files are read from disk, so new routes are covered. No
+ * for a coordinator and a travel partner. Files are read from disk, so new routes are covered. No
  * database: anything read beyond the switch or the roles fails the test.
  */
 
@@ -117,8 +117,8 @@ describe("medical tourism routes", () => {
   const files = all.filter((f) => !(f in SWITCH_FREE));
 
   it("answers the same not-found everywhere while the switch is off", async () => {
-    expect(files.length).toBeGreaterThanOrEqual(35);
-    for (const roles of [["PATIENT"], ["TOURISM_COORDINATOR"], ["SUPER_ADMIN"], null]) {
+    expect(files.length).toBeGreaterThanOrEqual(56);
+    for (const roles of [["PATIENT"], ["TOURISM_COORDINATOR"], ["TOURISM_PARTNER"], ["SUPER_ADMIN"], null]) {
       state.signedIn = roles !== null;
       state.roles = roles ?? [];
       for (const file of files) {
@@ -160,18 +160,19 @@ describe("medical tourism routes", () => {
 describe("medical tourism pages", () => {
   const APP = path.resolve(__dirname, "../app");
   it("check the switch before anything else", () => {
-    const pages = ["patient/medical-tourism", "coordinator/tourism", "doctor/(portal)/shared-records", "doctor/(portal)/travel-requests", "clinic/(portal)/travel-requests"].flatMap((dir) =>
+    const pages = ["patient/medical-tourism", "coordinator/tourism", "doctor/(portal)/shared-records", "doctor/(portal)/travel-requests", "clinic/(portal)/travel-requests", "partner/tourism", "admin/travel-partners"].flatMap((dir) =>
       readdirSync(path.join(APP, dir), { recursive: true, encoding: "utf8" })
         .filter((f) => path.basename(f) === "page.tsx")
         .map((f) => path.join(APP, dir, f)),
     );
-    expect(pages.length).toBeGreaterThanOrEqual(9);
+    expect(pages.length).toBeGreaterThanOrEqual(14);
     for (const page of pages) expect(readFileSync(page, "utf8"), page).toMatch(/await requireTourismUser\(/);
   });
 });
 
-describe("tourism coordinator", () => {
-  it("is refused by every admin route", async () => {
+describe("tourism roles", () => {
+  it.each(["TOURISM_COORDINATOR", "TOURISM_PARTNER"])("%s is refused by every admin route", async (role) => {
+    state.roles = ["PATIENT", role];
     const files = routeFiles("admin");
     expect(files.length).toBeGreaterThan(80);
     const open: string[] = [];

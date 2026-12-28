@@ -1,12 +1,14 @@
 import { cache } from "react";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getLabsConfig, getOffersConfig, getSimpleMode, getTourismConfig, canBeTourismCoordinator, hasTourismRecords, hasTourismRequests, isLabStaff } from "@docbook/business-logic";
+import { getLabsConfig, getOffersConfig, getSimpleMode, getTourismConfig, canBeTourismCoordinator, getTourismPartnerStatus, hasTourismRecords, hasTourismRequests, isLabStaff } from "@docbook/business-logic";
 import type { NavArea, NavFeature } from "@/components/layout/nav-config";
 
 /** One lookup per request: the header and the side menu both ask. */
 const sharesTourismRecords = cache((userId: string) => hasTourismRecords(prisma, userId).catch(() => false));
 const hasTravelRequests = cache((userId: string, area: "doctor" | "clinic") => hasTourismRequests(prisma, userId, area).catch(() => false));
+
+const partnerStatus = cache((userId: string) => getTourismPartnerStatus(prisma, userId).catch(() => null));
 
 /** Feature-flagged nav entries that are switched on in Settings (and apply to this user). */
 export async function loadNavFeatures(area: NavArea = "patient", userId: string | null = null): Promise<NavFeature[]> {
@@ -14,7 +16,12 @@ export async function loadNavFeatures(area: NavArea = "patient", userId: string 
   await connection();
   const on: NavFeature[] = [];
   const tourism = (await getTourismConfig(prisma).catch(() => null))?.enabled ?? false;
-  if (tourism && (area === "patient" || area === "coordinator")) on.push("tourism");
+  if (tourism && (area === "patient" || area === "coordinator" || area === "admin")) on.push("tourism");
+  // The travel business of this person, in whichever portal they work.
+  const business = tourism && userId ? await partnerStatus(userId) : null;
+  if (business) on.push("tourismBusiness");
+  if (business === "APPROVED") on.push("tourismPartner");
+  if (area === "partner") return on;
   // The desk link, in whichever portal the coordinator or Super Admin works.
   if (tourism && area !== "coordinator" && userId && (await canBeTourismCoordinator(prisma, userId).catch(() => false))) {
     on.push("tourismDesk");

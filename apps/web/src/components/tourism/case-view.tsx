@@ -62,7 +62,7 @@ export function TripDetailsCard({ c, t, locale, action, staff = false }: { c: To
   );
 }
 
-const NOT_THE_TEAM = new Set(["record_opened", "request_asked", "request_declined", "option_sent", "option_changed", "option_withdrawn"]);
+const NOT_THE_TEAM = new Set(["record_opened", "request_asked", "request_declined", "option_sent", "option_changed", "option_withdrawn", "partner_asked", "partner_declined", "partner_quote_sent", "partner_quote_changed", "partner_quote_withdrawn", "partner_progress"]);
 
 /** Newest first. */
 export function TripTimeline({ events, t, mine = false }: { events: TourismEventDto[]; t: T; mine?: boolean }) {

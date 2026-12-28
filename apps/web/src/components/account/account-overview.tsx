@@ -18,13 +18,15 @@ import { NameEditor } from "@/app/patient/account/name-editor";
 import { signOutAction } from "@/app/patient/actions";
 import { cn } from "@/lib/utils";
 
-export type AccountArea = "admin" | "doctor" | "clinic" | "coordinator";
+export type AccountArea = "admin" | "doctor" | "clinic" | "coordinator" | "partner";
 
 const AREA_ROLES: Record<AccountArea, string[]> = {
   admin: ["SUPER_ADMIN"],
   doctor: ["DOCTOR"],
   clinic: ["CLINIC_OWNER", "CLINIC_STAFF", "SUPER_ADMIN"],
   coordinator: ["TOURISM_COORDINATOR", "SUPER_ADMIN"],
+  // Anyone can apply as a travel partner, and gets the role on approval only.
+  partner: ["TOURISM_PARTNER", "PATIENT", "DOCTOR", "DOCTOR_ASSISTANT", "CLINIC_OWNER", "CLINIC_STAFF", "TOURISM_COORDINATOR"],
 };
 
 const ROLE_LABEL: Record<string, string> = {
@@ -34,6 +36,7 @@ const ROLE_LABEL: Record<string, string> = {
   CLINIC_STAFF: "Clinic staff",
   DOCTOR_ASSISTANT: "Doctor's assistant",
   TOURISM_COORDINATOR: "Tourism coordinator",
+  TOURISM_PARTNER: "Travel partner",
   SUPER_ADMIN: "Super admin",
 };
 
@@ -44,6 +47,7 @@ const ROLE_TONE: Record<string, string> = {
   CLINIC_STAFF: "bg-hue-mint-soft text-hue-mint",
   DOCTOR_ASSISTANT: "bg-hue-sky-soft text-hue-sky",
   TOURISM_COORDINATOR: "bg-hue-rose-soft text-hue-rose",
+  TOURISM_PARTNER: "bg-hue-amber-soft text-hue-amber",
   SUPER_ADMIN: "bg-hue-peach-soft text-hue-peach",
 };
 
@@ -64,6 +68,9 @@ const AREA_TILES: Record<AccountArea, Tile[]> = {
   ],
   coordinator: [
     { href: "/notifications", title: "Notifications", hint: "Messages about your cases", icon: Bell, tone: "bg-hue-sky-soft text-hue-sky" },
+  ],
+  partner: [
+    { href: "/notifications", title: "Notifications", hint: "Messages about your requests", icon: Bell, tone: "bg-hue-sky-soft text-hue-sky" },
   ],
 };
 

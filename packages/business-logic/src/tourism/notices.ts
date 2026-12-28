@@ -162,3 +162,47 @@ export async function noticeTourismRequest(
     }),
   );
 }
+
+/**
+ * Tells the owner of a travel business that something waits: a request, an
+ * answer, a choice, or a decision about the business itself. The words say
+ * nothing about the patient or the trip. Inbox only, after the commit, never
+ * throws.
+ */
+export async function noticeTourismPartner(
+  db: PrismaClient,
+  ownerUserId: string,
+  kind: "request" | "changed" | "review",
+): Promise<void> {
+  const user = await db.user
+    .findUnique({
+      where: { id: ownerUserId },
+      select: { preferredLocale: true },
+    })
+    .catch(() => null);
+  if (!user) return;
+  const t = serverTranslator(userLocale(user.preferredLocale));
+  const [title, body] = (
+    {
+      request: ["server.tourismPartnerAskTitle", "server.tourismPartnerAskBody"],
+      changed: [
+        "server.tourismPartnerNewsTitle",
+        "server.tourismPartnerNewsBody",
+      ],
+      review: [
+        "server.tourismPartnerReviewTitle",
+        "server.tourismPartnerReviewBody",
+      ],
+    } as const satisfies Record<string, readonly [MessageKey, MessageKey]>
+  )[kind];
+  await addInboxItem(db, {
+    userId: ownerUserId,
+    kind: "system",
+    title: t(title),
+    body: t(body),
+    href:
+      kind === "review"
+        ? "/partner/tourism/business"
+        : "/partner/tourism",
+  });
+}

@@ -15,6 +15,8 @@ export async function meRoute<T>(
   if (authz instanceof Response) return authz;
   try {
     const data = await fn(authz.userId, authz.roles, Boolean(authz.impersonated));
+    // A file download.
+    if (data instanceof Response) return data;
     return Response.json(data ?? { ok: true }, { status: options.status ?? 200, headers: noStore });
   } catch (error) {
     if (error instanceof SyntaxError) {

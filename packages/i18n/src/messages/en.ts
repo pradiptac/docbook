@@ -414,6 +414,7 @@ export type MessageTree = {
       tabClinicStaff: string;
       tabSuperAdmins: string;
       tabTourismCoordinators: string;
+      tabTourismPartners: string;
       typeTabs: string;
       multiRoleHint: string;
     };
@@ -2510,6 +2511,183 @@ export type MessageTree = {
         stopped: string;
       };
     };
+    partner: {
+      type: {
+        TRAVEL_AGENT: string;
+        HOTEL: string;
+        TRANSPORT: string;
+        LOCAL_HELPER: string;
+        INTERPRETER: string;
+      };
+      state: {
+        DRAFT: string;
+        SUBMITTED: string;
+        APPROVED: string;
+        REFUSED: string;
+        SUSPENDED: string;
+      };
+      docKind: {
+        registration: string;
+        licence: string;
+        identity: string;
+        other: string;
+      };
+      progress: {
+        CONFIRMED: string;
+        IN_PROGRESS: string;
+        DONE: string;
+        CANNOT: string;
+      };
+      nav: string;
+      navRequests: string;
+      navBusiness: string;
+      applyTitle: string;
+      applyHint: string;
+      apply: string;
+      bizTitle: string;
+      bizIntro: string;
+      fType: string;
+      fName: string;
+      fContact: string;
+      fCities: string;
+      fLanguages: string;
+      fAbout: string;
+      fRegistration: string;
+      checkedHint: string;
+      closedType: string;
+      docs: string;
+      docsHint: string;
+      fDoc: string;
+      addDoc: string;
+      download: string;
+      noDocs: string;
+      submit: string;
+      submitHint: string;
+      needDoc: string;
+      waiting: string;
+      approvedHint: string;
+      refusedHint: string;
+      suspendedHint: string;
+      takeBackApp: string;
+      deleteApp: string;
+      deleteTitle: string;
+      deleteBody: string;
+      saved: string;
+      eFile: string;
+      eBig: string;
+      eDocs: string;
+      eSubmissions: string;
+      eAdmin: string;
+      intro: string;
+      neutral: string;
+      service: string;
+      giveQuote: string;
+      yourQuote: string;
+      sendQuote: string;
+      total: string;
+      from: string;
+      to: string;
+      cancellation: string;
+      withdrawTitle: string;
+      choseYou: string;
+      phone: string;
+      noPhone: string;
+      doConfirm: string;
+      bookingRef: string;
+      doStart: string;
+      doDone: string;
+      doCannot: string;
+      cannotWhy: string;
+      pastHint: string;
+      title: string;
+      hint: string;
+      textTo: string;
+      textOnly: string;
+      textNot: string;
+      textUntil: string;
+      textStop: string;
+      addNeeds: string;
+      agree: string;
+      compare: string;
+      compareHint: string;
+      refuseTitle: string;
+      quoteReceived: string;
+      quoteSent: string;
+      chosenHint: string;
+      phoneShare: string;
+      phoneTo: string;
+      phoneEnds: string;
+      phoneStop: string;
+      phoneAgree: string;
+      phoneDo: string;
+      phoneOff: string;
+      phoneMissing: string;
+      phoneStaff: string;
+      anyCity: string;
+      anyLanguage: string;
+      noMatch: string;
+      writeHint: string;
+      ePrivate: string;
+      eMax: string;
+      statusFirst: string;
+      reviewIntro: string;
+      noneHere: string;
+      approve: string;
+      doRefuse: string;
+      suspend: string;
+      reinstate: string;
+      reasonHint: string;
+      suspendTitle: string;
+      suspendBody: string;
+      appliedBy: string;
+    };
+    plan: {
+      type: {
+        TRAVEL: string;
+        STAY: string;
+        TRANSPORT: string;
+        APPOINTMENT: string;
+        HELPER: string;
+        OTHER: string;
+      };
+      status: {
+        PLANNED: string;
+        CONFIRMED: string;
+        DONE: string;
+        CANCELLED: string;
+      };
+      title: string;
+      hint: string;
+      empty: string;
+      add: string;
+      printView: string;
+      print: string;
+      fType: string;
+      fTitle: string;
+      fPlace: string;
+      fStatus: string;
+      start: string;
+      end: string;
+      addEnd: string;
+      removeEnd: string;
+      date: string;
+      time: string;
+      zone: string;
+      service: string;
+      none: string;
+      helperHint: string;
+      twice: string;
+      first: string;
+      second: string;
+      eSkipped: string;
+      eEnd: string;
+      eMax: string;
+      overlap: string;
+      live: string;
+      removeTitle: string;
+      removeBody: string;
+      serviceGone: string;
+    };
     req: {
       title: string;
       hint: string;
@@ -2682,6 +2860,26 @@ export type MessageTree = {
       option_unchosen: string;
       booking_linked: string;
       booking_unlinked: string;
+      partner_created: string;
+      partner_approved: string;
+      partner_refused: string;
+      partner_withdrawn: string;
+      partner_taken_back: string;
+      partner_requests_closed: string;
+      partner_asked: string;
+      partner_answered: string;
+      partner_declined: string;
+      partner_quote_sent: string;
+      partner_quote_changed: string;
+      partner_quote_withdrawn: string;
+      partner_quote_chosen: string;
+      partner_quote_refused: string;
+      partner_phone_shared: string;
+      partner_phone_stopped: string;
+      partner_progress: string;
+      itinerary_added: string;
+      itinerary_changed: string;
+      itinerary_removed: string;
       details_erased: string;
     };
     byYou: string;
@@ -2821,6 +3019,12 @@ export type MessageTree = {
     tourismChoiceBody: string;
     tourismRequestTitle: string;
     tourismRequestBody: string;
+    tourismPartnerAskTitle: string;
+    tourismPartnerAskBody: string;
+    tourismPartnerNewsTitle: string;
+    tourismPartnerNewsBody: string;
+    tourismPartnerReviewTitle: string;
+    tourismPartnerReviewBody: string;
   };
 };
 
@@ -3260,6 +3464,7 @@ export const en: MessageTree = {
       tabClinicStaff: "Clinic staff",
       tabSuperAdmins: "Super admins",
       tabTourismCoordinators: "Tourism coordinators",
+      tabTourismPartners: "Travel partners",
       typeTabs: "User types",
       multiRoleHint:
         "Users with multiple roles appear in each matching tab; counts can overlap.",
@@ -5358,6 +5563,183 @@ export const en: MessageTree = {
         stopped: "Stopped",
       },
     },
+    partner: {
+      type: {
+        TRAVEL_AGENT: "Travel agent",
+        HOTEL: "Hotel or guest house",
+        TRANSPORT: "Transport",
+        LOCAL_HELPER: "Local helper",
+        INTERPRETER: "Interpreter",
+      },
+      state: {
+        DRAFT: "Not sent yet",
+        SUBMITTED: "Being reviewed",
+        APPROVED: "Approved",
+        REFUSED: "Not approved",
+        SUSPENDED: "Suspended",
+      },
+      docKind: {
+        registration: "Business registration",
+        licence: "Licence",
+        identity: "Identity document",
+        other: "Other",
+      },
+      progress: {
+        CONFIRMED: "Confirmed",
+        IN_PROGRESS: "In progress",
+        DONE: "Done",
+        CANNOT: "Not possible",
+      },
+      nav: "Travel partner",
+      navRequests: "Requests",
+      navBusiness: "My business",
+      applyTitle: "Do you run a travel business?",
+      applyHint: "Offer rooms, transport, interpreting or help to people who travel for care.",
+      apply: "Apply as a partner",
+      bizTitle: "Your travel business",
+      bizIntro: "Apply for one business. DoctorX checks it before you get any requests.",
+      fType: "What do you offer?",
+      fName: "Name of the business",
+      fContact: "Contact person",
+      fCities: "Cities you serve",
+      fLanguages: "Languages you speak",
+      fAbout: "Short description",
+      fRegistration: "Registration or licence number",
+      checkedHint: "The kind, name and registration were checked and stay as they are.",
+      closedType: "We do not take applications of this kind right now.",
+      docs: "Proof documents",
+      docsHint: "PDF, JPG or PNG, up to 5 MB each, at most 6. Only you and DoctorX admins can open them.",
+      fDoc: "What is the document?",
+      addDoc: "Add a document",
+      download: "Download",
+      noDocs: "No documents yet.",
+      submit: "Send for review",
+      submitHint: "You cannot change it while it is being reviewed.",
+      needDoc: "Add at least one document first.",
+      waiting: "We are checking your application. You get a message when it is decided.",
+      approvedHint: "Requests can reach you now. The patient always decides what you see.",
+      refusedHint: "You can change it and send it again.",
+      suspendedHint: "You cannot see or answer requests at the moment.",
+      takeBackApp: "Take back to edit",
+      deleteApp: "Delete application",
+      deleteTitle: "Delete this application?",
+      deleteBody: "Your details and documents are deleted.",
+      saved: "Saved.",
+      eFile: "Choose a PDF, JPG or PNG file.",
+      eBig: "The file is too large. It can be up to 5 MB.",
+      eDocs: "You can add up to 6 documents.",
+      eSubmissions: "You have sent it 5 times. Please contact support.",
+      eAdmin: "An admin account cannot be a travel partner.",
+      intro: "Patients who travel for care ask what you can offer.",
+      neutral: "You see only what the patient agreed to show. The patient pays you directly. DoctorX takes no payment and is not part of the contract.",
+      service: "Service",
+      giveQuote: "Give a quote",
+      yourQuote: "Your quote",
+      sendQuote: "Send quote",
+      total: "Total price",
+      from: "From",
+      to: "To",
+      cancellation: "Cancellation terms",
+      withdrawTitle: "Take your quote back?",
+      choseYou: "The patient chose your quote. Confirm it with your own booking reference.",
+      phone: "Patient's phone number",
+      noPhone: "The patient has not shared a phone number.",
+      doConfirm: "Confirm booking",
+      bookingRef: "Booking reference",
+      doStart: "Mark as started",
+      doDone: "Mark as done",
+      doCannot: "We cannot do it",
+      cannotWhy: "Why not? The patient reads this.",
+      pastHint: "Only what you wrote yourself. Nothing from the patient.",
+      title: "Travel partners",
+      hint: "Nothing goes to a hotel, driver or other partner until you agree.",
+      textTo: "This text goes to {name} and nobody else.",
+      textOnly: "They see only this text, what you tick below and your answers to their questions.",
+      textNot: "DoctorX does not add your treatment, health records, doctors, hospital, name, phone or email.",
+      textUntil: "They can see it until {date} at the latest.",
+      textStop: "You can take it back at any time. What they already read cannot be undone.",
+      addNeeds: "Also tell them my accessibility needs: {needs}",
+      agree: "I agree to send this text to {name}.",
+      compare: "Compare the quotes",
+      compareHint: "DoctorX takes no payment. You pay the partner directly, on their terms.",
+      refuseTitle: "Say no to this quote?",
+      quoteReceived: "Quote received",
+      quoteSent: "Quote sent",
+      chosenHint: "Waiting for them to confirm.",
+      phoneShare: "Let them call you",
+      phoneTo: "{name} can see your phone number {phone}.",
+      phoneEnds: "They stop seeing it when the work is done, or when this request or the trip ends.",
+      phoneStop: "You can stop it at any time. They may have noted the number.",
+      phoneAgree: "I agree to share my phone number with {name}.",
+      phoneDo: "Share my number",
+      phoneOff: "Stop sharing the number",
+      phoneMissing: "To let them call you, first add a phone number to your trip request.",
+      phoneStaff: "Phone number shared",
+      anyCity: "All cities",
+      anyLanguage: "Any language",
+      noMatch: "No approved partner matches.",
+      writeHint: "Do not write the treatment, hospital, doctor or the patient's name. Give an area instead, for example \"near the city centre\".",
+      ePrivate: "The message names the patient, the treatment, a contact or a provider. Take that out.",
+      eMax: "10 requests are already open. Take one back first.",
+      statusFirst: "To write to partners, first set the status to \"{status}\".",
+      reviewIntro: "Check who they are before requests can reach them. The files are not scanned for viruses, so open them with care.",
+      noneHere: "Nothing here.",
+      approve: "Approve",
+      doRefuse: "Refuse",
+      suspend: "Suspend",
+      reinstate: "Reinstate",
+      reasonHint: "Reason. The applicant reads it.",
+      suspendTitle: "Suspend {name}?",
+      suspendBody: "They lose access to all requests and phone numbers at once.",
+      appliedBy: "Applied by {name}",
+    },
+    plan: {
+      type: {
+        TRAVEL: "Flight or train",
+        STAY: "Stay",
+        TRANSPORT: "Transport",
+        APPOINTMENT: "Appointment",
+        HELPER: "Interpreter or helper",
+        OTHER: "Other",
+      },
+      status: {
+        PLANNED: "Planned",
+        CONFIRMED: "Confirmed",
+        DONE: "Done",
+        CANCELLED: "Cancelled",
+      },
+      title: "Trip plan",
+      hint: "Each time is the local time of its place.",
+      empty: "Nothing planned yet.",
+      add: "Add to the plan",
+      printView: "Print view",
+      print: "Print",
+      fType: "What is it?",
+      fTitle: "Title",
+      fPlace: "Place",
+      fStatus: "Status",
+      start: "Start",
+      end: "End",
+      addEnd: "Add an end",
+      removeEnd: "Remove the end",
+      date: "Date",
+      time: "Time",
+      zone: "Time zone",
+      service: "From a travel partner",
+      none: "None",
+      helperHint: "Helpers see the title and the place. They do not see notes or what an appointment is for, unless they may see health details.",
+      twice: "The clocks show this time twice that day. Which one?",
+      first: "The first",
+      second: "The second",
+      eSkipped: "The clocks skip this time that day. Choose another time.",
+      eEnd: "The end is before the start.",
+      eMax: "A trip plan can have 80 entries.",
+      overlap: "Same time as another entry",
+      live: "DoctorX booking",
+      removeTitle: "Remove this from the plan?",
+      removeBody: "Nothing is cancelled with the partner or provider.",
+      serviceGone: "This service is no longer arranged.",
+    },
     req: {
       title: "Requests to providers",
       hint: "Nothing goes to a doctor, clinic or lab until you agree.",
@@ -5530,6 +5912,26 @@ export const en: MessageTree = {
       option_unchosen: "Choice taken back",
       booking_linked: "Booking added",
       booking_unlinked: "Booking removed from the trip",
+      partner_created: "Request to a travel partner written",
+      partner_approved: "Request sent to a travel partner",
+      partner_refused: "Travel request not sent",
+      partner_withdrawn: "Travel request taken back",
+      partner_taken_back: "Travel request taken back",
+      partner_requests_closed: "Open requests to travel partners closed",
+      partner_asked: "A travel partner asked a question",
+      partner_answered: "Question of a travel partner answered",
+      partner_declined: "A travel partner declined",
+      partner_quote_sent: "Quote received",
+      partner_quote_changed: "Quote changed",
+      partner_quote_withdrawn: "Quote taken back by the partner",
+      partner_quote_chosen: "Quote chosen",
+      partner_quote_refused: "Quote not chosen",
+      partner_phone_shared: "Phone number shared with a travel partner",
+      partner_phone_stopped: "Phone number no longer shared",
+      partner_progress: "A travel partner updated their service",
+      itinerary_added: "Added to the trip plan",
+      itinerary_changed: "Trip plan changed",
+      itinerary_removed: "Removed from the trip plan",
       details_erased: "Details erased",
     },
     byYou: "You",
@@ -5669,5 +6071,11 @@ export const en: MessageTree = {
     tourismChoiceBody: "Something changed on {reference}.",
     tourismRequestTitle: "A travel care request is waiting",
     tourismRequestBody: "A patient asks what you can offer. You do not have to reply.",
+    tourismPartnerAskTitle: "A travel request is waiting",
+    tourismPartnerAskBody: "Someone asks what you can offer. You do not have to reply.",
+    tourismPartnerNewsTitle: "A travel request has changed",
+    tourismPartnerNewsBody: "Open your requests to see it.",
+    tourismPartnerReviewTitle: "News about your travel business",
+    tourismPartnerReviewBody: "Open your business page to read the decision.",
   },
 };

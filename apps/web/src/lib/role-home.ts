@@ -13,6 +13,7 @@ export function homePathForRoles(
   // keeps it and opens the desk from the menu. /coordinator itself decides what
   // to show, as the desk can be switched off.
   if (set.has("TOURISM_COORDINATOR") && !set.has("PATIENT")) return "/coordinator";
+  if (set.has("TOURISM_PARTNER") && !set.has("PATIENT")) return "/partner";
   return "/patient";
 }
 
@@ -22,6 +23,7 @@ export function accountPathForHome(homeHref: string): string {
   if (homeHref.startsWith("/doctor")) return "/doctor/account";
   if (homeHref.startsWith("/clinic")) return "/clinic/account";
   if (homeHref.startsWith("/coordinator")) return "/coordinator/account";
+  if (homeHref.startsWith("/partner")) return "/partner/account";
   return "/patient/account";
 }
 

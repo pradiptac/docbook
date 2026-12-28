@@ -21,6 +21,7 @@ const TABS: {
   { role: "CLINIC_STAFF", labelKey: "admin.users.tabClinicStaff", hue: "mint" },
   { role: "SUPER_ADMIN", labelKey: "admin.users.tabSuperAdmins", hue: "peach" },
   { role: "TOURISM_COORDINATOR", labelKey: "admin.users.tabTourismCoordinators", hue: "rose" },
+  { role: "TOURISM_PARTNER", labelKey: "admin.users.tabTourismPartners", hue: "amber" },
 ];
 
 

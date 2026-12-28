@@ -1,4 +1,8 @@
-import type { Prisma, PrismaClient } from "@docbook/database";
+import type {
+  Prisma,
+  PrismaClient,
+  TourismPartnerProgress,
+} from "@docbook/database";
 import { istDateString } from "../engagement/dates";
 import type { TourismStatus } from "./lifecycle";
 
@@ -10,6 +14,8 @@ type MemberEvent = { memberId: string; role: "CAREGIVER" | "COMPANION" };
 type RequestEvent = { requestId: string };
 type OptionEvent = RequestEvent & { optionId: string };
 type BookingEvent = { linkId: string; kind: "appointment" | "lab" };
+type QuoteEvent = RequestEvent & { quoteId: string };
+type ItineraryEvent = { itemId: string };
 
 export type TourismEventData = {
   created: Record<string, never>;
@@ -46,6 +52,26 @@ export type TourismEventData = {
   option_unchosen: OptionEvent;
   booking_linked: BookingEvent;
   booking_unlinked: BookingEvent;
+  partner_created: RequestEvent;
+  partner_approved: RequestEvent;
+  partner_refused: RequestEvent;
+  partner_withdrawn: RequestEvent;
+  partner_taken_back: RequestEvent;
+  partner_requests_closed: { count: number };
+  partner_asked: RequestEvent & { questionId: string };
+  partner_answered: RequestEvent & { questionId: string };
+  partner_declined: RequestEvent;
+  partner_quote_sent: QuoteEvent;
+  partner_quote_changed: QuoteEvent;
+  partner_quote_withdrawn: QuoteEvent;
+  partner_quote_chosen: QuoteEvent;
+  partner_quote_refused: QuoteEvent;
+  partner_phone_shared: RequestEvent;
+  partner_phone_stopped: RequestEvent;
+  partner_progress: RequestEvent & { progress: TourismPartnerProgress };
+  itinerary_added: ItineraryEvent;
+  itinerary_changed: ItineraryEvent;
+  itinerary_removed: ItineraryEvent;
   details_erased: Record<string, never>;
 };
 export type TourismEventType = keyof TourismEventData;

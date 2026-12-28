@@ -50,6 +50,21 @@ describe("tourism coordinator", () => {
   });
 });
 
+describe("travel partner", () => {
+  it("sends nobody with another role somewhere new", () => {
+    for (const roles of [["SUPER_ADMIN"], ["DOCTOR"], ["CLINIC_OWNER"], ["CLINIC_STAFF"], ["DOCTOR_ASSISTANT"], ["TOURISM_COORDINATOR"], ["PATIENT"], ["PATIENT", "DOCTOR"]]) {
+      const before = homePathForRoles(roles);
+      expect(homePathForRoles([...roles, "TOURISM_PARTNER"])).toBe(before);
+      expect(homePathForRoles(["TOURISM_PARTNER", ...roles])).toBe(before);
+    }
+  });
+
+  it("gives someone with only this role their own area", () => {
+    expect(homePathForRoles(["TOURISM_PARTNER"])).toBe("/partner");
+    expect(accountPathForHome("/partner")).toBe("/partner/account");
+  });
+});
+
 describe("safeCallbackPath", () => {
   it("accepts same-origin relative paths", () => {
     expect(safeCallbackPath("/doctor/appointments?d=1", "/x")).toBe(

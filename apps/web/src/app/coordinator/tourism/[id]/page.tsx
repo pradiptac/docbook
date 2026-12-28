@@ -3,19 +3,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, FileLock2, Flag, HeartHandshake, History } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { canRequestTourismCare, getTourismCase, isTourismCaseOpen, listTourismBookings, listTourismConsentStatus, listTourismCoordinators, listTourismMembers, listTourismNotes, listTourismRequests } from "@docbook/business-logic";
+import { canRequestTourismCare, getTourismCase, getTourismPlan, isTourismCaseOpen, listTourismBookings, listTourismConsentStatus, listTourismCoordinators, listTourismMembers, listTourismNotes, listTourismPartnerRequests, listTourismRequests, tourismZones } from "@docbook/business-logic";
 import { InitialsAvatar } from "@/components/dashboard/home-parts";
 import type { MessageKey } from "@docbook/i18n";
 import { ConsentStateBadge, RecipientIcon } from "@/components/tourism/consent-parts";
 import { TripDetailsCard, TripProgress, TripTimeline } from "@/components/tourism/case-view";
 import { CoordinatorCard, NextStepCard, NotesCard, StatusCard } from "@/components/tourism/desk-case";
 import { DeskRequests } from "@/components/tourism/desk-requests";
+import { DeskTravelRequests } from "@/components/tourism/desk-travel";
 import { TripBookings } from "@/components/tourism/trip-bookings";
+import { TripPlan } from "@/components/tourism/trip-plan";
 import { TourismCard, TourismStatusPill } from "@/components/tourism/parts";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format-ist";
 import { getTranslator } from "@/lib/i18n/server-t";
-import { orNotFound, requireTourismUser } from "@/lib/tourism-page";
+import { chosenServices, orNotFound, requireTourismUser } from "@/lib/tourism-page";
 
 export const metadata: Metadata = { title: "Trip case" };
 
@@ -25,13 +27,15 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const userId = ctx.me.user.id;
   // First: it refuses anyone who is not staff on this case, its own patient too.
   const notes = await orNotFound(listTourismNotes(prisma, userId, id));
-  const [c, members, consents, requests, bookings] = await orNotFound(
+  const [c, members, consents, requests, bookings, travel, plan] = await orNotFound(
     Promise.all([
       getTourismCase(prisma, userId, id),
       listTourismMembers(prisma, userId, id),
       listTourismConsentStatus(prisma, userId, id),
       listTourismRequests(prisma, userId, id),
       listTourismBookings(prisma, userId, id),
+      listTourismPartnerRequests(prisma, userId, id),
+      getTourismPlan(prisma, userId, id),
     ]),
   );
   const people = c.canAssign ? (await listTourismCoordinators(prisma, userId)).filter((p) => p.id !== c.patientUserId) : null;
@@ -82,6 +86,17 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
               hasDates={Boolean(c.travelFrom || c.travelTo)}
               hasLanguage={Boolean(c.preferredLanguage)}
             />
+          ) : null}
+          {open || travel.length ? (
+            <DeskTravelRequests
+              caseId={c.id}
+              requests={travel}
+              canWrite={canRequestTourismCare(c.status)}
+              start={{ dateFrom: c.travelFrom, dateTo: c.travelTo, travellers: c.partySize, language: c.preferredLanguage }}
+            />
+          ) : null}
+          {open || plan.entries.length ? (
+            <TripPlan caseId={c.id} plan={plan} canEdit={plan.canEdit} services={chosenServices(travel)} zones={plan.canEdit ? tourismZones() : []} printHref={`/coordinator/tourism/${c.id}/plan`} />
           ) : null}
           <NotesCard caseId={c.id} notes={notes} open={open} />
           <TourismCard icon={History} hue="lavender" title={t("tourism.timeline")}>

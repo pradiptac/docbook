@@ -89,12 +89,14 @@ import {
   Salad,
   Bone,
   Plane,
+  Handshake,
+  Store,
 } from "lucide-react";
 
-export type NavArea = "doctor" | "clinic" | "admin" | "patient" | "coordinator";
+export type NavArea = "doctor" | "clinic" | "admin" | "patient" | "coordinator" | "partner";
 
 /** Nav entries behind an admin on/off setting. */
-export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple" | "tourism" | "tourismDesk" | "tourismRecords" | "tourismRequests";
+export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple" | "tourism" | "tourismDesk" | "tourismRecords" | "tourismRequests" | "tourismPartner" | "tourismBusiness";
 
 /** Plan H1: the short patient menu in Simple mode, in this order, as one open list. */
 const SIMPLE_PATIENT_HREFS = [
@@ -617,6 +619,7 @@ const ADMIN_NAV: NavGroup[] = [
         label: "Verifications",
         icon: ShieldCheck,
       },
+      { href: "/admin/travel-partners", label: "Travel partners", icon: Handshake, feature: "tourism" },
       { href: "/admin/reviews", label: "Reviews", icon: Star },
       { href: "/admin/tickets", label: "Support tickets", icon: Ticket },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
@@ -697,6 +700,31 @@ const COORDINATOR_NAV: NavGroup[] = [
   },
 ];
 
+/** Travel partners. "Account" stays while medical tourism is switched off. */
+const PARTNER_NAV: NavGroup[] = [
+  {
+    label: "Travel partner",
+    labelKey: "tourism.partner.nav",
+    items: [
+      { href: "/partner/tourism", label: "Requests", labelKey: "tourism.partner.navRequests", icon: Handshake, feature: "tourismPartner" },
+      { href: "/partner/tourism/business", label: "My business", labelKey: "tourism.partner.navBusiness", icon: Store, feature: "tourismBusiness" },
+    ],
+  },
+  {
+    label: "Account",
+    labelKey: "engage.menuAccount",
+    items: [{ href: "/partner/account", label: "Account", labelKey: "engage.menuAccount", icon: CircleUserRound }],
+  },
+];
+
+/** Added to the last group of any other portal for people with a travel business. */
+const TOURISM_PARTNER_ITEM: NavItem = {
+  href: "/partner/tourism",
+  label: "Travel partner",
+  labelKey: "tourism.partner.nav",
+  icon: Handshake,
+};
+
 /** Added to the last group of any other portal for coordinators and Super Admins. */
 const TOURISM_DESK_ITEM: NavItem = {
   href: "/coordinator/tourism",
@@ -711,6 +739,7 @@ export const AREA_LABEL: Record<NavArea, string> = {
   admin: "Super Admin",
   patient: "Patient",
   coordinator: "Coordinator",
+  partner: "Travel partner",
 };
 
 /**
@@ -736,7 +765,9 @@ export function navGroupsFor(
           ? PATIENT_NAV
           : area === "coordinator"
             ? COORDINATOR_NAV
-            : ADMIN_NAV;
+            : area === "partner"
+              ? PARTNER_NAV
+              : ADMIN_NAV;
   let groups = all.map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || features.includes(i.feature)) }));
   if (area === "patient" && features.includes("simple")) {
     const items = groups.flatMap((g) => g.items);
@@ -747,6 +778,10 @@ export function navGroupsFor(
         items: SIMPLE_PATIENT_HREFS.map((href) => items.find((i) => i.href === href)).filter((i): i is NavItem => Boolean(i)),
       },
     ];
+  }
+  if (area === "partner") return groups.filter((g) => g.items.length > 0);
+  if (features.includes("tourismBusiness")) {
+    groups = groups.map((g, i) => (i === groups.length - 1 ? { ...g, items: [TOURISM_PARTNER_ITEM, ...g.items] } : g));
   }
   if (area === "coordinator") return groups.filter((g) => g.items.length > 0);
   if (features.includes("tourismDesk")) {
