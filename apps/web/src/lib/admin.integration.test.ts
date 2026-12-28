@@ -10,6 +10,7 @@ import {
   updateAdminPlan,
 } from "@docbook/business-logic";
 import { auth } from "@/lib/auth";
+import { removeTestUsers } from "@/lib/test-users";
 
 const suffix = Date.now();
 const adminEmail = `admin.phase10.${suffix}@example.com`;
@@ -87,7 +88,7 @@ describe("admin panel integration", () => {
   });
 
   afterAll(async () => {
-    // leave rows for debugging; suite uses unique emails
+    await removeTestUsers([adminEmail, doctorEmail]);
   });
 
   it("approves doctor with free plan and audit trail", async () => {

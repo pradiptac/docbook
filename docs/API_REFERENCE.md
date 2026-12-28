@@ -228,7 +228,7 @@ Every HTTP endpoint the web app serves: **981 operations** on **728 paths**.
 | `POST` | `/api/v1/admin/plans` | Session or API key/OAuth (SUPER_ADMIN) | Create plan |
 | `PATCH` | `/api/v1/admin/plans/{id}` | Session or API key/OAuth (SUPER_ADMIN) | Update plan |
 | `GET` | `/api/v1/admin/privacy-requests` | Signed-in session (SUPER_ADMIN) | Super Admin: open requests for a data copy or an erasure, oldest first, and the last closed ones. Never the copy itself. |
-| `POST` | `/api/v1/admin/privacy-requests/{id}` | Signed-in session (SUPER_ADMIN) | Super Admin: prepare the data copy, or erase the account for good (with `confirm: "ERASE"`). 409 with the reason when the account still has duties or open work. |
+| `POST` | `/api/v1/admin/privacy-requests/{id}` | Signed-in session (SUPER_ADMIN) | Super Admin: prepare the data copy, decline with a `reason` the person can read, or erase the account for good (with `confirm: "ERASE"`). 409 with the reason when the account still has duties or open work. |
 | `GET` | `/api/v1/admin/qualifications` | Session or API key/OAuth (SUPER_ADMIN) | List or read qualifications |
 | `POST` | `/api/v1/admin/qualifications` | Session or API key/OAuth (SUPER_ADMIN) | Create qualification |
 | `PATCH` | `/api/v1/admin/qualifications/{id}` | Session or API key/OAuth (SUPER_ADMIN) | Update qualification |

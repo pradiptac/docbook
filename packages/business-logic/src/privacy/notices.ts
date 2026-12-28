@@ -53,18 +53,35 @@ export async function noticePrivacyRequest(
   );
 }
 
+/** No reason here: it can be personal, and this can show on a locked screen. */
+export async function noticeRequestDeclined(
+  db: PrismaClient,
+  userId: string,
+): Promise<void> {
+  await noticePerson(db, userId, {
+    title: "server.privacyDeclinedTitle",
+    body: "server.privacyDeclinedBody",
+  });
+}
+
 export async function noticeDataCopyReady(
   db: PrismaClient,
   userId: string,
+): Promise<void> {
+  await noticePerson(db, userId, {
+    title: "server.dataCopyReadyTitle",
+    body: "server.dataCopyReadyBody",
+  });
+}
+
+async function noticePerson(
+  db: PrismaClient,
+  userId: string,
+  words: { title: MessageKey; body: MessageKey },
 ): Promise<void> {
   const user = await db.user
     .findUnique({ where: { id: userId }, select: PERSON })
     .catch(() => null);
   if (!user) return;
-  await tell(
-    db,
-    user,
-    { title: "server.dataCopyReadyTitle", body: "server.dataCopyReadyBody" },
-    "/patient/privacy",
-  );
+  await tell(db, user, words, "/patient/privacy");
 }

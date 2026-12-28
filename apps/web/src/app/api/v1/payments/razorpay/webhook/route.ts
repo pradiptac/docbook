@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getPaymentProvider, processPaymentWebhook } from "@docbook/business-logic";
+import { ensureIntegrationKeys, getPaymentProvider, processPaymentWebhook } from "@docbook/business-logic";
 
 /**
  * Razorpay (or sandbox) webhook. Signature verified on the raw body before
@@ -54,6 +54,7 @@ export async function POST(request: Request) {
     );
   }
 
+  await ensureIntegrationKeys();
   const provider = getPaymentProvider();
 
   try {

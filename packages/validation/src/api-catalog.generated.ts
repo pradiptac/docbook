@@ -1592,7 +1592,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "roles": [
       "SUPER_ADMIN"
     ],
-    "summary": "Super Admin: prepare the data copy, or erase the account for good (with `confirm: \"ERASE\"`). 409 with the reason when the account still has duties or open work."
+    "summary": "Super Admin: prepare the data copy, decline with a `reason` the person can read, or erase the account for good (with `confirm: \"ERASE\"`). 409 with the reason when the account still has duties or open work."
   },
   {
     "method": "GET",

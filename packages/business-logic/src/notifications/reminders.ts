@@ -5,12 +5,13 @@ import { getSmsProvider } from "./sms-provider";
 import { getNotificationTemplate } from "../cms/service";
 import { hasFeature } from "../subscriptions/service";
 import { channelEnabled } from "../engagement/inbox";
+import { getMessageChannel } from "../settings/integration-keys";
 import { visitActionLink } from "../appointments/confirmation";
 
 const formatIst = formatIstDateTime;
 
 function preferWhatsApp() {
-  return process.env.SMS_CHANNEL?.trim().toLowerCase() === "whatsapp";
+  return getMessageChannel() === "whatsapp";
 }
 
 function appUrl() {

@@ -18,6 +18,7 @@ type PrivacyRequest = {
   completedAt: string | null;
   createdAt: string;
   availableUntil: string | null;
+  declineReason: string | null;
 };
 
 const STATUS: Record<string, MessageKey> = {
@@ -145,8 +146,15 @@ export function PrivacyClient({ initialRequests }: { initialRequests: PrivacyReq
                     </p>
                     <p className="text-muted-foreground">
                       {t("privacyPage.askedOn", { date: formatDateTime(r.createdAt) })}
-                      {r.completedAt ? ` · ${t("privacyPage.doneOn", { date: formatDateTime(r.completedAt) })}` : ""}
+                      {r.completedAt && r.status !== "REJECTED" ? ` · ${t("privacyPage.doneOn", { date: formatDateTime(r.completedAt) })}` : ""}
                     </p>
+                    {r.status === "REJECTED" && r.completedAt ? (
+                      <div className="mt-1 flex flex-col gap-1 rounded-xl bg-hue-amber-soft p-3">
+                        <p className="font-medium">{t("privacyPage.declinedOn", { date: formatDate(r.completedAt) })}</p>
+                        {r.declineReason ? <p className="break-words whitespace-pre-line">{r.declineReason}</p> : null}
+                        <p className="text-muted-foreground">{t("privacyPage.askAgain")}</p>
+                      </div>
+                    ) : null}
                     {copy && r.status === "COMPLETED" ? <p className="text-muted-foreground">{r.availableUntil ? t("privacyPage.ready", { date: formatDate(r.availableUntil) }) : t("privacyPage.over")}</p> : null}
                   </div>
                 </li>

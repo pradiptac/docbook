@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
-import { Check, Plus } from "lucide-react";
-import type { SettingFieldView } from "@docbook/business-logic";
+import { Check, CircleAlert, CircleCheck, Plus, Server } from "lucide-react";
+import type { IntegrationStatus, SettingFieldView } from "@docbook/business-logic";
 import { cn } from "@/lib/utils";
 import {
   BRANDING_ASSET_FIELD_KEYS,
@@ -17,14 +17,35 @@ import {
 function SourceBadge({ source }: { source: SettingFieldView["source"] }) {
   const label =
     source === "database"
-      ? "Database"
+      ? "Saved here"
       : source === "environment"
-        ? "Environment"
+        ? "Server"
         : "Not set";
   return (
     <span className="rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
       {label}
     </span>
+  );
+}
+
+/** Says which keys are really in use: the server's, the ones saved here, or none. */
+function IntegrationNote({ status }: { status: IntegrationStatus }) {
+  const { Icon, tone, label } =
+    status.source === "settings"
+      ? { Icon: CircleCheck, tone: "bg-hue-mint-soft text-hue-mint", label: "In use: Settings" }
+      : status.source === "server"
+        ? { Icon: Server, tone: "bg-hue-sky-soft text-hue-sky", label: "In use: Server" }
+        : { Icon: CircleAlert, tone: "bg-hue-amber-soft text-hue-amber", label: "Not set up" };
+  return (
+    <div className="flex items-start gap-3 rounded-lg border border-border p-3 text-sm" data-integration={status.name}>
+      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md", tone)}>
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-medium">{label}</span>
+        <span className="text-muted-foreground">{status.message}</span>
+      </span>
+    </div>
   );
 }
 
@@ -48,7 +69,7 @@ function SettingSelect({
       onChange={(e) => onChange(e.target.value)}
     >
       <option value="">
-        {envFallback ? `Not set — use environment (${envFallback})` : "Not set — use default"}
+        {envFallback ? `Not set here (server variable: ${envFallback})` : "Not set — use default"}
       </option>
       {!known ? <option value={value}>{value} (current)</option> : null}
       {options.map((o) => (
@@ -106,12 +127,14 @@ function FieldBox({ group, children }: { group?: string; children: ReactNode }) 
 export function SettingsForm({
   category,
   initial,
+  integrations: initialIntegrations = [],
   saveLabel,
   showTest,
   choices,
 }: {
   category: string;
   initial: SettingFieldView[];
+  integrations?: IntegrationStatus[];
   /** Button text; defaults to "Save <category>". */
   saveLabel?: string;
   showTest?: boolean;
@@ -121,6 +144,7 @@ export function SettingsForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [fields, setFields] = useState(initial);
+  const [integrations, setIntegrations] = useState(initialIntegrations);
   const [drafts, setDrafts] = useState<Record<string, string>>(() => {
     const out: Record<string, string> = {};
     for (const f of initial) {
@@ -140,6 +164,8 @@ export function SettingsForm({
     const payload = {
       fields: fields
         .filter((f) => !BRANDING_ASSET_FIELD_KEYS.has(f.key))
+        // The server's own value is only shown here: don't save a copy of it.
+        .filter((f) => f.isSecret || f.source !== "environment" || drafts[f.key] !== (f.value ?? ""))
         .map((f) => {
           if (f.isSecret) {
             const secretValue = drafts[f.key]?.trim() || undefined;
@@ -158,6 +184,10 @@ export function SettingsForm({
         }),
     };
 
+    if (payload.fields.length === 0) {
+      setOk("Nothing to save.");
+      return;
+    }
     const res = await fetch(`/api/v1/admin/settings/${category}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -166,6 +196,7 @@ export function SettingsForm({
     const body = (await res.json().catch(() => null)) as {
       message?: string;
       fields?: SettingFieldView[];
+      integrations?: IntegrationStatus[];
     } | null;
     if (!res.ok) {
       setError(body?.message ?? "Save failed.");
@@ -173,6 +204,7 @@ export function SettingsForm({
     }
     if (body?.fields) {
       setFields(body.fields);
+      setIntegrations(body.integrations ?? []);
       setDrafts((prev) => {
         const next = { ...prev };
         for (const f of body.fields!) {
@@ -218,6 +250,9 @@ export function SettingsForm({
 
   return (
     <div className="uv-panel flex flex-col gap-5 p-5 sm:p-6">
+      {integrations.map((status) => (
+        <IntegrationNote key={status.name} status={status} />
+      ))}
       <div className="flex flex-col gap-4">
         {editableFields.map((f) => (
           <FieldBox key={f.key} group={choices?.[f.key] ? (SETTINGS_FIELD_LABELS[f.key] ?? f.key) : undefined}>
@@ -225,6 +260,7 @@ export function SettingsForm({
               {SETTINGS_FIELD_LABELS[f.key] ?? f.key}
               <SourceBadge source={f.source} />
             </span>
+            {f.unused ? <span className="text-xs text-hue-amber">{f.unused}</span> : null}
             {f.isSecret ? (
               <>
                 <input
@@ -297,7 +333,7 @@ export function SettingsForm({
             ) : null}
             {f.envFallback ? (
               <span className="text-xs text-muted-foreground">
-                Env fallback: {f.envFallback}
+                Server variable: {f.envFallback}
               </span>
             ) : null}
           </FieldBox>

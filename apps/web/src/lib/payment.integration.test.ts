@@ -18,6 +18,7 @@ import {
   simulateSandboxCapture,
 } from "@docbook/business-logic";
 import { auth } from "@/lib/auth";
+import { removeTestUsers } from "@/lib/test-users";
 
 const suffix = Date.now();
 const doctorEmail = `pay.doctor.${suffix}@example.com`;
@@ -71,7 +72,7 @@ describe("payments integration", () => {
     delete process.env.RAZORPAY_KEY_SECRET;
 
     const doctor = await auth.api.signUpEmail({
-      body: { name: "Pay Doctor", email: doctorEmail, password },
+      body: { name: `Pay Doctor ${suffix}`, email: doctorEmail, password },
     });
     doctorUserId = doctor.user.id;
     const patient = await auth.api.signUpEmail({
@@ -87,7 +88,7 @@ describe("payments integration", () => {
 
     await ensureDoctorProfile(prisma, {
       id: doctorUserId,
-      name: "Pay Doctor",
+      name: `Pay Doctor ${suffix}`,
     });
     const profile = await saveProfessionalDetails(prisma, doctorUserId, {
       displayName: `Dr Pay ${suffix}`,
@@ -162,9 +163,9 @@ describe("payments integration", () => {
   });
 
   afterAll(async () => {
-    await prisma.user.deleteMany({
-      where: { email: { in: [doctorEmail, patientEmail] } },
-    });
+    await removeTestUsers([doctorEmail, patientEmail]);
+    // The refused event names no order of ours.
+    await prisma.webhookEvent.deleteMany({ where: { eventId: `evt_bad_${suffix}` } });
     await prisma.$disconnect();
   });
 

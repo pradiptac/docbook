@@ -2363,6 +2363,8 @@ export type MessageTree = {
     failed: string;
     askedOn: string;
     doneOn: string;
+    declinedOn: string;
+    askAgain: string;
     sendFailed: string;
     back: string;
   };
@@ -2415,6 +2417,7 @@ export type MessageTree = {
     };
     newTitle: string;
     newHint: string;
+    onlyPatientForm: string;
     editTitle: string;
     step: {
       care: string;
@@ -3138,6 +3141,8 @@ export type MessageTree = {
     privacyRequestBody: string;
     dataCopyReadyTitle: string;
     dataCopyReadyBody: string;
+    privacyDeclinedTitle: string;
+    privacyDeclinedBody: string;
   };
 };
 
@@ -5528,6 +5533,8 @@ export const en: MessageTree = {
     failed: "Could not finish",
     askedOn: "Asked on {date}",
     doneOn: "Done on {date}",
+    declinedOn: "Declined on {date}",
+    askAgain: "You can ask again at any time.",
     sendFailed: "We could not send your request. Please try again.",
     back: "Back to account",
   },
@@ -5580,6 +5587,7 @@ export const en: MessageTree = {
     },
     newTitle: "New trip request",
     newHint: "A few short questions. Nothing is booked until you agree.",
+    onlyPatientForm: "Only the patient can write or change a trip request. You are signed in as them, so the form is not shown.",
     editTitle: "Edit your request",
     step: {
       care: "Your treatment",
@@ -6303,5 +6311,7 @@ export const en: MessageTree = {
     privacyRequestBody: "Open privacy requests to handle it.",
     dataCopyReadyTitle: "Your data copy is ready",
     dataCopyReadyBody: "Open Privacy to download it within 7 days.",
+    privacyDeclinedTitle: "An answer to your privacy request",
+    privacyDeclinedBody: "Open Privacy to read it.",
   },
 };

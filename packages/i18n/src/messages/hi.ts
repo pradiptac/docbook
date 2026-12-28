@@ -2368,6 +2368,8 @@ export const hi: MessageTree = {
     failed: "पूरा नहीं हो सका",
     askedOn: "{date} को मांगा",
     doneOn: "{date} को पूरा हुआ",
+    declinedOn: "{date} को अस्वीकार किया गया",
+    askAgain: "आप कभी भी फिर से अनुरोध कर सकते हैं।",
     sendFailed: "हम आपका अनुरोध नहीं भेज सके। कृपया फिर कोशिश करें।",
     back: "खाते पर वापस",
   },
@@ -2420,6 +2422,7 @@ export const hi: MessageTree = {
     },
     newTitle: "नया यात्रा अनुरोध",
     newHint: "कुछ छोटे सवाल। आपकी सहमति के बिना कुछ भी बुक नहीं होता।",
+    onlyPatientForm: "यात्रा अनुरोध केवल मरीज़ लिख या बदल सकते हैं। आप उनके खाते में हैं, इसलिए फ़ॉर्म नहीं दिखाया गया।",
     editTitle: "अपना अनुरोध बदलें",
     step: {
       care: "आपका इलाज",
@@ -3143,5 +3146,7 @@ export const hi: MessageTree = {
     privacyRequestBody: "इसे देखने के लिए गोपनीयता अनुरोध खोलें।",
     dataCopyReadyTitle: "आपके डेटा की कॉपी तैयार है",
     dataCopyReadyBody: "7 दिनों के अंदर डाउनलोड करने के लिए गोपनीयता खोलें।",
+    privacyDeclinedTitle: "आपके गोपनीयता अनुरोध का जवाब",
+    privacyDeclinedBody: "पढ़ने के लिए गोपनीयता खोलें।",
   },
 };

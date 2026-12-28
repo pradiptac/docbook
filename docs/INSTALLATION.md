@@ -199,7 +199,7 @@ curl -sS "http://localhost/api/v1/health?deep=1"
 | `DATABASE_URL` | Always |
 | `DOCBOOK_DATA_KEY` | Recommended (webhook secret encryption) |
 | `DOCBOOK_SANDBOX_CATCHER_SECRET` | Prod if sandbox catcher enabled |
-| `RAZORPAY_*` + `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Live payments |
+| `RAZORPAY_*` | Live payments |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Real email (else console) |
 | `TWILIO_*` | SMS / WhatsApp / telemedicine video |

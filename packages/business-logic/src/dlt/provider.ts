@@ -1,3 +1,5 @@
+import { getIntegration } from "../settings/integration-keys";
+
 export type DltSubmitRequest = {
   key: string;
   header: string;
@@ -47,9 +49,8 @@ export function createConsoleDltProvider(autoApprove = true): DltProvider {
 }
 
 /** Operator HTTP submit — POST JSON when DLT_ENTITY_ID + DLT_API_KEY set. */
-export function createOperatorDltProvider(): DltProvider {
-  const entityId = process.env.DLT_ENTITY_ID!.trim();
-  const apiKey = process.env.DLT_API_KEY!.trim();
+export function createOperatorDltProvider(keys: { entityId: string; apiKey: string }): DltProvider {
+  const { entityId, apiKey } = keys;
   const base =
     process.env.DLT_BASE_URL?.trim().replace(/\/$/, "") ||
     "https://api.example-dlt-operator.invalid";
@@ -121,8 +122,7 @@ export function getDltProvider(): DltProvider {
   if (shared) return shared;
   const mode = process.env.DLT_PROVIDER?.trim().toLowerCase();
   if (mode === "manual") return createConsoleDltProvider(false);
-  if (process.env.DLT_ENTITY_ID?.trim() && process.env.DLT_API_KEY?.trim()) {
-    return createOperatorDltProvider();
-  }
+  const { entityId, apiKey } = getIntegration("dlt").values;
+  if (entityId && apiKey) return createOperatorDltProvider({ entityId, apiKey });
   return createConsoleDltProvider(true);
 }

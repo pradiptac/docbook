@@ -4,6 +4,7 @@ import type { PrismaClient } from "@docbook/database";
 import { toE164IndianMobile } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
 import { getSmsProvider } from "../notifications/sms-provider";
+import { getMessageChannel } from "../settings/integration-keys";
 import { takeRateLimitAsync } from "../security/rate-limit";
 
 function hashCode(code: string) {
@@ -51,10 +52,7 @@ export async function requestPhoneOtp(
   });
 
   const provider = getSmsProvider();
-  const channel =
-    process.env.SMS_CHANNEL?.trim().toLowerCase() === "whatsapp"
-      ? "whatsapp"
-      : "sms";
+  const channel = getMessageChannel();
   const brand = await getSmsBrand(db);
   await provider.send({
     to: phone,

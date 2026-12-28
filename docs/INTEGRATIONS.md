@@ -217,7 +217,7 @@ x-razorpay-signature: <HMAC hex>
 | --- | --- |
 | Raw body | Signature is computed on the **raw** request body (do not re-serialize JSON). |
 | Header | `x-razorpay-signature` (sandbox may also accept `x-docbook-signature`). |
-| Secret | `RAZORPAY_WEBHOOK_SECRET` (or `PAYMENT_WEBHOOK_SECRET` / default sandbox secret locally). |
+| Secret | `RAZORPAY_WEBHOOK_SECRET`, or the one saved in Settings, from the same set as the key id (or `PAYMENT_WEBHOOK_SECRET` / default sandbox secret locally). |
 | Idempotency | Rows in `webhook_event` unique on `(provider, eventId)`. Duplicate deliveries return safely. |
 | Handled events | `payment.captured` drives capture/activation; `subscription.charged` renews care plans; `refund.processed` and `refund.failed` update a refund; other types are recorded as `IGNORED`. |
 | Trust model | Browser/Checkout success is **not** authoritative. Capture/activation follows verified webhook processing. |
@@ -227,7 +227,7 @@ x-razorpay-signature: <HMAC hex>
 
 1. URL: `https://{your-domain}/api/v1/payments/razorpay/webhook`
 2. Subscribe at least: `payment.captured`, `refund.processed` and `refund.failed` (and `subscription.charged` for care plans).
-3. Set the same webhook secret in DoctorX env.
+3. Set the same webhook secret in DoctorX: on the server with the two keys, or in Admin > Settings > Payments with the two keys.
 
 **Local / CI:** without Razorpay keys, sandbox provider is used; `POST /api/v1/payments/:id/simulate-capture` exists for tests and is rejected when live keys are configured.
 
@@ -347,6 +347,25 @@ See `docs/SECURITY_AND_PRIVACY.md`.
 Local Compose Postgres and seed: `docs/DEPLOYMENT.md`.
 
 ---
+
+### Where the keys come from
+
+Razorpay, Resend, Twilio and the DLT operator each need several keys that belong together. `packages/business-logic/src/settings/integration-keys.ts` is the only place that reads them:
+
+1. a complete set on the server (environment) wins;
+2. otherwise a complete set saved in Admin > Settings is used;
+3. otherwise the service is not set up. A set is never completed with keys from the other place.
+
+| Service | Complete set | Goes with it |
+| --- | --- | --- |
+| Razorpay | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | |
+| Resend | `RESEND_API_KEY` (saved: also the From address) | `EMAIL_FROM` |
+| Twilio | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | `TWILIO_WHATSAPP_FROM`, `SMS_CHANNEL` |
+| DLT | `DLT_ENTITY_ID`, `DLT_API_KEY` | Saved keys also need `DLT_BASE_URL` on the server |
+
+The web server and the workers read the saved keys at start. A change in Settings reaches every process at once through Redis, or within a minute without it. Until they are read, payments are "not available" and emails and messages fail with an error (retried where there is a queue), never sent to a sandbox. The saved Reply-To address is used with either set.
+
+Settings pages show what is in use. These saved values have no effect, and the page says so: `payments.platform_fee_bps`, `security.api_rate_limit`, `security.api_rate_window_ms`, `security.oauth_access_token_ttl_sec` (set `PLATFORM_FEE_BPS`, `API_RATE_LIMIT`, `API_RATE_WINDOW_MS`, `OAUTH_ACCESS_TOKEN_TTL_SEC` on the server). Storage and OpenAI are different: a saved value wins over the server's, field by field (`docs/STORAGE.md`). Twilio video, ABDM, Google sign-in and push are set on the server only.
 
 ## 11. Roadmap — “full API & webhook platform”
 

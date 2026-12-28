@@ -4,11 +4,11 @@ import { redirect } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 import { prisma } from "@docbook/database";
 import {
-  SETTINGS_DEFS,
   TOURISM_PILOT_KEYS,
   findTourismCities,
   getPlatformBranding,
   getSeoHealth,
+  getSettingsView,
   isSettingsCategory,
   listAdminPlans,
   listCatalog,
@@ -16,7 +16,6 @@ import {
   listDltSmsTemplates,
   listNotificationTemplates,
   listSeoPages,
-  listSettingsByCategory,
   requireRoles,
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
@@ -146,9 +145,7 @@ async function Content({
   let body: ReactNode = null;
 
   if (FORM_SECTIONS.has(section) && isSettingsCategory(section)) {
-    const fields = await listSettingsByCategory(prisma, section, [
-      ...SETTINGS_DEFS[section],
-    ]);
+    const { fields, integrations } = await getSettingsView(prisma, section);
     const branding =
       section === "general" ? await getPlatformBranding(prisma) : null;
     const tourismCities = section === "labs" ? await findTourismCities(prisma) : null;
@@ -175,6 +172,7 @@ async function Content({
           key={section}
           category={section}
           initial={fields}
+          integrations={integrations}
           showTest={["email", "sms", "whatsapp", "payments", "ai", "storage"].includes(
             section,
           )}

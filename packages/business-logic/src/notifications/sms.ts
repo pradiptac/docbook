@@ -4,11 +4,12 @@ import type { PrismaClient } from "@docbook/database";
 import type { NotifiableAppointment } from "./service";
 import { getSmsProvider, type SmsProvider } from "./sms-provider";
 import { channelEnabled } from "../engagement/inbox";
+import { getMessageChannel } from "../settings/integration-keys";
 
 const formatIst = formatIstDateTime;
 
 function preferWhatsApp() {
-  return process.env.SMS_CHANNEL?.trim().toLowerCase() === "whatsapp";
+  return getMessageChannel() === "whatsapp";
 }
 
 async function loadPhone(db: PrismaClient, userId: string) {

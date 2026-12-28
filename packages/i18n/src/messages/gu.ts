@@ -2368,6 +2368,8 @@ export const gu: MessageTree = {
     failed: "પૂરું થઈ શક્યું નહીં",
     askedOn: "{date} ના રોજ માંગી",
     doneOn: "{date} ના રોજ પૂરું",
+    declinedOn: "{date} ના રોજ નકારી",
+    askAgain: "તમે ગમે ત્યારે ફરી વિનંતી કરી શકો છો.",
     sendFailed: "તમારી વિનંતી મોકલી શકાઈ નહીં. ફરી પ્રયાસ કરો.",
     back: "ખાતા પર પાછા",
   },
@@ -2420,6 +2422,7 @@ export const gu: MessageTree = {
     },
     newTitle: "નવી મુસાફરી વિનંતી",
     newHint: "થોડા ટૂંકા પ્રશ્નો. તમારી સંમતિ વિના કંઈ બુક થતું નથી.",
+    onlyPatientForm: "મુસાફરીની વિનંતી ફક્ત દર્દી જ લખી કે બદલી શકે છે. તમે તેમના ખાતામાં છો, તેથી ફોર્મ બતાવ્યું નથી.",
     editTitle: "તમારી વિનંતી બદલો",
     step: {
       care: "તમારી સારવાર",
@@ -3143,5 +3146,7 @@ export const gu: MessageTree = {
     privacyRequestBody: "તેને જોવા માટે ગોપનીયતા વિનંતીઓ ખોલો.",
     dataCopyReadyTitle: "તમારા ડેટાની નકલ તૈયાર છે",
     dataCopyReadyBody: "7 દિવસમાં ડાઉનલોડ કરવા ગોપનીયતા ખોલો.",
+    privacyDeclinedTitle: "તમારી ગોપનીયતા વિનંતીનો જવાબ",
+    privacyDeclinedBody: "વાંચવા માટે ગોપનીયતા ખોલો.",
   },
 };

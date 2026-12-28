@@ -8,6 +8,7 @@ import { confirmHold, expireStaleHolds } from "../appointments/service";
 import { grantPlanByCode } from "../subscriptions/service";
 import {
   type PaymentProvider,
+  checkoutPublicKey,
   getPaymentProvider,
   razorpayWebhookSignature,
 } from "./provider";
@@ -78,10 +79,7 @@ export async function createAppointmentCheckout(
       payment: existing,
       order: {
         orderId: existing.providerOrderId ?? existing.id,
-        publicKey:
-          provider.name === "razorpay"
-            ? process.env.RAZORPAY_KEY_ID || "razorpay"
-            : "sandbox_key",
+        publicKey: checkoutPublicKey(provider),
         amountPaise: existing.amountPaise,
         currency: existing.currency,
         provider: existing.provider,
@@ -162,10 +160,7 @@ export async function createAppointmentCheckout(
       payment: open,
       order: {
         orderId: open.providerOrderId ?? open.id,
-        publicKey:
-          provider.name === "razorpay"
-            ? process.env.RAZORPAY_KEY_ID || "razorpay"
-            : "sandbox_key",
+        publicKey: checkoutPublicKey(provider),
         amountPaise: open.amountPaise,
         currency: open.currency,
         provider: open.provider,
@@ -317,10 +312,7 @@ export async function createSubscriptionCheckout(
       payment: existing,
       order: {
         orderId: existing.providerOrderId ?? existing.id,
-        publicKey:
-          provider.name === "razorpay"
-            ? process.env.RAZORPAY_KEY_ID || "razorpay"
-            : "sandbox_key",
+        publicKey: checkoutPublicKey(provider),
         amountPaise: existing.amountPaise,
         currency: existing.currency,
         provider: existing.provider,

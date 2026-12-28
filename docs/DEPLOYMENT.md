@@ -62,8 +62,9 @@ Expect `status: "ok"` and `database: "up"` when Postgres is reachable.
 
 ### Email
 
-- Without `RESEND_API_KEY`, booking confirm/cancel emails go to the **console** provider (logged + `audit_log`).
-- With `RESEND_API_KEY` and `EMAIL_FROM`, messages are sent via Resend.
+- Without `RESEND_API_KEY` and without a Resend key and From address saved in Admin > Settings > Email, booking confirm/cancel emails go to the **console** provider (logged + `audit_log`).
+- With `RESEND_API_KEY` and `EMAIL_FROM`, or with both saved in Settings, messages are sent via Resend. The server's key wins.
+- Web and workers must have the same `DOCBOOK_DATA_KEY` (or `BETTER_AUTH_SECRET`): both decrypt the keys saved in Settings.
 
 Optional: set `REDIS_URL` and run `@docbook/workers` for hold-expiry sweeps and email retries (`docs/WORKERS.md`). SMS, WhatsApp, and Expo push remain separate tracks.
 
@@ -99,12 +100,11 @@ Set these before a real deploy (local/dev may omit and use console/sandbox provi
 | `DATABASE_URL` | Always | Postgres |
 | `DOCBOOK_DATA_KEY` | Recommended | Encrypts partner webhook secrets; else falls back to `BETTER_AUTH_SECRET` |
 | `DOCBOOK_SANDBOX_CATCHER_SECRET` | Prod if catcher enabled | Fail-closed without it |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` | Live payments | Prod refuses silent sandbox without these |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Checkout.js | Public key only |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` | Live payments | All three, or save all three in Settings. Prod refuses silent sandbox without them |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in | Web + Expo OIDC |
-| `RESEND_API_KEY` / `EMAIL_FROM` | Real email | Else console provider |
-| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | SMS OTP | Else console |
-| `TWILIO_WHATSAPP_FROM` | WhatsApp channel | With Twilio WhatsApp |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Real email | Else the pair saved in Settings, else console provider |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | SMS OTP | Else the three saved in Settings, else console |
+| `TWILIO_WHATSAPP_FROM` / `SMS_CHANNEL` | WhatsApp channel | Used with the server's Twilio keys; Settings has its own pair |
 | `TWILIO_API_KEY_SID` / `TWILIO_API_KEY_SECRET` | Live telemedicine video | Else mock rooms |
 | `ABDM_CALLBACK_SECRET` or `ABDM_CLIENT_SECRET` | ABDM callbacks | Prod fail-closed |
 | `DOCBOOK_CORS_ORIGINS` | Partner browsers | Also seeds Better Auth `trustedOrigins` |

@@ -3,9 +3,10 @@ import type { Metadata } from "next";
 import { prisma } from "@docbook/database";
 import { isTourismIntakeFull } from "@docbook/business-logic";
 import { PatientPage } from "@/components/layout/patient-page";
-import { TourismIntakeFull, TourismNotices } from "@/components/tourism/parts";
+import { TourismIntakeFull, TourismNotices, TourismOnlyPatient } from "@/components/tourism/parts";
 import { TripRequestForm } from "@/components/tourism/request-form";
 import { PageHeader } from "@/components/ui/page-header";
+import { isImpersonated } from "@/lib/api-auth";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { requireTourismUser } from "@/lib/tourism-page";
 import { loadRequestOptions } from "../request-options";
@@ -16,6 +17,14 @@ async function Content() {
   const ctx = await requireTourismUser("/patient/medical-tourism/new");
   const { t, locale } = await getTranslator();
   const { email, phone } = ctx.me.user;
+  if (isImpersonated(ctx.session)) {
+    return (
+      <>
+        <PageHeader className="uv-fade-up" title={t("tourism.newTitle")} />
+        <TourismOnlyPatient t={t} />
+      </>
+    );
+  }
   if (await isTourismIntakeFull(prisma)) {
     return (
       <>

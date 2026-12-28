@@ -16,6 +16,7 @@ import {
   simulateSandboxCapture,
 } from "@docbook/business-logic";
 import { auth } from "@/lib/auth";
+import { removeTestUsers } from "@/lib/test-users";
 
 const suffix = Date.now();
 const doctorEmail = `payfirst.doctor.${suffix}@example.com`;
@@ -42,7 +43,7 @@ describe("pay before confirm", () => {
   let day: [number, number, number] = [0, 0, 0];
 
   beforeAll(async () => {
-    const doctor = await auth.api.signUpEmail({ body: { name: "Pay Doctor", email: doctorEmail, password } });
+    const doctor = await auth.api.signUpEmail({ body: { name: `Pay First Doctor ${suffix}`, email: doctorEmail, password } });
     const patient = await auth.api.signUpEmail({ body: { name: "Pay Patient", email: patientEmail, password } });
     patientId = patient.user.id;
     const speciality = await prisma.speciality.upsert({
@@ -50,15 +51,15 @@ describe("pay before confirm", () => {
       create: { name: "General Medicine", slug: "general-medicine" },
       update: {},
     });
-    await ensureDoctorProfile(prisma, { id: doctor.user.id, name: "Pay Doctor" });
+    await ensureDoctorProfile(prisma, { id: doctor.user.id, name: `Pay First Doctor ${suffix}` });
     const profile = await saveProfessionalDetails(prisma, doctor.user.id, {
-      displayName: "Dr Pay First",
+      displayName: `Dr Pay First ${suffix}`,
       gender: "OTHER",
       bio: "Pay-first test doctor",
       specialityIds: [speciality.id],
       qualifications: [{ degree: "MBBS", institution: "AIIMS", year: 2012 }],
       registrationCouncil: "NMC",
-      registrationNumber: `PAY-${suffix}`,
+      registrationNumber: `PAYF-${suffix}`,
       registrationYear: 2013,
       yearsExperience: 10,
       languages: ["English"],
@@ -92,7 +93,7 @@ describe("pay before confirm", () => {
   });
 
   afterAll(async () => {
-    await prisma.user.deleteMany({ where: { email: { in: [doctorEmail, patientEmail] } } });
+    await removeTestUsers([doctorEmail, patientEmail]);
     await prisma.$disconnect();
   });
 
