@@ -13,7 +13,7 @@ export async function GET(_request: Request, context: Ctx) {
   if (authz instanceof Response) return authz;
   const { id } = await context.params;
   try {
-    const file = await readHealthRecordFile(prisma, authz.userId, id);
+    const file = await readHealthRecordFile(prisma, authz.userId, id, { impersonated: authz.impersonated });
     const ext = file.contentType.split("/")[1]?.replace("jpeg", "jpg") ?? "bin";
     const name = `${file.title.replace(/[^\w.-]+/g, "_").slice(0, 60) || "record"}.${ext}`;
     return new Response(new Uint8Array(file.body), {

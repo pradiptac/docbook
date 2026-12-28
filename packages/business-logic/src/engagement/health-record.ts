@@ -150,15 +150,19 @@ export async function listHealthRecords(
 
 /**
  * File access: the owner, or a doctor who has (had) a visit with the owner
- * when the record is shared with doctors.
+ * when the record is shared with doctors, or whom the patient sent this record
+ * for a second opinion, a report question or travel care.
  */
 export async function readHealthRecordFile(
   db: PrismaClient,
   viewerUserId: string,
   recordId: string,
+  /** `impersonated`: an admin is signed in as the viewer, so travel care sharing does not apply. */
+  options: { impersonated?: boolean } = {},
 ): Promise<{ body: Buffer; contentType: string; title: string }> {
   const row = await db.healthRecord.findUnique({ where: { id: recordId } });
   if (!row) throw new AuthorizationError("NOT_FOUND", "Record not found.", 404);
+  let viaTourism = false;
   if (row.ownerUserId !== viewerUserId) {
     const allowed =
       row.sharedWithDoctors &&
@@ -176,9 +180,20 @@ export async function readHealthRecordFile(
       !allowed && (await (await import("../opinions/service")).opinionSharesRecord(db, viewerUserId, row.ownerUserId, row.id));
     // Or sent to this doctor with "Ask my doctor about this report" (even when not shared with all doctors).
     const viaReview = !allowed && !viaOpinion && (await (await import("./report-reviews")).reviewSharesRecord(db, viewerUserId, row.id));
-    if (!allowed && !viaOpinion && !viaReview) throw new AuthorizationError("NOT_FOUND", "Record not found.", 404);
+    // Last, and only when nothing above applies: a live travel care consent that lists this record.
+    viaTourism =
+      !allowed &&
+      !viaOpinion &&
+      !viaReview &&
+      !options.impersonated &&
+      (await (await import("../tourism/record-access")).tourismSharesRecord(db, viewerUserId, row.id));
+    if (!allowed && !viaOpinion && !viaReview && !viaTourism) throw new AuthorizationError("NOT_FOUND", "Record not found.", 404);
   }
   const body = await (await recordStoreForKey(db, row.objectKey)).get(row.objectKey);
+  // Checked again and written down before the file leaves; without that, no file.
+  if (viaTourism && !(await (await import("../tourism/record-access")).logTourismOpening(db, viewerUserId, row.id))) {
+    throw new AuthorizationError("NOT_FOUND", "Record not found.", 404);
+  }
   return { body, contentType: row.contentType, title: row.title };
 }
 

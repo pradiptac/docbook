@@ -9341,6 +9341,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/tourism/cases/{id}/consents",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient's record sharing on a trip request: with whom, which records, until when, and each opening."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/cases/{id}/consents",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient shares chosen records with one verified doctor or clinic, up to 180 days. At most 10 running at a time."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/tourism/cases/{id}/invite-links",
     "area": "Tourism",
     "access": "Signed-in session",
@@ -9436,7 +9454,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "Staff view of a case: details, full timeline, helpers and staff notes. Audited once a day per person."
+    "summary": "Staff view of a case: details, full timeline, helpers, staff notes and the state of record sharing (never which records). Audited once a day per person."
   },
   {
     "method": "PATCH",
@@ -9512,12 +9530,57 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/tourism/my-consents",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "What I still share, on any trip request. Answers also while medical tourism is switched off."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/my-consents/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Stop sharing, at once. Works on a closed request and while medical tourism is switched off, without a rate limit."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/tourism/options",
     "area": "Tourism",
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
     "summary": "Choices for the trip request form: cities with verified doctors or clinics, languages and limits."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/recipients",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Verified doctors or clinics to share records with: kind (doctor, clinic) and q, part of the name (2 letters or more)."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/records",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "My own health records that I can share for travel care, without those of family members."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/shared-with-me",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Doctor: records patients share with me for travel care now, by name or through my clinic. Open one at its `url`."
   },
   {
     "method": "POST",

@@ -77,6 +77,25 @@ export const tourismMemberAccessSchema = z.object({
   seesDocuments: z.boolean(),
 });
 
+/** Share records. `textVersion` is the consent text on the screen; it must be the current one. */
+export const tourismConsentSchema = z.object({
+  recipient: z.object({
+    kind: z.enum(["doctor", "clinic"]),
+    id: z.string().min(1).max(100),
+  }),
+  purpose: z.enum(["treatment_options", "treatment_planning", "follow_up"]),
+  recordIds: z.array(z.string().min(1).max(100)).min(1).max(50),
+  /** Last day of sharing, up to 180 days ahead. */
+  until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose an end date."),
+  textVersion: z.string().min(1).max(40),
+  textLanguage: preferredLocaleSchema,
+  confirmed: z.literal(true, "Tick the box to agree."),
+});
+export const tourismRecipientQuerySchema = z.object({
+  kind: z.enum(["doctor", "clinic"]),
+  q: z.string().trim().max(60).default(""),
+});
+
 export const tourismAssignSchema = z.object({
   coordinatorUserId: z.string().min(1).max(100).nullable(),
 });

@@ -7,14 +7,14 @@ const noStore = { "cache-control": "private, no-store" };
 
 /** Signed-in (session) route body: runs `fn` with the user id and returns JSON. */
 export async function meRoute<T>(
-  fn: (userId: string, roles: UserRole[]) => Promise<T>,
+  fn: (userId: string, roles: UserRole[], impersonated: boolean) => Promise<T>,
   options: { roles?: UserRole[]; status?: number } = {},
 ): Promise<Response> {
   await connection();
   const authz = await requireSessionUser(options.roles);
   if (authz instanceof Response) return authz;
   try {
-    const data = await fn(authz.userId, authz.roles);
+    const data = await fn(authz.userId, authz.roles, Boolean(authz.impersonated));
     return Response.json(data ?? { ok: true }, { status: options.status ?? 200, headers: noStore });
   } catch (error) {
     if (error instanceof SyntaxError) {

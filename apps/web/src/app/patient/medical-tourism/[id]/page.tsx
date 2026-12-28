@@ -3,14 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, History, Pencil, UserRound } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getTourismCase, isTourismCaseOpen, listTourismInviteLinks, listTourismMembers } from "@docbook/business-logic";
+import { getTourismCase, isTourismCaseOpen, listTourismConsents, listTourismInviteLinks, listTourismMembers, TOURISM_CONSENT_TEXT_VERSION, tourismConsentPresets } from "@docbook/business-logic";
 import { redirect } from "next/navigation";
 import { PatientPage } from "@/components/layout/patient-page";
 import { TripActions } from "@/components/tourism/case-actions";
 import { TripDetailsCard, TripProgress, TripTimeline } from "@/components/tourism/case-view";
+import { SharingCard } from "@/components/tourism/sharing-card";
 import { HelpersCard } from "@/components/tourism/helpers-card";
 import { TourismCard, TourismNotices, TourismStatusPill } from "@/components/tourism/parts";
 import { PageHeader } from "@/components/ui/page-header";
+import { isImpersonated } from "@/lib/api-auth";
 import { formatDateKey } from "@/lib/format-ist";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { orNotFound, requireTourismUser } from "@/lib/tourism-page";
@@ -28,9 +30,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { t, locale } = await getTranslator();
   const own = c.myRole === "PATIENT";
   const open = isTourismCaseOpen(c.status);
-  const [members, links] = own
-    ? await Promise.all([listTourismMembers(prisma, userId, id), listTourismInviteLinks(prisma, userId, id)])
-    : [[], []];
+  const [members, links, consents] = own
+    ? await Promise.all([listTourismMembers(prisma, userId, id), listTourismInviteLinks(prisma, userId, id), listTourismConsents(prisma, userId, id)])
+    : [[], [], []];
   const next = open && c.nextAction ? c.nextAction : null;
 
   return (
@@ -80,6 +82,15 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
               ) : undefined
             }
           />
+          {own ? (
+            <SharingCard
+              caseId={c.id}
+              consents={consents}
+              canShare={open && !isImpersonated(ctx.session)}
+              presets={tourismConsentPresets()}
+              textVersion={TOURISM_CONSENT_TEXT_VERSION}
+            />
+          ) : null}
           <TourismCard icon={History} hue="lavender" title={t("tourism.timeline")}>
             <TripTimeline events={c.events} t={t} mine={own} />
           </TourismCard>

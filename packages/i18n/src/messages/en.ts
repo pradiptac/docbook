@@ -2444,6 +2444,72 @@ export type MessageTree = {
     cancelTitle: string;
     cancelBody: string;
     keepIt: string;
+    consent: {
+      title: string;
+      hint: string;
+      empty: string;
+      add: string;
+      who: string;
+      doctor: string;
+      clinic: string;
+      search: string;
+      searchHint: string;
+      noMatch: string;
+      change: string;
+      verifiedDoctors: string;
+      which: string;
+      whichHint: string;
+      noRecords: string;
+      addFile: string;
+      what: string;
+      until: string;
+      days: string;
+      review: string;
+      textDoctor: string;
+      textClinic: string;
+      textRecords: string;
+      textPurpose: string;
+      textUntil: string;
+      textStop: string;
+      agree: string;
+      submit: string;
+      done: string;
+      onHold: string;
+      opened: string;
+      moreOpenings: string;
+      notOpened: string;
+      deleted: string;
+      stop: string;
+      stopTitle: string;
+      stopBody: string;
+      count: string;
+      past: string;
+      liveTitle: string;
+      liveHint: string;
+      staffTitle: string;
+      staffHint: string;
+      staffNone: string;
+      docNav: string;
+      docIntro: string;
+      docNeutral: string;
+      docEmpty: string;
+      via: string;
+      openFile: string;
+      aDoctor: string;
+      tooMany: string;
+      already: string;
+      purpose: {
+        treatment_options: string;
+        treatment_planning: string;
+        follow_up: string;
+      };
+      state: {
+        active: string;
+        on_hold: string;
+        ended: string;
+        stopped: string;
+      };
+    };
     event: {
       created: string;
       status_changed: string;
@@ -2461,6 +2527,7 @@ export type MessageTree = {
       note_added: string;
       consent_granted: string;
       consent_revoked: string;
+      record_opened: string;
       details_erased: string;
     };
     byYou: string;
@@ -2590,6 +2657,8 @@ export type MessageTree = {
     tourismStatusBody: string;
     tourismJoinedTitle: string;
     tourismJoinedBody: string;
+    tourismSharedTitle: string;
+    tourismSharedBody: string;
   };
 };
 
@@ -5061,6 +5130,72 @@ export const en: MessageTree = {
     cancelTitle: "Cancel this request?",
     cancelBody: "This cannot be undone. You can start a new request later.",
     keepIt: "Keep it",
+    consent: {
+      title: "Shared records",
+      hint: "Only who you choose, only the records you pick, only until the date you set.",
+      empty: "You have not shared any records for this trip.",
+      add: "Share records",
+      who: "Who should see them?",
+      doctor: "One doctor",
+      clinic: "One clinic",
+      search: "Search by name",
+      searchHint: "Only verified doctors and clinics are listed.",
+      noMatch: "No verified match for this name.",
+      change: "Change",
+      verifiedDoctors: "Verified doctors: {count}",
+      which: "Which records?",
+      whichHint: "Tick each record yourself. Family members' records are not listed.",
+      noRecords: "Your health record has no files yet.",
+      addFile: "Add a file to your health record",
+      what: "What for?",
+      until: "Until when?",
+      days: "{n} days",
+      review: "What you agree to",
+      textDoctor: "{name} can open the records below. Nobody else at their clinic can.",
+      textClinic: "All verified doctors at {name} can open the records below, also doctors who join later. The clinic's owner and staff cannot.",
+      textRecords: "These records and no others:",
+      textPurpose: "What for: {purpose}.",
+      textUntil: "Until the end of {date} (India time).",
+      textStop: "You can stop sharing at any time. What was already seen or downloaded cannot be taken back.",
+      agree: "I agree to share these records.",
+      submit: "Share these records",
+      done: "The records are shared.",
+      onHold: "Nobody can open these now, because the request is closed or travel for care is switched off.",
+      opened: "{name} opened it: {date}",
+      moreOpenings: "Earlier openings: {n}",
+      notOpened: "Not opened yet",
+      deleted: "These records are no longer in your health record, so nobody can open them.",
+      stop: "Stop sharing",
+      stopTitle: "Stop sharing with {name}?",
+      stopBody: "This consent ends at once. What was already seen or downloaded cannot be taken back.",
+      count: "Records: {count}",
+      past: "Ended or stopped",
+      liveTitle: "Records you share for travel care",
+      liveHint: "You can stop any of these at any time.",
+      staffTitle: "Record sharing",
+      staffHint: "The patient decides. You cannot open the records.",
+      staffNone: "The patient has not shared any records.",
+      docNav: "Shared for travel care",
+      docIntro: "Records that patients planning treatment away from home chose to show you.",
+      docNeutral: "Looking at these records is not a consultation, and you do not have to reply. The patient sees when you open a file.",
+      docEmpty: "Nothing is shared with you right now.",
+      via: "Shared with {name}",
+      openFile: "Open file",
+      aDoctor: "A doctor",
+      tooMany: "You already share records in 10 ways on this request. Stop one first.",
+      already: "You already share these records with them. To change the end date, stop that first.",
+      purpose: {
+        treatment_options: "Suggesting treatment options",
+        treatment_planning: "Planning the treatment",
+        follow_up: "Follow-up after treatment",
+      },
+      state: {
+        active: "Active",
+        on_hold: "On hold",
+        ended: "Ended",
+        stopped: "Stopped",
+      },
+    },
     event: {
       created: "Request sent",
       status_changed: "Status: {status}",
@@ -5078,6 +5213,7 @@ export const en: MessageTree = {
       note_added: "Staff note added",
       consent_granted: "Records shared with a doctor or clinic",
       consent_revoked: "Record sharing stopped",
+      record_opened: "{name} opened a shared record",
       details_erased: "Details erased",
     },
     byYou: "You",
@@ -5207,5 +5343,7 @@ export const en: MessageTree = {
     tourismStatusBody: "Open it to see the new status.",
     tourismJoinedTitle: "Your invitation was accepted",
     tourismJoinedBody: "Someone now helps with request {reference}. You decide what they can see.",
+    tourismSharedTitle: "Records were shared with you",
+    tourismSharedBody: "A patient chose to show you some records. You do not have to reply.",
   },
 };

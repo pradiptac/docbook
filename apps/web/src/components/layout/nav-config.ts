@@ -93,7 +93,7 @@ import {
 export type NavArea = "doctor" | "clinic" | "admin" | "patient" | "coordinator";
 
 /** Nav entries behind an admin on/off setting. */
-export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple" | "tourism" | "tourismDesk";
+export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple" | "tourism" | "tourismDesk" | "tourismRecords";
 
 /** Plan H1: the short patient menu in Simple mode, in this order, as one open list. */
 const SIMPLE_PATIENT_HREFS = [
@@ -164,6 +164,13 @@ const DOCTOR_NAV: NavGroup[] = [
       { href: "/doctor/recall", label: "Recall list", icon: BellRing },
       { href: "/doctor/slots", label: "Slots & no-shows", icon: CalendarCheck },
       { href: "/doctor/report-reviews", label: "Reports to look at", icon: FileSearch },
+      {
+        href: "/doctor/shared-records",
+        label: "Shared for travel care",
+        labelKey: "tourism.consent.docNav",
+        icon: Plane,
+        feature: "tourismRecords",
+      },
       { href: "/doctor/opinions", label: "Second opinions", icon: MessageSquareText },
       { href: "/doctor/year", label: "Year in review", icon: Sparkles },
       { href: "/doctor/programs", label: "Health programmes", icon: ClipboardList },

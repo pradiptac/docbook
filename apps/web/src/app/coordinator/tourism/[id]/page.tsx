@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Flag, HeartHandshake, History } from "lucide-react";
+import { ArrowLeft, FileLock2, Flag, HeartHandshake, History } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getTourismCase, isTourismCaseOpen, listTourismCoordinators, listTourismMembers, listTourismNotes } from "@docbook/business-logic";
+import { getTourismCase, isTourismCaseOpen, listTourismConsentStatus, listTourismCoordinators, listTourismMembers, listTourismNotes } from "@docbook/business-logic";
 import { InitialsAvatar } from "@/components/dashboard/home-parts";
+import type { MessageKey } from "@docbook/i18n";
+import { ConsentStateBadge, RecipientIcon } from "@/components/tourism/consent-parts";
 import { TripDetailsCard, TripProgress, TripTimeline } from "@/components/tourism/case-view";
 import { CoordinatorCard, NextStepCard, NotesCard, StatusCard } from "@/components/tourism/desk-case";
 import { TourismCard, TourismStatusPill } from "@/components/tourism/parts";
@@ -21,7 +23,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const userId = ctx.me.user.id;
   // First: it refuses anyone who is not staff on this case, its own patient too.
   const notes = await orNotFound(listTourismNotes(prisma, userId, id));
-  const [c, members] = await orNotFound(Promise.all([getTourismCase(prisma, userId, id), listTourismMembers(prisma, userId, id)]));
+  const [c, members, consents] = await orNotFound(
+    Promise.all([getTourismCase(prisma, userId, id), listTourismMembers(prisma, userId, id), listTourismConsentStatus(prisma, userId, id)]),
+  );
   const people = c.canAssign ? (await listTourismCoordinators(prisma, userId)).filter((p) => p.id !== c.patientUserId) : null;
   const { t, locale } = await getTranslator();
   const open = isTourismCaseOpen(c.status);
@@ -83,6 +87,26 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
               </ul>
             ) : (
               <p className="text-sm text-muted-foreground">{t("tourism.noHelpers")}</p>
+            )}
+          </TourismCard>
+          <TourismCard icon={FileLock2} hue="sky" title={t("tourism.consent.staffTitle")} hint={t("tourism.consent.staffHint")}>
+            {consents.length ? (
+              <ul className="flex flex-col gap-3">
+                {consents.map((g) => (
+                  <li key={g.id} className="flex items-start gap-2.5 text-sm">
+                    <RecipientIcon kind={g.recipientKind} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium break-words">{g.recipientName}</p>
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {t(`tourism.consent.purpose.${g.purpose}` as MessageKey)} · {t("tourism.consent.count", { count: g.recordCount })} · {t("tourism.untilDate", { date: formatDate(g.expiresAt) })}
+                      </p>
+                    </div>
+                    <ConsentStateBadge state={g.state} t={t} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("tourism.consent.staffNone")}</p>
             )}
           </TourismCard>
         </div>

@@ -26,6 +26,8 @@ export type AuthedPrincipal = {
   me: MeResponse;
   roles: UserRole[];
   authMethod: "session" | "api_key" | "oauth";
+  /** An admin signed in as this user ("Log in as"). */
+  impersonated?: boolean;
   apiKey?: {
     id: string;
     scopes: string[];
@@ -150,7 +152,12 @@ async function fromSession(
     me,
     roles: me.roles,
     authMethod: "session",
+    impersonated: isImpersonated(session),
   };
+}
+
+export function isImpersonated(session: { session: object }): boolean {
+  return Boolean((session.session as { impersonatedBy?: string | null }).impersonatedBy);
 }
 
 async function fromApiKey(

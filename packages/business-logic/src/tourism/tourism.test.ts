@@ -18,15 +18,20 @@ import {
   listMyTourismInvitations,
   listTourismCasesForStaff,
   listTourismCities,
+  listMyLiveTourismConsents,
   listTourismConsents,
+  listTourismConsentStatus,
   listTourismCoordinators,
   listTourismInviteLinks,
   listTourismMembers,
   listTourismNotes,
+  listTourismShareableRecords,
   previewTourismInviteLink,
   removeTourismMember,
   revokeTourismConsent,
+  searchTourismRecipients,
   setTourismMemberAccess,
+  TOURISM_CONSENT_TEXT_VERSION,
   TOURISM_MAX_LIVE_LINKS,
   TOURISM_MAX_MEMBERS,
   TOURISM_MAX_OPEN_CASES,
@@ -169,7 +174,7 @@ async function mkCase(patientId: string) {
 const inDays = (d: number) => new Date(Date.now() + d * DAY);
 const consent = {
   purpose: "treatment_options" as const,
-  textVersion: "draft-1",
+  textVersion: TOURISM_CONSENT_TEXT_VERSION,
   textLanguage: "en",
 };
 const PATH: TourismStatus[] = [
@@ -261,7 +266,7 @@ describe("medical tourism switch", () => {
     expect(validateSettingValue(KEY, "maybe")).toBeTruthy();
   });
 
-  it("refuses everything but revoking while off", async () => {
+  it("refuses everything but seeing and stopping own sharing while off", async () => {
     const doctor = await mkDoctor("offdoctor");
     const record = await mkRecord(patient.id);
     const c = await mkCase(patient.id);
@@ -292,6 +297,9 @@ describe("medical tourism switch", () => {
       () => removeTourismMember(db, patient.id, c.id, "x"),
       () => listTourismMembers(db, patient.id, c.id),
       () => listTourismConsents(db, patient.id, c.id),
+      () => listTourismConsentStatus(db, admin.id, c.id),
+      () => listTourismShareableRecords(db, patient.id),
+      () => searchTourismRecipients(db, patient.id, "doctor", SECRET),
       () =>
         grantTourismConsent(db, patient.id, c.id, {
           ...consent,
@@ -315,7 +323,11 @@ describe("medical tourism switch", () => {
     for (const call of calls)
       await expect(call()).rejects.toMatchObject(NOT_FOUND);
 
+    expect(
+      (await listMyLiveTourismConsents(db, patient.id)).map((g) => [g.id, g.state]),
+    ).toEqual([[grant.id, "on_hold"]]);
     await revokeTourismConsent(db, patient.id, grant.id);
+    expect(await listMyLiveTourismConsents(db, patient.id)).toEqual([]);
     const after = await db.tourismConsentGrant.findUniqueOrThrow({
       where: { id: grant.id },
     });
@@ -840,18 +852,28 @@ describe("tourismGrantAllowsRecord", () => {
     }
   });
 
-  it("T0 guard: a grant does not open the file through readHealthRecordFile", async () => {
+  it("a grant opens the listed file, and only for the named doctor", async () => {
     const { allows, record } = await setup();
+    const unlisted = await mkRecord(patient.id);
     expect(await allows()).toBe(true);
-    await expect(
-      readHealthRecordFile(db, doctor.id, record.id),
-    ).rejects.toMatchObject({ ...NOT_FOUND, message: "Record not found." });
-    // The owner gets past the check and fails later, on the missing test file.
-    const owner = await readHealthRecordFile(db, patient.id, record.id).catch(
-      (e) => e,
-    );
-    expect(owner).toBeInstanceOf(Error);
-    expect(owner.code).not.toBe("NOT_FOUND");
+    // The test file is missing on purpose: past the check, it fails later.
+    const read = (viewer: string, id: string) =>
+      readHealthRecordFile(db, viewer, id).catch((e) => e);
+    for (const viewer of [doctor.id, patient.id]) {
+      const e = await read(viewer, record.id);
+      expect(e).toBeInstanceOf(Error);
+      expect(e.code).not.toBe("NOT_FOUND");
+    }
+    for (const [viewer, id] of [
+      [other.id, record.id],
+      [admin.id, record.id],
+      [doctor.id, unlisted.id],
+    ] as const) {
+      expect(await read(viewer, id)).toMatchObject({
+        ...NOT_FOUND,
+        message: "Record not found.",
+      });
+    }
   });
 
   it("checks what is granted, to whom and for how long", async () => {
@@ -956,15 +978,19 @@ describe("medical tourism timeline, export and erasure", () => {
       role: "COMPANION",
     });
     const record = await mkRecord(me.id);
-    const share = (expiresAt: Date) =>
+    const share = (
+      expiresAt: Date,
+      purpose: "treatment_options" | "follow_up" = "treatment_options",
+    ) =>
       grantTourismConsent(db, me.id, c.id, {
         ...consent,
+        purpose,
         recipientDoctorProfileId: doctor.profileId,
         recordIds: [record.id],
         expiresAt,
       });
     const live = await share(inDays(5));
-    const revoked = await share(inDays(5));
+    const revoked = await share(inDays(5), "follow_up");
     await revokeTourismConsent(db, me.id, revoked.id);
     const revokedAt = (
       await db.tourismConsentGrant.findUniqueOrThrow({

@@ -4,7 +4,12 @@ import {
   TOURISM_CONSENT_INCLUDE,
   toTourismConsentDto,
 } from "./consents";
-import { recordTourismEvent } from "./events";
+import { getTourismConfig } from "./config";
+import {
+  recordTourismEvent,
+  TOURISM_DOCTOR_NAME,
+  tourismDoctorName,
+} from "./events";
 import { isTourismCaseOpen, type TourismStatus } from "./lifecycle";
 
 /*
@@ -32,6 +37,7 @@ export async function exportTourismData(db: PrismaClient, userId: string) {
       },
       events: {
         where: { visibility: "PATIENT" },
+        include: { actor: { select: TOURISM_DOCTOR_NAME } },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
       // Not on any patient screen, but they are personal data about the
@@ -45,6 +51,7 @@ export async function exportTourismData(db: PrismaClient, userId: string) {
     orderBy: { createdAt: "asc" },
   });
   if (!cases.length) return null;
+  const { enabled } = await getTourismConfig(db);
   return {
     cases: cases.map((c) => ({
       reference: c.reference,
@@ -75,11 +82,14 @@ export async function exportTourismData(db: PrismaClient, userId: string) {
         acceptedAt: m.acceptedAt?.toISOString() ?? null,
         removedAt: m.removedAt?.toISOString() ?? null,
       })),
-      consents: c.consents.map(toTourismConsentDto),
+      consents: c.consents.map((g) => toTourismConsentDto(g, enabled)),
       events: c.events.map((e) => ({
         type: e.type,
         data: e.data,
         byYou: e.actorUserId === userId,
+        ...(e.type === "record_opened"
+          ? { openedBy: tourismDoctorName(e.actor) }
+          : {}),
         createdAt: e.createdAt.toISOString(),
       })),
       inviteLinks: c.inviteLinks.map((l) => ({

@@ -13,7 +13,12 @@ const HOUR = 3_600_000;
  */
 export async function tourismRoute<T>(
   fn: (userId: string) => Promise<T>,
-  options: { status?: number; limit?: { key: string; perHour: number } } = {},
+  options: {
+    status?: number;
+    limit?: { key: string; perHour: number };
+    /** Only the person: an admin signed in as them is refused. */
+    inPerson?: boolean;
+  } = {},
 ): Promise<Response> {
   await connection();
   try {
@@ -22,7 +27,10 @@ export async function tourismRoute<T>(
     return jsonError(error);
   }
   return meRoute(
-    async (userId) => {
+    async (userId, _roles, impersonated) => {
+      if (options.inPerson && impersonated) {
+        throw new AuthorizationError("FORBIDDEN", "Only this person can do this, not an admin signed in as them.", 403);
+      }
       if (options.limit) {
         const { key, perHour } = options.limit;
         const { allowed } = await takeRateLimitAsync(`tourism:${key}:${userId}`, perHour, HOUR);

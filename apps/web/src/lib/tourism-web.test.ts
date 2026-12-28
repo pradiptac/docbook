@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   roles: ["PATIENT", "TOURISM_COORDINATOR"] as string[],
   signedIn: true,
   touched: [] as string[],
+  consents: false,
+  reached: [] as string[],
 }));
 
 vi.mock("server-only", () => ({}));
@@ -41,17 +43,25 @@ vi.mock("@docbook/database", async (original) => {
     clinicMemberships: [],
     doctorAssistantOf: [],
   });
-  const allowed: Record<string, () => unknown> = {
+  const allowed = (): Record<string, () => unknown> => ({
     "systemSetting.findUnique": () => ({ value: String(state.on) }),
     "user.findUnique": user,
     "user.findUniqueOrThrow": user,
     "userRole.findMany": () => user().roles,
-  };
+    // Only the routes in SWITCH_FREE reach these while the switch is off.
+    ...(state.consents
+      ? {
+          "tourismConsentGrant.findMany": () => { state.reached.push("list"); return []; },
+          "tourismConsentGrant.findFirst": () => { state.reached.push("find"); return null; },
+        }
+      : {}),
+  });
   const model = (name: string) =>
     new Proxy({}, {
       get: (_t, op: string) => async () => {
         const key = `${name}.${op}`;
-        if (allowed[key]) return allowed[key]();
+        const answer = allowed()[key];
+        if (answer) return answer();
         state.touched.push(key);
         throw new Error(`unexpected database call ${key}`);
       },
@@ -89,13 +99,25 @@ beforeEach(() => {
   state.signedIn = true;
   state.roles = ["PATIENT", "TOURISM_COORDINATOR"];
   state.touched = [];
+  state.consents = false;
+  state.reached = [];
 });
 
 describe("medical tourism routes", () => {
-  const files = routeFiles("tourism");
+  /**
+   * The only routes that answer while the switch is off, so that a patient can
+   * always see and stop their own sharing. Add nothing here that shares, opens
+   * or shows anything else.
+   */
+  const SWITCH_FREE: Record<string, string[]> = {
+    "tourism/my-consents/route.ts": ["GET"],
+    "tourism/my-consents/[id]/route.ts": ["DELETE"],
+  };
+  const all = routeFiles("tourism");
+  const files = all.filter((f) => !(f in SWITCH_FREE));
 
   it("answers the same not-found everywhere while the switch is off", async () => {
-    expect(files.length).toBeGreaterThanOrEqual(18);
+    expect(files.length).toBeGreaterThanOrEqual(22);
     for (const roles of [["PATIENT"], ["TOURISM_COORDINATOR"], ["SUPER_ADMIN"], null]) {
       state.signedIn = roles !== null;
       state.roles = roles ?? [];
@@ -110,6 +132,22 @@ describe("medical tourism routes", () => {
     expect(state.touched).toEqual([]);
   });
 
+  it("lets a signed-in person list and stop their own sharing while the switch is off, and no more", async () => {
+    expect(all.length - files.length).toBe(Object.keys(SWITCH_FREE).length);
+    for (const [file, methods] of Object.entries(SWITCH_FREE)) {
+      const source = readFileSync(path.join(API, file), "utf8");
+      expect([...source.matchAll(/export async function (\w+)/g)].map((m) => m[1]), file).toEqual(methods);
+      expect(source.match(/\bmeRoute\(/g)?.length, file).toBe(1);
+    }
+    state.consents = true;
+    const ask = async () => (await Promise.all(Object.keys(SWITCH_FREE).map(answers))).flat().map((a) => [a.status, JSON.parse(a.body).code ?? JSON.parse(a.body)]);
+    expect(await ask()).toEqual([[200, { consents: [] }], [404, "NOT_FOUND"]]);
+    expect(state.reached.sort()).toEqual(["find", "list"]);
+    expect(state.touched).toEqual([]);
+    state.signedIn = false;
+    expect(await ask()).toEqual([[401, "UNAUTHORIZED"], [401, "UNAUTHORIZED"]]);
+  });
+
   it("goes through tourismRoute in every handler", () => {
     for (const file of files) {
       const source = readFileSync(path.join(API, file), "utf8");
@@ -122,12 +160,12 @@ describe("medical tourism routes", () => {
 describe("medical tourism pages", () => {
   const APP = path.resolve(__dirname, "../app");
   it("check the switch before anything else", () => {
-    const pages = ["patient/medical-tourism", "coordinator/tourism"].flatMap((dir) =>
+    const pages = ["patient/medical-tourism", "coordinator/tourism", "doctor/(portal)/shared-records"].flatMap((dir) =>
       readdirSync(path.join(APP, dir), { recursive: true, encoding: "utf8" })
         .filter((f) => path.basename(f) === "page.tsx")
         .map((f) => path.join(APP, dir, f)),
     );
-    expect(pages.length).toBeGreaterThanOrEqual(6);
+    expect(pages.length).toBeGreaterThanOrEqual(7);
     for (const page of pages) expect(readFileSync(page, "utf8"), page).toMatch(/await requireTourismUser\(/);
   });
 });
