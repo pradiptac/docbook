@@ -51,6 +51,39 @@ export type TourismEvent = {
   doctorName?: string | null;
 };
 
+type TourismFeeTerms = {
+  feePaise: number;
+  gstPaise: number;
+  /** 1800 = 18%. */
+  gstRateBps: number;
+  totalPaise: number;
+  /** Percent of the total that comes back when the patient cancels. */
+  refundNewPct: number;
+  refundPlanningPct: number;
+  refundConfirmedPct: number;
+};
+export type TourismFeeOffer = TourismFeeTerms & {
+  /** Sent back with `startTourismFee`: the terms on the screen. */
+  key: string;
+  textVersion: string;
+};
+export type TourismFeeStatus =
+  "PAID" | "REFUND_ON_WAY" | "REFUND_CHECK" | "PARTLY_REFUNDED" | "REFUNDED";
+export type TourismFee = TourismFeeTerms & {
+  id: string;
+  status: TourismFeeStatus;
+  paidAt: string | null;
+  refundedPaise: number;
+  invoiceId: string | null;
+};
+export type TourismFeeView = {
+  /** Can be paid now. */
+  offer: TourismFeeOffer | null;
+  fees: TourismFee[];
+  /** What comes back on cancelling now; null without a paid fee. */
+  cancelRefundPaise: number | null;
+};
+
 export type TourismCase = {
   id: string;
   reference: string;
@@ -343,6 +376,23 @@ export function tourismMethods(request: Request, json: Json) {
       request<{ case: TourismCase }>(`${base}/cases/${enc(id)}`),
     moveTourismCase: (id: string, to: TourismStatus) =>
       send("POST", `cases/${enc(id)}/status`, { to }),
+    /** Null for helpers. */
+    getTourismFee: (id: string) =>
+      request<{ fee: TourismFeeView | null }>(`${base}/cases/${enc(id)}/fee`),
+    /** Pay with `simulatePaymentCapture` on the sandbox, else on `/pay/<paymentId>`. */
+    startTourismFee: (
+      id: string,
+      input: {
+        key: string;
+        textVersion: string;
+        textLanguage: string;
+        confirmed: boolean;
+      },
+    ) =>
+      request<{ paymentId: string; provider: string; totalPaise: number }>(
+        `${base}/cases/${enc(id)}/fee`,
+        json("POST", input),
+      ),
     listTourismInvitations: () =>
       request<{ invitations: TourismInvitation[] }>(`${base}/invitations`),
     answerTourismInvitation: (id: string, answer: "accept" | "decline") =>

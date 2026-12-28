@@ -3,6 +3,7 @@ import type { MessageKey } from "@docbook/i18n";
 import { notifyUser } from "../engagement/inbox";
 import { serverTranslator, userLocale } from "../users/locale";
 import { TOURISM_CLINIC_STAFF } from "./access";
+import { getTourismConfig } from "./config";
 
 const NOTICES = {
   coordinatorForPatient: {
@@ -261,6 +262,68 @@ export async function remindTourismAnswer(
     area === "partner" ? "/partner/tourism" : `/${area}/travel-requests`,
     {},
     now,
+  );
+}
+
+/**
+ * News about the coordination fee: no amount in the words. Money moves while the
+ * switch is off too, and then the trip page is gone and the invoices are not.
+ */
+export async function noticeTourismFee(
+  db: PrismaClient,
+  userId: string,
+  kind: "paid" | "refund" | "paidForStaff",
+  c: { id: string; reference: string },
+): Promise<void> {
+  const user = await findPerson(db, userId);
+  if (!user) return;
+  const { enabled } = await getTourismConfig(db);
+  const staff = kind === "paidForStaff";
+  if (staff && !enabled) return;
+  await tell(
+    db,
+    user,
+    {
+      title:
+        kind === "refund"
+          ? "server.tourismFeeRefundTitle"
+          : staff
+            ? "server.tourismFeeStaffTitle"
+            : "server.tourismFeePaidTitle",
+      body:
+        kind === "refund"
+          ? "server.tourismFeeRefundBody"
+          : "server.tourismAnswerBody",
+    },
+    staff
+      ? tourismDeskHref(c.id)
+      : enabled
+        ? tourismPatientHref(c.id)
+        : "/patient/invoices",
+    { reference: c.reference },
+  );
+}
+
+/** Tells every Super Admin that a fee refund did not go through. */
+export async function noticeTourismFeeCheck(db: PrismaClient): Promise<void> {
+  const admins = await db.user
+    .findMany({
+      where: { roles: { some: { role: "SUPER_ADMIN" } } },
+      select: PERSON,
+    })
+    .catch(() => []);
+  await Promise.all(
+    admins.map((user) =>
+      tell(
+        db,
+        user,
+        {
+          title: "server.tourismFeeCheckTitle",
+          body: "server.tourismFeeCheckBody",
+        },
+        "/admin/payments",
+      ),
+    ),
   );
 }
 

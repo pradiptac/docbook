@@ -5,6 +5,7 @@ import {
   encryptWebhookSecret,
 } from "../webhooks/crypto";
 import { validateStorageSetting } from "../storage/record-store";
+import { validateTourismFeeSetting } from "../tourism/fee-settings";
 import { announceSettingChange, listenForSettingChanges } from "./invalidation";
 
 export type SettingSource = "database" | "environment" | "unset";
@@ -378,6 +379,7 @@ export function validateSettingValue(
   if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.") || key.startsWith("points.")) return validateOffersSetting(key, v);
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
   if (key === "tourism.enabled" || key.startsWith("tourism.partner_")) return v === "true" || v === "false" ? null : "Choose on or off.";
+  if (key.startsWith("tourism.fee_")) return validateTourismFeeSetting(key, v);
   if (key.startsWith("seo.")) return validateSeoSetting(key, v);
   if (key === "payments.invoice_seller_gstin") {
     return /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/i.test(v) ? null : "Enter the 15-character GSTIN, like 22AAAAA0000A1Z5.";
@@ -554,6 +556,12 @@ export const SETTINGS_DEFS = {
     { key: "tourism.partner_transport" },
     { key: "tourism.partner_local_helper" },
     { key: "tourism.partner_interpreter" },
+    { key: "tourism.fee_amount" },
+    { key: "tourism.fee_gst_rate" },
+    { key: "tourism.fee_gst_included" },
+    { key: "tourism.fee_refund_new" },
+    { key: "tourism.fee_refund_planning" },
+    { key: "tourism.fee_refund_confirmed" },
   ],
   community: [
     { key: "community.questions_enabled" },

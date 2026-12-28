@@ -84,7 +84,7 @@ export function isValidYmd(value: string) {
 export function rupees(paise: number | null | undefined) {
   if (paise == null) return "—";
   const r = paise / 100;
-  return `₹${Number.isInteger(r) ? r.toLocaleString("en-IN") : r.toFixed(2)}`;
+  return `₹${Number.isInteger(r) ? r.toLocaleString("en-IN") : r.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /** "9:30 am" from minutes after midnight. */

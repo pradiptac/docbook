@@ -1,5 +1,18 @@
 export * from "./config";
 export * from "./lifecycle";
+export * from "./fee-settings";
+export {
+  getTourismFee,
+  getTourismFeeFinance,
+  resolveTourismFeeRefund,
+  startTourismFee,
+  type TourismFeeDto,
+  type TourismFeeFinance,
+  type TourismFeeOffer,
+  type TourismFeeStatus,
+  type TourismFeeView,
+} from "./fee";
+export { TOURISM_FEE_TEXT_VERSION } from "./fee-text";
 export {
   canBeTourismCoordinator,
   isTourismOps,

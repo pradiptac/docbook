@@ -72,6 +72,9 @@ export type TourismEventData = {
   itinerary_added: ItineraryEvent;
   itinerary_changed: ItineraryEvent;
   itinerary_removed: ItineraryEvent;
+  fee_paid: { feeId: string };
+  fee_refunded: { feeId: string };
+  fee_refund_failed: { feeId: string };
   details_erased: Record<string, never>;
 };
 export type TourismEventType = keyof TourismEventData;

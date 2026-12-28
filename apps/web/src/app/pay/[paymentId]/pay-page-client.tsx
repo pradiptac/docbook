@@ -28,6 +28,8 @@ type PaymentPayload = {
   labBookingId?: string | null;
   reachCampaignId?: string | null;
   secondOpinionId?: string | null;
+  /** Medical travel: the trip whose coordination fee this is. */
+  tourismCaseId?: string | null;
   providerSubscriptionId?: string | null;
   discountPaise?: number;
   creditPaise?: number;
@@ -78,8 +80,12 @@ function extraHref(p: PaymentPayload): string | null {
   if (p.labBookingId) return `/patient/lab-tests/${encodeURIComponent(p.labBookingId)}?paid=1`;
   if (p.reachCampaignId) return "/doctor/reach?paid=1";
   if (p.secondOpinionId) return `/patient/opinions/${encodeURIComponent(p.secondOpinionId)}?paid=1`;
+  if (p.tourismCaseId) return `/patient/medical-tourism/${encodeURIComponent(p.tourismCaseId)}?paid=1`;
   return null;
 }
+
+/** A coordination fee paid too late is refunded at once, so it is never seen as PAID; a replaced one is FAILED. */
+const feeSettled = (p: PaymentPayload) => Boolean(p.tourismCaseId) && !["CREATED", "PENDING"].includes(p.status);
 
 export function PayPageClient({ brandName }: { brandName: string }) {
   const params = useParams<{ paymentId: string }>();
@@ -124,7 +130,7 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       const result = await loadPayment(paymentId);
       if (result.kind === "ok") {
         setPayment(result.payment);
-        if (result.payment.status === "PAID") {
+        if (result.payment.status === "PAID" || (feeSettled(result.payment) && result.payment.status !== "FAILED")) {
           const extra = extraHref(result.payment);
           setMessage(
             extra
@@ -210,6 +216,8 @@ export function PayPageClient({ brandName }: { brandName: string }) {
       name: brandName,
       description: payment.secondOpinionId
         ? "Written second opinion"
+        : payment.tourismCaseId
+        ? t("tourism.fee.title")
         : payment.labBookingId
         ? t("labs.payLabTitle")
         : payment.reachCampaignId
@@ -231,7 +239,7 @@ export function PayPageClient({ brandName }: { brandName: string }) {
     rzp.open();
   }
 
-  const paid = payment?.status === "PAID";
+  const paid = payment != null && (payment.status === "PAID" || feeSettled(payment));
   const paymentsOff = payments != null && !payments.available;
   const checkoutNotReady = !isSandbox && (!scriptReady || !publicKey);
 
@@ -247,6 +255,8 @@ export function PayPageClient({ brandName }: { brandName: string }) {
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
           {payment?.secondOpinionId
             ? "Pay for second opinion"
+            : payment?.tourismCaseId
+            ? t("tourism.fee.title")
             : payment?.labBookingId
             ? t("labs.payLabTitle")
             : payment?.reachCampaignId

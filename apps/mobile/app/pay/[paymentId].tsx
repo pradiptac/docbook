@@ -16,7 +16,16 @@ function leaveToVisits() {
 }
 
 export default function PayScreen() {
-  const { paymentId } = useLocalSearchParams<{ paymentId: string }>();
+  const { paymentId, trip } = useLocalSearchParams<{
+    paymentId: string;
+    /** Medical travel: the trip whose coordination fee is paid. No slot is held. */
+    trip?: string;
+  }>();
+  const place = trip ? "your trip page" : "My visits";
+  const leave = useCallback(() => {
+    if (trip) router.dismissTo(`/trip/${encodeURIComponent(trip)}`);
+    else leaveToVisits();
+  }, [trip]);
   const [uri, setUri] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState<string | null>(null);
@@ -25,13 +34,18 @@ export default function PayScreen() {
   const markPaid = useCallback((consultId?: string | null) => {
     if (done.current) return;
     done.current = true;
+    // The trip page shows that it is paid.
+    if (trip) {
+      leave();
+      return;
+    }
     // Instant consult: go straight to the waiting room.
     if (consultId) {
       router.replace(`/consult/${consultId}`);
       return;
     }
     setPhase("paid");
-  }, []);
+  }, [trip, leave]);
 
   useEffect(() => {
     let live = true;
@@ -42,8 +56,8 @@ export default function PayScreen() {
       if (!url) {
         setError(
           url === null
-            ? "Your session has ended. Sign in again, then tap Pay now on My visits."
-            : "We couldn't open the payment page. Check your connection and try Pay now on My visits.",
+            ? `Your session has ended. Sign in again, then pay on ${place}.`
+            : `We couldn't open the payment page. Check your connection and try again on ${place}.`,
         );
         setPhase("error");
         return;
@@ -54,7 +68,7 @@ export default function PayScreen() {
     return () => {
       live = false;
     };
-  }, [paymentId]);
+  }, [paymentId, place]);
 
   // The webhook marks the payment PAID; poll so we notice even if the page doesn't redirect.
   useEffect(() => {
@@ -87,6 +101,7 @@ export default function PayScreen() {
     }
     if (url.origin !== API_ORIGIN) return;
     if (url.pathname.startsWith("/book/confirmed")) markPaid();
+    if (trip && url.pathname.startsWith("/patient/medical-tourism/")) markPaid();
     const consult = /^\/patient\/consults\/([^/?#]+)/.exec(url.pathname);
     if (consult) markPaid(consult[1]);
     // Care plan bought: open the native plan screen.
@@ -96,7 +111,7 @@ export default function PayScreen() {
       return;
     }
     if (url.pathname === "/login" || url.pathname.startsWith("/login/")) {
-      setError("We couldn't sign you in on the payment page. Your slot is still held — try Pay now on My visits.");
+      setError(`We couldn't sign you in on the payment page. ${trip ? "" : "Your slot is still held. "}Try again on ${place}.`);
       setPhase("error");
     }
   }
@@ -105,11 +120,11 @@ export default function PayScreen() {
     <Stack.Screen
       options={{
         title: "Payment",
-        headerBackTitle: "Visits",
+        headerBackTitle: trip ? "Trip" : "Visits",
         headerRight: () =>
           phase === "paid" ? null : (
             <Text
-              onPress={leaveToVisits}
+              onPress={leave}
               style={{ color: colors.primary, fontWeight: "600", fontSize: 16 }}
               accessibilityRole="button"
             >
@@ -142,9 +157,9 @@ export default function PayScreen() {
         <Title>Payment not finished</Title>
         <Panel>
           <Muted>{error ?? "Something interrupted the payment."}</Muted>
-          <Muted>Finish payment within 15 minutes to keep this slot.</Muted>
+          {trip ? null : <Muted>Finish payment within 15 minutes to keep this slot.</Muted>}
         </Panel>
-        <Button label="Back to my visits" onPress={leaveToVisits} />
+        <Button label={trip ? "Back to my trip" : "Back to my visits"} onPress={leave} />
       </Screen>
     );
   }
@@ -160,7 +175,7 @@ export default function PayScreen() {
         }}
       >
         <Text style={{ color: colors.ink, fontSize: 13 }}>
-          Secure payment by Razorpay. Finish within 15 minutes to keep this slot.
+          Secure payment by Razorpay.{trip ? "" : " Finish within 15 minutes to keep this slot."}
         </Text>
       </View>
       {source ? (

@@ -90,6 +90,7 @@ model User {
   tourismMemberships      TourismCaseMember[]       @relation("TourismMemberUser")
   tourismInvitesSent      TourismCaseMember[]       @relation("TourismMemberInviter")
   tourismConsents         TourismConsentGrant[]     @relation("TourismConsentPatient")
+  tourismFees             TourismFee[]              @relation("TourismFeePatient")
   tourismConsentsRevoked  TourismConsentGrant[]     @relation("TourismConsentRevoker")
   tourismNotesWritten     TourismCaseNote[]         @relation("TourismNoteAuthor")
   tourismLinksCreated     TourismInviteLink[]       @relation("TourismLinkCreator")
@@ -1816,6 +1817,8 @@ enum PaymentPurpose {
   REACH_PACKAGE
   /// Written second opinion on the patient's reports.
   SECOND_OPINION
+  /// Medical tourism: the platform's own fee for coordinating one trip.
+  COORDINATION_FEE
 }
 
 enum PaymentRecordStatus {
@@ -1885,6 +1888,8 @@ model Payment {
   reachCampaignId        String?
   /// Second opinion this payment is for (purpose SECOND_OPINION).
   secondOpinionId        String?
+  /// Coordination fee this payment is for (purpose COORDINATION_FEE).
+  tourismFeeId           String?
   /// Coupon discount taken off the list price (paise); amountPaise is what was charged.
   discountPaise          Int                 @default(0)
   /// Referral credit spent on this payment (paise).
@@ -1906,6 +1911,7 @@ model Payment {
   labBooking           LabBooking?           @relation(fields: [labBookingId], references: [id], onDelete: SetNull)
   reachCampaign        ReachCampaign?        @relation(fields: [reachCampaignId], references: [id], onDelete: SetNull)
   secondOpinion        SecondOpinion?        @relation(fields: [secondOpinionId], references: [id], onDelete: SetNull)
+  tourismFee           TourismFee?           @relation(fields: [tourismFeeId], references: [id], onDelete: SetNull)
   invoice              Invoice?
   refunds              Refund[]
   couponRedemption     CouponRedemption?
@@ -1917,6 +1923,7 @@ model Payment {
   @@index([labBookingId])
   @@index([reachCampaignId])
   @@index([secondOpinionId])
+  @@index([tourismFeeId])
   @@index([provider, providerOrderId])
   @@index([appointmentId])
   @@index([subscriptionId])
@@ -2564,7 +2571,7 @@ model HealthRecord {
   sharedWithDoctors Boolean  @default(true)
   createdAt         DateTime @default(now())
 
-  owner   User           @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  owner   User                   @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
   reviews ReportReview[]
   tourism TourismConsentRecord[]
 
@@ -3744,11 +3751,11 @@ model LabBooking {
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
-  patient  User                      @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
-  clinic   Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  items    LabBookingItem[]
-  history  LabBookingStatusHistory[]
-  payments Payment[]
+  patient     User                      @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  clinic      Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  items       LabBookingItem[]
+  history     LabBookingStatusHistory[]
+  payments    Payment[]
   tourismLink TourismBookingLink?
 
   @@index([patientUserId, createdAt])
@@ -5837,9 +5844,9 @@ model TourismCase {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
-  patient     User                  @relation("TourismCasePatient", fields: [patientUserId], references: [id], onDelete: Cascade)
-  createdBy   User?                 @relation("TourismCaseCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
-  coordinator User?                 @relation("TourismCaseCoordinator", fields: [coordinatorUserId], references: [id], onDelete: SetNull)
+  patient     User                     @relation("TourismCasePatient", fields: [patientUserId], references: [id], onDelete: Cascade)
+  createdBy   User?                    @relation("TourismCaseCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  coordinator User?                    @relation("TourismCaseCoordinator", fields: [coordinatorUserId], references: [id], onDelete: SetNull)
   members     TourismCaseMember[]
   consents    TourismConsentGrant[]
   events      TourismCaseEvent[]
@@ -5849,6 +5856,7 @@ model TourismCase {
   bookings    TourismBookingLink[]
   partnerAsks TourismPartnerRequest[]
   itinerary   TourismItineraryItem[]
+  fees        TourismFee[]
 
   @@index([patientUserId, createdAt])
   @@index([coordinatorUserId, status])
@@ -5989,6 +5997,64 @@ model TourismCaseEvent {
   @@index([caseId, createdAt])
   @@index([actorUserId])
   @@map("tourism_case_event")
+}
+
+enum TourismFeeState {
+  /// Agreed to, not paid yet.
+  PENDING
+  PAID
+  /// Replaced by new terms or the trip ended before it was paid. Money that
+  /// still arrives is given back in full.
+  VOID
+  /// Something goes back and nobody has started to send it.
+  REFUND_DUE
+  /// One worker is sending it. Never sent again without a person looking.
+  REFUND_SENDING
+  REFUND_FAILED
+  /// What was due went back, which can be less than what was paid.
+  REFUNDED
+}
+
+/// The coordination fee of one trip, with the terms the patient agreed to.
+/// Amounts, shares and the text version are written once and never updated.
+/// At most one row per case is PENDING or PAID (SQL index).
+model TourismFee {
+  id                 String          @id @default(cuid())
+  /// Null once the case is gone: the money record stays.
+  caseId             String?
+  patientUserId      String
+  /// Without GST.
+  feePaise           Int
+  gstPaise           Int
+  /// Basis points: 1800 = 18%.
+  gstRateBps         Int
+  /// What is charged: feePaise + gstPaise.
+  totalPaise         Int
+  /// Percent of the total that goes back when the patient cancels.
+  refundNewPct       Int
+  refundPlanningPct  Int
+  refundConfirmedPct Int
+  textVersion        String
+  textLanguage       String
+  agreedAt           DateTime        @default(now())
+  state              TourismFeeState @default(PENDING)
+  paidAt             DateTime?
+  /// new | planning | confirmed | team (cancelled by staff) | late (paid when it could not be used any more)
+  refundStage        String?
+  refundPct          Int?
+  refundDuePaise     Int?
+  refundStateAt      DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  case     TourismCase? @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  patient  User         @relation("TourismFeePatient", fields: [patientUserId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([caseId])
+  @@index([patientUserId])
+  @@index([state, refundStateAt])
+  @@map("tourism_fee")
 }
 
 enum TourismProviderKind {
@@ -6271,43 +6337,43 @@ model TourismPartnerDocument {
 /// One travel question to one partner for a case. As with TourismProviderRequest
 /// the text is written once; the patient agrees to exactly what is sent.
 model TourismPartnerRequest {
-  id                   String                      @id @default(cuid())
+  id                  String                      @id @default(cuid())
   /// Shown to people, also to the partner, e.g. "TP-7K3QW9XD": random, not the case's.
-  reference            String                      @unique
-  caseId               String
-  partnerId            String
+  reference           String                      @unique
+  caseId              String
+  partnerId           String
   /// The partner's type when it was written.
-  service              TourismPartnerType
-  status               TourismPartnerRequestStatus @default(AWAITING_APPROVAL)
-  createdByUserId      String?
-  idempotencyKey       String
+  service             TourismPartnerType
+  status              TourismPartnerRequestStatus @default(AWAITING_APPROVAL)
+  createdByUserId     String?
+  idempotencyKey      String
   /// From here to message: all that the partner gets. Nullable for erasure.
-  city                 String?
-  dateFrom             DateTime?                   @db.Date
-  dateTo               DateTime?                   @db.Date
-  travellers           Int?
-  language             String?
-  message              String?
+  city                String?
+  dateFrom            DateTime?                   @db.Date
+  dateTo              DateTime?                   @db.Date
+  travellers          Int?
+  language            String?
+  message             String?
   /// Copied here only if the patient ticked it for this request.
-  accessibilityNeeds   String?
-  approvedAt           DateTime?
-  approvedTextVersion  String?
-  approvedLanguage     String?
+  accessibilityNeeds  String?
+  approvedAt          DateTime?
+  approvedTextVersion String?
+  approvedLanguage    String?
   /// The partner sees it until then at the latest.
-  visibleUntil         DateTime?
-  decidedAt            DateTime?
+  visibleUntil        DateTime?
+  decidedAt           DateTime?
   /// The patient's number, only while they let this chosen partner have it.
-  sharedPhone          String?
-  phoneSharedAt        DateTime?
-  phoneTextVersion     String?
-  phoneTextLanguage    String?
-  progress             TourismPartnerProgress?
-  progressAt           DateTime?
+  sharedPhone         String?
+  phoneSharedAt       DateTime?
+  phoneTextVersion    String?
+  phoneTextLanguage   String?
+  progress            TourismPartnerProgress?
+  progressAt          DateTime?
   /// Of the partner's own booking.
-  bookingReference     String?
-  cannotReason         String?
-  createdAt            DateTime                    @default(now())
-  updatedAt            DateTime                    @updatedAt
+  bookingReference    String?
+  cannotReason        String?
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
 
   case      TourismCase              @relation(fields: [caseId], references: [id], onDelete: Cascade)
   partner   TourismPartner           @relation(fields: [partnerId], references: [id], onDelete: Cascade)

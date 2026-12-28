@@ -219,6 +219,20 @@ export function settingOptions(key: string): SettingOption[] | null {
         { value: "false", label: "Off (default)" },
         { value: "true", label: "On: patients, coordinators, travel partners and the providers they ask can use it" },
       ];
+    case "tourism.fee_gst_rate":
+      return [
+        { value: "0", label: "0% (no GST)" },
+        { value: "5", label: "5%" },
+        { value: "12", label: "12%" },
+        { value: "18", label: "18%" },
+        { value: "28", label: "28%" },
+        { value: "40", label: "40%" },
+      ];
+    case "tourism.fee_gst_included":
+      return [
+        { value: "true", label: "Yes: the patient pays exactly the fee amount (default)" },
+        { value: "false", label: "No: GST is added on top" },
+      ];
     case "tourism.partner_travel_agent":
     case "tourism.partner_hotel":
     case "tourism.partner_transport":
@@ -454,6 +468,12 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "tourism.partner_transport": "Travel partners: transport",
   "tourism.partner_local_helper": "Travel partners: local helpers",
   "tourism.partner_interpreter": "Travel partners: interpreters",
+  "tourism.fee_amount": "Coordination fee: amount in rupees",
+  "tourism.fee_gst_rate": "Coordination fee: GST rate",
+  "tourism.fee_gst_included": "Coordination fee: the amount already includes GST",
+  "tourism.fee_refund_new": "Coordination fee: percent paid back before a coordinator starts",
+  "tourism.fee_refund_planning": "Coordination fee: percent paid back before the plan is confirmed",
+  "tourism.fee_refund_confirmed": "Coordination fee: percent paid back after the plan is confirmed",
   "community.questions_enabled": "Public health questions",
   "community.questions_daily_limit": "Questions a patient can ask per day",
   "community.digest_enabled": "Monthly patient digest",
@@ -503,6 +523,10 @@ export const BRANDING_ASSET_FIELD_KEYS = new Set([
 
 /** Shown as input placeholders. Keep aligned with OPENAI_DEFAULT_* in business-logic. */
 export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
+  "tourism.fee_amount": "2500",
+  "tourism.fee_refund_new": "0 to 100",
+  "tourism.fee_refund_planning": "0 to 100",
+  "tourism.fee_refund_confirmed": "0 to 100",
   "join.doctor_eyebrow": "For doctors",
   "join.doctor_headline": "Fill your calendar, *not your phone line*.",
   "join.doctor_support": "Patients find you, see your live slots and book in a minute. You get a verified profile, your own page address and reminders that cut no-shows.",
@@ -579,12 +603,18 @@ export const SETTINGS_FIELD_HINTS: Record<string, string> = {
   "join.clinic_stats": "Up to 3. Only use figures that are true for every new sign-up.",
   "join.clinic_chips": "Up to 5 short points, shown with a tick.",
   "sms.brand_name": "Blank keeps \"Docbook\", the wording SMS were first sent with. Change it to DoctorX only after your SMS operator approves templates with the new name, or login codes may be blocked.",
-  "tourism.enabled": "Turning it on shows patients the travel for care page and opens the coordinator desk. Patients can then share chosen health records with a verified doctor, or with all verified doctors of a clinic, for up to 180 days; coordinators and admins cannot open them. Coordinators can write requests to verified doctors, clinics and partner labs; nothing is sent until the patient agrees, and providers answer with an estimate the patient can compare and choose. Patients then book on the normal pages and pay the provider as usual. Travel businesses can apply, and you approve them under Travel partners; uploaded proof documents are not scanned for viruses. Coordinators can write to approved partners; nothing is sent until the patient agrees, and patients choose a quote and pay the partner directly. Each trip has a plan with dates and times. Turning it off closes the shared files and hides requests, estimates, quotes and trip plans at once; bookings are not affected, and patients can still see and stop their record sharing. DoctorX fees, the mobile app, and email, SMS or push notices are not built yet. Keep it off until your coordinators are ready.",
+  "tourism.enabled": "Turning it on shows patients the travel for care page and opens the coordinator desk. Patients can then share chosen health records with a verified doctor, or with all verified doctors of a clinic, for up to 180 days; coordinators and admins cannot open them. Coordinators can write requests to verified doctors, clinics and partner labs; nothing is sent until the patient agrees, and providers answer with an estimate the patient can compare and choose. Patients then book on the normal pages and pay the provider as usual. Travel businesses can apply, and you approve them under Travel partners; uploaded proof documents are not scanned for viruses. Coordinators can write to approved partners; nothing is sent until the patient agrees, and patients choose a quote and pay the partner directly. Each trip has a plan with dates and times. Turning it off closes the shared files and hides requests, estimates, quotes and trip plans at once; bookings are not affected, and patients can still see and stop their record sharing. Patients are asked for a DoctorX coordination fee only after you fill in the fee settings below. Keep it off until your coordinators are ready.",
   "tourism.partner_travel_agent": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
   "tourism.partner_hotel": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
   "tourism.partner_transport": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
   "tourism.partner_local_helper": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
   "tourism.partner_interpreter": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
+  "tourism.fee_amount": "Blank: patients are never asked to pay. The fee is asked only once this, the GST rate and all three percentages are filled in. Paying is the patient's choice and never holds up a trip. A change is for new payments only; a patient who has paid keeps the terms they agreed to.",
+  "tourism.fee_gst_rate": "Until you choose a rate nobody is charged. 0% is a choice too. Ask your accountant which rate applies.",
+  "tourism.fee_gst_included": "The patient sees the total and the GST before they pay.",
+  "tourism.fee_refund_new": "Whole number, 0 to 100. Sent back automatically when the patient cancels before a coordinator has started. When your team cancels, the patient always gets everything back.",
+  "tourism.fee_refund_planning": "Whole number, 0 to 100. From the moment a coordinator starts until the plan is confirmed.",
+  "tourism.fee_refund_confirmed": "Whole number, 0 to 100. Nothing is paid back once a trip is closed as finished.",
   "analytics.weekly_digest": "Visitors, bookings, revenue and sign-ups for the week, plus alerts such as searches with no results and doctors who cannot be booked.",
   "analytics.digest_recipients": "Comma separated email addresses, in addition to every Super Admin.",
   "payments.invoice_seller_name": "Your registered company name, printed on invoices. While this is blank, invoices may show only the product name. An invoice PDF is made the first time it is opened and does not change after that.",

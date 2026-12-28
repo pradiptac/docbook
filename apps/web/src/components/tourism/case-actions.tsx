@@ -5,11 +5,23 @@ import { useRouter } from "next/navigation";
 import { CirclePause, CirclePlay, CircleX } from "lucide-react";
 import type { TourismStatus } from "@docbook/business-logic";
 import { useT } from "@/components/i18n/locale-provider";
+import { rupees } from "@/components/offers/money";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { callTourism } from "./parts";
 
 /** Pause, resume or cancel, as far as the lifecycle allows it now. */
-export function TripActions({ caseId, next, resumeTo }: { caseId: string; next: TourismStatus[]; resumeTo: TourismStatus | null }) {
+export function TripActions({
+  caseId,
+  next,
+  resumeTo,
+  feeBackPaise,
+}: {
+  caseId: string;
+  next: TourismStatus[];
+  resumeTo: TourismStatus | null;
+  /** What comes back of a paid coordination fee on cancelling now. Null: none was paid. */
+  feeBackPaise: number | null;
+}) {
   const t = useT();
   const router = useRouter();
   const [confirm, dialog] = useConfirm();
@@ -19,7 +31,16 @@ export function TripActions({ caseId, next, resumeTo }: { caseId: string; next: 
   async function move(to: TourismStatus, kind: "pause" | "resume" | "cancel") {
     const ok = await confirm({
       title: t(`tourism.${kind}Title`),
-      description: t(`tourism.${kind}Body`),
+      description: [
+        t(`tourism.${kind}Body`),
+        kind === "cancel" && feeBackPaise !== null
+          ? feeBackPaise
+            ? t("tourism.fee.cancelBack", { amount: rupees(feeBackPaise) })
+            : t("tourism.fee.cancelNone")
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" "),
       confirmLabel: t(`tourism.${kind}`),
       cancelLabel: t("tourism.keepIt"),
       destructive: kind === "cancel",

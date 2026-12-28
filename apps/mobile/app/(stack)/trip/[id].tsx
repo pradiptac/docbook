@@ -24,13 +24,14 @@ import {
   useType,
 } from "@/components/tourism";
 import { CareRequests, TripBookings } from "@/components/tourism-care";
+import { FeeCards } from "@/components/tourism-fee";
 import { PlanList } from "@/components/tourism-plan";
 import { SharingCard } from "@/components/tourism-sharing";
 import { TourismScreen, useTourism } from "@/components/tourism-state";
 import { TravelRequests } from "@/components/tourism-travel";
 import { Panel } from "@/components/ui";
 import { api } from "@/lib/api";
-import { formatIstShort } from "@/lib/format";
+import { rupees, formatIstShort } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n/locale";
 import { openWebPage } from "@/lib/routes";
 import { colors, hues } from "@/lib/theme";
@@ -57,13 +58,20 @@ export default function TripScreen() {
   const data = useTourism(async () => {
     const { case: c } = await api.getTourismCase(id);
     if (c.myRole === "COORDINATOR" || c.myRole === "OPS") return null;
-    const [care, travel, plan, sharing] = await Promise.all([
+    const [care, travel, plan, sharing, fee] = await Promise.all([
       api.listTourismRequests(id),
       api.listTourismPartnerRequests(id),
       api.getTourismPlan(id),
       c.myRole === "PATIENT" ? api.listTourismConsents(id) : null,
+      // The trip is worth showing without it.
+      c.myRole === "PATIENT"
+        ? api.getTourismFee(id).then(
+            (r) => r.fee,
+            () => null,
+          )
+        : null,
     ]);
-    return { c, care, travel, plan, consents: sharing?.consents ?? [] };
+    return { c, care, travel, plan, fee, consents: sharing?.consents ?? [] };
   }, [id]);
   const { reload } = data;
   const refresh = useCallback(() => reload({ silent: true }), [reload]);
@@ -88,7 +96,7 @@ export default function TripScreen() {
     <TourismScreen title={t("tourism.title")} data={data}>
       {(d) => {
         if (!d) return null;
-        const { c, care, travel, plan, consents } = d;
+        const { c, care, travel, plan, fee, consents } = d;
         const own = c.myRole === "PATIENT";
         const open = tripIsOpen(c.status);
         const act = own && open;
@@ -225,6 +233,9 @@ export default function TripScreen() {
                 </Buttons>
               </TripCard>
             ) : null}
+            {fee ? (
+              <FeeCards caseId={c.id} view={fee} reload={refresh} />
+            ) : null}
             <Details
               c={c}
               onEdit={act ? () => web("/edit", "tourism.editTitle") : null}
@@ -257,7 +268,13 @@ export default function TripScreen() {
               </TripCard>
             ) : null}
             <Timeline c={c} own={own} />
-            {act ? <Actions c={c} reload={refresh} /> : null}
+            {act ? (
+              <Actions
+                c={c}
+                feeBackPaise={fee?.cancelRefundPaise ?? null}
+                reload={refresh}
+              />
+            ) : null}
             <TripNotices />
           </>
         );
@@ -500,9 +517,12 @@ function Event({ e, own }: { e: TourismEvent; own: boolean }) {
 /** Pause, resume or cancel, as far as the server allows it now. */
 function Actions({
   c,
+  feeBackPaise,
   reload,
 }: {
   c: TourismCase;
+  /** What comes back of a paid coordination fee. Null: none was paid. */
+  feeBackPaise: number | null;
   reload: () => Promise<unknown>;
 }) {
   const t = useT();
@@ -512,7 +532,16 @@ function Actions({
     if (
       await ask(t, {
         title: t(`tourism.${kind}Title`),
-        body: t(`tourism.${kind}Body`),
+        body: [
+          t(`tourism.${kind}Body`),
+          kind === "cancel" && feeBackPaise !== null
+            ? feeBackPaise
+              ? t("tourism.fee.cancelBack", { amount: rupees(feeBackPaise) })
+              : t("tourism.fee.cancelNone")
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" "),
         yes: t(`tourism.${kind}`),
         danger: kind === "cancel",
       })

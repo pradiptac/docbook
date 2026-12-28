@@ -386,12 +386,14 @@ export async function refundVisit(
  */
 export async function refundHeldPayments(
   db: PrismaClient,
-  where: { appointmentId?: string; instantConsultId?: string; carePlanSubscriptionId?: string; labBookingId?: string; reachCampaignId?: string; secondOpinionId?: string },
+  where: { appointmentId?: string; instantConsultId?: string; carePlanSubscriptionId?: string; labBookingId?: string; reachCampaignId?: string; secondOpinionId?: string; tourismFeeId?: string },
   percent: number,
   actorUserId: string | null,
   reason: string,
   notes: Record<string, string>,
   provider?: PaymentProvider,
+  /** Send exactly this much (never more than is held) instead of the percentage. */
+  exactPaise?: number,
 ): Promise<{ outcome: RefundOutcome; heldBefore: number }> {
   const out: RefundOutcome = { refundedPaise: 0, pending: false, failed: false };
   if (percent <= 0) return { outcome: out, heldBefore: 0 };
@@ -401,7 +403,7 @@ export async function refundHeldPayments(
   });
   for (const p of payments) {
     const held = p.amountPaise - p.refunds.reduce((s, r) => s + r.amountPaise, 0);
-    const amountPaise = Math.floor((held * Math.min(100, percent)) / 100);
+    const amountPaise = exactPaise !== undefined ? Math.min(held, exactPaise) : Math.floor((held * Math.min(100, percent)) / 100);
     if (amountPaise <= 0 || !p.providerPaymentId) continue;
     try {
       // Resolved here so "payments not configured" is a recorded failure,

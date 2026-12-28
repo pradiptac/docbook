@@ -179,6 +179,8 @@ export type PaymentDto = {
   purpose: string;
   appointmentId: string | null;
   instantConsultId?: string | null;
+  /** The trip whose coordination fee this is. */
+  tourismCaseId?: string | null;
   carePlanSubscriptionId?: string | null;
   providerSubscriptionId?: string | null;
   discountPaise?: number;

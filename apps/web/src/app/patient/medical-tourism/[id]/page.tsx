@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, History, Pencil, UserRound } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getTourismCase, getTourismPlan, isTourismCaseOpen, listTourismBookings, listTourismConsents, listTourismInviteLinks, listTourismMembers, listTourismPartnerRequests, listTourismRequests, TOURISM_CONSENT_TEXT_VERSION, TOURISM_PARTNER_TEXT_VERSION, TOURISM_PHONE_TEXT_VERSION, TOURISM_REQUEST_TEXT_VERSION, tourismConsentPresets, tourismPartnerLastDay, tourismRequestLastDay, tourismZones } from "@docbook/business-logic";
+import { getTourismCase, getTourismFee, getTourismPlan, isTourismCaseOpen, listTourismBookings, listTourismConsents, listTourismInviteLinks, listTourismMembers, listTourismPartnerRequests, listTourismRequests, TOURISM_CONSENT_TEXT_VERSION, TOURISM_PARTNER_TEXT_VERSION, TOURISM_PHONE_TEXT_VERSION, TOURISM_REQUEST_TEXT_VERSION, tourismConsentPresets, tourismPartnerLastDay, tourismRequestLastDay, tourismZones } from "@docbook/business-logic";
 import { redirect } from "next/navigation";
 import { PatientPage } from "@/components/layout/patient-page";
 import { TripActions } from "@/components/tourism/case-actions";
 import { CareRequests } from "@/components/tourism/care-requests";
 import { TripDetailsCard, TripProgress, TripTimeline } from "@/components/tourism/case-view";
+import { FeeCard } from "@/components/tourism/fee-card";
 import { SharingCard } from "@/components/tourism/sharing-card";
 import { HelpersCard } from "@/components/tourism/helpers-card";
 import { TourismCard, TourismNotices, TourismStatusPill } from "@/components/tourism/parts";
@@ -38,11 +39,12 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     ? await Promise.all([listTourismMembers(prisma, userId, id), listTourismInviteLinks(prisma, userId, id), listTourismConsents(prisma, userId, id)])
     : [[], [], []];
   // The first three are empty for a helper who may not see health details.
-  const [requests, bookings, travel, plan] = await Promise.all([
+  const [requests, bookings, travel, plan, fee] = await Promise.all([
     listTourismRequests(prisma, userId, id),
     listTourismBookings(prisma, userId, id),
     listTourismPartnerRequests(prisma, userId, id),
     getTourismPlan(prisma, userId, id),
+    getTourismFee(prisma, userId, id),
   ]);
   const act = own && !isImpersonated(ctx.session);
   const next = open && c.nextAction ? c.nextAction : null;
@@ -64,7 +66,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           </span>
         }
         description={<span className="tabular-nums">{c.reference}</span>}
-        actions={own && open ? <TripActions caseId={c.id} next={c.nextStatuses} resumeTo={c.pausedFromStatus} /> : undefined}
+        actions={own && open ? <TripActions caseId={c.id} next={c.nextStatuses} resumeTo={c.pausedFromStatus} feeBackPaise={fee?.cancelRefundPaise ?? null} /> : undefined}
       />
       {own ? null : (
         <p className="rounded-2xl bg-hue-sky-soft px-4 py-3 text-sm">{t(c.summary !== null || c.treatmentInterest ? "tourism.memberHealth" : "tourism.memberIntro")}</p>
@@ -144,6 +146,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
             <TourismCard icon={UserRound} hue="teal" title={t("tourism.coordinator")}>
               <p className="text-sm">{c.coordinatorName ?? t("tourism.noCoordinator")}</p>
             </TourismCard>
+            {fee ? <FeeCard caseId={c.id} view={fee} act={act} /> : null}
             <div id="trip-helpers" className="scroll-mt-24">
               <HelpersCard caseId={c.id} members={members} links={links} open={open} />
             </div>

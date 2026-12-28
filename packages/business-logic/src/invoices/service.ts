@@ -3,7 +3,7 @@ import { AuthorizationError } from "../authz/permissions";
 import { getObjectStore } from "../storage/object-store";
 import { renderInvoicePdf } from "./pdf";
 import { getInvoiceSeller } from "./seller";
-import { buildTaxInclusiveBreakdown } from "./tax";
+import { buildTaxInclusiveBreakdown, type GstMode } from "./tax";
 
 const invoiceInclude = {
   lines: { orderBy: { sortOrder: "asc" as const } },
@@ -170,6 +170,8 @@ export async function createInvoiceForPayment(
     planSnapshot?: Prisma.InputJsonValue;
     lineDescription: string;
     invoiceNumber: string;
+    /** GST agreed at checkout. Left out: the rate and split from the environment. */
+    gst?: { rateBps: number; mode: GstMode };
   },
 ) {
   const existing = await db.invoice.findUnique({
@@ -181,6 +183,7 @@ export async function createInvoiceForPayment(
   const breakdown = buildTaxInclusiveBreakdown({
     totalPaise: opts.amountPaise,
     lineDescription: opts.lineDescription,
+    ...opts.gst,
   });
 
   return db.invoice.create({

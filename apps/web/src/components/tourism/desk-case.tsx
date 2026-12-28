@@ -6,6 +6,7 @@ import { ArrowRight, Flag, ListChecks, NotebookPen, UserRound } from "lucide-rea
 import type { TourismNoteDto, TourismStatus } from "@docbook/business-logic";
 import { DateField } from "@/components/forms/date-field";
 import { useT } from "@/components/i18n/locale-provider";
+import { rupees } from "@/components/offers/money";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { formatDateKey, formatDateTime, istDateKey } from "@/lib/format-ist";
 import { callTourism, TOURISM_STATUS_LOOK, TourismCard, type TourismResult } from "./parts";
@@ -36,7 +37,18 @@ export function useSave() {
 }
 
 /** Moves the lifecycle allows staff from here, and nothing else. */
-export function StatusCard({ caseId, next, pausedFrom }: { caseId: string; next: TourismStatus[]; pausedFrom: TourismStatus | null }) {
+export function StatusCard({
+  caseId,
+  next,
+  pausedFrom,
+  feeBackPaise,
+}: {
+  caseId: string;
+  next: TourismStatus[];
+  pausedFrom: TourismStatus | null;
+  /** What the patient gets back of a paid coordination fee when staff cancel now. */
+  feeBackPaise: number | null;
+}) {
   const t = useT();
   const [confirm, dialog] = useConfirm();
   const { busy, save, alert } = useSave();
@@ -46,7 +58,7 @@ export function StatusCard({ caseId, next, pausedFrom }: { caseId: string; next:
   async function move(to: TourismStatus, closureReason?: string) {
     const label = t(`tourism.status.${to}`);
     const ends = to === "CLOSED" || to === "CANCELLED";
-    if (ends && !(await confirm({ title: t("tourism.moveTitle", { status: label }), description: t("tourism.endBody"), confirmLabel: label, cancelLabel: t("tourism.keepIt"), destructive: to === "CANCELLED" }))) return;
+    if (ends && !(await confirm({ title: t("tourism.moveTitle", { status: label }), description: [t("tourism.endBody"), to === "CANCELLED" && feeBackPaise ? t("tourism.fee.deskCancelBack", { amount: rupees(feeBackPaise) }) : null].filter(Boolean).join(" "), confirmLabel: label, cancelLabel: t("tourism.keepIt"), destructive: to === "CANCELLED" }))) return;
     if (await save(callTourism(t, "POST", `cases/${caseId}/status`, { to, closureReason }))) setEnding(null);
   }
 

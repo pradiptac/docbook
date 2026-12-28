@@ -14,6 +14,7 @@ import {
 import { createInvoiceForPayment } from "../invoices/service";
 
 const paymentInclude = {
+  tourismFee: { select: { caseId: true } },
   invoice: { include: { lines: { orderBy: { sortOrder: "asc" as const } } } },
   refunds: true,
   appointment: {
@@ -902,6 +903,9 @@ export async function processPaymentWebhook(
     } else if (payment.purpose === "INSTANT_CONSULT") {
       const { markInstantConsultPaid } = await import("../instant-consult/service");
       await markInstantConsultPaid(db, payment, providerPaymentId, paymentProvider);
+    } else if (payment.purpose === "COORDINATION_FEE") {
+      const { markTourismFeePaid } = await import("../tourism/fee");
+      await markTourismFeePaid(db, payment, providerPaymentId, paymentProvider);
     } else {
       await activateSubscriptionFromPayment(db, payment, providerPaymentId);
     }
@@ -1116,6 +1120,7 @@ export function toPaymentDto(row: PaymentWithRelations) {
     carePlanSubscriptionId: row.carePlanSubscriptionId,
     labBookingId: row.labBookingId,
     secondOpinionId: row.secondOpinionId,
+    tourismCaseId: row.tourismFee?.caseId ?? null,
     reachCampaignId: row.reachCampaignId,
     providerSubscriptionId: row.providerSubscriptionId,
     discountPaise: row.discountPaise,
