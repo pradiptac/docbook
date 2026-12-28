@@ -2025,6 +2025,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/tourism-fees",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: medical travel coordination fees collected, refunded and kept, and refunds that need a check."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/tourism-fees/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: send a failed coordination fee refund again, or record that it did go back. Works with medical tourism off."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/users",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -9365,6 +9387,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "The patient shares chosen records with one verified doctor or clinic, up to 180 days. At most 10 running at a time."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/cases/{id}/fee",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The coordination fee: `offer` to pay now, `fees` paid so far, and what comes back on cancelling. Null for helpers."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/cases/{id}/fee",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient agrees to the fee on the screen (`key` from the offer) and gets the payment to pay."
   },
   {
     "method": "GET",

@@ -1,6 +1,10 @@
-import type { PrismaClient, TourismPartnerType } from "@docbook/database";
+import type {
+  PrismaClient,
+  TourismPartnerType,
+} from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getSystemSetting } from "../settings/service";
+import { TOURISM_FEE_KEYS, validateTourismFeeSetting } from "./fee-settings";
 
 /** Settings → Lab tests and reach. Off unless an admin saved exactly "true". */
 export const TOURISM_ENABLED_KEY = "tourism.enabled";
@@ -45,4 +49,50 @@ export async function getTourismPartnerTypes(
     ),
   );
   return TOURISM_PARTNER_TYPES.filter((_, i) => values[i]!.value !== "false");
+}
+
+export type TourismFeeConfig = {
+  amountPaise: number;
+  gstRateBps: number;
+  gstIncluded: boolean;
+  refundNewPct: number;
+  refundPlanningPct: number;
+  refundConfirmedPct: number;
+};
+
+/**
+ * Null unless the amount, the GST rate and all three refund shares are
+ * saved and valid. Then nobody is asked to pay.
+ */
+export async function getTourismFeeConfig(
+  db: PrismaClient,
+): Promise<TourismFeeConfig | null> {
+  const read = async (key: string) => {
+    const value = (await getSystemSetting(db, key)).value?.trim();
+    return value && validateTourismFeeSetting(key, value) === null
+      ? value
+      : null;
+  };
+  const K = TOURISM_FEE_KEYS;
+  const [amount, rate, included, fresh, planning, confirmed] =
+    await Promise.all(
+      [
+        K.amount,
+        K.gstRate,
+        K.gstIncluded,
+        K.refundNew,
+        K.refundPlanning,
+        K.refundConfirmed,
+      ].map(read),
+    );
+  if (!amount || !rate || !fresh || !planning || !confirmed) return null;
+  return {
+    amountPaise: Math.round(Number(amount) * 100),
+    gstRateBps: Number(rate) * 100,
+    // Not chosen: the amount shown in Settings is all the patient pays.
+    gstIncluded: included !== "false",
+    refundNewPct: Number(fresh),
+    refundPlanningPct: Number(planning),
+    refundConfirmedPct: Number(confirmed),
+  };
 }

@@ -36,6 +36,7 @@ import {
   TOURISM_TERMINAL_STATUSES,
   type TourismStatus,
 } from "./lifecycle";
+import { sendTourismFeeRefund, settleTourismFee } from "./fee";
 import { noticeTourismPartner, sendTourismNotice } from "./notices";
 import {
   ACTIVE_PARTNER_WHERE,
@@ -785,7 +786,7 @@ export async function changeTourismCaseStatus(
   const closureReason = ends
     ? readTourismText(input.closureReason, "the reason", 500)
     : null;
-  const partners = await db.$transaction(async (tx) => {
+  const { partners, refund } = await db.$transaction(async (tx) => {
     // Read first: afterwards the case is over and none can be seen.
     const asked = ends
       ? await tx.tourismPartner.findMany({
@@ -816,12 +817,20 @@ export async function changeTourismCaseStatus(
       data: { from: row.status, to },
       visibility: "PATIENT",
     });
-    if (ends) {
+    let refund: string | null = null;
+    if (to === "CLOSED" || to === "CANCELLED") {
       await closeTourismRequests(tx, caseId, actorUserId, now);
       await closeTourismPartnerRequests(tx, caseId, actorUserId, now);
+      refund = await settleTourismFee(
+        tx,
+        caseId,
+        { from: stage, to, byStaff: access.actor === "staff" },
+        now,
+      );
     }
-    return asked;
+    return { partners: asked, refund };
   });
+  if (refund) await sendTourismFeeRefund(db, refund, actorUserId);
   if (ends) {
     await tellTourismEnd(db, row, actorUserId);
     await Promise.all(

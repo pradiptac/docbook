@@ -325,3 +325,15 @@ export const tourismPlanUpdateSchema = tourismPlanItemSchema.extend({
 export const tourismPlanRemoveSchema = z.object({
   version: z.number().int().positive(),
 });
+
+/** Agree to the coordination fee. `key` and `textVersion` name the terms on the screen. */
+export const tourismFeeStartSchema = z.object({
+  key: z.string().min(1).max(100),
+  textVersion: z.string().min(1).max(40),
+  textLanguage: preferredLocaleSchema,
+  confirmed: z.literal(true, "Tick the box to agree."),
+});
+export const tourismFeeRefundSchema = z.object({
+  /** Send it again, or it was seen at the gateway. */
+  action: z.enum(["retry", "done"]),
+});

@@ -2688,6 +2688,36 @@ export type MessageTree = {
       removeBody: string;
       serviceGone: string;
     };
+    fee: {
+      title: string;
+      textWhat: string;
+      textChoice: string;
+      refundTitle: string;
+      stageNew: string;
+      stagePlanning: string;
+      stageConfirmed: string;
+      textTeam: string;
+      textClosed: string;
+      agree: string;
+      price: string;
+      gst: string;
+      pay: string;
+      paidOn: string;
+      receipt: string;
+      back: string;
+      notPaid: string;
+      staffHint: string;
+      cancelBack: string;
+      cancelNone: string;
+      deskCancelBack: string;
+      status: {
+        PAID: string;
+        REFUND_ON_WAY: string;
+        REFUND_CHECK: string;
+        PARTLY_REFUNDED: string;
+        REFUNDED: string;
+      };
+    };
     req: {
       title: string;
       hint: string;
@@ -2880,6 +2910,9 @@ export type MessageTree = {
       itinerary_added: string;
       itinerary_changed: string;
       itinerary_removed: string;
+      fee_paid: string;
+      fee_refunded: string;
+      fee_refund_failed: string;
       details_erased: string;
     };
     byYou: string;
@@ -3027,6 +3060,12 @@ export type MessageTree = {
     tourismPartnerReviewTitle: string;
     tourismPartnerReviewBody: string;
     tourismSharingTitle: string;
+    tourismFeePaidTitle: string;
+    tourismFeeStaffTitle: string;
+    tourismFeeRefundTitle: string;
+    tourismFeeRefundBody: string;
+    tourismFeeCheckTitle: string;
+    tourismFeeCheckBody: string;
     tourismEndedTitle: string;
     tourismBookingTitle: string;
     tourismPlanTitle: string;
@@ -5758,6 +5797,36 @@ export const en: MessageTree = {
       removeBody: "Nothing is cancelled with the partner or provider.",
       serviceGone: "This service is no longer arranged.",
     },
+    fee: {
+      title: "Coordination fee",
+      textWhat: "This fee is for the coordinator's work: finding care, travel help and your trip plan. Treatment, travel and stay are not part of it.",
+      textChoice: "Paying is your choice. Your request goes on in the same way if you do not pay.",
+      refundTitle: "If you cancel, you get back:",
+      stageNew: "Before a coordinator starts",
+      stagePlanning: "Before your plan is confirmed",
+      stageConfirmed: "After your plan is confirmed",
+      textTeam: "If our team cancels your request, you get the whole fee back.",
+      textClosed: "When the trip is finished and closed, nothing is paid back.",
+      agree: "I agree to the fee and these refund rules.",
+      price: "Fee",
+      gst: "GST {rate}%",
+      pay: "Pay {amount}",
+      paidOn: "Paid on {date}",
+      receipt: "Invoice",
+      back: "Paid back",
+      notPaid: "Not paid",
+      staffHint: "Paying is the patient's choice. Do not hold back any work for it.",
+      cancelBack: "You get {amount} of the coordination fee back.",
+      cancelNone: "You get nothing of the coordination fee back at this stage.",
+      deskCancelBack: "The patient gets {amount} of the coordination fee back.",
+      status: {
+        PAID: "Paid",
+        REFUND_ON_WAY: "Refund on its way",
+        REFUND_CHECK: "We are checking your refund",
+        PARTLY_REFUNDED: "Partly refunded",
+        REFUNDED: "Refunded",
+      },
+    },
     req: {
       title: "Requests to providers",
       hint: "Nothing goes to a doctor, clinic or lab until you agree.",
@@ -5950,6 +6019,9 @@ export const en: MessageTree = {
       itinerary_added: "Added to the trip plan",
       itinerary_changed: "Trip plan changed",
       itinerary_removed: "Removed from the trip plan",
+      fee_paid: "Coordination fee paid",
+      fee_refunded: "Coordination fee refund sent",
+      fee_refund_failed: "Coordination fee refund did not go through",
       details_erased: "Details erased",
     },
     byYou: "You",
@@ -6097,6 +6169,12 @@ export const en: MessageTree = {
     tourismPartnerReviewTitle: "News about your travel business",
     tourismPartnerReviewBody: "Open your business page to read the decision.",
     tourismSharingTitle: "Sharing has changed",
+    tourismFeePaidTitle: "We received your coordination fee",
+    tourismFeeStaffTitle: "Coordination fee paid",
+    tourismFeeRefundTitle: "Your refund is on its way",
+    tourismFeeRefundBody: "The coordination fee refund for {reference} was sent.",
+    tourismFeeCheckTitle: "A refund needs a check",
+    tourismFeeCheckBody: "A coordination fee refund did not go through. Open payments to see it.",
     tourismEndedTitle: "Request {reference} has ended",
     tourismBookingTitle: "A booking has changed",
     tourismPlanTitle: "The trip plan has changed",

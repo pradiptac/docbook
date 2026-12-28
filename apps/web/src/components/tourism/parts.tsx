@@ -164,6 +164,7 @@ export function TourismNotices({ t }: { t: T }) {
 const ERROR_KEY: Partial<Record<string, MessageKey>> = {
   RATE_LIMITED: "tourism.eRate",
   INVALID_STATE: "tourism.eChanged",
+  ALREADY_PAID: "tourism.eChanged",
   VALIDATION_ERROR: "tourism.eCheck",
   ALREADY_SHARED: "tourism.consent.already",
   ALREADY_ASKED: "tourism.req.eAsked",

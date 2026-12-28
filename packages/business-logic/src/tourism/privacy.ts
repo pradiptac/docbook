@@ -5,6 +5,7 @@ import {
   toTourismConsentDto,
 } from "./consents";
 import { getTourismConfig } from "./config";
+import { settleTourismFee } from "./fee";
 import {
   recordTourismEvent,
   TOURISM_DOCTOR_NAME,
@@ -173,6 +174,7 @@ async function exportCases(db: PrismaClient, userId: string, now: Date) {
         orderBy: { createdAt: "asc" },
       },
       itinerary: { orderBy: [{ startsAt: "asc" }, { id: "asc" }] },
+      fees: { orderBy: { createdAt: "asc" } },
     },
     orderBy: { createdAt: "asc" },
   });
@@ -271,6 +273,22 @@ async function exportCases(db: PrismaClient, userId: string, now: Date) {
         questions: r.questions.map(toPartnerQuestionDto),
         quotes: toQuotes(r, now),
       })),
+      // What they agreed to. The payments, invoices and refunds are with the others.
+      coordinationFees: c.fees.map((f) => ({
+        state: f.state,
+        feePaise: f.feePaise,
+        gstPaise: f.gstPaise,
+        gstRateBps: f.gstRateBps,
+        totalPaise: f.totalPaise,
+        refundNewPct: f.refundNewPct,
+        refundPlanningPct: f.refundPlanningPct,
+        refundConfirmedPct: f.refundConfirmedPct,
+        textVersion: f.textVersion,
+        textLanguage: f.textLanguage,
+        agreedAt: f.agreedAt.toISOString(),
+        paidAt: f.paidAt?.toISOString() ?? null,
+        refundDuePaise: f.refundDuePaise,
+      })),
       tripPlan: c.itinerary.map((i) => ({
         type: i.type,
         status: i.status,
@@ -306,8 +324,15 @@ export async function eraseTourismData(
 ): Promise<{ partnerId: string; objectKey: string }[]> {
   // Row locks: a consent or invitation being added right now either finishes
   // first (and is undone below) or finds the case cancelled.
-  const cases = await tx.$queryRaw<{ id: string; status: TourismStatus }[]>`
-    SELECT "id", "status"::text AS "status" FROM "tourism_case"
+  const cases = await tx.$queryRaw<
+    {
+      id: string;
+      status: TourismStatus;
+      pausedFrom: TourismStatus | null;
+    }[]
+  >`
+    SELECT "id", "status"::text AS "status",
+      "pausedFromStatus"::text AS "pausedFrom" FROM "tourism_case"
     WHERE "patientUserId" = ${userId} ORDER BY "id" FOR UPDATE`;
 
   const grants = await tx.tourismConsentGrant.findMany({
@@ -318,6 +343,16 @@ export async function eraseTourismData(
 
   for (const c of cases) {
     const open = isTourismCaseOpen(c.status);
+    // As if they had cancelled; the sweep sends what goes back. The fee and
+    // its payment stay, like every other payment.
+    if (open) {
+      await settleTourismFee(
+        tx,
+        c.id,
+        { from: c, to: "CANCELLED", byStaff: false },
+        now,
+      );
+    }
     await tx.tourismCase.update({
       where: { id: c.id },
       data: {
