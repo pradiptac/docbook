@@ -5,7 +5,7 @@ import type { MessageKey } from "@docbook/i18n";
  * Changed any of them, in any language? Raise the version: saved consents name
  * the version the patient saw, and a test compares the words with it.
  */
-export const TOURISM_CONSENT_TEXT_VERSION = "1";
+export { TOURISM_CONSENT_TEXT_VERSION } from "@docbook/i18n";
 
 export const TOURISM_CONSENT_TEXT_KEYS = [
   "tourism.consent.textDoctor",

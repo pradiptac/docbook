@@ -36,8 +36,12 @@ import {
   TOURISM_TERMINAL_STATUSES,
   type TourismStatus,
 } from "./lifecycle";
-import { sendTourismNotice } from "./notices";
-import { closeTourismPartnerRequests } from "./partner-rules";
+import { noticeTourismPartner, sendTourismNotice } from "./notices";
+import {
+  ACTIVE_PARTNER_WHERE,
+  closeTourismPartnerRequests,
+  visiblePartnerRequestWhere,
+} from "./partner-rules";
 import { closeTourismRequests } from "./request-rules";
 
 export const TOURISM_MAX_PARTY = 20;
@@ -507,7 +511,9 @@ const NEEDS_COORDINATOR: Prisma.TourismCaseWhereInput = {
     { coordinatorUserId: null },
     {
       coordinator: {
-        is: { roles: { none: { role: { in: [...TOURISM_COORDINATOR_ROLES] } } } },
+        is: {
+          roles: { none: { role: { in: [...TOURISM_COORDINATOR_ROLES] } } },
+        },
       },
     },
   ],
@@ -643,7 +649,10 @@ export async function countTourismQueue(
   db: PrismaClient,
   staffUserId: string,
   now = new Date(),
-): Promise<{ ops: boolean; counts: Partial<Record<TourismQueueView, number>> }> {
+): Promise<{
+  ops: boolean;
+  counts: Partial<Record<TourismQueueView, number>>;
+}> {
   const { ops, where } = await staffScope(db, staffUserId);
   const views = TOURISM_QUEUE_VIEWS.filter((v) => ops || v !== "unassigned");
   const counts = await Promise.all(
@@ -724,6 +733,31 @@ function changed(): never {
   );
 }
 
+/** Everybody on a case that ended, except who ended it. */
+async function tellTourismEnd(
+  db: PrismaClient,
+  row: TourismCase,
+  actorUserId: string,
+): Promise<void> {
+  const [staff, helpers] = await Promise.all([
+    row.coordinatorUserId != null &&
+      canBeTourismCoordinator(db, row.coordinatorUserId),
+    db.tourismCaseMember.findMany({
+      where: { caseId: row.id, state: "ACCEPTED" },
+      select: { userId: true },
+    }),
+  ]);
+  const people = [row.patientUserId, ...helpers.map((h) => h.userId)];
+  await Promise.all([
+    ...people
+      .filter((id) => id !== actorUserId)
+      .map((id) => sendTourismNotice(db, id, "ended", row)),
+    staff &&
+      row.coordinatorUserId !== actorUserId &&
+      sendTourismNotice(db, row.coordinatorUserId!, "endedForStaff", row),
+  ]);
+}
+
 /**
  * Move a case. The update only applies while the case is still in the status
  * that was checked, so of two simultaneous changes exactly one wins.
@@ -751,7 +785,17 @@ export async function changeTourismCaseStatus(
   const closureReason = ends
     ? readTourismText(input.closureReason, "the reason", 500)
     : null;
-  await db.$transaction(async (tx) => {
+  const partners = await db.$transaction(async (tx) => {
+    // Read first: afterwards the case is over and none can be seen.
+    const asked = ends
+      ? await tx.tourismPartner.findMany({
+          where: {
+            ...ACTIVE_PARTNER_WHERE,
+            requests: { some: { caseId, ...visiblePartnerRequestWhere(now) } },
+          },
+          select: { ownerUserId: true },
+        })
+      : [];
     const { count } = await tx.tourismCase.updateMany({
       where: {
         id: caseId,
@@ -776,8 +820,14 @@ export async function changeTourismCaseStatus(
       await closeTourismRequests(tx, caseId, actorUserId, now);
       await closeTourismPartnerRequests(tx, caseId, actorUserId, now);
     }
+    return asked;
   });
-  if (access.actor === "staff") {
+  if (ends) {
+    await tellTourismEnd(db, row, actorUserId);
+    await Promise.all(
+      partners.map((p) => noticeTourismPartner(db, p.ownerUserId, "changed")),
+    );
+  } else if (access.actor === "staff") {
     await sendTourismNotice(db, row.patientUserId, "status", row);
   } else if (
     row.coordinatorUserId &&

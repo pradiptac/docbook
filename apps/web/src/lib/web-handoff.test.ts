@@ -8,6 +8,8 @@ describe("isHandoffPath", () => {
     expect(isHandoffPath("/patient/invoices")).toBe(true);
     expect(isHandoffPath("/pay/abc?x=1")).toBe(true);
     expect(isHandoffPath("/doctor")).toBe(true);
+    expect(isHandoffPath("/partner/tourism/business")).toBe(true);
+    expect(isHandoffPath("/coordinator/tourism/abc")).toBe(true);
     for (const bad of ["//evil.com/patient", "https://evil.com/patient", "/patient/../api", "/\\evil", "/api/v1/me", "/patientx", "", 3]) {
       expect(isHandoffPath(bad)).toBe(false);
     }

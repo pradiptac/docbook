@@ -5,7 +5,7 @@ import type { MessageKey } from "@docbook/i18n";
  * lab, in the order shown. Changed any of them, in any language? Raise the
  * version, as with the record sharing text: a test compares them.
  */
-export const TOURISM_REQUEST_TEXT_VERSION = "1";
+export { TOURISM_REQUEST_TEXT_VERSION } from "@docbook/i18n";
 
 export const TOURISM_REQUEST_TEXT_KEYS = [
   "tourism.req.textDoctor",

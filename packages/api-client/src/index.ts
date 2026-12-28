@@ -1,4 +1,7 @@
 import type { ApiErrorBody, HealthStatus, MeResponse } from "@docbook/shared-types";
+import { tourismMethods } from "./tourism";
+
+export type * from "./tourism";
 
 export type ApiClientOptions = {
   baseUrl: string;
@@ -383,6 +386,8 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   return {
+    ...tourismMethods(request, json),
+
     async getHealth(deep = false): Promise<HealthStatus> {
       const qs = deep ? "?deep=1" : "";
       return request<HealthStatus>(`/api/v1/health${qs}`);

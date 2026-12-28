@@ -9463,7 +9463,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "The travel partner requests of a trip with questions, quotes and progress. For the patient, staff and helpers who may see health details; other helpers get an empty list."
+    "summary": "The travel partner requests of a trip with questions, quotes and progress. For the patient, staff and helpers who may see health details; other helpers get an empty list. lastDays: by request id, how long a request sent today can be read at the latest."
   },
   {
     "method": "GET",
@@ -9472,7 +9472,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "The requests of a trip with the providers' questions and estimates, and the bookings on it with their status now. For the patient, staff and helpers who may see health details; other helpers get empty lists."
+    "summary": "The requests of a trip with the providers' questions and estimates, and the bookings on it with their status now. lastDay: how long a request sent today can be read at the latest. For the patient, staff and helpers who may see health details; other helpers get empty lists."
   },
   {
     "method": "POST",

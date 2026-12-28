@@ -4,6 +4,7 @@ import { AuthorizationError } from "../authz/permissions";
 import { isValidIsoDate } from "../appointments/time";
 import { istDateString, istDayRange } from "../engagement/dates";
 import {
+  canBeTourismCoordinator,
   denyTourismAction,
   lockOpenTourismCase,
   requireTourismAccess,
@@ -19,7 +20,7 @@ import {
 } from "./events";
 import { tourismInvalid } from "./input";
 import { isTourismCaseOpen, type TourismStatus } from "./lifecycle";
-import { noticeTourismShare } from "./notices";
+import { noticeTourismShare, sendTourismNotice } from "./notices";
 
 export const TOURISM_CONSENT_PURPOSES = [
   "treatment_options",
@@ -346,8 +347,28 @@ export async function grantTourismConsent(
     });
     return grant;
   });
-  await noticeTourismShare(db, { doctorId, clinicId });
+  await Promise.all([
+    noticeTourismShare(db, { doctorId, clinicId }),
+    tellSharingChanged(db, caseId),
+  ]);
   return toTourismConsentDto(row, true, now);
+}
+
+/** The coordinator learns that sharing changed, not what or with whom. */
+async function tellSharingChanged(
+  db: PrismaClient,
+  caseId: string,
+): Promise<void> {
+  const row = await db.tourismCase.findUnique({
+    where: { id: caseId },
+    select: { id: true, reference: true, coordinatorUserId: true },
+  });
+  if (
+    row?.coordinatorUserId &&
+    (await canBeTourismCoordinator(db, row.coordinatorUserId))
+  ) {
+    await sendTourismNotice(db, row.coordinatorUserId, "sharingForStaff", row);
+  }
 }
 
 /**
@@ -367,7 +388,7 @@ export async function revokeTourismConsent(
   if (!grant) {
     throw new AuthorizationError("NOT_FOUND", "Consent not found.", 404);
   }
-  await db.$transaction((tx) =>
+  const stopped = await db.$transaction((tx) =>
     revokeGrantInTx(
       tx,
       { id: grantId, caseId: grant.caseId },
@@ -375,21 +396,25 @@ export async function revokeTourismConsent(
       now,
     ),
   );
+  // The coordinator's desk is closed while the switch is off.
+  if (stopped && (await getTourismConfig(db)).enabled) {
+    await tellSharingChanged(db, grant.caseId);
+  }
   return { ok: true };
 }
 
-/** Shared with erasure. Already revoked: nothing changes, nothing is logged. */
+/** Shared with erasure. False if already revoked: nothing changes, nothing is logged. */
 export async function revokeGrantInTx(
   tx: Prisma.TransactionClient,
   grant: { id: string; caseId: string },
   actorUserId: string,
   now: Date,
-): Promise<void> {
+): Promise<boolean> {
   const { count } = await tx.tourismConsentGrant.updateMany({
     where: { id: grant.id, revokedAt: null },
     data: { revokedAt: now, revokedByUserId: actorUserId },
   });
-  if (count === 0) return;
+  if (count === 0) return false;
   await recordTourismEvent(tx, {
     caseId: grant.caseId,
     actorUserId,
@@ -397,6 +422,7 @@ export async function revokeGrantInTx(
     data: { grantId: grant.id },
     visibility: "PATIENT",
   });
+  return true;
 }
 
 export type TourismConsentWithOpenings = TourismConsentDto & {

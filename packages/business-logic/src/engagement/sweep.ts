@@ -36,6 +36,7 @@ import { sendBreatheNotes } from "./breathe";
 import { sendMindNotes } from "./mind";
 import { sendSugarNotes } from "./sugar";
 import { sendJointNotes } from "./joints";
+import { sendTourismNotes } from "../tourism/reminders";
 
 export type SweepStep = (db: PrismaClient, now: Date) => Promise<Record<string, number>>;
 
@@ -113,6 +114,8 @@ export async function runEngagementSweep(
     ["mindNotes", async (d, n) => sendMindNotes(d, n)],
     ["sugarNotes", async (d, n) => sendSugarNotes(d, n)],
     ["jointNotes", async (d, n) => sendJointNotes(d, n)],
+    // Medical tourism: open requests, trip dates, plan and booking changes. Nothing while it is off.
+    ["tourismNotes", async (d, n) => sendTourismNotes(d, n)],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
   ];
   for (const [name, step] of steps) {

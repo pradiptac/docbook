@@ -96,14 +96,16 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         />
       ) : null}
       {own || plan.entries.length ? (
-        <TripPlan
-          caseId={c.id}
-          plan={plan}
-          canEdit={act && plan.canEdit}
-          services={own ? chosenServices(travel) : []}
-          zones={act && plan.canEdit ? tourismZones() : []}
-          printHref={`${here}/plan`}
-        />
+        <div id="trip-plan" className="scroll-mt-24">
+          <TripPlan
+            caseId={c.id}
+            plan={plan}
+            canEdit={act && plan.canEdit}
+            services={own ? chosenServices(travel) : []}
+            zones={act && plan.canEdit ? tourismZones() : []}
+            printHref={`${here}/plan`}
+          />
+        </div>
       ) : null}
       <div className="grid items-start gap-5 lg:grid-cols-5">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-3">
@@ -122,13 +124,15 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           />
           {own ? (
             <div id="share-records" className="scroll-mt-24">
-              <SharingCard
-                caseId={c.id}
-                consents={consents}
-                canShare={act && open}
-                presets={tourismConsentPresets()}
-                textVersion={TOURISM_CONSENT_TEXT_VERSION}
-              />
+              <div id="share-records" className="scroll-mt-24">
+                <SharingCard
+                  caseId={c.id}
+                  consents={consents}
+                  canShare={act && open}
+                  presets={tourismConsentPresets()}
+                  textVersion={TOURISM_CONSENT_TEXT_VERSION}
+                />
+              </div>
             </div>
           ) : null}
           <TourismCard icon={History} hue="lavender" title={t("tourism.timeline")}>
@@ -140,7 +144,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
             <TourismCard icon={UserRound} hue="teal" title={t("tourism.coordinator")}>
               <p className="text-sm">{c.coordinatorName ?? t("tourism.noCoordinator")}</p>
             </TourismCard>
-            <HelpersCard caseId={c.id} members={members} links={links} open={open} />
+            <div id="trip-helpers" className="scroll-mt-24">
+              <HelpersCard caseId={c.id} members={members} links={links} open={open} />
+            </div>
           </div>
         ) : null}
       </div>

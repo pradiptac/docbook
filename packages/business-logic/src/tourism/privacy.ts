@@ -11,6 +11,7 @@ import {
   tourismDoctorName,
 } from "./events";
 import { isTourismCaseOpen, type TourismStatus } from "./lifecycle";
+import { TOURISM_MOMENTS } from "./reminders";
 import {
   toPartnerQuestionDto,
   toPartnerText,
@@ -417,6 +418,9 @@ export async function eraseTourismData(
       visibility: m.acceptedAt ? "PATIENT" : "STAFF",
     });
   }
+
+  // Which reminders were sent, by case, request and booking time.
+  await tx.patientMoment.deleteMany({ where: { userId, ...TOURISM_MOMENTS } });
 
   return erasePartner(tx, userId, actorUserId, now);
 }
