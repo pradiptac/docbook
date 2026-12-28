@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@docbook/database";
 import type { MessageKey } from "@docbook/i18n";
 import { addInboxItem } from "../engagement/inbox";
 import { serverTranslator, userLocale } from "../users/locale";
+import { TOURISM_CLINIC_STAFF } from "./access";
 
 const NOTICES = {
   coordinatorForPatient: {
@@ -24,6 +25,22 @@ const NOTICES = {
     title: "server.tourismJoinedTitle",
     body: "server.tourismJoinedBody",
   },
+  requestToApprove: {
+    title: "server.tourismApproveTitle",
+    body: "server.tourismApproveBody",
+  },
+  providerAnswer: {
+    title: "server.tourismAnswerTitle",
+    body: "server.tourismAnswerBody",
+  },
+  providerAnswerForStaff: {
+    title: "server.tourismAnswerTitle",
+    body: "server.tourismAnswerBody",
+  },
+  patientChoiceForStaff: {
+    title: "server.tourismChoiceTitle",
+    body: "server.tourismChoiceBody",
+  },
 } as const satisfies Record<string, { title: MessageKey; body: MessageKey }>;
 
 /** Doctors at a clinic told about a share; above this many, nobody is. */
@@ -32,6 +49,8 @@ export const TOURISM_CLINIC_NOTICE_MAX = 5;
 export const tourismPatientHref = (caseId: string) =>
   `/patient/medical-tourism/${caseId}`;
 export const TOURISM_DOCTOR_HREF = "/doctor/shared-records";
+/** The people of a clinic or lab told about a request, owners first. */
+export const TOURISM_REQUEST_NOTICE_MAX = 5;
 export const tourismDeskHref = (caseId: string) =>
   `/coordinator/tourism/${caseId}`;
 
@@ -52,7 +71,7 @@ export async function sendTourismNotice(
   if (!user) return;
   const t = serverTranslator(userLocale(user.preferredLocale));
   const params = { reference: c.reference };
-  const forStaff = kind === "coordinatorForStaff" || kind === "statusForStaff";
+  const forStaff = kind.endsWith("ForStaff");
   await addInboxItem(db, {
     userId,
     kind: "system",
@@ -97,6 +116,48 @@ export async function noticeTourismShare(
         title: t("server.tourismSharedTitle"),
         body: t("server.tourismSharedBody"),
         href: TOURISM_DOCTOR_HREF,
+      });
+    }),
+  );
+}
+
+/**
+ * Tells the doctor, or up to five people of the clinic or lab who may answer
+ * (owners first), that a travel care request waits for them. The wording has no
+ * patient, treatment or reference in it. As above: inbox only, after the change
+ * is committed, never throws.
+ */
+export async function noticeTourismRequest(
+  db: PrismaClient,
+  to: { doctorProfileId: string | null; clinicId: string | null },
+): Promise<void> {
+  const person = { select: { id: true, preferredLocale: true } } as const;
+  const users = to.doctorProfileId
+    ? await db.doctorProfile
+        .findMany({
+          where: { id: to.doctorProfileId, verificationStatus: "APPROVED" },
+          select: { user: person },
+        })
+        .catch(() => [])
+    : await db.clinicMembership
+        .findMany({
+          where: { clinicId: to.clinicId ?? "", ...TOURISM_CLINIC_STAFF },
+          select: { user: person },
+          orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+          take: TOURISM_REQUEST_NOTICE_MAX,
+        })
+        .catch(() => []);
+  await Promise.all(
+    users.map(({ user }) => {
+      const t = serverTranslator(userLocale(user.preferredLocale));
+      return addInboxItem(db, {
+        userId: user.id,
+        kind: "system",
+        title: t("server.tourismRequestTitle"),
+        body: t("server.tourismRequestBody"),
+        href: to.doctorProfileId
+          ? "/doctor/travel-requests"
+          : "/clinic/travel-requests",
       });
     }),
   );

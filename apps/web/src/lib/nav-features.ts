@@ -1,11 +1,12 @@
 import { cache } from "react";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getLabsConfig, getOffersConfig, getSimpleMode, getTourismConfig, canBeTourismCoordinator, hasTourismRecords, isLabStaff } from "@docbook/business-logic";
+import { getLabsConfig, getOffersConfig, getSimpleMode, getTourismConfig, canBeTourismCoordinator, hasTourismRecords, hasTourismRequests, isLabStaff } from "@docbook/business-logic";
 import type { NavArea, NavFeature } from "@/components/layout/nav-config";
 
 /** One lookup per request: the header and the side menu both ask. */
 const sharesTourismRecords = cache((userId: string) => hasTourismRecords(prisma, userId).catch(() => false));
+const hasTravelRequests = cache((userId: string, area: "doctor" | "clinic") => hasTourismRequests(prisma, userId, area).catch(() => false));
 
 /** Feature-flagged nav entries that are switched on in Settings (and apply to this user). */
 export async function loadNavFeatures(area: NavArea = "patient", userId: string | null = null): Promise<NavFeature[]> {
@@ -19,9 +20,10 @@ export async function loadNavFeatures(area: NavArea = "patient", userId: string 
     on.push("tourismDesk");
   }
   if (area === "admin" || area === "coordinator") return on;
-  const [labs, sharedRecords] = await Promise.all([
+  const [labs, sharedRecords, travelRequests] = await Promise.all([
     getLabsConfig(prisma).catch(() => null),
     tourism && area === "doctor" && userId ? sharesTourismRecords(userId) : false,
+    tourism && (area === "doctor" || area === "clinic") && userId ? hasTravelRequests(userId, area) : false,
   ]);
   if (area === "patient") {
     const c = await getOffersConfig(prisma).catch(() => null);
@@ -36,5 +38,6 @@ export async function loadNavFeatures(area: NavArea = "patient", userId: string 
   } else if (area === "clinic") {
     if (labs?.labsEnabled && userId && (await isLabStaff(prisma, userId).catch(() => false))) on.push("labPortal");
   }
+  if (travelRequests) on.push("tourismRequests");
   return on;
 }

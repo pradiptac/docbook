@@ -32,6 +32,7 @@ import {
   FlaskConical,
   Hash,
   LayoutDashboard,
+  Luggage,
   Link2,
   Package,
   ScrollText,
@@ -93,7 +94,7 @@ import {
 export type NavArea = "doctor" | "clinic" | "admin" | "patient" | "coordinator";
 
 /** Nav entries behind an admin on/off setting. */
-export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple" | "tourism" | "tourismDesk" | "tourismRecords";
+export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple" | "tourism" | "tourismDesk" | "tourismRecords" | "tourismRequests";
 
 /** Plan H1: the short patient menu in Simple mode, in this order, as one open list. */
 const SIMPLE_PATIENT_HREFS = [
@@ -170,6 +171,13 @@ const DOCTOR_NAV: NavGroup[] = [
         labelKey: "tourism.consent.docNav",
         icon: Plane,
         feature: "tourismRecords",
+      },
+      {
+        href: "/doctor/travel-requests",
+        label: "Travel care requests",
+        labelKey: "tourism.req.nav",
+        icon: Luggage,
+        feature: "tourismRequests",
       },
       { href: "/doctor/opinions", label: "Second opinions", icon: MessageSquareText },
       { href: "/doctor/year", label: "Year in review", icon: Sparkles },
@@ -300,6 +308,13 @@ const CLINIC_NAV: NavGroup[] = [
         labelKey: "labs.navLabPortal",
         icon: FlaskConical,
         feature: "labPortal",
+      },
+      {
+        href: "/clinic/travel-requests",
+        label: "Travel care requests",
+        labelKey: "tourism.req.nav",
+        icon: Luggage,
+        feature: "tourismRequests",
       },
       {
         href: "/clinic/booking-widget",

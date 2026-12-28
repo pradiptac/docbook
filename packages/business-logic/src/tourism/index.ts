@@ -41,3 +41,48 @@ export {
   type TourismSharedWithMe,
 } from "./record-access";
 export type { TourismEventType } from "./events";
+export {
+  canRequestTourismCare,
+  TOURISM_MAX_OPEN_REQUESTS,
+  TOURISM_MAX_QUESTIONS,
+  TOURISM_OPTION_MAX_DAYS,
+  TOURISM_REQUEST_VISIBLE_DAYS,
+  type TourismProviderKind,
+} from "./request-rules";
+export { TOURISM_REQUEST_TEXT_VERSION } from "./request-text";
+export {
+  answerTourismQuestion,
+  answerTourismRequestApproval,
+  createTourismRequest,
+  decideTourismOption,
+  listTourismRequests,
+  searchTourismProviders,
+  takeBackTourismRequest,
+  tourismRequestLastDay,
+  withdrawTourismRequest,
+  type TourismOptionDto,
+  type TourismProviderHit,
+  type TourismQuestionDto,
+  type TourismRequestDto,
+  type TourismRequestInput,
+} from "./requests";
+export {
+  askTourismPatient,
+  declineTourismRequest,
+  hasTourismRequests,
+  listTourismRequestsForProvider,
+  sendTourismOption,
+  withdrawTourismOption,
+  type TourismOptionInput,
+  type TourismProviderArea,
+  type TourismProviderRequestDto,
+} from "./provider-desk";
+export {
+  getTourismBookingChoices,
+  linkTourismBooking,
+  listTourismBookings,
+  unlinkTourismBooking,
+  type TourismBookingChoice,
+  type TourismBookingPage,
+  type TourismLinkedBooking,
+} from "./bookings";

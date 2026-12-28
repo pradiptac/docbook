@@ -9304,6 +9304,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Create ticket"
   },
   {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/booking-links/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient takes a booking off the trip. The booking is not cancelled."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/tourism/cases",
     "area": "Tourism",
@@ -9430,6 +9439,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Take back an unanswered phone invitation. The answer is the same for every number."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/tourism/cases/{id}/requests",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The requests of a trip with the providers' questions and estimates, and the bookings on it with their status now. For the patient, staff and helpers who may see health details; other helpers get empty lists."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/tourism/cases/{id}/status",
     "area": "Tourism",
@@ -9485,12 +9503,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/tourism/desk/cases/{id}/providers",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Staff: verified doctors, clinics or partner labs to ask: kind (DOCTOR, CLINIC, LAB) and q, part of the name (2 letters or more)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/desk/cases/{id}/requests",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Staff: write a request to one doctor, clinic or lab. The provider gets nothing until the patient sends it. The same idempotencyKey twice makes one request."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/tourism/desk/coordinators",
     "area": "Tourism",
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
     "summary": "Super Admin: everyone who can take a case, with how many open cases they have."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/desk/requests/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Staff: take back an open request. The provider stops seeing it at once. Not after the patient has chosen."
   },
   {
     "method": "GET",
@@ -9557,6 +9602,51 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/tourism/provider-requests",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Doctors, clinics and labs: the requests patients sent them, with their own questions and estimate: area (doctor, clinic; labs use clinic)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/provider-requests/{id}/decline",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The provider declines. The request leaves their list."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/provider-requests/{id}/option",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The provider sends an estimate or replaces their own. Not after the patient has chosen."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/provider-requests/{id}/option",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The provider takes their estimate back. The request stays open."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/provider-requests/{id}/question",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The provider asks the patient a question: one at a time, at most 5."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/tourism/recipients",
     "area": "Tourism",
     "access": "Signed-in session",
@@ -9572,6 +9662,60 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "My own health records that I can share for travel care, without those of family members."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/requests/{id}/answer",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient answers the provider's question. The provider gets the answer as written."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/requests/{id}/approval",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient reads a request and sends it to the provider, or not."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/requests/{id}/approval",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient takes a sent request back. The provider stops seeing it at once; bookings stay."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/requests/{id}/bookings",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "For a chosen provider: the normal booking pages, and the patient's own upcoming bookings there that are not on a trip yet."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/requests/{id}/bookings",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient adds one of those bookings to the trip. The booking itself does not change."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/requests/{id}/decision",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient chooses an estimate, declines it, or takes the choice back. Books and charges nothing."
   },
   {
     "method": "GET",

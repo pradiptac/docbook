@@ -5,6 +5,7 @@ import type {
   UserRoleName,
 } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
+import type { StaffPermission } from "../clinics/permissions";
 import { assertTourismOn } from "./config";
 import { TOURISM_TERMINAL_STATUSES, type TourismActor } from "./lifecycle";
 
@@ -59,7 +60,19 @@ export async function isTourismOps(
   return hasRole(db, userId, ["SUPER_ADMIN"]);
 }
 
-function notFound(): never {
+/**
+ * Who reads and answers requests for a clinic or a lab: its owners, and staff
+ * with "queue:manage". They already handle named patients, bookings and, at a
+ * lab, orders. The other permissions are about bills, stock and settings.
+ */
+export const TOURISM_CLINIC_STAFF = {
+  OR: [
+    { role: "OWNER" as const },
+    { permissions: { has: "queue:manage" satisfies StaffPermission } },
+  ],
+} satisfies Prisma.ClinicMembershipWhereInput;
+
+export function notFound(): never {
   // Same answer whether the case is missing or just not theirs.
   throw new AuthorizationError("NOT_FOUND", "Case not found.", 404);
 }
@@ -156,6 +169,14 @@ export async function lockOpenTourismCase(
   if (count === 0) {
     throw new AuthorizationError("INVALID_STATE", "This case is closed.", 409);
   }
+}
+
+/** The case row lock alone, for what must also work on a closed case. */
+export async function lockTourismCase(
+  tx: Prisma.TransactionClient,
+  caseId: string,
+): Promise<void> {
+  await tx.$executeRaw`SELECT 1 FROM "tourism_case" WHERE "id" = ${caseId} FOR UPDATE`;
 }
 
 /** Staff side only. The patient, also when they are an admin, is not staff here. */

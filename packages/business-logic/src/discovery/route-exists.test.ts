@@ -13,7 +13,7 @@ import {
 
 describe("publicRouteFor", () => {
   it("knows the medical tourism pages, which exist only while switched on", async () => {
-    for (const p of ["/patient/medical-tourism", "/patient/medical-tourism/new", "/patient/medical-tourism/x/edit", "/coordinator/tourism", "/coordinator/tourism/x"]) {
+    for (const p of ["/patient/medical-tourism", "/patient/medical-tourism/new", "/patient/medical-tourism/x/edit", "/coordinator/tourism", "/coordinator/tourism/x", "/doctor/shared-records", "/doctor/travel-requests", "/clinic/travel-requests"]) {
       expect(publicRouteFor(p), p).toEqual({ kind: "tourism" });
     }
     for (const p of ["/patient", "/patient/medical-tourism-guide", "/coordinator", "/coordinator/account"]) {

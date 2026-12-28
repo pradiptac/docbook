@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma as db } from "@docbook/database";
-import { bustSettingCache } from "../settings/service";
 import {
   addHealthRecord,
   deleteHealthRecord,
@@ -16,7 +15,19 @@ import {
  */
 
 const run = `hra${Date.now().toString(36)}`;
-const KEY = "tourism.enabled";
+/* This file's own switch: other files change the real setting while this runs. */
+const tourismSwitch = vi.hoisted(() => ({ value: "false" }));
+vi.mock("../settings/service", async (original) => {
+  const real = await original<typeof import("../settings/service")>();
+  return {
+    ...real,
+    getSystemSetting: async (...args: Parameters<typeof real.getSystemSetting>) => {
+      if (args[1] !== "tourism.enabled") return real.getSystemSetting(...args);
+      void args[0].systemSetting; // Still counts as a look at the settings.
+      return { value: tourismSwitch.value, source: "database" as const };
+    },
+  };
+});
 const FILE = Buffer.from(`%PDF-1.4 ${run}`);
 const DENIED = "404 NOT_FOUND Record not found.";
 const OPENED = `application/pdf ${run} report`;
@@ -44,7 +55,6 @@ const REVIEWS = { requested: true, answered: true, withdrawn: false } as const;
 
 const userIds: string[] = [];
 let clinicId = "";
-let settingBefore: Awaited<ReturnType<typeof db.systemSetting.findUnique>>;
 let owner = "";
 /** One record shared with doctors, one not. */
 const records = { shared: "", private: "" };
@@ -68,12 +78,7 @@ async function mkDoctor(label: string) {
 }
 
 async function setSwitch(value: string) {
-  await db.systemSetting.upsert({
-    where: { key: KEY },
-    create: { key: KEY, category: "labs", value },
-    update: { value },
-  });
-  await bustSettingCache(KEY);
+  tourismSwitch.value = value;
 }
 
 /** Tables read or written during the last `open`. */
@@ -99,7 +104,6 @@ async function open(viewerUserId: string, recordId: string) {
 }
 
 beforeAll(async () => {
-  settingBefore = await db.systemSetting.findUnique({ where: { key: KEY } });
   owner = await mkUser("owner");
   for (const kind of ["shared", "private"] as const) {
     const r = await addHealthRecord(db, owner, {
@@ -207,14 +211,6 @@ afterAll(async () => {
   for (const id of Object.values(records)) {
     await deleteHealthRecord(db, owner, id).catch(() => undefined);
   }
-  if (settingBefore) {
-    const { value, category, updatedById } = settingBefore;
-    await db.systemSetting.update({
-      where: { key: KEY },
-      data: { value, category, updatedById },
-    });
-  } else await db.systemSetting.deleteMany({ where: { key: KEY } });
-  await bustSettingCache(KEY);
   await db.appointment.deleteMany({ where: { patientUserId: owner } });
   await db.clinic.deleteMany({ where: { id: clinicId } });
   await db.user.deleteMany({ where: { id: { in: userIds } } });

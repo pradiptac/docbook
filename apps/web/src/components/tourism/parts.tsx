@@ -166,6 +166,12 @@ const ERROR_KEY: Partial<Record<string, MessageKey>> = {
   INVALID_STATE: "tourism.eChanged",
   VALIDATION_ERROR: "tourism.eCheck",
   ALREADY_SHARED: "tourism.consent.already",
+  ALREADY_ASKED: "tourism.req.eAsked",
+  ALREADY_CHOSEN: "tourism.req.eChosen",
+  ALREADY_LINKED: "tourism.req.eLinked",
+  BOOKING_NOT_FOUND: "tourism.req.eBooking",
+  OPTION_EXPIRED: "tourism.req.eExpired",
+  PROVIDER_UNAVAILABLE: "tourism.req.unavailable",
 };
 
 export type TourismResult<R> = { ok: true; data: R } | { ok: false; code: string; message: string };

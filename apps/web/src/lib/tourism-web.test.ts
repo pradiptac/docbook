@@ -117,7 +117,7 @@ describe("medical tourism routes", () => {
   const files = all.filter((f) => !(f in SWITCH_FREE));
 
   it("answers the same not-found everywhere while the switch is off", async () => {
-    expect(files.length).toBeGreaterThanOrEqual(22);
+    expect(files.length).toBeGreaterThanOrEqual(35);
     for (const roles of [["PATIENT"], ["TOURISM_COORDINATOR"], ["SUPER_ADMIN"], null]) {
       state.signedIn = roles !== null;
       state.roles = roles ?? [];
@@ -160,12 +160,12 @@ describe("medical tourism routes", () => {
 describe("medical tourism pages", () => {
   const APP = path.resolve(__dirname, "../app");
   it("check the switch before anything else", () => {
-    const pages = ["patient/medical-tourism", "coordinator/tourism", "doctor/(portal)/shared-records"].flatMap((dir) =>
+    const pages = ["patient/medical-tourism", "coordinator/tourism", "doctor/(portal)/shared-records", "doctor/(portal)/travel-requests", "clinic/(portal)/travel-requests"].flatMap((dir) =>
       readdirSync(path.join(APP, dir), { recursive: true, encoding: "utf8" })
         .filter((f) => path.basename(f) === "page.tsx")
         .map((f) => path.join(APP, dir, f)),
     );
-    expect(pages.length).toBeGreaterThanOrEqual(7);
+    expect(pages.length).toBeGreaterThanOrEqual(9);
     for (const page of pages) expect(readFileSync(page, "utf8"), page).toMatch(/await requireTourismUser\(/);
   });
 });

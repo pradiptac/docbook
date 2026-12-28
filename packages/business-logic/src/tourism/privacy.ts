@@ -11,6 +11,14 @@ import {
   tourismDoctorName,
 } from "./events";
 import { isTourismCaseOpen, type TourismStatus } from "./lifecycle";
+import { closeTourismRequests } from "./request-rules";
+import {
+  requestProviderName,
+  TOURISM_REQUEST_INCLUDE,
+  toOptionDto,
+  toQuestionDto,
+  toRequestText,
+} from "./requests";
 
 /*
  * Data export and erasure for medical tourism, called from privacy/service.ts.
@@ -20,7 +28,11 @@ import { isTourismCaseOpen, type TourismStatus } from "./lifecycle";
 const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
 /** The patient's own cases, or null when there are none. */
-export async function exportTourismData(db: PrismaClient, userId: string) {
+export async function exportTourismData(
+  db: PrismaClient,
+  userId: string,
+  now = new Date(),
+) {
   const cases = await db.tourismCase.findMany({
     where: { patientUserId: userId },
     include: {
@@ -47,6 +59,15 @@ export async function exportTourismData(db: PrismaClient, userId: string) {
         orderBy: { createdAt: "asc" },
       },
       inviteLinks: { orderBy: { createdAt: "asc" } },
+      requests: {
+        include: {
+          ...TOURISM_REQUEST_INCLUDE,
+          // Every estimate, also those replaced or taken back.
+          options: { orderBy: { createdAt: "asc" } },
+        },
+        orderBy: { createdAt: "asc" },
+      },
+      bookings: { orderBy: { createdAt: "asc" } },
     },
     orderBy: { createdAt: "asc" },
   });
@@ -103,6 +124,30 @@ export async function exportTourismData(db: PrismaClient, userId: string) {
         text: n.body,
         createdAt: n.createdAt.toISOString(),
       })),
+      providerRequests: c.requests.map((r) => ({
+        ...toRequestText(r),
+        kind: r.kind,
+        provider: requestProviderName(r),
+        status: r.status,
+        recordsWanted: r.recordsWanted,
+        createdAt: r.createdAt.toISOString(),
+        approvedAt: r.approvedAt?.toISOString() ?? null,
+        approvedTextVersion: r.approvedTextVersion,
+        approvedLanguage: r.approvedLanguage,
+        visibleUntil: r.visibleUntil?.toISOString() ?? null,
+        decidedAt: r.decidedAt?.toISOString() ?? null,
+        questions: r.questions.map(toQuestionDto),
+        estimates: r.options.map((o) => ({
+          ...toOptionDto(o, now),
+          endedAt: o.endedAt?.toISOString() ?? null,
+        })),
+      })),
+      // Which bookings; nothing of them is stored here.
+      linkedBookings: c.bookings.map((b) => ({
+        appointmentId: b.appointmentId,
+        labBookingId: b.labBookingId,
+        linkedAt: b.createdAt.toISOString(),
+      })),
     })),
   };
 }
@@ -110,8 +155,9 @@ export async function exportTourismData(db: PrismaClient, userId: string) {
 /**
  * Part of the erasure transaction. Ends sharing, cancels open cases, blanks
  * what the person wrote, what staff wrote about them and their travel details,
- * stops invitation links and ends memberships. The bare rows, the timeline and
- * the audit log stay.
+ * stops invitation links and ends memberships. Requests to providers are closed
+ * and blanked; questions, answers, estimates and links to bookings are deleted.
+ * The other bare rows, the timeline and the audit log stay.
  */
 export async function eraseTourismData(
   tx: Prisma.TransactionClient,
@@ -163,6 +209,21 @@ export async function eraseTourismData(
     await tx.tourismInviteLink.updateMany({
       where: { caseId: c.id, usedAt: null, withdrawnAt: null },
       data: { withdrawnAt: now },
+    });
+    await closeTourismRequests(tx, c.id, actorUserId, now);
+    const ofCase = { request: { caseId: c.id } };
+    await tx.tourismProviderQuestion.deleteMany({ where: ofCase });
+    await tx.tourismProviderOption.deleteMany({ where: ofCase });
+    await tx.tourismBookingLink.deleteMany({ where: { caseId: c.id } });
+    await tx.tourismProviderRequest.updateMany({
+      where: { caseId: c.id },
+      data: {
+        treatment: null,
+        message: null,
+        travelFrom: null,
+        travelTo: null,
+        preferredLanguage: null,
+      },
     });
     if (open) {
       await recordTourismEvent(tx, {
