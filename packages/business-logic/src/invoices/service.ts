@@ -141,7 +141,7 @@ export async function ensureInvoicePdf(
     amountPaise: invoice.amountPaise,
     taxPaise: invoice.taxPaise,
     purpose: invoice.payment.purpose,
-    seller: getInvoiceSeller(),
+    seller: await getInvoiceSeller(db),
     lines,
   });
 

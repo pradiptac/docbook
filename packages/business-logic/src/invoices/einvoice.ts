@@ -185,7 +185,7 @@ async function requestEinvoice(
     );
   }
 
-  const seller = getInvoiceSeller();
+  const seller = await getInvoiceSeller(db);
   const buyerGstin = input.buyerGstin?.toUpperCase() ?? invoice.buyerGstin;
 
   await db.invoice.update({

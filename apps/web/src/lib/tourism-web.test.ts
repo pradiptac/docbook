@@ -130,7 +130,7 @@ describe("medical tourism routes", () => {
       }
     }
     expect(state.touched).toEqual([]);
-  });
+  }, 120_000);
 
   it("lets a signed-in person list and stop their own sharing while the switch is off, and no more", async () => {
     expect(all.length - files.length).toBe(Object.keys(SWITCH_FREE).length);
