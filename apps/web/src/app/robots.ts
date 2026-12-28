@@ -30,6 +30,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           "/patient/",
           "/coordinator",
           "/coordinator/",
+          "/partner",
+          "/partner/",
           "/invite/",
           "/login",
           "/register",

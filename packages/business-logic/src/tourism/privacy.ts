@@ -11,6 +11,17 @@ import {
   tourismDoctorName,
 } from "./events";
 import { isTourismCaseOpen, type TourismStatus } from "./lifecycle";
+import {
+  toPartnerQuestionDto,
+  toPartnerText,
+  toQuoteDto,
+} from "./partner-requests";
+import {
+  closeTourismPartnerRequests,
+  NO_PHONE,
+  TOURISM_OPEN_PARTNER_STATUSES,
+} from "./partner-rules";
+import { auditTourismPartner } from "./partners";
 import { closeTourismRequests } from "./request-rules";
 import {
   requestProviderName,
@@ -27,12 +38,97 @@ import {
 
 const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
-/** The patient's own cases, or null when there are none. */
+/** Their own cases and travel business, or null when there are neither. */
 export async function exportTourismData(
   db: PrismaClient,
   userId: string,
   now = new Date(),
 ) {
+  const [mine, partner] = await Promise.all([
+    exportCases(db, userId, now),
+    exportPartner(db, userId, now),
+  ]);
+  if (!mine && !partner) return null;
+  return {
+    ...(mine ?? { cases: [] }),
+    ...(partner ? { partnerBusiness: partner } : {}),
+  };
+}
+
+const partnerWork = {
+  questions: { orderBy: { askedAt: "asc" } },
+  // Every quote, also those replaced or taken back.
+  quotes: { orderBy: { createdAt: "asc" } },
+} satisfies Prisma.TourismPartnerRequestInclude;
+
+type PartnerWork = Prisma.TourismPartnerRequestGetPayload<{
+  include: typeof partnerWork;
+}>;
+
+const toQuotes = (r: PartnerWork, now: Date) =>
+  r.quotes.map((q) => ({
+    ...toQuoteDto(q, now),
+    endedAt: q.endedAt?.toISOString() ?? null,
+  }));
+
+const toProgress = (r: PartnerWork) => ({
+  progress: r.progress,
+  progressAt: r.progressAt?.toISOString() ?? null,
+  bookingReference: r.bookingReference,
+  cannotReason: r.cannotReason,
+});
+
+/**
+ * The business and what they wrote for it. The text of a request and the
+ * answers are the patient's, so they are not in the partner's copy.
+ */
+async function exportPartner(db: PrismaClient, userId: string, now: Date) {
+  const p = await db.tourismPartner.findUnique({
+    where: { ownerUserId: userId },
+    include: {
+      documents: { orderBy: { createdAt: "asc" } },
+      requests: {
+        // Never sent: they do not know of it, and should not from here.
+        where: { approvedAt: { not: null } },
+        include: partnerWork,
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+  if (!p) return null;
+  return {
+    type: p.type,
+    status: p.status,
+    businessName: p.businessName,
+    contactName: p.contactName,
+    phone: p.phone,
+    email: p.email,
+    cities: p.cities,
+    languages: p.languages,
+    about: p.about,
+    registration: p.registration,
+    submittedAt: p.submittedAt?.toISOString() ?? null,
+    decidedAt: p.decidedAt?.toISOString() ?? null,
+    reason: p.reason,
+    createdAt: p.createdAt.toISOString(),
+    documents: p.documents.map((d) => ({
+      kind: d.kind,
+      fileName: d.fileName,
+      sizeBytes: d.sizeBytes,
+      createdAt: d.createdAt.toISOString(),
+    })),
+    requests: p.requests.map((r) => ({
+      reference: r.reference,
+      service: r.service,
+      ...toProgress(r),
+      questionsAsked: r.questions.map((q) => q.question),
+      quotes: toQuotes(r, now),
+    })),
+  };
+}
+
+/** The patient's own cases, or null when there are none. */
+async function exportCases(db: PrismaClient, userId: string, now: Date) {
   const cases = await db.tourismCase.findMany({
     where: { patientUserId: userId },
     include: {
@@ -68,6 +164,14 @@ export async function exportTourismData(
         orderBy: { createdAt: "asc" },
       },
       bookings: { orderBy: { createdAt: "asc" } },
+      partnerAsks: {
+        include: {
+          ...partnerWork,
+          partner: { select: { businessName: true } },
+        },
+        orderBy: { createdAt: "asc" },
+      },
+      itinerary: { orderBy: [{ startsAt: "asc" }, { id: "asc" }] },
     },
     orderBy: { createdAt: "asc" },
   });
@@ -148,6 +252,35 @@ export async function exportTourismData(
         labBookingId: b.labBookingId,
         linkedAt: b.createdAt.toISOString(),
       })),
+      partnerRequests: c.partnerAsks.map((r) => ({
+        ...toPartnerText(r),
+        partner: r.partner.businessName,
+        status: r.status,
+        createdAt: r.createdAt.toISOString(),
+        approvedAt: r.approvedAt?.toISOString() ?? null,
+        approvedTextVersion: r.approvedTextVersion,
+        approvedLanguage: r.approvedLanguage,
+        visibleUntil: r.visibleUntil?.toISOString() ?? null,
+        decidedAt: r.decidedAt?.toISOString() ?? null,
+        sharedPhone: r.sharedPhone,
+        phoneSharedAt: r.phoneSharedAt?.toISOString() ?? null,
+        phoneTextVersion: r.phoneTextVersion,
+        phoneTextLanguage: r.phoneTextLanguage,
+        ...toProgress(r),
+        questions: r.questions.map(toPartnerQuestionDto),
+        quotes: toQuotes(r, now),
+      })),
+      tripPlan: c.itinerary.map((i) => ({
+        type: i.type,
+        status: i.status,
+        title: i.title,
+        place: i.place,
+        note: i.note,
+        startsAt: i.startsAt.toISOString(),
+        startZone: i.startZone,
+        endsAt: i.endsAt?.toISOString() ?? null,
+        endZone: i.endZone,
+      })),
     })),
   };
 }
@@ -157,14 +290,19 @@ export async function exportTourismData(
  * what the person wrote, what staff wrote about them and their travel details,
  * stops invitation links and ends memberships. Requests to providers are closed
  * and blanked; questions, answers, estimates and links to bookings are deleted.
+ * Requests to travel partners are closed and blanked with their questions; the
+ * quotes stay, as they are the partner's own business. The trip plan is deleted.
+ * A travel business of theirs is ended and blanked, see erasePartner.
  * The other bare rows, the timeline and the audit log stay.
+ *
+ * Returns the files to delete once the transaction is committed.
  */
 export async function eraseTourismData(
   tx: Prisma.TransactionClient,
   userId: string,
   actorUserId: string,
   now = new Date(),
-): Promise<void> {
+): Promise<{ partnerId: string; objectKey: string }[]> {
   // Row locks: a consent or invitation being added right now either finishes
   // first (and is undone below) or finds the case cancelled.
   const cases = await tx.$queryRaw<{ id: string; status: TourismStatus }[]>`
@@ -225,6 +363,21 @@ export async function eraseTourismData(
         preferredLanguage: null,
       },
     });
+    await closeTourismPartnerRequests(tx, c.id, actorUserId, now);
+    await tx.tourismPartnerQuestion.deleteMany({ where: ofCase });
+    await tx.tourismPartnerRequest.updateMany({
+      where: { caseId: c.id },
+      data: {
+        city: null,
+        dateFrom: null,
+        dateTo: null,
+        travellers: null,
+        language: null,
+        message: null,
+        accessibilityNeeds: null,
+      },
+    });
+    await tx.tourismItineraryItem.deleteMany({ where: { caseId: c.id } });
     if (open) {
       await recordTourismEvent(tx, {
         caseId: c.id,
@@ -264,4 +417,65 @@ export async function eraseTourismData(
       visibility: m.acceptedAt ? "PATIENT" : "STAFF",
     });
   }
+
+  return erasePartner(tx, userId, actorUserId, now);
+}
+
+/**
+ * A travel business of the person: suspended for good, without its details,
+ * files and free text. Prices, dates and steps stay with the patients who
+ * agreed to them. Last, as it takes the partner lock after any case lock.
+ */
+async function erasePartner(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  actorUserId: string,
+  now: Date,
+): Promise<{ partnerId: string; objectKey: string }[]> {
+  await tx.$executeRaw`SELECT 1 FROM "tourism_partner" WHERE "ownerUserId" = ${userId} FOR UPDATE`;
+  const partner = await tx.tourismPartner.findUnique({
+    where: { ownerUserId: userId },
+    select: {
+      id: true,
+      documents: { select: { partnerId: true, objectKey: true } },
+    },
+  });
+  if (!partner) return [];
+  const { id } = partner;
+  await tx.userRole.deleteMany({ where: { userId, role: "TOURISM_PARTNER" } });
+  await tx.tourismPartner.update({
+    where: { id },
+    data: {
+      status: "SUSPENDED",
+      businessName: null,
+      contactName: null,
+      phone: null,
+      email: null,
+      cities: [],
+      languages: [],
+      about: null,
+      registration: null,
+      reason: null,
+    },
+  });
+  await tx.tourismPartnerDocument.deleteMany({ where: { partnerId: id } });
+  const theirs = { request: { partnerId: id } };
+  await tx.tourismPartnerQuestion.deleteMany({ where: theirs });
+  await tx.tourismPartnerQuote.updateMany({
+    where: theirs,
+    data: { included: null, notIncluded: null, cancellation: null },
+  });
+  await tx.tourismPartnerRequest.updateMany({
+    where: { partnerId: id },
+    data: { ...NO_PHONE, bookingReference: null, cannotReason: null },
+  });
+  await tx.tourismPartnerRequest.updateMany({
+    where: {
+      partnerId: id,
+      status: { in: [...TOURISM_OPEN_PARTNER_STATUSES] },
+    },
+    data: { status: "CLOSED", decidedAt: now },
+  });
+  await auditTourismPartner(tx, id, actorUserId, "erased");
+  return partner.documents;
 }

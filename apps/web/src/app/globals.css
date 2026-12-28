@@ -2028,6 +2028,13 @@ html[data-lite] *::after {
   #share-poster { position: absolute; left: 0; top: 0; width: 100%; }
 }
 
+/* Trip plan of medical tourism: only the plan, dark on white in every theme */
+@media print {
+  body:has(#trip-plan-sheet) * { visibility: hidden; }
+  body #trip-plan-sheet, body #trip-plan-sheet * { visibility: visible; color: #1a2b2b !important; background: transparent !important; }
+  #trip-plan-sheet { position: absolute; left: 0; top: 0; width: 100%; max-width: none; }
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
  * CMS pages on Midnight Dark. Sections are authored with light values, so the
  * dark theme re-points the CMS tokens and the few light utilities they use.

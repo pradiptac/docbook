@@ -217,7 +217,16 @@ export function settingOptions(key: string): SettingOption[] | null {
     case "tourism.enabled":
       return [
         { value: "false", label: "Off (default)" },
-        { value: "true", label: "On: patients, coordinators and the providers they ask can use it" },
+        { value: "true", label: "On: patients, coordinators, travel partners and the providers they ask can use it" },
+      ];
+    case "tourism.partner_travel_agent":
+    case "tourism.partner_hotel":
+    case "tourism.partner_transport":
+    case "tourism.partner_local_helper":
+    case "tourism.partner_interpreter":
+      return [
+        { value: "true", label: "Open: new businesses can apply (default)" },
+        { value: "false", label: "Closed: no new applications" },
       ];
     case "community.questions_enabled":
       return [
@@ -440,6 +449,11 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "reach.slots_per_page": "Sponsored cards on one results page",
   "wellness.enabled": "Wellness reminders (water, movement, checkup)",
   "tourism.enabled": "Medical tourism",
+  "tourism.partner_travel_agent": "Travel partners: travel agents",
+  "tourism.partner_hotel": "Travel partners: hotels and guest houses",
+  "tourism.partner_transport": "Travel partners: transport",
+  "tourism.partner_local_helper": "Travel partners: local helpers",
+  "tourism.partner_interpreter": "Travel partners: interpreters",
   "community.questions_enabled": "Public health questions",
   "community.questions_daily_limit": "Questions a patient can ask per day",
   "community.digest_enabled": "Monthly patient digest",
@@ -565,7 +579,12 @@ export const SETTINGS_FIELD_HINTS: Record<string, string> = {
   "join.clinic_stats": "Up to 3. Only use figures that are true for every new sign-up.",
   "join.clinic_chips": "Up to 5 short points, shown with a tick.",
   "sms.brand_name": "Blank keeps \"Docbook\", the wording SMS were first sent with. Change it to DoctorX only after your SMS operator approves templates with the new name, or login codes may be blocked.",
-  "tourism.enabled": "Turning it on shows patients the travel for care page and opens the coordinator desk. Patients can then share chosen health records with a verified doctor, or with all verified doctors of a clinic, for up to 180 days; coordinators and admins cannot open them. Coordinators can write requests to verified doctors, clinics and partner labs; nothing is sent until the patient agrees, and providers answer with an estimate the patient can compare and choose. Patients then book on the normal pages and pay the provider as usual. Turning it off closes the shared files and hides requests and estimates at once; bookings are not affected, and patients can still see and stop their sharing. Travel partners, itineraries, DoctorX fees, and email, SMS or push notices are not built yet. Keep it off until your coordinators are ready.",
+  "tourism.enabled": "Turning it on shows patients the travel for care page and opens the coordinator desk. Patients can then share chosen health records with a verified doctor, or with all verified doctors of a clinic, for up to 180 days; coordinators and admins cannot open them. Coordinators can write requests to verified doctors, clinics and partner labs; nothing is sent until the patient agrees, and providers answer with an estimate the patient can compare and choose. Patients then book on the normal pages and pay the provider as usual. Travel businesses can apply, and you approve them under Travel partners; uploaded proof documents are not scanned for viruses. Coordinators can write to approved partners; nothing is sent until the patient agrees, and patients choose a quote and pay the partner directly. Each trip has a plan with dates and times. Turning it off closes the shared files and hides requests, estimates, quotes and trip plans at once; bookings are not affected, and patients can still see and stop their record sharing. DoctorX fees, the mobile app, and email, SMS or push notices are not built yet. Keep it off until your coordinators are ready.",
+  "tourism.partner_travel_agent": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
+  "tourism.partner_hotel": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
+  "tourism.partner_transport": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
+  "tourism.partner_local_helper": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
+  "tourism.partner_interpreter": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
   "analytics.weekly_digest": "Visitors, bookings, revenue and sign-ups for the week, plus alerts such as searches with no results and doctors who cannot be booked.",
   "analytics.digest_recipients": "Comma separated email addresses, in addition to every Super Admin.",
   "payments.invoice_seller_name": "Your registered company name, printed on invoices. While this is blank, invoices may show only the product name. An invoice PDF is made the first time it is opened and does not change after that.",

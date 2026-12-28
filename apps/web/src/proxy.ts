@@ -283,6 +283,8 @@ export const config = {
     "/health-checkups",
     "/patient/medical-tourism/:path*",
     "/coordinator/tourism/:path*",
+    "/partner/tourism/:path*",
+    "/admin/travel-partners",
     "/specialities/:slug",
     "/doctors/:city/:speciality",
     "/india/:state/:city",

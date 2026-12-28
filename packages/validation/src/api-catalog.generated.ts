@@ -9395,6 +9395,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/tourism/cases/{id}/itinerary",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The trip plan: entries by time with a time zone each, and real bookings read live. Helpers without health access see appointments as a time only."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/cases/{id}/itinerary",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient or staff add an entry: type, status, title, place, note, start and end (local, zone, twice), partnerRequestId, idempotencyKey."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/tourism/cases/{id}/members",
     "area": "Tourism",
     "access": "Signed-in session",
@@ -9437,6 +9455,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Take back an unanswered phone invitation. The answer is the same for every number."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/cases/{id}/partner-requests",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The travel partner requests of a trip with questions, quotes and progress. For the patient, staff and helpers who may see health details; other helpers get an empty list."
   },
   {
     "method": "GET",
@@ -9502,6 +9529,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Staff: add a note. Patients and helpers never see it on a screen; a data export includes it."
   },
   {
+    "method": "POST",
+    "path": "/api/v1/tourism/desk/cases/{id}/partner-requests",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Coordinators: write a request to a travel partner. It is sent only when the patient agrees. Refused when the message names the patient, the treatment or a provider of the case."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/desk/cases/{id}/partners",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Coordinators: approved travel partners by type, city and language, and the cities where there are any."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/tourism/desk/cases/{id}/providers",
     "area": "Tourism",
@@ -9527,6 +9572,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Super Admin: everyone who can take a case, with how many open cases they have."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/desk/partner-requests/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Coordinators: take a partner request back before the patient has chosen."
   },
   {
     "method": "DELETE",
@@ -9574,6 +9628,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Who sent an invitation link: a first name and the role, nothing about the trip."
   },
   {
+    "method": "PUT",
+    "path": "/api/v1/tourism/itinerary/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Change an entry of the trip plan. version: the one on the screen; 409 if someone changed it since."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/itinerary/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Remove an entry (body: version)."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/tourism/my-consents",
     "area": "Tourism",
@@ -9599,6 +9671,186 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Choices for the trip request form: cities with verified doctors or clinics, languages and limits."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/partner",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The caller's own travel business (null before they apply), the kinds that can apply now and the cities to choose from."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/tourism/partner",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Start or change the application: type, businessName, contactName, phone, email, cities, languages, about, registration. Not while it is being reviewed; once approved, type, name and registration stay."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/partner",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Delete an application that was never sent in, with its documents."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner-requests/{id}/answer",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient answers the partner's question, word for word."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner-requests/{id}/approval",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient sends a travel request exactly as shown, or not. needs: the accessibility needs on the screen if ticked, else null."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/partner-requests/{id}/approval",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient takes a sent or chosen request back. The partner stops seeing it at once."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner-requests/{id}/decision",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient chooses a quote or declines it. DoctorX charges nothing."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner-requests/{id}/phone",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient lets the chosen partner see their phone number (phone: the number on the screen)."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/partner-requests/{id}/phone",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The patient takes the phone number back."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner/documents",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Add a proof document (multipart: file, kind = registration, licence, identity or other). PDF, JPG or PNG up to 5 MB, at most 6. Not scanned for viruses."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/partner/documents/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Download a proof document: the applicant's own, or any for a Super Admin (audited). Always sent as a download."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/partner/documents/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Remove a proof document while the application can be changed."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/partner/requests",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Approved travel partners: the requests patients sent them, with their own questions, quote and progress, and what they recorded on earlier ones."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner/requests/{id}/decline",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Say no to a request. It leaves the list."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner/requests/{id}/progress",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Update a chosen request: from, to (CONFIRMED with bookingReference, IN_PROGRESS, DONE, or CANNOT with reason)."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner/requests/{id}/question",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Ask the patient a question before the quote. One at a time, up to 5."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner/requests/{id}/quote",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Send a quote or replace your own: totalPaise, dateFrom, dateTo, validUntil, included, notIncluded, cancellation, replaces (id of the quote on the screen, or null)."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/partner/requests/{id}/quote",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Take the quote back (body: quoteId). The request stays open."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/partner/submission",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Send the application in for review. Needs at least one document; up to 5 times in all."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tourism/partner/submission",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Take the application back to change it, before the review."
   },
   {
     "method": "GET",
@@ -9716,6 +9968,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "The patient chooses an estimate, declines it, or takes the choice back. Books and charges nothing."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tourism/review/partners",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Super Admins: travel businesses by status (SUBMITTED by default), with counts."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tourism/review/partners/{id}",
+    "area": "Tourism",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Super Admins: approve, refuse, suspend or reinstate a travel business (answer, submissions, reason). The partner role follows."
   },
   {
     "method": "GET",

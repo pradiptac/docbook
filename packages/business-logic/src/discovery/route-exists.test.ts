@@ -13,10 +13,10 @@ import {
 
 describe("publicRouteFor", () => {
   it("knows the medical tourism pages, which exist only while switched on", async () => {
-    for (const p of ["/patient/medical-tourism", "/patient/medical-tourism/new", "/patient/medical-tourism/x/edit", "/coordinator/tourism", "/coordinator/tourism/x", "/doctor/shared-records", "/doctor/travel-requests", "/clinic/travel-requests"]) {
+    for (const p of ["/patient/medical-tourism", "/patient/medical-tourism/new", "/patient/medical-tourism/x/edit", "/coordinator/tourism", "/coordinator/tourism/x", "/doctor/shared-records", "/doctor/travel-requests", "/clinic/travel-requests", "/partner/tourism", "/partner/tourism/business", "/admin/travel-partners"]) {
       expect(publicRouteFor(p), p).toEqual({ kind: "tourism" });
     }
-    for (const p of ["/patient", "/patient/medical-tourism-guide", "/coordinator", "/coordinator/account"]) {
+    for (const p of ["/patient", "/patient/medical-tourism-guide", "/coordinator", "/coordinator/account", "/partner", "/partner/account", "/admin/users"]) {
       expect(publicRouteFor(p), p).toBeNull();
     }
     for (const [value, exists] of [["true", true], ["false", false], [null, false]] as const) {

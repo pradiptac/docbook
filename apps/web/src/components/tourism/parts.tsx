@@ -172,6 +172,14 @@ const ERROR_KEY: Partial<Record<string, MessageKey>> = {
   BOOKING_NOT_FOUND: "tourism.req.eBooking",
   OPTION_EXPIRED: "tourism.req.eExpired",
   PROVIDER_UNAVAILABLE: "tourism.req.unavailable",
+  PRIVATE_DETAILS: "tourism.partner.ePrivate",
+  TYPE_CLOSED: "tourism.partner.closedType",
+  CHECKED_DETAILS: "tourism.partner.checkedHint",
+  FILE_TOO_LARGE: "tourism.partner.eBig",
+  INVALID_FILE_TYPE: "tourism.partner.eFile",
+  TIME_SKIPPED: "tourism.plan.eSkipped",
+  TIME_TWICE: "tourism.plan.twice",
+  END_BEFORE_START: "tourism.plan.eEnd",
 };
 
 export type TourismResult<R> = { ok: true; data: R } | { ok: false; code: string; message: string };
@@ -190,7 +198,7 @@ export async function callTourism<R = { ok: true }>(
     const res = await fetch(`/api/v1/tourism/${path}`, {
       method,
       cache: "no-store",
-      ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : body instanceof FormData ? { body } : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
     });
     const data = (await res.json().catch(() => null)) as (R & { code?: string }) | null;
     if (res.ok) return { ok: true, data: data as R };

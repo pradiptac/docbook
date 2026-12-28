@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronRight, HeartHandshake, MapPin, Plane, Plus, X } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Handshake, HeartHandshake, MapPin, Plane, Plus, X } from "lucide-react";
 import { prisma } from "@docbook/database";
 import {
+  getMyTourismPartner,
+  getTourismPartnerTypes,
   isTourismCaseOpen,
   listMyTourismCases,
   listMyTourismInvitations,
@@ -29,7 +31,12 @@ async function Content() {
   const ctx = await requireTourismUser("/patient/medical-tourism");
   const { t } = await getTranslator();
   const userId = ctx.me.user.id;
-  const [cases, invitations] = await Promise.all([listMyTourismCases(prisma, userId), listMyTourismInvitations(prisma, userId)]);
+  const [cases, invitations, business, partnerTypes] = await Promise.all([
+    listMyTourismCases(prisma, userId),
+    listMyTourismInvitations(prisma, userId),
+    getMyTourismPartner(prisma, userId),
+    getTourismPartnerTypes(prisma),
+  ]);
   const own = cases.filter((c) => c.myRole === "PATIENT");
   const helping = cases.filter((c) => c.myRole === "MEMBER");
   const full = own.filter((c) => isTourismCaseOpen(c.status)).length >= TOURISM_MAX_OPEN_CASES;
@@ -137,6 +144,20 @@ async function Content() {
         {own.length ? null : <div className="flex">{start}</div>}
       </TourismCard>
       <TourismNotices t={t} />
+      {business || partnerTypes.length ? (
+        <TourismCard
+          icon={Handshake}
+          hue="amber"
+          title={t(business ? "tourism.partner.bizTitle" : "tourism.partner.applyTitle")}
+          hint={business ? undefined : t("tourism.partner.applyHint")}
+          className="sm:flex-row sm:items-center sm:justify-between"
+        >
+          <Link href="/partner/tourism/business" className="uv-btn-secondary h-9 w-fit shrink-0 gap-1.5 px-3.5 text-sm max-md:min-h-11">
+            {t(business ? "tourism.partner.navBusiness" : "tourism.partner.apply")}
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </TourismCard>
+      ) : null}
     </>
   );
 }

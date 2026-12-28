@@ -105,6 +105,7 @@ export async function loadUserKpis(
       DOCTOR_ASSISTANT: ["Assistants", "sky"],
       SUPER_ADMIN: ["Super admins", "peach"],
       TOURISM_COORDINATOR: ["Tourism coordinators", "rose"],
+      TOURISM_PARTNER: ["Travel partners", "amber"],
     };
     const [label, tone] = LABEL[role] ?? ["Users", "teal"];
     const [total, newWeek, newMonth, verified] = await Promise.all([

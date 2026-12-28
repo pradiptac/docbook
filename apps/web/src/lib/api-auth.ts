@@ -78,7 +78,7 @@ export function machineScopeForRoute(route: string | null): string | null {
 }
 
 /** Roles a key or token never carries, whoever created it. */
-const MACHINE_FORBIDDEN_ROLES = new Set<UserRole>(["SUPER_ADMIN", "TOURISM_COORDINATOR"]);
+const MACHINE_FORBIDDEN_ROLES = new Set<UserRole>(["SUPER_ADMIN", "TOURISM_COORDINATOR", "TOURISM_PARTNER"]);
 
 function machineRoles(roles: UserRole[]): UserRole[] {
   return roles.filter((r) => !MACHINE_FORBIDDEN_ROLES.has(r));

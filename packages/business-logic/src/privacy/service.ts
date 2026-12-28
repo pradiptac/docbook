@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
+import { deleteTourismFiles } from "../tourism/partners";
 import { eraseTourismData, exportTourismData } from "../tourism/privacy";
 
 export async function requestDataExport(db: PrismaClient, userId: string) {
@@ -93,7 +94,7 @@ export async function processErasureRequest(
   const userId = request.userId;
   const tombstone = `erased_${userId.slice(0, 8)}`;
 
-  await db.$transaction(async (tx) => {
+  const files = await db.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: userId },
       data: {
@@ -116,7 +117,7 @@ export async function processErasureRequest(
         },
       });
     }
-    await eraseTourismData(tx, userId, actorId ?? userId);
+    const erased = await eraseTourismData(tx, userId, actorId ?? userId);
     await tx.privacyRequest.update({
       where: { id: requestId },
       data: {
@@ -134,7 +135,9 @@ export async function processErasureRequest(
         metadata: { userId },
       },
     });
+    return erased;
   });
+  await deleteTourismFiles(db, actorId ?? userId, files);
 
   return { id: requestId, status: "COMPLETED" as const };
 }

@@ -86,9 +86,16 @@ export async function listTourismBookings(
   caseId: string,
 ): Promise<TourismLinkedBooking[]> {
   const { row, access } = await requireTourismAccess(db, viewerUserId, caseId);
-  if (!access.seesHealthDetails) return [];
+  return access.seesHealthDetails ? readBookings(db, row) : [];
+}
+
+/** Without an access rule: the caller decides what of it may be shown. */
+export async function readBookings(
+  db: PrismaClient,
+  row: { id: string; patientUserId: string },
+): Promise<TourismLinkedBooking[]> {
   const links = await db.tourismBookingLink.findMany({
-    where: { caseId },
+    where: { caseId: row.id },
     select: {
       id: true,
       requestId: true,

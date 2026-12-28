@@ -10,6 +10,47 @@ export {
 export * from "./cases";
 export * from "./members";
 export * from "./desk";
+export * from "./partners";
+export {
+  nextTourismProgress,
+  askTourismPatientAsPartner,
+  declineTourismPartnerRequest,
+  listTourismRequestsForPartner,
+  sendTourismQuote,
+  updateTourismProgress,
+  withdrawTourismQuote,
+  type TourismPartnerDeskRequestDto,
+  type TourismPartnerPastDto,
+  type TourismQuoteInput,
+} from "./partner-desk";
+export {
+  answerTourismPartnerApproval,
+  answerTourismPartnerQuestion,
+  createTourismPartnerRequest,
+  decideTourismQuote,
+  listTourismPartnerRequests,
+  searchTourismPartners,
+  shareTourismPhone,
+  takeBackTourismPartnerRequest,
+  tourismPartnerLastDay,
+  withdrawTourismPartnerRequest,
+  type TourismPartnerHit,
+  type TourismPartnerQuestionDto,
+  type TourismPartnerRequestDto,
+  type TourismPartnerRequestInput,
+  type TourismPartnerText,
+  type TourismQuoteDto,
+} from "./partner-requests";
+export {
+  TOURISM_PARTNER_MAX_QUESTIONS,
+  TOURISM_QUOTE_MAX_DAYS,
+} from "./partner-rules";
+export {
+  TOURISM_PARTNER_TEXT_VERSION,
+  TOURISM_PHONE_TEXT_VERSION,
+} from "./partner-text";
+export * from "./itinerary";
+export { tourismZones } from "./zones";
 export * from "./invite-links";
 export * from "./options";
 export {

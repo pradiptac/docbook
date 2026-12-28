@@ -37,6 +37,7 @@ import {
   type TourismStatus,
 } from "./lifecycle";
 import { sendTourismNotice } from "./notices";
+import { closeTourismPartnerRequests } from "./partner-rules";
 import { closeTourismRequests } from "./request-rules";
 
 export const TOURISM_MAX_PARTY = 20;
@@ -686,6 +687,16 @@ export async function assignTourismCoordinator(
       data: { coordinatorUserId },
     });
     if (count === 0) changed();
+    // After the update, which holds the case lock: no request can slip in.
+    if (
+      coordinatorUserId &&
+      (await tx.tourismPartnerRequest.findFirst({
+        where: { caseId, partner: { ownerUserId: coordinatorUserId } },
+        select: { id: true },
+      }))
+    ) {
+      tourismInvalid("This person is a travel partner on this case.");
+    }
     await recordTourismEvent(tx, {
       caseId,
       actorUserId,
@@ -761,7 +772,10 @@ export async function changeTourismCaseStatus(
       data: { from: row.status, to },
       visibility: "PATIENT",
     });
-    if (ends) await closeTourismRequests(tx, caseId, actorUserId, now);
+    if (ends) {
+      await closeTourismRequests(tx, caseId, actorUserId, now);
+      await closeTourismPartnerRequests(tx, caseId, actorUserId, now);
+    }
   });
   if (access.actor === "staff") {
     await sendTourismNotice(db, row.patientUserId, "status", row);

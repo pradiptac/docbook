@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, History, Pencil, UserRound } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getTourismCase, isTourismCaseOpen, listTourismBookings, listTourismConsents, listTourismInviteLinks, listTourismMembers, listTourismRequests, TOURISM_CONSENT_TEXT_VERSION, TOURISM_REQUEST_TEXT_VERSION, tourismConsentPresets, tourismRequestLastDay } from "@docbook/business-logic";
+import { getTourismCase, getTourismPlan, isTourismCaseOpen, listTourismBookings, listTourismConsents, listTourismInviteLinks, listTourismMembers, listTourismPartnerRequests, listTourismRequests, TOURISM_CONSENT_TEXT_VERSION, TOURISM_PARTNER_TEXT_VERSION, TOURISM_PHONE_TEXT_VERSION, TOURISM_REQUEST_TEXT_VERSION, tourismConsentPresets, tourismPartnerLastDay, tourismRequestLastDay, tourismZones } from "@docbook/business-logic";
 import { redirect } from "next/navigation";
 import { PatientPage } from "@/components/layout/patient-page";
 import { TripActions } from "@/components/tourism/case-actions";
@@ -12,12 +12,14 @@ import { TripDetailsCard, TripProgress, TripTimeline } from "@/components/touris
 import { SharingCard } from "@/components/tourism/sharing-card";
 import { HelpersCard } from "@/components/tourism/helpers-card";
 import { TourismCard, TourismNotices, TourismStatusPill } from "@/components/tourism/parts";
+import { TravelRequests } from "@/components/tourism/travel-requests";
 import { TripBookings } from "@/components/tourism/trip-bookings";
+import { TripPlan } from "@/components/tourism/trip-plan";
 import { PageHeader } from "@/components/ui/page-header";
 import { isImpersonated } from "@/lib/api-auth";
 import { formatDateKey } from "@/lib/format-ist";
 import { getTranslator } from "@/lib/i18n/server-t";
-import { orNotFound, requireTourismUser } from "@/lib/tourism-page";
+import { chosenServices, orNotFound, requireTourismUser } from "@/lib/tourism-page";
 
 export const metadata: Metadata = { title: "Trip request", robots: { index: false, follow: false } };
 
@@ -35,8 +37,13 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const [members, links, consents] = own
     ? await Promise.all([listTourismMembers(prisma, userId, id), listTourismInviteLinks(prisma, userId, id), listTourismConsents(prisma, userId, id)])
     : [[], [], []];
-  // Both are empty for a helper who may not see health details.
-  const [requests, bookings] = await Promise.all([listTourismRequests(prisma, userId, id), listTourismBookings(prisma, userId, id)]);
+  // The first three are empty for a helper who may not see health details.
+  const [requests, bookings, travel, plan] = await Promise.all([
+    listTourismRequests(prisma, userId, id),
+    listTourismBookings(prisma, userId, id),
+    listTourismPartnerRequests(prisma, userId, id),
+    getTourismPlan(prisma, userId, id),
+  ]);
   const act = own && !isImpersonated(ctx.session);
   const next = open && c.nextAction ? c.nextAction : null;
 
@@ -76,6 +83,28 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         <CareRequests requests={requests} bookings={bookings} act={act && open} paused={c.status === "PAUSED"} textVersion={TOURISM_REQUEST_TEXT_VERSION} lastDay={tourismRequestLastDay()} />
       ) : null}
       {bookings.length ? <TripBookings bookings={bookings} own={own} act={act} /> : null}
+      {travel.length ? (
+        <TravelRequests
+          requests={travel}
+          act={act && open}
+          paused={c.status === "PAUSED"}
+          needs={c.accessibilityNeeds}
+          phone={c.contactPhone}
+          textVersion={TOURISM_PARTNER_TEXT_VERSION}
+          phoneTextVersion={TOURISM_PHONE_TEXT_VERSION}
+          lastDays={Object.fromEntries(travel.flatMap((r) => (r.status === "AWAITING_APPROVAL" && r.dateTo ? [[r.id, tourismPartnerLastDay(r.dateTo)]] : [])))}
+        />
+      ) : null}
+      {own || plan.entries.length ? (
+        <TripPlan
+          caseId={c.id}
+          plan={plan}
+          canEdit={act && plan.canEdit}
+          services={own ? chosenServices(travel) : []}
+          zones={act && plan.canEdit ? tourismZones() : []}
+          printHref={`${here}/plan`}
+        />
+      ) : null}
       <div className="grid items-start gap-5 lg:grid-cols-5">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-3">
           <TripDetailsCard

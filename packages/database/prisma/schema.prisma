@@ -97,6 +97,10 @@ model User {
   tourismRequestsMade     TourismProviderRequest[]
   tourismOptionsWritten   TourismProviderOption[]
   tourismCaseEvents       TourismCaseEvent[]
+  tourismPartner          TourismPartner?           @relation("TourismPartnerOwner")
+  tourismPartnersDecided  TourismPartner[]          @relation("TourismPartnerReviewer")
+  tourismPartnerAsks      TourismPartnerRequest[]   @relation("TourismPartnerRequestAuthor")
+  tourismItineraryItems   TourismItineraryItem[]    @relation("TourismItineraryAuthor")
 
   @@unique([email])
   @@unique([phone])
@@ -180,6 +184,8 @@ enum UserRoleName {
   DOCTOR_ASSISTANT
   /// Medical tourism desk only: sees the trip cases assigned to them, nothing in admin.
   TOURISM_COORDINATOR
+  /// Owner of an approved travel partner (hotel, transport ...). Follows the review: given on approval, taken on suspension.
+  TOURISM_PARTNER
 }
 
 model UserRole {
@@ -5841,6 +5847,8 @@ model TourismCase {
   inviteLinks TourismInviteLink[]
   requests    TourismProviderRequest[]
   bookings    TourismBookingLink[]
+  partnerAsks TourismPartnerRequest[]
+  itinerary   TourismItineraryItem[]
 
   @@index([patientUserId, createdAt])
   @@index([coordinatorUserId, status])
@@ -5969,7 +5977,7 @@ model TourismCaseEvent {
   caseId      String
   /// Null for the system, or once that account is deleted.
   actorUserId String?
-  /// created | status_changed | coordinator_assigned | member_* | consent_* | request_* | option_* | booking_*
+  /// created | status_changed | coordinator_assigned | member_* | consent_* | request_* | option_* | booking_* | partner_* | itinerary_*
   type        String
   data        Json
   visibility  TourismEventVisibility @default(STAFF)
@@ -6133,4 +6141,259 @@ model TourismBookingLink {
   @@index([caseId, createdAt])
   @@index([requestId])
   @@map("tourism_booking_link")
+}
+
+// ── Medical tourism T4: travel partners and the trip plan ──
+
+enum TourismPartnerType {
+  TRAVEL_AGENT
+  HOTEL
+  TRANSPORT
+  LOCAL_HELPER
+  INTERPRETER
+}
+
+/// Moves live in business-logic tourism/partners.ts only.
+enum TourismPartnerStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REFUSED
+  SUSPENDED
+}
+
+/// Moves live in business-logic tourism/partner-requests.ts and partner-desk.ts only.
+enum TourismPartnerRequestStatus {
+  /// Written by staff. The partner sees nothing until the patient agrees.
+  AWAITING_APPROVAL
+  /// The patient did not want it sent.
+  REFUSED
+  /// Sent, or the patient answered a question: the partner's turn.
+  SENT
+  QUESTION
+  /// A quote is waiting for the patient.
+  QUOTE
+  CHOSEN
+  NOT_CHOSEN
+  /// The partner said no.
+  DECLINED
+  /// Taken back by staff, or by the patient.
+  WITHDRAWN
+  /// The case ended first.
+  CLOSED
+}
+
+/// How far the partner is with a chosen request. Null before their first update.
+enum TourismPartnerProgress {
+  CONFIRMED
+  IN_PROGRESS
+  DONE
+  CANNOT
+}
+
+enum TourismItineraryType {
+  /// Flight, train or another long leg.
+  TRAVEL
+  STAY
+  TRANSPORT
+  APPOINTMENT
+  /// Interpreter or local helper.
+  HELPER
+  OTHER
+}
+
+enum TourismItineraryStatus {
+  PLANNED
+  CONFIRMED
+  DONE
+  CANCELLED
+}
+
+/// One travel business of one person. Free text is nullable so that erasure can blank it.
+model TourismPartner {
+  id              String               @id @default(cuid())
+  ownerUserId     String               @unique
+  type            TourismPartnerType
+  status          TourismPartnerStatus @default(DRAFT)
+  businessName    String?
+  contactName     String?
+  /// Business contact, typed, not verified. E.164.
+  phone           String?
+  email           String?
+  cities          String[]
+  /// DoctorX locale codes.
+  languages       String[]
+  about           String?
+  /// Licence, GST or registration number, as typed.
+  registration    String?
+  /// Set on every submission; a decision names the one it was made on.
+  submittedAt     DateTime?
+  submissions     Int                  @default(0)
+  decidedAt       DateTime?
+  /// Null once that account is deleted.
+  decidedByUserId String?
+  /// Why it was refused or suspended; the applicant reads it.
+  reason          String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  /// Cascade, not SetNull: a business without its owner has nobody to answer.
+  owner     User                     @relation("TourismPartnerOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  decidedBy User?                    @relation("TourismPartnerReviewer", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  documents TourismPartnerDocument[]
+  requests  TourismPartnerRequest[]
+
+  @@index([status, submittedAt])
+  @@index([type, status])
+  @@index([decidedByUserId])
+  @@map("tourism_partner")
+}
+
+/// Proof for the review. Private: the applicant and Super Admins only.
+model TourismPartnerDocument {
+  id          String   @id @default(cuid())
+  partnerId   String
+  /// registration | licence | identity | other
+  kind        String
+  fileName    String
+  contentType String
+  sizeBytes   Int
+  /// Holds no name of the applicant or the file.
+  objectKey   String
+  createdAt   DateTime @default(now())
+
+  partner TourismPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId, createdAt])
+  @@map("tourism_partner_document")
+}
+
+/// One travel question to one partner for a case. As with TourismProviderRequest
+/// the text is written once; the patient agrees to exactly what is sent.
+model TourismPartnerRequest {
+  id                   String                      @id @default(cuid())
+  /// Shown to people, also to the partner, e.g. "TP-7K3QW9XD": random, not the case's.
+  reference            String                      @unique
+  caseId               String
+  partnerId            String
+  /// The partner's type when it was written.
+  service              TourismPartnerType
+  status               TourismPartnerRequestStatus @default(AWAITING_APPROVAL)
+  createdByUserId      String?
+  idempotencyKey       String
+  /// From here to message: all that the partner gets. Nullable for erasure.
+  city                 String?
+  dateFrom             DateTime?                   @db.Date
+  dateTo               DateTime?                   @db.Date
+  travellers           Int?
+  language             String?
+  message              String?
+  /// Copied here only if the patient ticked it for this request.
+  accessibilityNeeds   String?
+  approvedAt           DateTime?
+  approvedTextVersion  String?
+  approvedLanguage     String?
+  /// The partner sees it until then at the latest.
+  visibleUntil         DateTime?
+  decidedAt            DateTime?
+  /// The patient's number, only while they let this chosen partner have it.
+  sharedPhone          String?
+  phoneSharedAt        DateTime?
+  phoneTextVersion     String?
+  phoneTextLanguage    String?
+  progress             TourismPartnerProgress?
+  progressAt           DateTime?
+  /// Of the partner's own booking.
+  bookingReference     String?
+  cannotReason         String?
+  createdAt            DateTime                    @default(now())
+  updatedAt            DateTime                    @updatedAt
+
+  case      TourismCase              @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  partner   TourismPartner           @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  createdBy User?                    @relation("TourismPartnerRequestAuthor", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  questions TourismPartnerQuestion[]
+  quotes    TourismPartnerQuote[]
+  itinerary TourismItineraryItem[]
+
+  @@unique([caseId, idempotencyKey])
+  @@index([caseId, createdAt])
+  @@index([partnerId, status])
+  @@index([createdByUserId])
+  @@map("tourism_partner_request")
+}
+
+model TourismPartnerQuestion {
+  id         String    @id @default(cuid())
+  requestId  String
+  question   String
+  answer     String?
+  askedAt    DateTime  @default(now())
+  answeredAt DateTime?
+
+  request TourismPartnerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, askedAt])
+  @@map("tourism_partner_question")
+}
+
+/// A partner's quote. Never edited: a change ends this row and adds one.
+model TourismPartnerQuote {
+  id           String    @id @default(cuid())
+  requestId    String
+  /// Whole paise (SQL check: above 0).
+  totalPaise   Int
+  currency     String    @default("INR")
+  dateFrom     DateTime  @db.Date
+  dateTo       DateTime  @db.Date
+  included     String?
+  notIncluded  String?
+  cancellation String?
+  /// Last IST day on which the patient can choose it.
+  validUntil   DateTime  @db.Date
+  createdAt    DateTime  @default(now())
+  /// Set when the partner replaced it or took it back. One row per request has null.
+  endedAt      DateTime?
+
+  request TourismPartnerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, endedAt])
+  @@map("tourism_partner_quote")
+}
+
+/// One line of a trip plan. Real DoctorX bookings are not here: they are read
+/// live through TourismBookingLink.
+model TourismItineraryItem {
+  id               String                 @id @default(cuid())
+  caseId           String
+  type             TourismItineraryType
+  status           TourismItineraryStatus @default(PLANNED)
+  title            String
+  place            String?
+  /// Read by the patient, staff and helpers who may see health details.
+  note             String?
+  startsAt         DateTime
+  /// IANA name, e.g. "Asia/Dubai": where the start is.
+  startZone        String
+  endsAt           DateTime?
+  /// Where the end is; set together with endsAt (SQL check).
+  endZone          String?
+  /// The chosen partner service it belongs to.
+  partnerRequestId String?
+  /// Goes up with every change: a change names the one it was made on.
+  version          Int                    @default(1)
+  idempotencyKey   String
+  createdByUserId  String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  case           TourismCase            @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  partnerRequest TourismPartnerRequest? @relation(fields: [partnerRequestId], references: [id], onDelete: SetNull)
+  createdBy      User?                  @relation("TourismItineraryAuthor", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([caseId, idempotencyKey])
+  @@index([caseId, startsAt])
+  @@index([partnerRequestId])
+  @@index([createdByUserId])
+  @@map("tourism_itinerary_item")
 }
