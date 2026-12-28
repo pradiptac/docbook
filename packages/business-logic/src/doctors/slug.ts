@@ -20,6 +20,7 @@ export const RESERVED_DOCTOR_SLUGS = new Set([
   "outcomes",
   "thank-you-notes",
   "report-reviews",
+  "shared-records",
   "week",
   "analytics",
   "api-keys",

@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@docbook/database";
+import type { Prisma, PrismaClient } from "@docbook/database";
 import type { MessageKey } from "@docbook/i18n";
 import { addInboxItem } from "../engagement/inbox";
 import { serverTranslator, userLocale } from "../users/locale";
@@ -26,8 +26,12 @@ const NOTICES = {
   },
 } as const satisfies Record<string, { title: MessageKey; body: MessageKey }>;
 
+/** Doctors at a clinic told about a share; above this many, nobody is. */
+export const TOURISM_CLINIC_NOTICE_MAX = 5;
+
 export const tourismPatientHref = (caseId: string) =>
   `/patient/medical-tourism/${caseId}`;
+export const TOURISM_DOCTOR_HREF = "/doctor/shared-records";
 export const tourismDeskHref = (caseId: string) =>
   `/coordinator/tourism/${caseId}`;
 
@@ -56,4 +60,44 @@ export async function sendTourismNotice(
     body: t(NOTICES[kind].body, params),
     href: forStaff ? tourismDeskHref(c.id) : tourismPatientHref(c.id),
   });
+}
+
+/**
+ * Tells the named doctor, or the verified doctors of a small clinic, that a
+ * patient shared records. In a large clinic it would be noise to most of them;
+ * the page is in every one's menu either way. Owners and staff cannot open the
+ * records and are not told. No patient, record or purpose in the words.
+ * In-app inbox only; call it after the change is committed; it never throws.
+ */
+export async function noticeTourismShare(
+  db: PrismaClient,
+  to: { doctorId: string | null; clinicId: string | null },
+): Promise<void> {
+  const recipient: Prisma.DoctorProfileWhereInput = to.doctorId
+    ? { id: to.doctorId }
+    : {
+        associations: {
+          some: { clinicId: to.clinicId ?? "", status: "ACTIVE" },
+        },
+      };
+  const doctors = await db.doctorProfile
+    .findMany({
+      where: { AND: [{ verificationStatus: "APPROVED" }, recipient] },
+      select: { user: { select: { id: true, preferredLocale: true } } },
+      take: TOURISM_CLINIC_NOTICE_MAX + 1,
+    })
+    .catch(() => []);
+  if (doctors.length > TOURISM_CLINIC_NOTICE_MAX) return;
+  await Promise.all(
+    doctors.map(({ user }) => {
+      const t = serverTranslator(userLocale(user.preferredLocale));
+      return addInboxItem(db, {
+        userId: user.id,
+        kind: "system",
+        title: t("server.tourismSharedTitle"),
+        body: t("server.tourismSharedBody"),
+        href: TOURISM_DOCTOR_HREF,
+      });
+    }),
+  );
 }

@@ -15,7 +15,13 @@ import {
   type TourismAccessRole,
 } from "./access";
 import { assertTourismOn } from "./config";
-import { auditTourismView, recordTourismEvent, type TourismEventType } from "./events";
+import {
+  auditTourismView,
+  recordTourismEvent,
+  TOURISM_DOCTOR_NAME,
+  tourismDoctorName,
+  type TourismEventType,
+} from "./events";
 import {
   readContactEmail,
   readContactPhone,
@@ -60,6 +66,8 @@ export type TourismEventDto = {
   data: Prisma.JsonValue;
   byPatient: boolean;
   createdAt: string;
+  /** On "record_opened", for the patient. */
+  doctorName?: string | null;
   /** Staff only. */
   actorUserId?: string | null;
   actorName?: string | null;
@@ -369,8 +377,10 @@ export async function getTourismCase(
         caseId,
         ...(access.seesStaffEvents ? {} : { visibility: "PATIENT" as const }),
         ...(access.actor ? {} : { type: { in: MEMBER_EVENTS } }),
+        // Which record was opened, and when, is between the patient and the doctor.
+        ...(access.actor === "staff" ? { type: { not: "record_opened" } } : {}),
       },
-      include: { actor: { select: { name: true } } },
+      include: { actor: { select: TOURISM_DOCTOR_NAME } },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
     loadPeople(db, row),
@@ -384,6 +394,9 @@ export async function getTourismCase(
       data: e.data,
       byPatient: e.actorUserId === row.patientUserId,
       createdAt: e.createdAt.toISOString(),
+      ...(e.type === "record_opened"
+        ? { doctorName: tourismDoctorName(e.actor) }
+        : {}),
       ...(access.seesStaffEvents
         ? {
             actorUserId: e.actorUserId,

@@ -10,6 +10,7 @@ import { HealthRecordBoard } from "@/components/engagement/health-record-board";
 import { HealthFactsCard } from "@/components/prescriptions/health-facts-card";
 import { LabValuesBoard } from "@/components/engagement/lab-values-board";
 import { DoctorReviewsPanel } from "@/components/engagement/report-reviews";
+import { LiveSharingCard } from "@/components/tourism/live-sharing-card";
 
 async function Content() {
   const { t } = await getTranslator();
@@ -30,6 +31,7 @@ async function Content() {
   return (
     <>
       <PageHeader className="uv-fade-up" title={t("engage.healthRecord")} description={t("engage.healthRecordHint")} />
+      <LiveSharingCard userId={ctx.me.user.id} />
       {ctx.roles.includes("PATIENT") ? <HealthFactsCard /> : null}
       {ctx.roles.includes("PATIENT") ? <DoctorReviewsPanel /> : null}
       <HealthRecordBoard family={family} />

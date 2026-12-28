@@ -1,7 +1,11 @@
+import { cache } from "react";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getLabsConfig, getOffersConfig, getSimpleMode, getTourismConfig, canBeTourismCoordinator, isLabStaff } from "@docbook/business-logic";
+import { getLabsConfig, getOffersConfig, getSimpleMode, getTourismConfig, canBeTourismCoordinator, hasTourismRecords, isLabStaff } from "@docbook/business-logic";
 import type { NavArea, NavFeature } from "@/components/layout/nav-config";
+
+/** One lookup per request: the header and the side menu both ask. */
+const sharesTourismRecords = cache((userId: string) => hasTourismRecords(prisma, userId).catch(() => false));
 
 /** Feature-flagged nav entries that are switched on in Settings (and apply to this user). */
 export async function loadNavFeatures(area: NavArea = "patient", userId: string | null = null): Promise<NavFeature[]> {
@@ -15,7 +19,10 @@ export async function loadNavFeatures(area: NavArea = "patient", userId: string 
     on.push("tourismDesk");
   }
   if (area === "admin" || area === "coordinator") return on;
-  const labs = await getLabsConfig(prisma).catch(() => null);
+  const [labs, sharedRecords] = await Promise.all([
+    getLabsConfig(prisma).catch(() => null),
+    tourism && area === "doctor" && userId ? sharesTourismRecords(userId) : false,
+  ]);
   if (area === "patient") {
     const c = await getOffersConfig(prisma).catch(() => null);
     if (c?.carePlansEnabled) on.push("carePlans");
@@ -25,6 +32,7 @@ export async function loadNavFeatures(area: NavArea = "patient", userId: string 
     if (userId && (await getSimpleMode(prisma, userId).catch(() => null))?.on) on.push("simple");
   } else if (area === "doctor") {
     if (labs?.reachEnabled) on.push("reach");
+    if (sharedRecords) on.push("tourismRecords");
   } else if (area === "clinic") {
     if (labs?.labsEnabled && userId && (await isLabStaff(prisma, userId).catch(() => false))) on.push("labPortal");
   }

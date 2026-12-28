@@ -69,10 +69,11 @@ export function TripTimeline({ events, t, mine = false }: { events: TourismEvent
       {[...events].reverse().map((e) => {
         const to = e.type === "status_changed" ? (e.data as { to: TourismStatus }).to : null;
         const look = to ? TOURISM_STATUS_LOOK[to] : null;
-        const label = to ? t("tourism.event.status_changed", { status: t(`tourism.status.${to}`) }) : t(`tourism.event.${e.type as TourismEventType}`);
+        const label = to ? t("tourism.event.status_changed", { status: t(`tourism.status.${to}`) }) : t(`tourism.event.${e.type as TourismEventType}`, { name: e.doctorName ?? t("tourism.consent.aDoctor") });
         // Staff see names, the patient "you" or the team, a helper nobody.
         const who = e.actorUserId !== undefined ? e.actorName : mine ? t(e.byPatient ? "tourism.byYou" : "tourism.byTeam") : null;
-        const helper = mine && !e.byPatient && e.type.startsWith("member_");
+        // Done by a helper or a doctor, not by the team.
+        const other = mine && !e.byPatient && (e.type.startsWith("member_") || e.type === "record_opened");
         return (
           <li key={e.id} className="flex items-start gap-2.5 text-sm">
             <span className={`mt-1.5 size-2 shrink-0 rounded-full ${look ? "bg-brand" : "bg-border"}`} aria-hidden />
@@ -83,7 +84,7 @@ export function TripTimeline({ events, t, mine = false }: { events: TourismEvent
               </span>
               <span className="block text-xs text-muted-foreground tabular-nums">
                 {formatDateTime(e.createdAt)}
-                {who && !helper ? ` · ${who}` : ""}
+                {who && !other ? ` · ${who}` : ""}
               </span>
             </span>
           </li>

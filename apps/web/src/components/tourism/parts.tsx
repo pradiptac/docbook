@@ -165,6 +165,7 @@ const ERROR_KEY: Partial<Record<string, MessageKey>> = {
   RATE_LIMITED: "tourism.eRate",
   INVALID_STATE: "tourism.eChanged",
   VALIDATION_ERROR: "tourism.eCheck",
+  ALREADY_SHARED: "tourism.consent.already",
 };
 
 export type TourismResult<R> = { ok: true; data: R } | { ok: false; code: string; message: string };

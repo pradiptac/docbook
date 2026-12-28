@@ -25,6 +25,7 @@ export type TourismEventData = {
   note_added: { noteId: string };
   consent_granted: { grantId: string };
   consent_revoked: { grantId: string };
+  record_opened: { grantId: string; recordId: string };
   details_erased: Record<string, never>;
 };
 export type TourismEventType = keyof TourismEventData;
@@ -59,6 +60,60 @@ export async function recordTourismEvent<T extends TourismEventType>(
       entityType: "tourism_case",
       entityId: input.caseId,
       metadata: input.data,
+    },
+  });
+}
+
+/** For events by a doctor: the name patients see on their profile. */
+export const TOURISM_DOCTOR_NAME = {
+  name: true,
+  doctorProfile: { select: { displayName: true } },
+} satisfies Prisma.UserSelect;
+
+export function tourismDoctorName(
+  actor: { name: string; doctorProfile: { displayName: string | null } | null } | null,
+): string | null {
+  return actor?.doctorProfile?.displayName?.trim() || actor?.name || null;
+}
+
+/**
+ * A doctor opened a shared record. Once per doctor, record, consent and IST
+ * day: the event id is made of them, so a second one changes nothing.
+ */
+export async function recordTourismOpening(
+  tx: Prisma.TransactionClient,
+  input: {
+    caseId: string;
+    doctorUserId: string;
+    grantId: string;
+    recordId: string;
+  },
+  now: Date,
+): Promise<void> {
+  const { caseId, doctorUserId, grantId, recordId } = input;
+  const data: TourismEventData["record_opened"] = { grantId, recordId };
+  const { count } = await tx.tourismCaseEvent.createMany({
+    data: [
+      {
+        id: `open:${istDateString(now)}:${grantId}:${recordId}:${doctorUserId}`,
+        caseId,
+        actorUserId: doctorUserId,
+        type: "record_opened" satisfies TourismEventType,
+        data,
+        visibility: "PATIENT",
+        createdAt: now,
+      },
+    ],
+    skipDuplicates: true,
+  });
+  if (count === 0) return;
+  await tx.auditLog.create({
+    data: {
+      actorId: doctorUserId,
+      action: "tourism_case.record_opened",
+      entityType: "tourism_case",
+      entityId: caseId,
+      metadata: data,
     },
   });
 }

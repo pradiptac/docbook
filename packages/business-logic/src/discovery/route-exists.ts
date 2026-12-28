@@ -41,7 +41,7 @@ export const STATIC_SIBLINGS: Record<string, readonly string[]> = {
   doctor: [
     "account", "analytics", "announcements", "api-keys", "appointments", "assistants", "articles", "associations", "booking-widget",
     "consult", "earnings", "feedback", "handouts", "insights", "instant", "messages", "oauth-clients", "older-patients", "opinions", "quit-support", "breathing", "mood-sleep", "sugar-care", "joint-care", "outcomes", "patients",
-    "diet", "events", "exercises", "prep", "prescriptions", "procedures", "programs", "questions", "queue", "quick-replies", "reach", "recall", "referrals", "refills", "report-reviews", "reviews", "schedule-exceptions", "settings", "share", "slots",
+    "diet", "events", "exercises", "prep", "prescriptions", "procedures", "programs", "questions", "queue", "quick-replies", "reach", "recall", "referrals", "refills", "report-reviews", "reviews", "schedule-exceptions", "settings", "share", "shared-records", "slots",
     "subscription", "telemedicine", "thank-you-notes", "tips", "challenges", "webhooks", "week", "year",
   ],
   clinic: [
@@ -90,7 +90,7 @@ export function publicRouteFor(pathname: string, search?: URLSearchParams | null
   // Health checkups are lab packages: the page exists only while labs are on.
   if (pathname === "/health-checkups" || pathname === "/health-checkups/") return { kind: "labsIndex" };
   // Medical tourism: signed-in pages that exist only while it is switched on.
-  if (/^\/(patient\/medical-tourism|coordinator\/tourism)(\/|$)/.test(pathname)) return { kind: "tourism" };
+  if (/^\/(patient\/medical-tourism|coordinator\/tourism|doctor\/shared-records)(\/|$)/.test(pathname)) return { kind: "tourism" };
   let m = ONE.exec(pathname);
   if (m) {
     const section = m[1] as keyof typeof ONE_KIND;
