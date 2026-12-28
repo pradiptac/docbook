@@ -14,7 +14,12 @@ import {
   type TourismAccess,
   type TourismAccessRole,
 } from "./access";
-import { assertTourismOn } from "./config";
+import {
+  assertTourismOn,
+  getTourismIntake,
+  isTourismCityOpen,
+  type TourismIntake,
+} from "./config";
 import {
   auditTourismView,
   recordTourismEvent,
@@ -287,6 +292,28 @@ function readCaseInput(
   };
 }
 
+function requireOpenCity(intake: TourismIntake, city: string | null) {
+  // "Not sure yet" stays possible: the coordinator then helps to choose.
+  if (city && !isTourismCityOpen(intake, city)) {
+    throw new AuthorizationError(
+      "CITY_NOT_OPEN",
+      'We do not take requests for this city yet. Choose another city, or "Not sure yet".',
+      409,
+    );
+  }
+}
+
+const countOpenCases = (db: PrismaClient | Prisma.TransactionClient) =>
+  db.tourismCase.count({
+    where: { status: { notIn: [...TOURISM_TERMINAL_STATUSES] } },
+  });
+
+/** For the pages: whether a new request would be refused because of the limit. */
+export async function isTourismIntakeFull(db: PrismaClient): Promise<boolean> {
+  const { maxOpenCases } = await getTourismIntake(db);
+  return maxOpenCases !== null && (await countOpenCases(db)) >= maxOpenCases;
+}
+
 /** A patient asks for themselves only, so the case is always the caller's. */
 export async function createTourismCase(
   db: PrismaClient,
@@ -296,6 +323,8 @@ export async function createTourismCase(
 ): Promise<TourismCaseDto> {
   await assertTourismOn(db);
   const data = readCaseInput(input, now);
+  const intake = await getTourismIntake(db);
+  requireOpenCity(intake, data.destinationCity);
   const id = await db.$transaction(async (tx) => {
     // One at a time per patient, so the count below holds.
     await lockKey(tx, `tourism-case:${patientUserId}`);
@@ -311,6 +340,17 @@ export async function createTourismCase(
         `You already have ${TOURISM_MAX_OPEN_CASES} open trip requests. Cancel one before you start another.`,
         409,
       );
+    }
+    if (intake.maxOpenCases !== null) {
+      // One at a time for everybody, so two last places cannot both be given.
+      await lockKey(tx, "tourism-intake");
+      if ((await countOpenCases(tx)) >= intake.maxOpenCases) {
+        throw new AuthorizationError(
+          "INTAKE_FULL",
+          "We are helping as many patients as we can right now. Please try again in a few days.",
+          409,
+        );
+      }
     }
     const row = await tx.tourismCase.create({
       data: {
@@ -343,12 +383,16 @@ export async function updateTourismCase(
 ): Promise<TourismCaseDto> {
   const { access } = await requireTourismAccess(db, patientUserId, caseId);
   if (access.actor !== "patient") denyTourismAction();
+  const intake = await getTourismIntake(db);
   await db.$transaction(async (tx) => {
     await lockOpenTourismCase(tx, caseId);
     const saved = await tx.tourismCase.findUniqueOrThrow({
       where: { id: caseId },
     });
     const data = readCaseInput(input, now, saved);
+    if (data.destinationCity !== saved.destinationCity) {
+      requireOpenCity(intake, data.destinationCity);
+    }
     const keys = Object.keys(data) as (keyof typeof data)[];
     if (keys.every((k) => String(data[k]) === String(saved[k]))) return;
     await tx.tourismCase.update({ where: { id: caseId }, data });
@@ -767,7 +811,12 @@ export async function changeTourismCaseStatus(
   db: PrismaClient,
   actorUserId: string,
   caseId: string,
-  input: { to: TourismStatus; closureReason?: string | null },
+  input: {
+    to: TourismStatus;
+    closureReason?: string | null;
+    /** The refund shown before cancelling. Older apps do not send it. */
+    cancelRefundPaise?: number | null;
+  },
   now = new Date(),
 ): Promise<TourismCaseDto> {
   const { row, access } = await requireTourismAccess(db, actorUserId, caseId);
@@ -824,7 +873,12 @@ export async function changeTourismCaseStatus(
       refund = await settleTourismFee(
         tx,
         caseId,
-        { from: stage, to, byStaff: access.actor === "staff" },
+        {
+          from: stage,
+          to,
+          byStaff: access.actor === "staff",
+          seenPaise: input.cancelRefundPaise,
+        },
         now,
       );
     }

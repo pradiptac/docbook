@@ -41,6 +41,8 @@ export * from "./clinics/opd-counters";
 export * from "./clinics/domains";
 export * from "./clinics/promo-templates";
 export * from "./privacy/service";
+export * from "./privacy/admin";
+export { ERASURE_BLOCKERS } from "./privacy/blockers";
 export * from "./schedules/service";
 export * from "./notifications/whatsapp-inbound";
 export * from "./webhooks/sla";

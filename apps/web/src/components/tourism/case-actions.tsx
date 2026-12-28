@@ -48,7 +48,7 @@ export function TripActions({
     if (!ok) return;
     setBusy(true);
     setError(null);
-    const res = await callTourism(t, "POST", `cases/${caseId}/status`, { to });
+    const res = await callTourism(t, "POST", `cases/${caseId}/status`, { to, ...(to === "CANCELLED" ? { cancelRefundPaise: feeBackPaise } : {}) });
     setBusy(false);
     if (!res.ok) setError(res.message);
     router.refresh();

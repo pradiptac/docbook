@@ -8,6 +8,6 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   const { id } = await ctx.params;
   return tourismRoute(
     async (userId) => ({ case: await changeTourismCaseStatus(prisma, userId, id, await tourismBody(request, tourismStatusSchema)) }),
-    { limit: { key: "status", perHour: 120 } },
+    { inPerson: true, limit: { key: "status", perHour: 120 } },
   );
 }

@@ -20,6 +20,6 @@ export async function POST(request: Request, ctx: Ctx) {
       // In the fragment, so it reaches no server log, Referer or analytics.
       return { id: link.id, expiresAt: link.expiresAt, path: `/invite/trip#${link.token}` };
     },
-    { status: 201, limit: { key: "link", perHour: 10 } },
+    { status: 201, inPerson: true, limit: { key: "link", perHour: 10 } },
   );
 }

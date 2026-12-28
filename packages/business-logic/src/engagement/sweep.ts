@@ -1,4 +1,5 @@
 import { sendYearInReview } from "./year";
+import { clearExpiredDataCopies } from "../privacy/service";
 import { sendCarePoints } from "./care-points";
 import { sendNoShowGuard } from "./no-show";
 import { sendReferralNudges } from "./referrals";
@@ -119,6 +120,8 @@ export async function runEngagementSweep(
     ["tourismFeeRefunds", async (d, n) => ({ tourismFeeRefunds: await sweepTourismFeeRefunds(d, n) })],
     // Medical tourism: open requests, trip dates, plan and booking changes. Nothing while it is off.
     ["tourismNotes", async (d, n) => sendTourismNotes(d, n)],
+    // Prepared data copies nobody can download any more. Never erases an account.
+    ["dataCopies", async (d, n) => ({ dataCopiesCleared: await clearExpiredDataCopies(d, n) })],
     ...extraSteps.map((s, i) => [`step${i}`, s] as [string, SweepStep]),
   ];
   for (const [name, step] of steps) {

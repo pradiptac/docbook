@@ -110,7 +110,14 @@ export async function inviteTourismMember(
           skipDuplicates: true,
         })
       ).count;
-    if (!added) return; // Already invited or accepted.
+    if (!added) {
+      // Asked again before an answer: the last choice counts. Accepted: no change.
+      await tx.tourismCaseMember.updateMany({
+        where: { ...key, state: "INVITED" },
+        data: { role, seesDocuments },
+      });
+      return;
+    }
     const member = await tx.tourismCaseMember.findUniqueOrThrow({
       where: { caseId_userId: key },
       select: { id: true },

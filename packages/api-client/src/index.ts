@@ -1594,6 +1594,11 @@ export function createApiClient(options: ApiClientOptions) {
       return request<{ requests: PrivacyRequestDto[] }>("/api/v1/privacy/requests");
     },
 
+    /** Address of a prepared data copy (JSON file). Signed-in owner only. */
+    dataCopyUrl(id: string) {
+      return `${baseUrl}/api/v1/privacy/requests/${encodeURIComponent(id)}/download`;
+    },
+
     async requestDataExport() {
       return request<PrivacyRequestDto>("/api/v1/privacy/export", { method: "POST" });
     },
@@ -2415,6 +2420,8 @@ export type PrivacyRequestDto = {
   type: "EXPORT" | "ERASURE" | (string & {});
   status: string;
   completedAt?: string | null;
+  /** Until when a data copy can be downloaded; null: nothing to download. */
+  availableUntil?: string | null;
   createdAt: string;
 };
 

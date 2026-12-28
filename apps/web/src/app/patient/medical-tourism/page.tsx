@@ -7,6 +7,7 @@ import {
   getMyTourismPartner,
   getTourismPartnerTypes,
   isTourismCaseOpen,
+  isTourismIntakeFull,
   listMyTourismCases,
   listMyTourismInvitations,
   TOURISM_MAX_OPEN_CASES,
@@ -15,7 +16,7 @@ import {
 import type { MessageKey } from "@docbook/i18n";
 import { PatientPage } from "@/components/layout/patient-page";
 import { TripInvitations } from "@/components/tourism/invitations";
-import { TourismCard, TourismNotices, TourismStatusPill, TOURISM_STATUS_LOOK, travelWindow } from "@/components/tourism/parts";
+import { TourismCard, TourismIntakeFull, TourismNotices, TourismStatusPill, TOURISM_STATUS_LOOK, travelWindow } from "@/components/tourism/parts";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, formatDateKey } from "@/lib/format-ist";
 import { HUE_TILE } from "@/lib/hues";
@@ -31,11 +32,12 @@ async function Content() {
   const ctx = await requireTourismUser("/patient/medical-tourism");
   const { t } = await getTranslator();
   const userId = ctx.me.user.id;
-  const [cases, invitations, business, partnerTypes] = await Promise.all([
+  const [cases, invitations, business, partnerTypes, intakeFull] = await Promise.all([
     listMyTourismCases(prisma, userId),
     listMyTourismInvitations(prisma, userId),
     getMyTourismPartner(prisma, userId),
     getTourismPartnerTypes(prisma),
+    isTourismIntakeFull(prisma),
   ]);
   const own = cases.filter((c) => c.myRole === "PATIENT");
   const helping = cases.filter((c) => c.myRole === "MEMBER");
@@ -92,7 +94,8 @@ async function Content() {
 
   return (
     <>
-      <PageHeader className="uv-fade-up" title={t("tourism.title")} description={t("tourism.intro")} actions={own.length && !full ? start : undefined} />
+      <PageHeader className="uv-fade-up" title={t("tourism.title")} description={t("tourism.intro")} actions={own.length && !full && !intakeFull ? start : undefined} />
+      {intakeFull && !full ? <TourismIntakeFull t={t} /> : null}
       {invitations.length ? <TripInvitations invitations={invitations} /> : null}
       {own.length ? (
         <section className="flex flex-col gap-3" aria-labelledby="trip-own">
@@ -141,7 +144,7 @@ async function Content() {
             </ul>
           </div>
         </div>
-        {own.length ? null : <div className="flex">{start}</div>}
+        {own.length || intakeFull ? null : <div className="flex">{start}</div>}
       </TourismCard>
       <TourismNotices t={t} />
       {business || partnerTypes.length ? (

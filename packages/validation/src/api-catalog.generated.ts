@@ -1574,6 +1574,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/privacy-requests",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: open requests for a data copy or an erasure, oldest first, and the last closed ones. Never the copy itself."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/privacy-requests/{id}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: prepare the data copy, or erase the account for good (with `confirm: \"ERASE\"`). 409 with the reason when the account still has duties or open work."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/qualifications",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -2044,6 +2066,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "SUPER_ADMIN"
     ],
     "summary": "Super Admin: send a failed coordination fee refund again, or record that it did go back. Works with medical tourism off."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/tourism-report",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: how medical travel goes (?days=7|30|90|365), trips that need attention and what is ready. Counts and case numbers only."
   },
   {
     "method": "GET",
@@ -9071,7 +9104,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "Create erasure"
+    "summary": "Ask to erase my data. A Super Admin looks at it; nothing is erased by itself."
   },
   {
     "method": "POST",
@@ -9080,7 +9113,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "Export privacy"
+    "summary": "Ask for a copy of my data. An open request is returned, not repeated."
   },
   {
     "method": "GET",
@@ -9090,6 +9123,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "List or read requests"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/privacy/requests/{id}/download",
+    "area": "Privacy",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Download my prepared data copy (JSON file). For 7 days, and only for the person it is about."
   },
   {
     "method": "GET",
@@ -9710,7 +9752,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "access": "Signed-in session",
     "kind": "session",
     "roles": [],
-    "summary": "Choices for the trip request form: cities with verified doctors or clinics, languages and limits."
+    "summary": "Choices for the trip request form: cities open for new requests (with verified doctors or clinics), languages and limits."
   },
   {
     "method": "GET",

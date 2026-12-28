@@ -463,6 +463,8 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "reach.slots_per_page": "Sponsored cards on one results page",
   "wellness.enabled": "Wellness reminders (water, movement, checkup)",
   "tourism.enabled": "Medical tourism",
+  "tourism.pilot_cities": "Medical tourism: cities open for new requests",
+  "tourism.max_open_cases": "Medical tourism: most open trips at a time",
   "tourism.partner_travel_agent": "Travel partners: travel agents",
   "tourism.partner_hotel": "Travel partners: hotels and guest houses",
   "tourism.partner_transport": "Travel partners: transport",
@@ -523,6 +525,7 @@ export const BRANDING_ASSET_FIELD_KEYS = new Set([
 
 /** Shown as input placeholders. Keep aligned with OPENAI_DEFAULT_* in business-logic. */
 export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
+  "tourism.max_open_cases": "for example 20",
   "tourism.fee_amount": "2500",
   "tourism.fee_refund_new": "0 to 100",
   "tourism.fee_refund_planning": "0 to 100",
@@ -603,6 +606,8 @@ export const SETTINGS_FIELD_HINTS: Record<string, string> = {
   "join.clinic_stats": "Up to 3. Only use figures that are true for every new sign-up.",
   "join.clinic_chips": "Up to 5 short points, shown with a tick.",
   "sms.brand_name": "Blank keeps \"Docbook\", the wording SMS were first sent with. Change it to DoctorX only after your SMS operator approves templates with the new name, or login codes may be blocked.",
+  "tourism.pilot_cities": "Choose none to open every city. Trips that exist carry on. Patients can always say they are not sure yet. The list has the cities with a verified doctor or clinic.",
+  "tourism.max_open_cases": "New requests stop at this number until a trip is closed or cancelled. Leave it blank for no limit; 0 stops new requests. Trips that exist carry on.",
   "tourism.enabled": "Turning it on shows patients the travel for care page and opens the coordinator desk. Patients can then share chosen health records with a verified doctor, or with all verified doctors of a clinic, for up to 180 days; coordinators and admins cannot open them. Coordinators can write requests to verified doctors, clinics and partner labs; nothing is sent until the patient agrees, and providers answer with an estimate the patient can compare and choose. Patients then book on the normal pages and pay the provider as usual. Travel businesses can apply, and you approve them under Travel partners; uploaded proof documents are not scanned for viruses. Coordinators can write to approved partners; nothing is sent until the patient agrees, and patients choose a quote and pay the partner directly. Each trip has a plan with dates and times. Turning it off closes the shared files and hides requests, estimates, quotes and trip plans at once; bookings are not affected, and patients can still see and stop their record sharing. Patients are asked for a DoctorX coordination fee only after you fill in the fee settings below. Keep it off until your coordinators are ready.",
   "tourism.partner_travel_agent": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",
   "tourism.partner_hotel": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",

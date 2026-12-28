@@ -485,7 +485,7 @@ describe("sharing", () => {
     await db.inAppNotification.deleteMany({ where: { userId: { in: userIds } } });
     const { c, listed } = await setup();
     await grantTourismConsent(db, patient, c.id, input([listed], toClinic()));
-    const items = await db.inAppNotification.findMany({ where: { userId: { in: userIds } } });
+    const items = await db.inAppNotification.findMany({ where: { userId: { in: userIds }, href: { not: "/admin/privacy-requests" } } });
     expect(items.map((i) => [i.userId, i.href]).sort()).toEqual(
       [doctor.id, clinicDoctor.id].map((id) => [id, "/doctor/shared-records"]).sort(),
     );

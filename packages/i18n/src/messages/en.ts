@@ -2317,6 +2317,55 @@ export type MessageTree = {
     navReach: string;
     navWidget: string;
   };
+  privacyPage: {
+    title: string;
+    intro: string;
+    copyTitle: string;
+    copyBody: string;
+    copyNot: string;
+    copyAsk: string;
+    copyAsked: string;
+    copySent: string;
+    ready: string;
+    over: string;
+    download: string;
+    private: string;
+    downloadFailed: string;
+    eraseTitle: string;
+    eraseBody: string;
+    eraseAsk: string;
+    eraseAsked: string;
+    eraseConfirmTitle: string;
+    eraseConfirmBody: string;
+    eraseYes: string;
+    keepData: string;
+    eraseSent: string;
+    removed: string;
+    removed1: string;
+    removed2: string;
+    removed3: string;
+    removed4: string;
+    removed5: string;
+    removed6: string;
+    kept: string;
+    kept1: string;
+    kept2: string;
+    kept3: string;
+    kept4: string;
+    requests: string;
+    none: string;
+    typeExport: string;
+    typeErasure: string;
+    received: string;
+    working: string;
+    done: string;
+    declined: string;
+    failed: string;
+    askedOn: string;
+    doneOn: string;
+    sendFailed: string;
+    back: string;
+  };
   tourism: {
     nav: string;
     title: string;
@@ -2410,8 +2459,11 @@ export type MessageTree = {
     eGeneric: string;
     eRate: string;
     eChanged: string;
+    eRefundChanged: string;
     eCheck: string;
     eTooManyCases: string;
+    eCityClosed: string;
+    intakeFull: string;
     eTooManyHelpers: string;
     eTooManyLinks: string;
     eIndianMobile: string;
@@ -3082,6 +3134,10 @@ export type MessageTree = {
     tourismDueBody: string;
     tourismApplicationTitle: string;
     tourismApplicationBody: string;
+    privacyRequestTitle: string;
+    privacyRequestBody: string;
+    dataCopyReadyTitle: string;
+    dataCopyReadyBody: string;
   };
 };
 
@@ -5426,6 +5482,55 @@ export const en: MessageTree = {
     navWidget: "Booking widget",
   },
   /** Text the server sends: push reminders and emails. */
+  privacyPage: {
+    title: "Privacy",
+    intro: "Your health data belongs to you. Ask for a copy, or ask us to erase it.",
+    copyTitle: "Get a copy of my data",
+    copyBody: "One file (JSON) with your details, family members, visits, prescriptions, readings, payments and invoices. We tell you in DoctorX when it is ready.",
+    copyNot: "Not in the file: the reports you uploaded (open them in your health records), chat messages, and diary and programme entries.",
+    copyAsk: "Ask for my copy",
+    copyAsked: "Your copy is being prepared",
+    copySent: "Request received. We will tell you in DoctorX when your copy is ready.",
+    ready: "Ready. You can download it until {date}.",
+    over: "This copy is no longer here. Ask for a new one if you need it.",
+    download: "Download my copy",
+    private: "The file has health details. Keep it in a safe place.",
+    downloadFailed: "We could not download your copy. Please try again.",
+    eraseTitle: "Erase my data",
+    eraseBody: "Our team checks every request. When it is done you are signed out, and it cannot be undone. Please finish or cancel open visits, lab bookings and plans first.",
+    eraseAsk: "Ask to erase my data",
+    eraseAsked: "Erasure requested",
+    eraseConfirmTitle: "Ask us to erase your data?",
+    eraseConfirmBody: "Once it is done you can no longer sign in, and we cannot bring anything back.",
+    eraseYes: "Yes, ask to erase",
+    keepData: "Keep my data",
+    eraseSent: "Request received. You will be signed out when it is done.",
+    removed: "What we remove",
+    removed1: "Your name, email, phone number, photo and sign-in",
+    removed2: "Names and birth dates of family members, your ABHA number and insurance policy details",
+    removed3: "Home addresses and phone numbers on visits, lab bookings and events",
+    removed4: "Your emergency card, shared links, caregiver access, saved doctors and reminders",
+    removed5: "Notices, emails and messages we sent you, and your newsletter",
+    removed6: "Your medical travel plans, and data copies we prepared",
+    kept: "What stays",
+    kept1: "Medical records: visits, prescriptions, uploaded reports, test results and doctors' notes",
+    kept2: "Payments, refunds and invoices, with the name on the invoice",
+    kept3: "Reviews, questions and messages you wrote. Your account name is no longer shown with them",
+    kept4: "A log of actions, needed for security",
+    requests: "Your requests",
+    none: "No requests yet.",
+    typeExport: "Copy of my data",
+    typeErasure: "Erase my data",
+    received: "Received",
+    working: "In progress",
+    done: "Done",
+    declined: "Declined",
+    failed: "Could not finish",
+    askedOn: "Asked on {date}",
+    doneOn: "Done on {date}",
+    sendFailed: "We could not send your request. Please try again.",
+    back: "Back to account",
+  },
   tourism: {
     nav: "Travel for care",
     title: "Travel for care",
@@ -5519,8 +5624,11 @@ export const en: MessageTree = {
     eGeneric: "Something went wrong. Please try again.",
     eRate: "Too many tries. Please wait an hour and try again.",
     eChanged: "This request has changed. The page now shows the latest version.",
+    eRefundChanged: "The amount you get back has changed. Nothing was cancelled. Please check the new amount and decide again.",
     eCheck: "Please check the details and try again.",
     eTooManyCases: "You have 3 open requests. Finish or cancel one to start another.",
+    eCityClosed: "New requests for this city are not open yet. Choose another city, or \"Not sure yet\" and a coordinator will help you.",
+    intakeFull: "We are helping as many patients as we can right now, so we cannot take a new request today. Please try again in a few days. Doctors and lab tests can be booked as usual.",
     eTooManyHelpers: "A trip can have up to 5 helpers.",
     eTooManyLinks: "You can have up to 5 open links. Withdraw one first.",
     eIndianMobile: "Enter a 10-digit Indian mobile number.",
@@ -6191,5 +6299,9 @@ export const en: MessageTree = {
     tourismDueBody: "Please answer, or say that you cannot help.",
     tourismApplicationTitle: "A travel partner application is waiting",
     tourismApplicationBody: "Open travel partners to check it.",
+    privacyRequestTitle: "A privacy request is waiting",
+    privacyRequestBody: "Open privacy requests to handle it.",
+    dataCopyReadyTitle: "Your data copy is ready",
+    dataCopyReadyBody: "Open Privacy to download it within 7 days.",
   },
 };

@@ -1,9 +1,12 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ClipboardList } from "lucide-react";
 import { prisma } from "@docbook/database";
 import {
   SETTINGS_DEFS,
+  TOURISM_PILOT_KEYS,
+  findTourismCities,
   getPlatformBranding,
   getSeoHealth,
   isSettingsCategory,
@@ -148,6 +151,7 @@ async function Content({
     ]);
     const branding =
       section === "general" ? await getPlatformBranding(prisma) : null;
+    const tourismCities = section === "labs" ? await findTourismCities(prisma) : null;
     const seoChecks =
       section === "seo"
         ? await getPlatformBranding(prisma).then(async (b) =>
@@ -174,7 +178,17 @@ async function Content({
           showTest={["email", "sms", "whatsapp", "payments", "ai", "storage"].includes(
             section,
           )}
+          choices={tourismCities ? { [TOURISM_PILOT_KEYS.cities]: tourismCities } : undefined}
         />
+        {section === "labs" ? (
+          <Link href="/admin/travel-report" className="uv-panel flex items-center gap-3 p-4 text-sm hover:shadow-med">
+            <ClipboardList className="size-5 shrink-0 text-hue-teal" aria-hidden />
+            <span className="min-w-0">
+              <span className="block font-medium">Medical travel report</span>
+              <span className="text-muted-foreground">What is ready before you switch it on, and how trips are going.</span>
+            </span>
+          </Link>
+        ) : null}
         {section === "storage" ? <StorageNotes /> : null}
         {section === "whatsapp" ? <WhatsAppRecentMessages /> : null}
         {section === "sms" ? (

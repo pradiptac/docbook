@@ -56,6 +56,8 @@ export const tourismStatusSchema = z.object({
     "CANCELLED",
   ]),
   closureReason: text(500),
+  /** The refund the person was shown before cancelling; null: no fee was paid. */
+  cancelRefundPaise: z.number().int().min(0).nullish(),
 });
 
 export const tourismInviteSchema = z.object({

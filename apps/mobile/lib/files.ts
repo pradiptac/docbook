@@ -1,6 +1,23 @@
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import { Platform } from "react-native";
 import { authClient } from "./auth-client";
+
+const openedFiles = () => new Directory(Paths.cache, "docbook-files");
+
+/**
+ * Deletes the files that were opened from the app: invoices, health records,
+ * data copies. Called when the app starts and when somebody signs out.
+ */
+export function clearOpenedFiles() {
+  if (Platform.OS === "web") return;
+  try {
+    const dir = openedFiles();
+    if (dir.exists) dir.delete();
+  } catch {
+    // The phone clears its cache itself when it needs the room.
+  }
+}
 
 /**
  * Downloads a signed-in file (invoice PDF, health record) into the cache and
@@ -9,7 +26,7 @@ import { authClient } from "./auth-client";
 export async function openSignedFile(url: string, fileName: string, mimeType?: string) {
   const cookie = await authClient.getCookie().catch(() => "");
   if (!cookie) throw new Error("Your session has ended. Please sign in again.");
-  const dir = new Directory(Paths.cache, "docbook-files");
+  const dir = openedFiles();
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
   const safe = fileName.replace(/[^\w.-]+/g, "_").slice(0, 80) || "file";
   const target = new File(dir, safe);

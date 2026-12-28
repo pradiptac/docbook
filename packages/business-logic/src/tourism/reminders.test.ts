@@ -543,7 +543,8 @@ describe("the tourism step of the sweep", () => {
         await real.patientMoment.count({ where: { userId: c.patientUserId } }),
       ).toBe(0);
       await sweep(ago(-DAY));
-      expect(await inbox(c.patientUserId)).toHaveLength(1);
+      // Their inbox was emptied, and nothing new is put in.
+      expect(await inbox(c.patientUserId)).toEqual([]);
     } finally {
       await real.userRole.create({
         data: { userId: coordinator, role: "TOURISM_COORDINATOR" },

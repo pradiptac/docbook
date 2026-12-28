@@ -13,12 +13,12 @@ export async function PATCH(request: Request, ctx: Ctx) {
       const { seesDocuments } = await tourismBody(request, tourismMemberAccessSchema);
       return setTourismMemberAccess(prisma, userId, id, memberId, seesDocuments);
     },
-    { limit: { key: "member", perHour: 60 } },
+    { inPerson: true, limit: { key: "member", perHour: 60 } },
   );
 }
 
 /** Remove a helper. Their access ends at once. */
 export async function DELETE(_request: Request, ctx: Ctx) {
   const { id, memberId } = await ctx.params;
-  return tourismRoute((userId) => removeTourismMember(prisma, userId, id, memberId));
+  return tourismRoute((userId) => removeTourismMember(prisma, userId, id, memberId), { inPerson: true });
 }

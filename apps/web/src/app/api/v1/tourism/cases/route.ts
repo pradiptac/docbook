@@ -12,6 +12,6 @@ export async function GET() {
 export async function POST(request: Request) {
   return tourismRoute(
     async (userId) => ({ case: await createTourismCase(prisma, userId, await tourismBody(request, tourismCaseSchema)) }),
-    { status: 201, limit: { key: "create", perHour: 10 } },
+    { status: 201, inPerson: true, limit: { key: "create", perHour: 10 } },
   );
 }

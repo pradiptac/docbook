@@ -5,6 +5,11 @@ import type {
 import { AuthorizationError } from "../authz/permissions";
 import { getSystemSetting } from "../settings/service";
 import { TOURISM_FEE_KEYS, validateTourismFeeSetting } from "./fee-settings";
+import {
+  readPilotCities,
+  TOURISM_PILOT_KEYS,
+  validateTourismPilotSetting,
+} from "./pilot-settings";
 
 /** Settings → Lab tests and reach. Off unless an admin saved exactly "true". */
 export const TOURISM_ENABLED_KEY = "tourism.enabled";
@@ -50,6 +55,38 @@ export async function getTourismPartnerTypes(
   );
   return TOURISM_PARTNER_TYPES.filter((_, i) => values[i]!.value !== "false");
 }
+
+export type TourismIntake = {
+  /** Null: every city is open. */
+  cities: string[] | null;
+  /** Null: no limit. 0: no new requests for now. */
+  maxOpenCases: number | null;
+};
+
+/** What new requests are limited to. Requests that exist are never touched. */
+export async function getTourismIntake(
+  db: PrismaClient,
+): Promise<TourismIntake> {
+  const [cities, max] = await Promise.all([
+    getSystemSetting(db, TOURISM_PILOT_KEYS.cities),
+    getSystemSetting(db, TOURISM_PILOT_KEYS.maxOpenCases),
+  ]);
+  const list = readPilotCities(cities.value);
+  const limit = max.value?.trim();
+  return {
+    cities: list.length ? list : null,
+    maxOpenCases:
+      limit &&
+      validateTourismPilotSetting(TOURISM_PILOT_KEYS.maxOpenCases, limit) ===
+        null
+        ? Number(limit)
+        : null,
+  };
+}
+
+export const isTourismCityOpen = (intake: TourismIntake, city: string) =>
+  intake.cities === null ||
+  intake.cities.some((c) => c.toLowerCase() === city.trim().toLowerCase());
 
 export type TourismFeeConfig = {
   amountPaise: number;

@@ -219,14 +219,14 @@ x-razorpay-signature: <HMAC hex>
 | Header | `x-razorpay-signature` (sandbox may also accept `x-docbook-signature`). |
 | Secret | `RAZORPAY_WEBHOOK_SECRET` (or `PAYMENT_WEBHOOK_SECRET` / default sandbox secret locally). |
 | Idempotency | Rows in `webhook_event` unique on `(provider, eventId)`. Duplicate deliveries return safely. |
-| Handled events | `payment.captured` and `payment.authorized` drive capture/activation; other types are recorded as `IGNORED`. |
+| Handled events | `payment.captured` drives capture/activation; `subscription.charged` renews care plans; `refund.processed` and `refund.failed` update a refund; other types are recorded as `IGNORED`. |
 | Trust model | Browser/Checkout success is **not** authoritative. Capture/activation follows verified webhook processing. |
 | Hardening (D-046) | Signature verified **before** `webhook_event` insert; stable `eventId` required (`payload.id` or `x-razorpay-event-id`); no `anon_*` fallbacks. |
 
 **Configure in Razorpay dashboard**
 
 1. URL: `https://{your-domain}/api/v1/payments/razorpay/webhook`
-2. Subscribe at least: `payment.captured` (and `payment.authorized` if used).
+2. Subscribe at least: `payment.captured`, `refund.processed` and `refund.failed` (and `subscription.charged` for care plans).
 3. Set the same webhook secret in DoctorX env.
 
 **Local / CI:** without Razorpay keys, sandbox provider is used; `POST /api/v1/payments/:id/simulate-capture` exists for tests and is rejected when live keys are configured.

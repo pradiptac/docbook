@@ -465,13 +465,28 @@ export async function markTourismFeePaid(
 export async function settleTourismFee(
   tx: Prisma.TransactionClient,
   caseId: string,
-  end: { from: TourismStage; to: "CANCELLED" | "CLOSED"; byStaff: boolean },
+  end: {
+    from: TourismStage;
+    to: "CANCELLED" | "CLOSED";
+    byStaff: boolean;
+    /** What the canceller was shown to come back; null: that no fee was paid. */
+    seenPaise?: number | null;
+  },
   now = new Date(),
 ): Promise<string | null> {
+  const same = (backPaise: number | null) => {
+    if (end.to !== "CANCELLED" || end.seenPaise === undefined) return;
+    if (end.seenPaise === backPaise) return;
+    conflict(
+      "REFUND_CHANGED",
+      "The amount you get back has changed. Nothing was cancelled. Please look at the new amount and decide again.",
+    );
+  };
   const fee = await tx.tourismFee.findFirst({
     where: { caseId, state: { in: ["PENDING", "PAID"] } },
     include: WITH_REFUNDS,
   });
+  if (fee?.state !== "PAID") same(null);
   if (!fee) return null;
   if (fee.state === "PENDING") {
     await voidFee(tx, fee.id);
@@ -481,7 +496,9 @@ export async function settleTourismFee(
   const stage = tourismFeeStage(end.from);
   const refundPct = end.byStaff ? 100 : shareAt(fee, stage);
   const refundDuePaise = shareOf(fee.totalPaise, refundPct);
-  const due = refundDuePaise > refundedOf(fee);
+  const left = Math.max(0, refundDuePaise - refundedOf(fee));
+  same(left);
+  const due = left > 0;
   await tx.tourismFee.update({
     where: { id: fee.id },
     data: {

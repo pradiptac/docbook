@@ -1702,6 +1702,10 @@ describe("export, erasure and deletion", () => {
       { title: "Museum", startZone: "Asia/Kolkata" },
     ]);
 
+    await db.tourismPartnerRequest.update({
+      where: { id },
+      data: { cannotReason: "Room for them is full", bookingReference: "R-1" },
+    });
     await erase(leaver);
     await expectGone(hotel.user, id);
     const left = await db.tourismPartnerRequest.findUniqueOrThrow({
@@ -1716,6 +1720,8 @@ describe("export, erasure and deletion", () => {
       language: null,
       message: null,
       accessibilityNeeds: null,
+      cannotReason: null,
+      bookingReference: null,
       sharedPhone: null,
       phoneSharedAt: null,
       questions: [],

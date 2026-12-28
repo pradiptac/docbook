@@ -2,9 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { ArrowLeft } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listPrivacyRequests } from "@docbook/business-logic";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
+import { PageHeader } from "@/components/ui/page-header";
+import { getTranslator } from "@/lib/i18n/server-t";
 import { requireAuthedUser } from "@/lib/api-auth";
 import { PrivacyClient } from "./privacy-client";
 
@@ -29,23 +32,15 @@ async function PrivacyContent() {
 
   const requests = await listPrivacyRequests(prisma, authed.userId);
 
+  const { t } = await getTranslator();
+
   return (
     <PageShell>
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">
-            Privacy
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Request a copy of your data or ask us to erase personal information
-            (DPDP).
-          </p>
-        </div>
-        <Link
-          href="/patient/account"
-          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-        >
-          Back to account
+      <div className="flex flex-col gap-5">
+        <PageHeader title={t("privacyPage.title")} description={t("privacyPage.intro")} />
+        <Link href="/patient/account" className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-primary underline-offset-4 hover:underline max-md:min-h-11">
+          <ArrowLeft className="size-4" aria-hidden />
+          {t("privacyPage.back")}
         </Link>
         <PrivacyClient initialRequests={requests} />
       </div>

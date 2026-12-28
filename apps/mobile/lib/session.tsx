@@ -14,6 +14,7 @@ import type { MeResponse, UserRole } from "@docbook/shared-types";
 import { ApiClientError } from "@docbook/api-client";
 import { api } from "./api";
 import { authClient } from "./auth-client";
+import { clearOpenedFiles } from "./files";
 import { registerForPushNotifications, unregisterPushToken } from "./push";
 import { clearOffline, setOfflineScope } from "./offline-store";
 import { resetOutbox, useOutboxSync } from "./outbox";
@@ -71,6 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Plan H3: saved copies and unsent changes belong to this account only.
     setOfflineScope(null);
     resetOutbox();
+    clearOpenedFiles();
     await clearOffline();
     await clearSessionCookieJar().catch(() => null);
   }, []);
@@ -157,6 +159,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Startup: never sign out just because the network is down.
   useEffect(() => {
     let cancelled = false;
+    // Health files opened last time do not stay on the phone.
+    clearOpenedFiles();
     (async () => {
       setLoading(true);
       try {

@@ -7,6 +7,6 @@ import { tourismBody, tourismRoute } from "@/lib/tourism-route";
 export async function POST(request: Request) {
   return tourismRoute(
     async (userId) => acceptTourismInviteLink(prisma, userId, (await tourismBody(request, tourismInviteTokenSchema)).token),
-    { limit: { key: "open-link", perHour: 30 } },
+    { inPerson: true, limit: { key: "open-link", perHour: 30 } },
   );
 }

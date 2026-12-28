@@ -66,7 +66,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           </span>
         }
         description={<span className="tabular-nums">{c.reference}</span>}
-        actions={own && open ? <TripActions caseId={c.id} next={c.nextStatuses} resumeTo={c.pausedFromStatus} feeBackPaise={fee?.cancelRefundPaise ?? null} /> : undefined}
+        actions={act && open ? <TripActions caseId={c.id} next={c.nextStatuses} resumeTo={c.pausedFromStatus} feeBackPaise={fee?.cancelRefundPaise ?? null} /> : undefined}
       />
       {own ? null : (
         <p className="rounded-2xl bg-hue-sky-soft px-4 py-3 text-sm">{t(c.summary !== null || c.treatmentInterest ? "tourism.memberHealth" : "tourism.memberIntro")}</p>
@@ -148,7 +148,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
             </TourismCard>
             {fee ? <FeeCard caseId={c.id} view={fee} act={act} /> : null}
             <div id="trip-helpers" className="scroll-mt-24">
-              <HelpersCard caseId={c.id} members={members} links={links} open={open} />
+              <HelpersCard caseId={c.id} members={members} links={links} open={act && open} />
             </div>
           </div>
         ) : null}
