@@ -42,11 +42,6 @@ const ALLOWED: Array<[file: string, text: string]> = [
     'Blank keeps \\"Docbook\\"',
   ],
   ["packages/database/prisma/seed.ts", "Docbook: appointment with"],
-  // Legal name on invoices, until the owner gives the registered one.
-  [
-    "packages/business-logic/src/invoices/seller.ts",
-    "Docbook Health Technologies",
-  ],
 ];
 
 function files(rel: string): string[] {

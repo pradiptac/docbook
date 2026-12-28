@@ -10,7 +10,7 @@ DoctorX is a doctor booking and care platform for India. Patients find doctors a
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.15.87**. |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.15.89**. |
 | Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.28.1** (Android versionCode **34**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
@@ -85,7 +85,7 @@ Signed-in patients use the patient portal at `/patient`. A patient can manage fa
 | Feedback | Rate a visit after it ends. | `/patient/feedback/[id]` | `feedback/[id]` | `/me/feedback/{id}` | #53 |
 | My reviews | Reviews you wrote for doctors and clinics. | `/patient/reviews` | `reviews` | `/reviews` | #25 |
 | My questions | Questions you asked in Health Q&A. | `/patient/questions` | — | `/questions/mine` | #71 |
-| Invoices | Download invoices for payments. | `/patient/invoices` | `invoices` | `/invoices`, `/invoices/{id}/pdf` | MVP |
+| Invoices | Download invoices for payments. The seller name, GSTIN, address, email and phone come from Admin → Settings → Payments & Billing. | `/patient/invoices` | `invoices` | `/invoices`, `/invoices/{id}/pdf` | MVP |
 | Insurance | Save insurance details; see which doctors accept your insurer. | `/patient/insurance` | Web view | `/me/insurance`, `/insurers` | #83 |
 | Notifications | Inbox of messages and alerts; choose how you are told. | `/notifications` | `inbox` tab, `notification-settings` | `/me/notifications`, `/me/notification-preferences` | #51 |
 

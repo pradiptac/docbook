@@ -379,6 +379,12 @@ export function validateSettingValue(
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
   if (key === "tourism.enabled") return v === "true" || v === "false" ? null : "Choose on or off.";
   if (key.startsWith("seo.")) return validateSeoSetting(key, v);
+  if (key === "payments.invoice_seller_gstin") {
+    return /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/i.test(v) ? null : "Enter the 15-character GSTIN, like 22AAAAA0000A1Z5.";
+  }
+  if (key === "payments.invoice_seller_email") {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : "Enter a full email address.";
+  }
   if (key === "payouts.gst_on_fee_percent") {
     return ["0", "5", "12", "18"].includes(v) ? null : "Choose 0, 5, 12 or 18 percent.";
   }
@@ -489,6 +495,9 @@ export const SETTINGS_DEFS = {
       key: "payments.invoice_seller_gstin",
       envFallback: "INVOICE_SELLER_GSTIN",
     },
+    { key: "payments.invoice_seller_address", envFallback: "INVOICE_SELLER_ADDRESS" },
+    { key: "payments.invoice_seller_email", envFallback: "INVOICE_SELLER_EMAIL" },
+    { key: "payments.invoice_seller_phone", envFallback: "INVOICE_SELLER_PHONE" },
     { key: "payouts.gst_on_fee_percent" },
     { key: "payouts.schedule_note" },
   ],

@@ -1,3 +1,7 @@
+import type { PrismaClient } from "@docbook/database";
+import { DEFAULT_PLATFORM_NAME } from "../settings/branding";
+import { getSystemSetting } from "../settings/service";
+
 export type InvoiceSeller = {
   name: string;
   gstin: string | null;
@@ -6,15 +10,30 @@ export type InvoiceSeller = {
   phone: string | null;
 };
 
-/** Platform seller block for tax invoices (env-configured). */
-export function getInvoiceSeller(): InvoiceSeller {
+/**
+ * Seller block for tax invoices, from admin settings (Payments & Billing).
+ * A blank setting uses the server's env value. The registered company name has
+ * no safe default, so without one the invoice shows the product name.
+ */
+export async function getInvoiceSeller(
+  db: PrismaClient,
+): Promise<InvoiceSeller> {
+  const read = async (field: string, env: string) =>
+    (
+      await getSystemSetting(db, `payments.invoice_seller_${field}`, env)
+    ).value?.trim() || null;
+  const [name, gstin, address, email, phone] = await Promise.all([
+    read("name", "INVOICE_SELLER_NAME"),
+    read("gstin", "INVOICE_SELLER_GSTIN"),
+    read("address", "INVOICE_SELLER_ADDRESS"),
+    read("email", "INVOICE_SELLER_EMAIL"),
+    read("phone", "INVOICE_SELLER_PHONE"),
+  ]);
   return {
-    name:
-      process.env.INVOICE_SELLER_NAME?.trim() ||
-      "Docbook Health Technologies",
-    gstin: process.env.INVOICE_SELLER_GSTIN?.trim() || null,
-    address: process.env.INVOICE_SELLER_ADDRESS?.trim() || null,
-    email: process.env.INVOICE_SELLER_EMAIL?.trim() || null,
-    phone: process.env.INVOICE_SELLER_PHONE?.trim() || null,
+    name: name ?? DEFAULT_PLATFORM_NAME,
+    gstin: gstin?.toUpperCase() ?? null,
+    address,
+    email,
+    phone,
   };
 }
