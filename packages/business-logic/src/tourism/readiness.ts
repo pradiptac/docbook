@@ -2,6 +2,7 @@ import { listManagedQueues, QUEUE_ENGAGEMENT } from "@docbook/queue";
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getPaymentsAvailability } from "../payments/provider";
+import { getIntegrationStatus } from "../settings/integration-keys";
 import { getSystemSetting } from "../settings/service";
 import { getStorageConfig } from "../storage/record-store";
 import { isTourismOps } from "./access";
@@ -199,7 +200,7 @@ export async function getTourismReadiness(
       "payments",
       fee ? "attention" : "optional",
       "Online payments",
-      "Not set up. The Razorpay keys must be set on the server; the ones saved in Settings are not used to take payments.",
+      "Not set up. Save the Razorpay key id, key secret and webhook secret together in Settings, or set all three on the server.",
       SETTINGS("payments"),
     );
   } else if (pay.provider === "sandbox") {
@@ -262,16 +263,16 @@ export async function getTourismReadiness(
     SETTINGS("storage"),
   );
 
-  const email = Boolean(
-    process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim(),
-  );
+  const mail = await getIntegrationStatus(db, "email");
+  // Keys on the server can lack a sender address; saved keys always have one.
+  const email = mail.source === "settings" || (mail.source === "server" && Boolean(process.env.EMAIL_FROM?.trim()));
   add(
     "email",
     email ? "ready" : "attention",
     "Email",
     email
-      ? "Set up."
-      : "Not ready. RESEND_API_KEY and EMAIL_FROM must be set on the server; the ones saved in Settings are not used to send. Trip notices do not use email, but sign-in and booking messages do.",
+      ? mail.message
+      : "Not ready. Save the Resend API key and From address together in Settings, or set RESEND_API_KEY and EMAIL_FROM on the server. Trip notices do not use email, but sign-in and booking messages do.",
     SETTINGS("email"),
   );
   const mode = process.env.PUSH_PROVIDER?.trim().toLowerCase();

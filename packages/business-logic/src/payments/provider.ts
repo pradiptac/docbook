@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { AuthorizationError } from "../authz/permissions";
+import { getIntegration } from "../settings/integration-keys";
 
 export type CreateOrderInput = {
   amountPaise: number;
@@ -53,6 +54,8 @@ export type CreateRecurringSubscriptionResult = {
 
 export type PaymentProvider = {
   name: string;
+  /** Publishable key of the account this provider talks to (Razorpay key id). */
+  publicKey?: string;
   createOrder(input: CreateOrderInput): Promise<CreateOrderResult>;
   createRefund(input: CreateRefundInput): Promise<CreateRefundResult>;
   /**
@@ -144,6 +147,7 @@ export function createRazorpayProvider(opts: {
 
   return {
     name: "razorpay",
+    publicKey: opts.keyId,
     async createOrder(input) {
       const res = await fetch("https://api.razorpay.com/v1/orders", {
         method: "POST",
@@ -294,17 +298,16 @@ export type PaymentsAvailability = {
 
 /** Non-throwing probe for UI gates (Pay buttons, subscription checkout). */
 export function getPaymentsAvailability(): PaymentsAvailability {
-  const keyId = process.env.RAZORPAY_KEY_ID?.trim() || null;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
-  if (keyId && keySecret && webhookSecret) {
+  const keys = getIntegration("razorpay").values;
+  if (keys.keyId) {
     return {
       available: true,
       provider: "razorpay",
-      publicKey: keyId,
+      publicKey: keys.keyId,
       message: null,
     };
   }
+  // Also when the saved keys are not read yet: never a sandbox on a live site.
   if (process.env.NODE_ENV === "production") {
     return {
       available: false,
@@ -322,15 +325,17 @@ export function getPaymentsAvailability(): PaymentsAvailability {
   };
 }
 
+/** Key the checkout page opens with: always from the account that made the order. */
+export function checkoutPublicKey(provider: PaymentProvider): string {
+  return provider.name === "razorpay" ? provider.publicKey || "razorpay" : "sandbox_key";
+}
+
 export function getPaymentProvider(): PaymentProvider {
-  const status = getPaymentsAvailability();
-  if (status.provider === "razorpay") {
-    return createRazorpayProvider({
-      keyId: process.env.RAZORPAY_KEY_ID!.trim(),
-      keySecret: process.env.RAZORPAY_KEY_SECRET!.trim(),
-      webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET!.trim(),
-    });
+  const { keyId, keySecret, webhookSecret } = getIntegration("razorpay").values;
+  if (keyId && keySecret && webhookSecret) {
+    return createRazorpayProvider({ keyId, keySecret, webhookSecret });
   }
+  const status = getPaymentsAvailability();
   if (!status.available) {
     throw new AuthorizationError(
       "PAYMENTS_UNAVAILABLE",

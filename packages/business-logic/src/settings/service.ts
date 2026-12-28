@@ -1,4 +1,5 @@
-import type { PrismaClient } from "@docbook/database";
+import type { Prisma, PrismaClient } from "@docbook/database";
+import { EMAIL_ADDRESS_RE, getEmailProvider } from "../notifications/provider";
 import { validateSeoSetting } from "../seo/validate";
 import {
   decryptWebhookSecret,
@@ -8,6 +9,12 @@ import { validateStorageSetting } from "../storage/record-store";
 import { validateTourismFeeSetting } from "../tourism/fee-settings";
 import { validateTourismPilotSetting } from "../tourism/pilot-settings";
 import { announceSettingChange, listenForSettingChanges } from "./invalidation";
+import {
+  getIntegrationStatus,
+  refreshIntegrationKeys,
+  type IntegrationName,
+  type IntegrationStatus,
+} from "./integration-keys";
 
 export type SettingSource = "database" | "environment" | "unset";
 
@@ -20,6 +27,8 @@ export type SettingFieldView = {
   isSecret: boolean;
   source: SettingSource;
   envFallback: string | null;
+  /** Set when the saved value has no effect, with the reason. */
+  unused?: string;
 };
 
 const cache = new Map<string, { at: number; value: string | null }>();
@@ -49,9 +58,9 @@ function dropLocal(key?: string | null) {
  * workers) to drop it too. Await it where the change must be visible
  * everywhere before replying.
  */
-export function bustSettingCache(key?: string): Promise<void> {
+export async function bustSettingCache(key?: string): Promise<void> {
   dropLocal(key);
-  return announceSettingChange(key);
+  await Promise.all([announceSettingChange(key), refreshIntegrationKeys(key)]);
 }
 
 function nonemptySetting(value: string | null | undefined): string | null {
@@ -169,8 +178,61 @@ export async function listSettingsByCategory(
   });
 }
 
-export async function upsertSystemSetting(
+/** Settings the running code reads only from the server; a saved value has no effect. */
+const SERVER_ONLY: Record<string, string> = {
+  "payments.platform_fee_bps": "PLATFORM_FEE_BPS",
+  "security.api_rate_limit": "API_RATE_LIMIT",
+  "security.api_rate_window_ms": "API_RATE_WINDOW_MS",
+  "security.oauth_access_token_ttl_sec": "OAUTH_ACCESS_TOKEN_TTL_SEC",
+};
+
+const CATEGORY_INTEGRATIONS: Record<string, IntegrationName[]> = {
+  payments: ["razorpay"],
+  email: ["email"],
+  sms: ["twilio", "dlt"],
+  whatsapp: ["twilio"],
+};
+
+/** The fields of a settings page, with what is really in use. */
+export async function getSettingsView(
   db: PrismaClient,
+  category: SettingsCategory,
+): Promise<{ fields: SettingFieldView[]; integrations: IntegrationStatus[] }> {
+  const [fields, integrations] = await Promise.all([
+    listSettingsByCategory(db, category, [...SETTINGS_DEFS[category]]),
+    Promise.all((CATEGORY_INTEGRATIONS[category] ?? []).map((name) => getIntegrationStatus(db, name))),
+  ]);
+  return {
+    integrations,
+    fields: fields.map((f) => {
+      const env = SERVER_ONLY[f.key];
+      if (env) return { ...f, unused: `Only ${env} on the server is used. A value saved here has no effect.` };
+      const group = integrations.find((g) => g.unusedKeys.includes(f.key));
+      if (!group) return f;
+      return {
+        ...f,
+        unused: group.source === "server" ? "Saved, but the server's keys are used." : "Saved, but not used until the set is complete.",
+      };
+    }),
+  };
+}
+
+/** Save several settings together: all or none, and no process sees half a set of keys. */
+export async function saveSettings(
+  db: PrismaClient,
+  inputs: Omit<Parameters<typeof upsertSystemSetting>[1], "deferBust">[],
+): Promise<void> {
+  await db.$transaction(
+    async (tx) => {
+      for (const input of inputs) await upsertSystemSetting(tx, { ...input, deferBust: true });
+    },
+    { timeout: 20_000 },
+  );
+  await Promise.all(inputs.map((input) => bustSettingCache(input.key)));
+}
+
+export async function upsertSystemSetting(
+  db: PrismaClient | Prisma.TransactionClient,
   input: {
     category: string;
     key: string;
@@ -180,6 +242,8 @@ export async function upsertSystemSetting(
     isSecret?: boolean;
     clearSecret?: boolean;
     actorId: string;
+    /** Inside a transaction: the caller calls bustSettingCache after the commit. */
+    deferBust?: boolean;
   },
 ) {
   const isSecret = Boolean(input.isSecret);
@@ -229,7 +293,7 @@ export async function upsertSystemSetting(
     },
   });
 
-  await bustSettingCache(input.key);
+  if (!input.deferBust) await bustSettingCache(input.key);
   return row;
 }
 
@@ -383,6 +447,9 @@ export function validateSettingValue(
   if (key.startsWith("tourism.fee_")) return validateTourismFeeSetting(key, v);
   if (key === "tourism.pilot_cities" || key === "tourism.max_open_cases") return validateTourismPilotSetting(key, v);
   if (key.startsWith("seo.")) return validateSeoSetting(key, v);
+  if (key === "email.from" || key === "email.reply_to") {
+    return EMAIL_ADDRESS_RE.test(v) ? null : "Enter an email address, or a name and address like DoctorX <care@example.com>.";
+  }
   if (key === "payments.invoice_seller_gstin") {
     return /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/i.test(v) ? null : "Enter the 15-character GSTIN, like 22AAAAA0000A1Z5.";
   }
@@ -661,103 +728,30 @@ export async function testSettingsCategory(
   input?: { to?: string },
 ): Promise<SettingsTestResult> {
   const started = Date.now();
-  const fields = await listSettingsByCategory(
-    db,
-    category,
-    [...SETTINGS_DEFS[category]],
-  );
 
-  if (category === "email") {
-    const from =
-      fields.find((f) => f.key === "email.from")?.value ||
-      process.env.EMAIL_FROM?.trim() ||
-      null;
-    const hasKey =
-      fields.find((f) => f.key === "email.resend_api_key")?.source !== "unset" ||
-      Boolean(process.env.RESEND_API_KEY?.trim());
-    if (!from) {
-      return {
-        ok: false,
-        latencyMs: Date.now() - started,
-        providerMessage: "EMAIL_FROM / email.from is not set.",
-      };
-    }
-    if (!hasKey) {
-      return {
-        ok: true,
-        latencyMs: Date.now() - started,
-        providerMessage: `Console provider ready (from=${from}). Set Resend API key for live send.`,
-      };
-    }
-    if (input?.to) {
-      const { getEmailProvider } = await import("../notifications/provider");
-      // Prefer DB-resolved values by temporarily not overriding env; provider still reads env.
-      // Hub saves to DB; live send still uses getEmailProvider until providers are wired to SystemSetting.
+  const groups = CATEGORY_INTEGRATIONS[category];
+  if (groups) {
+    const status = await getIntegrationStatus(db, groups[0]!);
+    const reply = (ok: boolean, providerMessage: string) => ({ ok, latencyMs: Date.now() - started, providerMessage });
+    if (status.source === "none") return reply(false, status.message);
+    if (category === "email" && input?.to) {
       try {
+        // Another process may have saved the keys a moment ago.
+        await refreshIntegrationKeys();
         const provider = getEmailProvider();
+        if (provider.name !== "resend") return reply(false, "Nothing was sent: the email keys are not loaded yet. Try again in a minute.");
         await provider.send({
           to: input.to,
           subject: "DoctorX settings test",
           text: "This is a test email from DoctorX admin settings.",
         });
-        return {
-          ok: true,
-          latencyMs: Date.now() - started,
-          providerMessage: `Sent via ${provider.name} to ${input.to}.`,
-        };
+        return reply(true, `Sent to ${input.to}. ${status.message}`);
       } catch (err) {
-        return {
-          ok: false,
-          latencyMs: Date.now() - started,
-          providerMessage:
-            err instanceof Error ? err.message : "Email send failed.",
-        };
+        return reply(false, err instanceof Error ? err.message : "Email send failed.");
       }
     }
-    return {
-      ok: true,
-      latencyMs: Date.now() - started,
-      providerMessage: `Email credentials present (from=${from}).`,
-    };
-  }
-
-  if (category === "sms" || category === "whatsapp") {
-    const required =
-      category === "sms"
-        ? ["sms.twilio_account_sid", "sms.twilio_auth_token", "sms.twilio_from"]
-        : ["whatsapp.from"];
-    const missing = required.filter(
-      (k) => fields.find((f) => f.key === k)?.source === "unset",
-    );
-    if (missing.length) {
-      return {
-        ok: false,
-        latencyMs: Date.now() - started,
-        providerMessage: `Missing: ${missing.join(", ")}.`,
-      };
-    }
-    return {
-      ok: true,
-      latencyMs: Date.now() - started,
-      providerMessage: `${category} credentials look configured (dry check).`,
-    };
-  }
-
-  if (category === "payments") {
-    const keyId = fields.find((f) => f.key === "payments.razorpay_key_id");
-    const secret = fields.find((f) => f.key === "payments.razorpay_key_secret");
-    if (keyId?.source === "unset" || secret?.source === "unset") {
-      return {
-        ok: false,
-        latencyMs: Date.now() - started,
-        providerMessage: "Razorpay key id/secret not set.",
-      };
-    }
-    return {
-      ok: true,
-      latencyMs: Date.now() - started,
-      providerMessage: "Razorpay credentials present (dry check).",
-    };
+    const next = category === "email" ? "Enter an address to send a real test email." : "The keys are all there; they were not tried with the provider.";
+    return reply(true, `${status.message} ${next}`);
   }
 
   if (category === "storage") {

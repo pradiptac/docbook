@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { MessageKey } from "@docbook/i18n";
@@ -63,7 +63,8 @@ export default function PrivacyScreen() {
   const isOpen = (type: string) =>
     rows.some(
       (r) =>
-        r.type === type && (r.status === "PENDING" || r.status === "PROCESSING"),
+        r.type === type &&
+        (r.status === "PENDING" || r.status === "PROCESSING"),
     );
   const copyOpen = isOpen("EXPORT");
   const eraseOpen = isOpen("ERASURE");
@@ -219,27 +220,48 @@ export default function PrivacyScreen() {
       >
         <RowGroup title={t("privacyPage.requests")}>
           {rows.map((r) => (
-            <ListRow
-              key={r.id}
-              icon={r.type === "EXPORT" ? "download-outline" : "trash-outline"}
-              title={t(
-                r.type === "EXPORT"
-                  ? "privacyPage.typeExport"
-                  : "privacyPage.typeErasure",
-              )}
-              subtitle={[
-                t("privacyPage.askedOn", { date: formatIst(r.createdAt) }),
-                r.completedAt &&
-                  t("privacyPage.doneOn", { date: formatIst(r.completedAt) }),
-                r.type === "EXPORT" &&
-                  r.status === "COMPLETED" &&
-                  !r.availableUntil &&
-                  t("privacyPage.over"),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              right={STATUS[r.status] ? t(STATUS[r.status]!) : r.status}
-            />
+            <Fragment key={r.id}>
+              <ListRow
+                icon={
+                  r.type === "EXPORT" ? "download-outline" : "trash-outline"
+                }
+                title={t(
+                  r.type === "EXPORT"
+                    ? "privacyPage.typeExport"
+                    : "privacyPage.typeErasure",
+                )}
+                subtitle={[
+                  t("privacyPage.askedOn", { date: formatIst(r.createdAt) }),
+                  r.completedAt &&
+                    r.status !== "REJECTED" &&
+                    t("privacyPage.doneOn", { date: formatIst(r.completedAt) }),
+                  r.type === "EXPORT" &&
+                    r.status === "COMPLETED" &&
+                    !r.availableUntil &&
+                    t("privacyPage.over"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                right={STATUS[r.status] ? t(STATUS[r.status]!) : r.status}
+              />
+              {r.status === "REJECTED" && r.completedAt ? (
+                <View
+                  style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 4 }}
+                >
+                  <Muted>
+                    {t("privacyPage.declinedOn", {
+                      date: formatIstDate(r.completedAt),
+                    })}
+                  </Muted>
+                  {r.declineReason ? (
+                    <Text style={{ color: colors.ink, fontSize: 15 }}>
+                      {r.declineReason}
+                    </Text>
+                  ) : null}
+                  <Muted>{t("privacyPage.askAgain")}</Muted>
+                </View>
+              ) : null}
+            </Fragment>
           ))}
         </RowGroup>
       </StateView>

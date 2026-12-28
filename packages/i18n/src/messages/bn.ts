@@ -2368,6 +2368,8 @@ export const bn: MessageTree = {
     failed: "শেষ করা যায়নি",
     askedOn: "{date} তারিখে চাওয়া",
     doneOn: "{date} তারিখে সম্পন্ন",
+    declinedOn: "{date} তারিখে প্রত্যাখ্যাত",
+    askAgain: "আপনি যেকোনো সময় আবার অনুরোধ করতে পারেন।",
     sendFailed: "আপনার অনুরোধ পাঠানো গেল না। আবার চেষ্টা করুন।",
     back: "অ্যাকাউন্টে ফিরুন",
   },
@@ -2420,6 +2422,7 @@ export const bn: MessageTree = {
     },
     newTitle: "নতুন ভ্রমণ অনুরোধ",
     newHint: "কয়েকটি ছোট প্রশ্ন। আপনি রাজি না হলে কিছুই বুক হয় না।",
+    onlyPatientForm: "শুধু রোগী নিজে ভ্রমণের অনুরোধ লিখতে বা বদলাতে পারেন। আপনি তাঁর অ্যাকাউন্টে আছেন, তাই ফর্ম দেখানো হচ্ছে না।",
     editTitle: "আপনার অনুরোধ বদলান",
     step: {
       care: "আপনার চিকিৎসা",
@@ -3143,5 +3146,7 @@ export const bn: MessageTree = {
     privacyRequestBody: "দেখতে গোপনীয়তার অনুরোধ খুলুন।",
     dataCopyReadyTitle: "আপনার তথ্যের কপি তৈরি",
     dataCopyReadyBody: "7 দিনের মধ্যে ডাউনলোড করতে গোপনীয়তা খুলুন।",
+    privacyDeclinedTitle: "আপনার গোপনীয়তা অনুরোধের উত্তর",
+    privacyDeclinedBody: "পড়তে গোপনীয়তা খুলুন।",
   },
 };

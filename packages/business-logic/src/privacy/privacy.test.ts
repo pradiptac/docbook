@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma as db } from "@docbook/database";
 import { ERASURE_BLOCKERS, erasureBlockers } from "./blockers";
 import {
+  declinePrivacyRequestAsAdmin,
   erasePrivacyRequest,
   listPrivacyRequestsForAdmin,
   preparePrivacyExport,
@@ -83,11 +84,13 @@ describe("a copy of my data", () => {
     const { id } = await requestDataExport(db, me);
     // Asked twice: still one request.
     expect((await requestDataExport(db, me)).id).toBe(id);
+    // Not an exact count: other test files run at the same time and their
+    // requests are told to this admin too.
     expect(
       await db.inAppNotification.count({
         where: { userId: admin, href: "/admin/privacy-requests" },
       }),
-    ).toBe(1);
+    ).toBeGreaterThan(0);
     await expect(readDataCopy(db, me, id)).rejects.toMatchObject({
       status: 404,
     });
@@ -143,6 +146,73 @@ describe("a copy of my data", () => {
     expect(
       await db.privacyRequest.findUniqueOrThrow({ where: { id } }),
     ).toMatchObject({ payload: null, status: "COMPLETED" });
+  });
+});
+
+describe("declining", () => {
+  const why = "We could not confirm that this account is yours.";
+
+  it("closes the request with a reason only its owner and the admins read, and lets them ask again", async () => {
+    const me = await mkUser("declined");
+    const other = await mkUser("reader");
+    for (const ask of [requestDataExport, requestDataErasure]) {
+      const { id } = await ask(db, me);
+      await expect(
+        declinePrivacyRequestAsAdmin(db, other, id, why),
+      ).rejects.toMatchObject({ status: 403 });
+      await declinePrivacyRequestAsAdmin(db, admin, id, why);
+      expect((await listPrivacyRequests(db, me))[0]).toMatchObject({
+        id,
+        status: "REJECTED",
+        declineReason: why,
+        availableUntil: null,
+      });
+      await expect(readDataCopy(db, me, id)).rejects.toMatchObject({
+        status: 404,
+      });
+      // Closed is closed: not declined twice, prepared or erased afterwards.
+      await expect(
+        declinePrivacyRequestAsAdmin(db, admin, id, why),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(
+        id && ask === requestDataExport
+          ? preparePrivacyExport(db, admin, id)
+          : erasePrivacyRequest(db, admin, id),
+      ).rejects.toMatchObject({ status: 409 });
+      expect((await ask(db, me)).id).not.toBe(id);
+      const audit = await db.auditLog.findMany({
+        where: { entityId: id, action: "privacy.request_declined" },
+      });
+      expect(audit).toHaveLength(1);
+      expect(JSON.stringify(audit)).not.toContain(why);
+    }
+    const notices = await db.inAppNotification.findMany({
+      where: { userId: me },
+    });
+    expect(notices).toHaveLength(2);
+    expect(JSON.stringify(notices)).not.toContain(why);
+    const { recent } = await listPrivacyRequestsForAdmin(db, admin);
+    expect(
+      recent.filter((r) => r.person?.id === me).map((r) => r.declineReason),
+    ).toEqual([why, why]);
+    expect(await listPrivacyRequests(db, other)).toEqual([]);
+  });
+
+  it("keeps the reason past the week, and removes it with the account", async () => {
+    const me = await mkUser("kept");
+    const { id } = await requestDataExport(db, me);
+    await declinePrivacyRequestAsAdmin(db, admin, id, why);
+    // Only this row is old, so the sweep leaves other copies alone.
+    await db.privacyRequest.update({
+      where: { id },
+      data: { completedAt: new Date(Date.now() - 30 * DAY) },
+    });
+    await clearExpiredDataCopies(db);
+    expect((await listPrivacyRequests(db, me))[0]?.declineReason).toBe(why);
+    await erase(me);
+    const rows = await db.privacyRequest.findMany({ where: { userId: me } });
+    expect(rows).toHaveLength(2);
+    expect(JSON.stringify(rows)).not.toContain(why);
   });
 });
 

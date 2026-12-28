@@ -25,9 +25,11 @@ DPDP Act and healthcare/credential rules require qualified legal review before p
 
 ## Data copies and erasure
 
-People ask on `/patient/privacy` (web and app). Every Super Admin gets a notice and handles the request at `/admin/privacy-requests`. No job erases anything. An admin who is signed in as somebody else can neither ask, download nor erase.
+People ask on `/patient/privacy` (web and app). Every Super Admin gets a notice and handles the request at `/admin/privacy-requests`. No job erases anything. An admin who is signed in as somebody else can neither ask, download, decline nor erase.
 
 **Copy.** "Prepare copy" stores one JSON file, which only the person can download, for 7 days. The engagement sweep then clears it. It has the account, family members, health profile, visits, prescriptions, the list of health records, readings, lab values, lab bookings, insurance, payments with invoices, reviews, and medical travel (of trips they help with: reference, role and dates only). It does not have the uploaded files, chat messages, or diary and programme entries; the page says so.
+
+**Decline.** A Super Admin can close an open request with a reason (10 to 500 characters). The person reads it on their privacy page and can ask again. The notice does not hold the reason, and the audit log (`privacy.request_declined`) records only that it happened. The reason is kept on the request until the account is erased.
 
 **Erasure** is one transaction. These lists are also on both privacy pages and in the admin confirmation (`privacyPage.removed*` and `kept*` in the translations). Change them together with `packages/business-logic/src/privacy/service.ts` and `tourism/privacy.ts`.
 

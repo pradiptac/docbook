@@ -140,6 +140,7 @@ export * from "./invoices/seller";
 export * from "./invoices/service";
 export * from "./invoices/einvoice";
 export * from "./settings/service";
+export * from "./settings/integration-keys";
 export * from "./settings/branding";
 export * from "./settings/analytics";
 export * from "./settings/site-options";

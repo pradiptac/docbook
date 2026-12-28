@@ -4,7 +4,11 @@ import { AuthorizationError } from "../authz/permissions";
 import { phoneLookupVariants } from "../notifications/whatsapp-assistant";
 import { assertCanErase } from "./blockers";
 import { buildDataCopy } from "./data-copy";
-import { noticeDataCopyReady, noticePrivacyRequest } from "./notices";
+import {
+  noticeDataCopyReady,
+  noticePrivacyRequest,
+  noticeRequestDeclined,
+} from "./notices";
 import { deleteTourismFiles } from "../tourism/partners";
 import { eraseTourismData, exportTourismData } from "../tourism/privacy";
 
@@ -82,7 +86,7 @@ export async function listPrivacyRequests(
   userId: string,
   now = new Date(),
 ) {
-  const [rows, ready] = await Promise.all([
+  const [rows, declined, ready] = await Promise.all([
     db.privacyRequest.findMany({
       where: { userId },
       select: {
@@ -95,12 +99,22 @@ export async function listPrivacyRequests(
       orderBy: { createdAt: "desc" },
       take: 50,
     }),
+    // Apart from the list, which must not load whole data copies.
+    db.privacyRequest.findMany({
+      where: { userId, status: "REJECTED" },
+      select: { id: true, payload: true },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
     db.privacyRequest.findMany({
       where: { userId, ...downloadable(now) },
       select: { id: true },
     }),
   ]);
   const readyIds = new Set(ready.map((r) => r.id));
+  const reasons = new Map(
+    declined.map((r) => [r.id, declineReason(r.payload)]),
+  );
   return rows.map((r) => ({
     id: r.id,
     type: r.type,
@@ -112,7 +126,63 @@ export async function listPrivacyRequests(
       r.completedAt && readyIds.has(r.id)
         ? copyEndsAt(r.completedAt).toISOString()
         : null,
+    /** Why it was declined, in the words of the Super Admin. */
+    declineReason: reasons.get(r.id) ?? null,
   }));
+}
+
+/** The reason kept on a declined request; null for anything else in the payload. */
+export function declineReason(payload: Prisma.JsonValue): string | null {
+  const reason =
+    payload && typeof payload === "object" && !Array.isArray(payload)
+      ? payload.declineReason
+      : null;
+  return typeof reason === "string" ? reason : null;
+}
+
+/** Closes an open request without doing it. The person sees the reason and may ask again. */
+export async function declinePrivacyRequest(
+  db: PrismaClient,
+  requestId: string,
+  actorId: string,
+  reason: string,
+) {
+  const request = await db.privacyRequest.findUnique({
+    where: { id: requestId },
+    select: { userId: true, type: true },
+  });
+  if (!request) {
+    throw new AuthorizationError("NOT_FOUND", "Request not found.", 404);
+  }
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.privacyRequest.updateMany({
+      where: { id: requestId, status: { in: OPEN } },
+      data: {
+        status: "REJECTED",
+        completedAt: new Date(),
+        payload: { declineReason: reason },
+      },
+    });
+    if (!count) {
+      throw new AuthorizationError(
+        "INVALID_STATE",
+        "This request is already closed.",
+        409,
+      );
+    }
+    // The reason stays on the request only, so an erasure can remove it.
+    await tx.auditLog.create({
+      data: {
+        actorId,
+        action: "privacy.request_declined",
+        entityType: "privacy_request",
+        entityId: requestId,
+        metadata: { userId: request.userId, type: request.type },
+      },
+    });
+  });
+  await noticeRequestDeclined(db, request.userId);
+  return { id: requestId, status: "REJECTED" as const };
 }
 
 const downloadable = (now: Date) =>
@@ -160,6 +230,7 @@ export async function clearExpiredDataCopies(
   const { count } = await db.privacyRequest.updateMany({
     where: {
       type: "EXPORT",
+      status: "COMPLETED", // a declined one keeps its reason
       completedAt: { lte: new Date(now.getTime() - DATA_COPY_DAYS * DAY_MS) },
       payload: { not: Prisma.DbNull },
     },
@@ -200,6 +271,13 @@ export async function processErasureRequest(
         );
       }
       if (request.status === "COMPLETED") return null;
+      if (!OPEN.includes(request.status)) {
+        throw new AuthorizationError(
+          "INVALID_STATE",
+          "This request is already closed.",
+          409,
+        );
+      }
       const { userId } = request;
       const actor = actorId ?? userId;
 
@@ -214,7 +292,7 @@ export async function processErasureRequest(
         data: { status: "REJECTED", completedAt: now },
       });
       await tx.privacyRequest.updateMany({
-        where: { userId, type: "EXPORT" },
+        where: { userId },
         data: { payload: Prisma.DbNull },
       });
       await tx.privacyRequest.update({

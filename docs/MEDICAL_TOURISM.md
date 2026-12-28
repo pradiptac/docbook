@@ -14,7 +14,7 @@ Open **Admin > Settings > Lab tests and reach > Medical travel report** (`/admin
 | Cities, limit on open trips, fee | Settings > Lab tests and reach |
 | Travel partners | Travel partners (only while the feature is on) |
 | Seller name, GSTIN | Settings > Payments. Without a name, invoices show DoctorX |
-| Payments, email, phone notifications | Server environment: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `PUSH_PROVIDER`. Keys saved in Settings are not used to take payments or send email |
+| Payments, email, phone notifications | Server environment: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`; or the same sets saved in Settings > Payments and Settings > Email. A complete set on the server wins. `PUSH_PROVIDER` is server only |
 | File storage | Settings > Storage |
 | Reminders | `REDIS_URL` and the workers must run (`docs/WORKERS.md`) |
 

@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
+  ensureIntegrationKeys,
+  getTwilioAuthToken,
   processWhatsAppInbound,
   verifyTwilioWhatsAppSignature,
 } from "@docbook/business-logic";
@@ -12,14 +14,15 @@ import {
 export async function POST(request: Request) {
   await connection();
 
-  const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+  await ensureIntegrationKeys();
+  const authToken = getTwilioAuthToken();
   const isProd = process.env.NODE_ENV === "production";
   if (!authToken) {
     if (isProd) {
       return Response.json(
         {
           code: "WHATSAPP_UNSIGNED",
-          message: "TWILIO_AUTH_TOKEN is required in production.",
+          message: "The Twilio auth token is required in production.",
         },
         { status: 503, headers: { "cache-control": "no-store" } },
       );

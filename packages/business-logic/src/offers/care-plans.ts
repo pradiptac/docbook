@@ -1,7 +1,7 @@
 import type { CarePlan, CarePlanSubscription, Prisma, PrismaClient } from "@docbook/database";
 import { carePlanCheckoutSchema, carePlanMembersSchema, carePlanSchema } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
-import { getPaymentProvider, type PaymentProvider } from "../payments/provider";
+import { checkoutPublicKey, getPaymentProvider, type PaymentProvider } from "../payments/provider";
 import { addPeriod, getOffersConfig, istKeys, PLAN_GRACE_MS, type PeriodValue } from "./config";
 import { carePlanLockKey, isUniqueViolation, lockKey, type Tx } from "./lock";
 
@@ -307,7 +307,7 @@ function checkoutDto(
     order: {
       orderId: p.providerOrderId ?? p.id,
       providerSubscriptionId: p.providerSubscriptionId,
-      publicKey: provider.name === "razorpay" ? process.env.RAZORPAY_KEY_ID || "razorpay" : "sandbox_key",
+      publicKey: checkoutPublicKey(provider),
       amountPaise: p.amountPaise,
       currency: p.currency,
       provider: p.provider,

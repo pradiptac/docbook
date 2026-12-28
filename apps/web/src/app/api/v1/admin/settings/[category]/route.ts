@@ -4,8 +4,8 @@ import { prisma } from "@docbook/database";
 import {
   SETTINGS_DEFS,
   isSettingsCategory,
-  listSettingsByCategory,
-  upsertSystemSetting,
+  getSettingsView,
+  saveSettings,
   validateSettingValue,
 } from "@docbook/business-logic";
 import { adminSettingsPatchSchema } from "@docbook/validation";
@@ -27,11 +27,9 @@ export async function GET(_request: Request, ctx: Ctx) {
   }
 
   try {
-    const fields = await listSettingsByCategory(prisma, category, [
-      ...SETTINGS_DEFS[category],
-    ]);
+    const view = await getSettingsView(prisma, category);
     return Response.json(
-      { category, fields },
+      { category, ...view },
       { headers: { "cache-control": "private, no-store" } },
     );
   } catch (error) {
@@ -87,6 +85,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
   }
 
   try {
+    const inputs: Parameters<typeof saveSettings>[1] = [];
     for (const field of parsed.data.fields) {
       const def = allowed.get(field.key);
       if (!def) {
@@ -99,7 +98,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
         );
       }
       const isSecret = Boolean(field.isSecret ?? def.isSecret);
-      await upsertSystemSetting(prisma, {
+      inputs.push({
         category,
         key: field.key,
         value: isSecret ? null : (field.value ?? null),
@@ -109,17 +108,16 @@ export async function PATCH(request: Request, ctx: Ctx) {
         actorId: authz.userId,
       });
     }
+    await saveSettings(prisma, inputs);
 
-    // upsertSystemSetting already dropped the setting in every process (Redis
+    // saveSettings already dropped the setting in every process (Redis
     // pub/sub). Pages read settings per request; this also refreshes any
     // cached render of this process (feature switches live in every category).
     revalidatePath("/", "layout");
 
-    const fields = await listSettingsByCategory(prisma, category, [
-      ...SETTINGS_DEFS[category],
-    ]);
+    const view = await getSettingsView(prisma, category);
     return Response.json(
-      { category, fields },
+      { category, ...view },
       { headers: { "cache-control": "private, no-store" } },
     );
   } catch (error) {

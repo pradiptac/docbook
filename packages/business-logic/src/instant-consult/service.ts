@@ -7,7 +7,7 @@ import {
   type InstantConsultSettingsInput,
 } from "@docbook/validation";
 import { AuthorizationError } from "../authz/permissions";
-import { getPaymentProvider, type PaymentProvider } from "../payments/provider";
+import { checkoutPublicKey, getPaymentProvider, type PaymentProvider } from "../payments/provider";
 import { notifyUser } from "../engagement/inbox";
 import { sniffRecordMime, RECORD_MAX_BYTES } from "../engagement/health-record";
 import { recordStoreForKey, recordStoreForUpload } from "../storage/record-store";
@@ -167,7 +167,7 @@ async function orderFor(
     payment: { id: payment.id, status: payment.status, amountPaise: payment.amountPaise },
     order: {
       orderId: payment.providerOrderId ?? payment.id,
-      publicKey: provider.name === "razorpay" ? process.env.RAZORPAY_KEY_ID || "razorpay" : "sandbox_key",
+      publicKey: checkoutPublicKey(provider),
       amountPaise: payment.amountPaise,
       currency: payment.currency,
       provider: payment.provider,

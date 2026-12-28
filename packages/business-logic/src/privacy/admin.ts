@@ -3,6 +3,8 @@ import { AuthorizationError } from "../authz/permissions";
 import { ERASURE_BLOCKERS, erasureBlockers } from "./blockers";
 import {
   PRIVACY_REQUEST_DUE_DAYS,
+  declinePrivacyRequest,
+  declineReason,
   processErasureRequest,
   processExportRequest,
 } from "./service";
@@ -28,6 +30,8 @@ export type AdminPrivacyRequestDto = {
     phone: string | null;
     roles: string[];
   } | null;
+  /** Closed ones that were declined: what the person was told. */
+  declineReason: string | null;
   /** Open erasures only: why it cannot be done now. */
   blockers: string[];
 };
@@ -65,6 +69,17 @@ export async function listPrivacyRequestsForAdmin(
       take: RECENT,
     }),
   ]);
+  // Only for declined ones: never load a data copy here.
+  const declined = await db.privacyRequest.findMany({
+    where: {
+      id: { in: recentRows.map((r) => r.id) },
+      status: "REJECTED",
+    },
+    select: { id: true, payload: true },
+  });
+  const reasons = new Map(
+    declined.map((r) => [r.id, declineReason(r.payload)]),
+  );
   const users = await db.user.findMany({
     where: { id: { in: [...openRows, ...recentRows].map((r) => r.userId) } },
     select: {
@@ -102,6 +117,7 @@ export async function listPrivacyRequestsForAdmin(
             roles: u.roles.map((x) => x.role),
           }
         : null,
+      declineReason: reasons.get(r.id) ?? null,
       blockers:
         isOpen && u && r.type === "ERASURE"
           ? (await erasureBlockers(db, u.id, adminUserId, now)).map(
@@ -127,6 +143,17 @@ export async function preparePrivacyExport(
   await requireSuperAdmin(db, adminUserId);
   const { id, status } = await processExportRequest(db, requestId, adminUserId);
   return { id, status };
+}
+
+/** Closes a request without doing it, with a reason the person can read. */
+export async function declinePrivacyRequestAsAdmin(
+  db: PrismaClient,
+  adminUserId: string,
+  requestId: string,
+  reason: string,
+): Promise<{ id: string; status: string }> {
+  await requireSuperAdmin(db, adminUserId);
+  return declinePrivacyRequest(db, requestId, adminUserId, reason);
 }
 
 /** Erases for good. Only ever started by a Super Admin, never by a sweep. */

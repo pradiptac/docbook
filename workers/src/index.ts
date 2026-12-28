@@ -13,6 +13,8 @@ import {
   type HoldExpiryJob,
   type WebhookDeliveryJob,
 } from "@docbook/queue";
+import { prisma } from "@docbook/database";
+import { startIntegrationKeys } from "@docbook/business-logic";
 import { processEmailRetryJob } from "./processors/email-retry";
 import { processEngagementJob } from "./processors/engagement";
 import { processHoldExpiryJob } from "./processors/hold-expiry";
@@ -32,6 +34,9 @@ async function main() {
     console.error("[docbook:workers] Could not create Redis connection.");
     process.exit(1);
   }
+
+  // Before any job: refunds and emails need the keys saved in Settings.
+  await startIntegrationKeys(prisma);
 
   await ensureHoldExpirySweep(60_000);
   await ensureEngagementSweep(5 * 60_000);

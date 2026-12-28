@@ -2422,6 +2422,8 @@ export type PrivacyRequestDto = {
   completedAt?: string | null;
   /** Until when a data copy can be downloaded; null: nothing to download. */
   availableUntil?: string | null;
+  /** Why a declined request was declined. */
+  declineReason?: string | null;
   createdAt: string;
 };
 

@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
 import { getTourismCase, isTourismCaseOpen } from "@docbook/business-logic";
 import { PatientPage } from "@/components/layout/patient-page";
+import { TourismOnlyPatient } from "@/components/tourism/parts";
 import { TripRequestForm, UNSURE } from "@/components/tourism/request-form";
 import { PageHeader } from "@/components/ui/page-header";
+import { isImpersonated } from "@/lib/api-auth";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { orNotFound, requireTourismUser } from "@/lib/tourism-page";
 import { loadRequestOptions } from "../../request-options";
@@ -19,6 +21,14 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const c = await orNotFound(getTourismCase(prisma, ctx.me.user.id, id));
   if (c.myRole !== "PATIENT" || !isTourismCaseOpen(c.status)) redirect(here);
   const { t, locale } = await getTranslator();
+  if (isImpersonated(ctx.session)) {
+    return (
+      <>
+        <PageHeader className="uv-fade-up" eyebrow={c.reference} title={t("tourism.editTitle")} />
+        <TourismOnlyPatient t={t} />
+      </>
+    );
+  }
   return (
     <>
       <PageHeader className="uv-fade-up" eyebrow={c.reference} title={t("tourism.editTitle")} />

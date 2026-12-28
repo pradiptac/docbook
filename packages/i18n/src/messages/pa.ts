@@ -2368,6 +2368,8 @@ export const pa: MessageTree = {
     failed: "ਪੂਰਾ ਨਹੀਂ ਹੋ ਸਕਿਆ",
     askedOn: "{date} ਨੂੰ ਮੰਗੀ",
     doneOn: "{date} ਨੂੰ ਪੂਰਾ ਹੋਇਆ",
+    declinedOn: "{date} ਨੂੰ ਅਸਵੀਕਾਰ ਕੀਤਾ ਗਿਆ",
+    askAgain: "ਤੁਸੀਂ ਕਦੇ ਵੀ ਦੁਬਾਰਾ ਬੇਨਤੀ ਕਰ ਸਕਦੇ ਹੋ।",
     sendFailed: "ਤੁਹਾਡੀ ਬੇਨਤੀ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
     back: "ਖਾਤੇ 'ਤੇ ਵਾਪਸ",
   },
@@ -2420,6 +2422,7 @@ export const pa: MessageTree = {
     },
     newTitle: "ਨਵੀਂ ਯਾਤਰਾ ਬੇਨਤੀ",
     newHint: "ਕੁਝ ਛੋਟੇ ਸਵਾਲ। ਤੁਹਾਡੀ ਸਹਿਮਤੀ ਤੋਂ ਬਿਨਾਂ ਕੁਝ ਵੀ ਬੁੱਕ ਨਹੀਂ ਹੁੰਦਾ।",
+    onlyPatientForm: "ਯਾਤਰਾ ਦੀ ਬੇਨਤੀ ਸਿਰਫ਼ ਮਰੀਜ਼ ਹੀ ਲਿਖ ਜਾਂ ਬਦਲ ਸਕਦਾ ਹੈ। ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਦੇ ਖਾਤੇ ਵਿੱਚ ਹੋ, ਇਸ ਲਈ ਫਾਰਮ ਨਹੀਂ ਦਿਖਾਇਆ ਗਿਆ।",
     editTitle: "ਆਪਣੀ ਬੇਨਤੀ ਬਦਲੋ",
     step: {
       care: "ਤੁਹਾਡਾ ਇਲਾਜ",
@@ -3143,5 +3146,7 @@ export const pa: MessageTree = {
     privacyRequestBody: "ਇਸ ਨੂੰ ਦੇਖਣ ਲਈ ਪਰਦੇਦਾਰੀ ਬੇਨਤੀਆਂ ਖੋਲ੍ਹੋ।",
     dataCopyReadyTitle: "ਤੁਹਾਡੇ ਡਾਟੇ ਦੀ ਕਾਪੀ ਤਿਆਰ ਹੈ",
     dataCopyReadyBody: "7 ਦਿਨਾਂ ਵਿੱਚ ਡਾਊਨਲੋਡ ਕਰਨ ਲਈ ਪਰਦੇਦਾਰੀ ਖੋਲ੍ਹੋ।",
+    privacyDeclinedTitle: "ਤੁਹਾਡੀ ਪਰਦੇਦਾਰੀ ਬੇਨਤੀ ਦਾ ਜਵਾਬ",
+    privacyDeclinedBody: "ਪੜ੍ਹਨ ਲਈ ਪਰਦੇਦਾਰੀ ਖੋਲ੍ਹੋ।",
   },
 };

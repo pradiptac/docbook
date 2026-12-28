@@ -2024,8 +2024,11 @@ html[data-lite] *::after {
 /* Share kit: print only the QR poster */
 @media print {
   body:has(#share-poster) * { visibility: hidden; }
-  #share-poster, #share-poster * { visibility: visible; }
+  /* "body" makes these as strong as the rule above, or the poster prints blank. */
+  body #share-poster, body #share-poster * { visibility: visible; }
   #share-poster { position: absolute; left: 0; top: 0; width: 100%; }
+  /* The hidden page keeps its height: cut it off, or blank sheets follow. */
+  html:has(#share-poster), body:has(#share-poster) { height: 100vh; min-height: 0; overflow: hidden; }
 }
 
 /* Trip plan of medical tourism: only the plan, dark on white in every theme */

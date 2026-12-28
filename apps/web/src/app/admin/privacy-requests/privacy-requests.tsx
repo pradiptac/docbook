@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CircleCheck, Eraser, FileDown, Inbox, Mail, OctagonAlert, Phone, UserRound } from "lucide-react";
+import { Ban, CalendarClock, CircleCheck, Eraser, FileDown, Inbox, Mail, OctagonAlert, Phone, UserRound } from "lucide-react";
 import type { AdminPrivacyRequestDto } from "@docbook/business-logic";
+import { PRIVACY_REASON_MAX } from "@docbook/validation";
 import { ErasureLists } from "@/components/privacy/erasure-lists";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -44,6 +45,7 @@ export function PrivacyRequests({ data }: { data: { open: AdminPrivacyRequestDto
                     {r.type === "EXPORT" ? "Data copy" : "Erasure"} · asked {formatDate(r.createdAt)}
                     {r.completedAt ? ` · closed ${formatDate(r.completedAt)}` : ""}
                   </p>
+                  {r.declineReason ? <p className="break-words whitespace-pre-line text-muted-foreground">{r.declineReason}</p> : null}
                 </div>
                 <StatusBadge status={r.status} />
               </li>
@@ -71,10 +73,12 @@ function OpenRequest({ r }: { r: AdminPrivacyRequestDto }) {
   const [erasing, setErasing] = useState(false);
   const [word, setWord] = useState("");
   const [understood, setUnderstood] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState("");
   const { person } = r;
   const fieldId = `erase-${r.id}`;
 
-  async function send(body: { action: "prepare" } | { action: "erase"; confirm: string }) {
+  async function send(body: { action: "prepare" } | { action: "decline"; reason: string } | { action: "erase"; confirm: string }) {
     setBusy(true);
     setError(null);
     const res = await fetch(`/api/v1/admin/privacy-requests/${encodeURIComponent(r.id)}`, {
@@ -180,7 +184,7 @@ function OpenRequest({ r }: { r: AdminPrivacyRequestDto }) {
           </div>
         </form>
       ) : (
-        <button type="button" disabled={busy || !person} className="uv-btn-secondary h-10 gap-1.5 self-start px-4 text-sm max-md:min-h-11" onClick={() => setErasing(true)}>
+        <button type="button" disabled={busy || !person} className="uv-btn-secondary h-10 gap-1.5 self-start px-4 text-sm max-md:min-h-11" onClick={() => { setErasing(true); setDeclining(false); }}>
           <Eraser className="size-4" aria-hidden />
           Erase…
         </button>
@@ -191,6 +195,48 @@ function OpenRequest({ r }: { r: AdminPrivacyRequestDto }) {
           No open visits, bookings or duties.
         </p>
       ) : null}
+      {declining ? (
+        <form
+          className="flex flex-col gap-3 rounded-xl border border-border p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (reason.trim().length >= 10) void send({ action: "decline", reason: reason.trim() });
+          }}
+        >
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`decline-${r.id}`} className="text-sm font-medium">
+              Why can this not be done?
+            </label>
+            <textarea
+              id={`decline-${r.id}`}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={PRIVACY_REASON_MAX}
+              rows={3}
+              required
+              aria-describedby={`decline-hint-${r.id}`}
+              className="uv-field min-h-20 py-2"
+            />
+            <p id={`decline-hint-${r.id}`} className="text-xs text-muted-foreground">
+              The person reads this on their privacy page and can ask again. At least 10 characters.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={busy || reason.trim().length < 10} className="uv-btn-primary h-10 gap-1.5 px-4 text-sm max-md:min-h-11">
+              <Ban className="size-4" aria-hidden />
+              {busy ? "Declining…" : "Decline request"}
+            </button>
+            <button type="button" disabled={busy} className="uv-btn-secondary h-10 px-4 text-sm max-md:min-h-11" onClick={() => setDeclining(false)}>
+              Not now
+            </button>
+          </div>
+        </form>
+      ) : erasing ? null : (
+        <button type="button" disabled={busy} className="uv-btn-secondary h-10 gap-1.5 self-start px-4 text-sm max-md:min-h-11" onClick={() => setDeclining(true)}>
+          <Ban className="size-4" aria-hidden />
+          Decline…
+        </button>
+      )}
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

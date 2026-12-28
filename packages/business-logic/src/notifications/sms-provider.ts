@@ -1,3 +1,5 @@
+import { ensureIntegrationKeys, getIntegration, integrationKeysStarted } from "../settings/integration-keys";
+
 export type SmsMessage = {
   to: string;
   body: string;
@@ -37,7 +39,7 @@ export function createConsoleSmsProvider(sink?: SmsMessage[]): SmsProvider {
 }
 
 /**
- * Optional Twilio REST send when TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM are set.
+ * Twilio REST send, when the account SID, auth token and sender are all set (server or Settings).
  * WhatsApp uses `whatsapp:+E164` style addresses when channel=whatsapp.
  */
 export function createTwilioSmsProvider(input: {
@@ -97,16 +99,21 @@ export function createTwilioSmsProvider(input: {
 }
 
 export function getSmsProvider(): SmsProvider {
-  const sid = process.env.TWILIO_ACCOUNT_SID?.trim();
-  const token = process.env.TWILIO_AUTH_TOKEN?.trim();
-  const from = process.env.TWILIO_FROM?.trim();
-  if (sid && token && from) {
-    return createTwilioSmsProvider({
-      accountSid: sid,
-      authToken: token,
-      from,
-      whatsappFrom: process.env.TWILIO_WHATSAPP_FROM?.trim(),
-    });
+  const { source, values } = getIntegration("twilio");
+  const { accountSid, authToken, from, whatsappFrom } = values;
+  if (accountSid && authToken && from) {
+    return createTwilioSmsProvider({ accountSid, authToken, from, whatsappFrom });
   }
+  if (source === "unknown" && integrationKeysStarted()) return whenKeysAreRead;
   return createConsoleSmsProvider();
 }
+
+/** The saved keys are still being read: wait for them instead of dropping the message. */
+const whenKeysAreRead: SmsProvider = {
+  name: "twilio",
+  async send(message) {
+    await ensureIntegrationKeys();
+    if (getIntegration("twilio").source === "unknown") throw new Error("SMS settings could not be read.");
+    return getSmsProvider().send(message);
+  },
+};

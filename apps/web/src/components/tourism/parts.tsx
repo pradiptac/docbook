@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   Stethoscope,
   type LucideIcon,
+  UserRoundCheck,
 } from "lucide-react";
 import type { TourismStatus } from "@docbook/business-logic";
 import type { MessageKey } from "@docbook/i18n";
@@ -84,6 +85,16 @@ export function TourismIntakeFull({ t }: { t: T }) {
     <p className="flex items-start gap-3 rounded-2xl bg-hue-amber-soft p-4 text-sm">
       <CirclePause className="mt-0.5 size-5 shrink-0 text-hue-amber" aria-hidden />
       <span className="min-w-0">{t("tourism.intakeFull")}</span>
+    </p>
+  );
+}
+
+/** An admin signed in as the patient cannot write a request for them. */
+export function TourismOnlyPatient({ t }: { t: T }) {
+  return (
+    <p className="flex items-start gap-3 rounded-2xl bg-hue-sky-soft p-4 text-sm">
+      <UserRoundCheck className="mt-0.5 size-5 shrink-0 text-hue-sky" aria-hidden />
+      <span className="min-w-0">{t("tourism.onlyPatientForm")}</span>
     </p>
   );
 }

@@ -100,8 +100,8 @@ export function PayPageClient({ brandName }: { brandName: string }) {
   const [scriptReady, setScriptReady] = useState(false);
   const [scriptFailed, setScriptFailed] = useState(false);
 
-  const publicKey =
-    payments?.publicKey ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? null;
+  // Only the server knows which account made the order.
+  const publicKey = payments?.publicKey ?? null;
   const isSandbox = payment?.provider === "sandbox";
 
   useEffect(() => {
