@@ -1,55 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Award, Building2, ChevronDown, Clock, GraduationCap, IndianRupee, Languages, Stethoscope, Video } from "lucide-react";
+import { Award, ChevronDown, GraduationCap, Stethoscope } from "lucide-react";
 import type { DoctorProfileExtras, SimilarDoctor } from "@docbook/business-logic";
 import { formatPublicFee, initialsOf } from "@/lib/format-ist";
 import { ProfileSection, RatingInline } from "./profile-parts";
-
-/** Quick facts card: experience, how to consult, fee and languages. */
-export function AtAGlance({
-  yearsExperience,
-  video,
-  inClinic,
-  feePaise,
-  languages,
-}: {
-  yearsExperience: number | null;
-  video: boolean;
-  inClinic: boolean;
-  feePaise: number | null;
-  languages: string[];
-}) {
-  const modes = [inClinic ? "In clinic" : null, video ? "Video" : null].filter(Boolean).join(" · ") || "In clinic";
-  const fee = formatPublicFee(feePaise);
-  const facts = [
-    {
-      icon: Clock,
-      label: "Experience",
-      value: yearsExperience != null && yearsExperience > 0 ? `${yearsExperience}+ years` : "New on the platform",
-    },
-    { icon: video ? Video : Building2, label: "Consult", value: modes },
-    { icon: IndianRupee, label: "Fee", value: fee ?? "On request" },
-    { icon: Languages, label: "Speaks", value: languages.length ? languages.slice(0, 3).join(", ") : "Ask at booking" },
-  ];
-  return (
-    <section aria-label="At a glance" className="rounded-2xl border border-border bg-card p-4 sm:p-5" data-reveal>
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">At a glance</h2>
-      <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        {facts.map(({ icon: Icon, label, value }) => (
-          <div key={label} className="flex items-start gap-2.5 rounded-xl bg-muted/60 px-3 py-2.5">
-            <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-ink">
-              <Icon className="size-4" aria-hidden />
-            </span>
-            <div className="flex min-w-0 flex-col-reverse">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">{value}</dd>
-            </div>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
 
 function years(start: number | null, end: number | null, present = false) {
   if (start == null && end == null) return present ? "Present" : null;

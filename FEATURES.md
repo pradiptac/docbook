@@ -39,7 +39,7 @@ Anyone can use these pages without signing in.
 | Find by problem | Pick a problem or body area (tooth pain, back pain) and see doctors who treat it. | `/find-by-problem` | — | `/health-concerns` | #69 |
 | Check what you need | Three short questions suggest which kind of doctor to book. Not a diagnosis. | `/check` | Web view | `/public/check` | #83 |
 | Care assistant | Type what you need in plain words; it suggests doctors to book. Uses OpenAI when a key is set. | `/assistant` | — | `/assistant/booking` | MVP, #23 |
-| Doctor profile | Public doctor page with fees, places, hours, ratings, reviews and a Book button. Doctors choose their page address. | `/doctor/[slug]` | `doctor/[slug]` | `/doctors/{slug}`, `/doctors/{slug}/availability` | MVP, #25, #46 |
+| Doctor profile | Public doctor page: doctor details on a tinted side panel, then place, day (next 7 days) and time to book, places, hours, fees and reviews. Doctors choose their page address. | `/doctor/[slug]` | `doctor/[slug]` | `/doctors/{slug}`, `/doctors/{slug}/availability` | MVP, #25, #46 |
 | Clinic profile | Public clinic page with branches, doctors and reviews. | `/clinic/[slug]` | — | `/clinics/{slug}`, `/clinics/{slug}/doctors` | MVP, #46 |
 | City and speciality pages | SEO pages for "speciality in city", state and city pages, all cities and all specialities. | `/doctors/[city]/[speciality]`, `/india/[state]/[city]`, `/cities`, `/specialities`, `/specialities/[slug]` | — | `/specialities`, `/states` | #69, #83 |
 | Booking | Pick a place and a slot, hold it for a short time, confirm and pay (online or at the clinic). Booking survives sign-up. Price is shown before booking, with coupon and insurance notes. | `/book/[slug]`, `/book/confirmed` | `book/[slug]` | `/appointments/holds`, `/appointments/holds/{id}/confirm`, `/offers/quote` | MVP, #90, #115 |
@@ -73,7 +73,7 @@ Signed-in patients use the patient portal at `/patient`. A patient can manage fa
 
 | Feature | What it does | Web | Mobile | API | From |
 | --- | --- | --- | --- | --- | --- |
-| Home | Today's visits, reminders, family due card and cards for the companions in use. | `/patient` | Home tab | `/me/*` | MVP, #106 |
+| Home | Today's visits, reminders, family due card and cards for the companions in use. Eight quick actions, and quick links to the other tools grouped by need. | `/patient` | Home tab | `/me/*` | MVP, #106 |
 | Appointments | Upcoming and past visits; cancel, reschedule, see change policy and refunds. Add a visit to your calendar (.ics). | `/patient/appointments` | `appointments` tab, `reschedule/[id]` | `/appointments/me`, `/appointments/{id}/cancel`, `/appointments/{id}/reschedule` | MVP, #55, #119 |
 | Visit page | One visit: plain-language summary, questions for next time, leaflets, voice message from the doctor, photos in after-visit messages. | `/patient/visit/[id]` | `visit/[id]` | `/me/visits/{id}`, `/me/visit-questions/{id}` | Plan D2, Plan E1, Plan G3 |
 | Attended or missed | Past visits show Attended, Missed or "Not marked by the clinic yet", and no longer offer calendar, check-in or video join. | `/patient/appointments` | Appointments tab, Past | `/appointments/{id}/queue` (staff) | 0.15.98 |

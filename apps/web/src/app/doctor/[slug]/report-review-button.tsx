@@ -50,7 +50,7 @@ export function ReportReviewButton({
     <span className="inline-flex flex-col gap-1">
       <button
         type="button"
-        className="uv-btn-ghost h-8 px-2 text-xs"
+        className="min-h-8 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
         disabled={pending}
         onClick={() => void report()}
       >

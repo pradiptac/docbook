@@ -106,7 +106,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
             </a>
           </div>
         </div>
-        <nav aria-label="Analytics sections" className="flex gap-1 overflow-x-auto border-b border-border">
+        <nav aria-label="Analytics sections" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border">
           {TABS.map((x) => (
             <Link
               key={x.id}
@@ -134,11 +134,11 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
 
       {tab === "overview" ? (
         <div className="uv-fade-up-delay flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr))]">
             <KpiCard label="Visitors" value={nf.format(t.visitors)} tone="teal" icon={<Users aria-hidden />} {...delta(r.change.visitors)} />
             <KpiCard label="Page views" value={nf.format(t.views)} tone="sky" icon={<Eye aria-hidden />} {...delta(r.change.views)} />
             <KpiCard label="Bookings" value={nf.format(t.bookings)} tone="peach" icon={<CalendarCheck aria-hidden />} {...delta(r.change.bookings)} />
-            <KpiCard label="Visitor to booking" value={`${t.conversion}%`} tone="lavender" icon={<Percent aria-hidden />} hint="bookings per 100 visitors" />
+            <KpiCard label="Visitor to booking" value={t.conversion > 100 ? "—" : `${t.conversion}%`} tone="lavender" icon={<Percent aria-hidden />} hint={t.conversion > 100 ? "too few visitors counted yet" : "bookings per 100 visitors"} />
             <KpiCard label="New accounts" value={nf.format(t.signups)} tone="mint" icon={<UserPlus aria-hidden />} {...delta(r.change.signups)} />
             <KpiCard label="Revenue" value={rupees(t.revenuePaise)} tone="amber" icon={<IndianRupee aria-hidden />} {...delta(r.change.revenue)} />
           </div>

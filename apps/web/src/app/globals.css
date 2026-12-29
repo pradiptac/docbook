@@ -2479,3 +2479,22 @@ html[data-simple] .uv-app-shell :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 8px;
 }
+
+/* Public doctor page: a tinted panel that runs to the left edge, booking beside it. */
+@media (min-width: 64rem) {
+  .db-doc {
+    --doc-gutter: max(1.5rem, calc((100vw - 72rem) / 2 + 1.5rem));
+    grid-template-columns: calc(var(--doc-gutter) + var(--doc-panel, 20rem)) minmax(0, 1fr);
+  }
+  .db-doc-panel { padding-left: var(--doc-gutter); padding-right: 2.5rem; }
+  .db-doc-main { padding-right: var(--doc-gutter); }
+}
+/* Sections sit flat on the page, under one hairline. */
+.db-doc-main section[data-reveal] { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.db-doc-main section[data-reveal] > h2 {
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}

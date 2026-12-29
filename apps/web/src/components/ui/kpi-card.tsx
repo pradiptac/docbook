@@ -34,7 +34,7 @@ function KpiCard({
   const body = (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
-      <p className="text-2xl leading-8 font-semibold tabular-nums text-foreground">
+      <p className="text-xl leading-7 font-semibold tabular-nums text-foreground [overflow-wrap:anywhere] @min-[13rem]:text-2xl @min-[13rem]:leading-8">
         {value}
       </p>
       {delta || hint ? (
@@ -53,17 +53,19 @@ function KpiCard({
     <div
       data-slot="kpi-card"
       className={cn(
-        "db-fade-in flex items-center gap-3.5 rounded-card border border-card-line bg-card p-4 shadow-card sm:p-5",
+        "db-fade-in @container rounded-card border border-card-line bg-card shadow-card",
         className
       )}
       {...props}
     >
+      <div className="flex h-full items-center gap-3 p-4 @min-[13rem]:gap-3.5 @min-[16rem]:p-5">
       {icon ? (
-        <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-2xl [&_svg:not([class*='size-'])]:size-5", HUE_TILE[tone])}>
+        <span className={cn("inline-flex size-10 @min-[13rem]:size-11 shrink-0 items-center justify-center rounded-2xl [&_svg:not([class*='size-'])]:size-5", HUE_TILE[tone])}>
           {icon}
         </span>
       ) : null}
       {body}
+      </div>
     </div>
   )
 }

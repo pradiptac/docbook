@@ -7,10 +7,13 @@ export function ProfileAvatar({
   initials,
   photoUrl,
   square = false,
+  solid = false,
 }: {
   initials: string;
   photoUrl?: string | null;
   square?: boolean;
+  /** Initials on the main colour, for the doctor page. */
+  solid?: boolean;
 }) {
   const shape = square ? "rounded-2xl" : "rounded-full";
   if (photoUrl) {
@@ -28,7 +31,7 @@ export function ProfileAvatar({
   return (
     <span
       aria-hidden
-      className={`inline-flex size-20 shrink-0 items-center justify-center bg-brand-soft text-2xl font-semibold text-brand-ink sm:size-24 sm:text-[28px] ${shape}`}
+      className={`inline-flex size-20 shrink-0 items-center justify-center text-2xl font-semibold sm:size-24 sm:text-[28px] ${solid ? "bg-primary text-primary-foreground" : "bg-brand-soft text-brand-ink"} ${shape}`}
     >
       {initials}
     </span>
