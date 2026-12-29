@@ -5,6 +5,7 @@ import { Award, FileText, Plus, Undo2 } from "lucide-react";
 import type { CertificateDto } from "@docbook/business-logic";
 import { formatDateKey } from "@/lib/format-ist";
 import { DateField } from "@/components/forms/date-field";
+import { askConfirm } from "@/components/ui/ask";
 
 function istToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
@@ -86,9 +87,10 @@ export function CertificatePanel({
 
   async function withdraw(id: string) {
     if (
-      !window.confirm(
+      !(await askConfirm(
         "Withdraw this certificate? Its QR code will show it as withdrawn.",
-      )
+          { confirmLabel: "Withdraw", destructive: true },
+      ))
     )
       return;
     const res = await fetch(`/api/v1/doctors/me/certificates/${id}`, {

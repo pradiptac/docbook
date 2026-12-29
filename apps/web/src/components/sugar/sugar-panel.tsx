@@ -30,6 +30,7 @@ import type { SugarView } from "@docbook/business-logic";
 import type { MessageKey } from "@docbook/i18n";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { DateField } from "@/components/forms/date-field";
 
 type Level = "low" | "in" | "high" | "check";
 type Context = SugarView["contexts"][number];
@@ -1054,13 +1055,7 @@ function A1cCard({ v, busy, send }: Props) {
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">
             {t("engage.sgA1cDate")}
-            <input
-              type="date"
-              value={day}
-              max={v.today}
-              onChange={(e) => setDay(e.target.value)}
-              className={inputCls}
-            />
+            <DateField value={day} max={v.today} onChange={setDay} aria-label={t("engage.sgA1cDate")} />
           </label>
           <button
             type="button"

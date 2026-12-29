@@ -32,6 +32,7 @@ import type {
 import { DateField } from "@/components/forms/date-field";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/ui/ask";
 
 export const STEP_KIND: Record<
   ProcedureStepKind,
@@ -805,11 +806,12 @@ export function useStatusChange(
     () => async (p: ProcedurePlanDoctorView, status: "done" | "cancelled") => {
       if (
         status === "cancelled" &&
-        !window.confirm(
+        !(await askConfirm(
           p.sentAt
             ? `Cancel ${p.title}? The patient will be told.`
             : `Cancel ${p.title}?`,
-        )
+          { confirmLabel: "Cancel it", cancelLabel: "Keep it" },
+        ))
       )
         return;
       const r = await fetch(`/api/v1/doctors/me/procedures/${p.id}/status`, {

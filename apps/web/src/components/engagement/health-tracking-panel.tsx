@@ -15,6 +15,7 @@ import {
   STATUS_LOOK,
   targetLines,
 } from "@/components/engagement/program-meta";
+import { askConfirm } from "@/components/ui/ask";
 
 type Data = {
   adherence: VisitAdherence | null;
@@ -104,7 +105,7 @@ export function HealthTrackingPanel({
   }, [load]);
 
   async function end(id: string) {
-    if (!window.confirm("End this programme? Readings stay in the record."))
+    if (!(await askConfirm("End this programme? Readings stay in the record.", { confirmLabel: "End" })))
       return;
     const res = await fetch(`/api/v1/doctors/me/programs/${id}`, {
       method: "DELETE",

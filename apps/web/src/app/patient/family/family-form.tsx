@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { istDateKey } from "@/lib/format-ist";
 import { DateField } from "@/components/forms/date-field";
 
 export function FamilyForm() {
@@ -66,7 +67,15 @@ export function FamilyForm() {
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Date of birth (optional)
-        <DateField key={resetKey} name="dateOfBirth" />
+        <DateField
+          key={resetKey}
+          name="dateOfBirth"
+          min="1900-01-01"
+          max={istDateKey()}
+          label="Date of birth"
+          aria-label="Date of birth"
+          clearable
+        />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Girl or boy (optional, for a child&apos;s growth chart)

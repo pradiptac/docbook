@@ -87,9 +87,14 @@ function cleanInput(input: HealthProfileInput) {
       /^\d{4}-\d{2}-\d{2}$/.test(input.dateOfBirth)
     ) {
       dateOfBirth = new Date(`${input.dateOfBirth}T00:00:00Z`);
+      if (dateOfBirth > new Date())
+        throw new AuthorizationError(
+          "VALIDATION_ERROR",
+          "Date of birth can't be in the future.",
+          400,
+        );
       if (
         Number.isNaN(dateOfBirth.getTime()) ||
-        dateOfBirth > new Date() ||
         dateOfBirth.getUTCFullYear() < 1900
       ) {
         throw new AuthorizationError(

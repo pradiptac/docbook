@@ -17,6 +17,7 @@ import type { CycleView } from "@docbook/business-logic";
 import { DateField } from "@/components/forms/date-field";
 import { DataList } from "@/components/ui/data-list/data-list";
 import { formatDateKey, istDateKey } from "@/lib/format-ist";
+import { askConfirm } from "@/components/ui/ask";
 
 const DAY = 86_400_000;
 const keyOf = (d: Date) => d.toISOString().slice(0, 10);
@@ -495,8 +496,8 @@ export function CycleBoard({ initial }: { initial: CycleView }) {
                   type="button"
                   aria-label={`Remove the period from ${formatDateKey(l.startOn)}`}
                   disabled={busy}
-                  onClick={() => {
-                    if (!window.confirm("Remove this period?")) return;
+                  onClick={async () => {
+                    if (!(await askConfirm("Remove this period?", { confirmLabel: "Remove", destructive: true }))) return;
                     void run(() =>
                       send(`/api/v1/me/cycle/periods/${l.id}`, "DELETE"),
                     );

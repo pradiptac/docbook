@@ -8,6 +8,7 @@ import { DateField } from "@/components/forms/date-field";
 import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { SettlementStatusBadge, paiseToInr, periodLabel } from "@/components/payouts/settlement-status";
+import { askConfirm, askText } from "@/components/ui/ask";
 
 type PresetId = "this_week" | "last_week" | "last_month" | "custom";
 
@@ -461,8 +462,8 @@ export function PayoutsClient({
                               type="button"
                               className="h-7 rounded-md px-2 text-xs text-hue-amber hover:bg-hue-amber-soft"
                               disabled={busy}
-                              onClick={() => {
-                                const note = window.prompt("Why is this payout on hold? The payee sees this note.");
+                              onClick={async () => {
+                                const note = await askText("Why is this payout on hold? The payee sees this note.");
                                 if (note?.trim()) void act(r.id, { status: "ON_HOLD", note });
                               }}
                             >
@@ -474,8 +475,8 @@ export function PayoutsClient({
                               type="button"
                               className="h-7 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted"
                               disabled={busy}
-                              onClick={() => {
-                                if (window.confirm("Remove this payout? Its payments go back into the next run.")) void act(r.id, "discard");
+                              onClick={async () => {
+                                if (await askConfirm("Remove this payout? Its payments go back into the next run.", { confirmLabel: "Remove", destructive: true })) void act(r.id, "discard");
                               }}
                             >
                               Remove

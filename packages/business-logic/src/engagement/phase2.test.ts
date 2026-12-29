@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daysFromDuration, timesFromFrequency } from "./medicines";
-import { sniffRecordMime } from "./health-record";
+import { sniffRecordMime } from "../storage/upload-safety";
 
 describe("timesFromFrequency", () => {
   it("reads 1-0-1 style patterns", () => {

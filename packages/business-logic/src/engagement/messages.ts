@@ -1,9 +1,10 @@
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { recordStoreForKey, recordStoreForUpload } from "../storage/record-store";
-import { RECORD_MAX_BYTES, sniffRecordMime } from "./health-record";
+import { RECORD_MAX_BYTES } from "./health-record";
 import { notifyUser } from "./inbox";
 import { appLink } from "./whatsapp";
+import { safeUpload } from "../storage/upload-safety";
 
 const DAY = 86_400_000;
 /** Patient messages per visit; keeps this a follow-up question box, not a chat. */
@@ -175,12 +176,12 @@ export async function postVisitPhoto(
   if (!thread.canWrite)
     throw new AuthorizationError("FORBIDDEN", WRITE_BLOCKED[thread.reason ?? "closed"] ?? "You can't write here.", 403);
   if (file.body.byteLength > RECORD_MAX_BYTES) throw new AuthorizationError("FILE_TOO_LARGE", "Photos can be up to 10 MB.", 413);
-  const contentType = sniffRecordMime(file.body);
+  const { body: safeBody, contentType } = await safeUpload(file);
   if (!contentType.startsWith("image/"))
     throw new AuthorizationError("UNSUPPORTED_FILE", "Send a photo (JPG, PNG or WebP). Reports go in your health record.", 415);
   const { store, folder } = await recordStoreForUpload(db, "other");
   const fileName = file.fileName.replace(/[^\w.\- ]+/g, "_").slice(-80) || "photo";
-  const stored = await store.put({ folder: `${folder}/visits/${appointmentId}`, fileName, contentType, body: file.body });
+  const stored = await store.put({ folder: `${folder}/visits/${appointmentId}`, fileName, contentType, body: safeBody });
   const body = captionIn?.trim().slice(0, 1000) ?? "";
   const fromDoctor = thread.role === "doctor";
   await db.visitMessage.create({

@@ -20,6 +20,7 @@ import {
 import { EntityAvatar } from "@/components/admin/people-ui";
 import { formatDate } from "@/lib/format-ist";
 import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+import { askConfirm } from "@/components/ui/ask";
 
 const ASSISTANT_COLUMNS: DataListColumn[] = [
   { id: "name", header: "Name" },
@@ -112,8 +113,8 @@ export function AssistantsClient({
     <button
       type="button"
       disabled={busy === a.id}
-      onClick={() => {
-        if (window.confirm(`Remove ${a.name}? They will no longer see your practice.`)) {
+      onClick={async () => {
+        if (await askConfirm(`Remove ${a.name}? They will no longer see your practice.`, { confirmLabel: "Remove", destructive: true })) {
           void act(a.id, `/api/v1/doctors/me/assistants/${a.id}`, { method: "DELETE" });
         }
       }}

@@ -28,6 +28,7 @@ import { HUE_TILE, type Hue } from "@/lib/hues";
 import { formatDateKey } from "@/lib/format-ist";
 import { DataList } from "@/components/ui/data-list/data-list";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/ui/ask";
 
 const BADGES: Record<
   ChallengeBadge["key"],
@@ -153,8 +154,8 @@ export function ChallengeBoard({
                   { toUserId: to },
                 )
               }
-              onLeave={() => {
-                if (window.confirm(`${t("engage.chLeave")}?`))
+              onLeave={async () => {
+                if (await askConfirm(`${t("engage.chLeave")}?`))
                   void act(
                     `${c.id}:leave`,
                     `/api/v1/me/challenges/${c.id}/leave`,

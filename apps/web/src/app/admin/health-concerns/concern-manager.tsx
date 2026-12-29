@@ -8,6 +8,7 @@ import { ICON_OPTIONS } from "@docbook/business-logic/page-builder";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table/DataTable";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { CmsIcon } from "@/components/cms/cms-icons";
+import { askConfirm } from "@/components/ui/ask";
 
 type Kind = "PROBLEM" | "BODY_AREA";
 
@@ -163,7 +164,7 @@ export function ConcernManager({ initial, specialities }: { initial: ConcernRow[
   }
 
   async function remove(row: ConcernRow) {
-    if (!window.confirm(`Delete “${row.name}”? Search will stop understanding its keywords.`)) return;
+    if (!(await askConfirm(`Delete “${row.name}”? Search will stop understanding its keywords.`, { confirmLabel: "Delete", destructive: true }))) return;
     setError(null);
     const res = await fetch(`/api/v1/admin/health-concerns/${encodeURIComponent(row.id)}`, { method: "DELETE" });
     if (!res.ok && res.status !== 204) {

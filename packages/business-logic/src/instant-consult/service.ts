@@ -9,7 +9,7 @@ import {
 import { AuthorizationError } from "../authz/permissions";
 import { checkoutPublicKey, getPaymentProvider, type PaymentProvider } from "../payments/provider";
 import { notifyUser } from "../engagement/inbox";
-import { sniffRecordMime, RECORD_MAX_BYTES } from "../engagement/health-record";
+import { RECORD_MAX_BYTES } from "../engagement/health-record";
 import { recordStoreForKey, recordStoreForUpload } from "../storage/record-store";
 import {
   PENDING_PAYMENT_TTL_MS,
@@ -22,6 +22,7 @@ import {
   type ConsultRole,
 } from "./config";
 import { formatIstDate } from "../utils/date-format";
+import { safeUpload } from "../storage/upload-safety";
 
 const MIN_MS = 60_000;
 /** Length recorded on the visit for an instant consult (it never blocks the calendar). */
@@ -1121,14 +1122,14 @@ export async function postConsultAttachment(
   const write = consultWriteState(c, role, now);
   if (!write.canWrite) fail("FORBIDDEN", writeBlockedMessage(write.reason), 403);
   if (file.body.byteLength > RECORD_MAX_BYTES) fail("FILE_TOO_LARGE", "Files can be up to 10 MB.", 413);
-  const contentType = sniffRecordMime(file.body);
+  const { body: safeBody, contentType } = await safeUpload(file);
   const { store, folder } = await recordStoreForUpload(db, "other");
   const fileName = file.fileName.replace(/[^\w.\- ]+/g, "_").slice(-80) || "attachment";
   const stored = await store.put({
     folder: `${folder}/consults/${c.id}`,
     fileName,
     contentType,
-    body: file.body,
+    body: safeBody,
   });
   await db.consultMessage.create({
     data: {

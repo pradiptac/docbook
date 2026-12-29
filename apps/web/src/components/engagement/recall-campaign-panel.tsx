@@ -7,6 +7,7 @@ import type { RecallCampaignDto, RecallReason } from "@docbook/business-logic";
 import { formatDate } from "@/lib/format-ist";
 import { templatesForMonth } from "@/lib/seasonal-templates";
 import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+import { askConfirm } from "@/components/ui/ask";
 
 const COLUMNS: DataListColumn[] = [
   { id: "date", header: "Sent on" },
@@ -76,9 +77,10 @@ export function RecallCampaignPanel({
   async function send() {
     if (!reach?.reach) return;
     if (
-      !window.confirm(
+      !(await askConfirm(
         `Send the recall message to ${reach.reach} patient${reach.reach === 1 ? "" : "s"}?`,
-      )
+          { confirmLabel: "Send" },
+      ))
     )
       return;
     setBusy(true);

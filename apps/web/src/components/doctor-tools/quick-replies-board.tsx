@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Sparkles, Trash2, Zap } from "lucide-react";
 import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+import { askConfirm } from "@/components/ui/ask";
 
 const COLUMNS: DataListColumn[] = [
   { id: "title", header: "Name" },
@@ -154,8 +155,8 @@ export function QuickRepliesBoard({
       <button
         type="button"
         disabled={busy}
-        onClick={() => {
-          if (window.confirm(`Delete "${r.title}"?`))
+        onClick={async () => {
+          if (await askConfirm(`Delete "${r.title}"?`, { confirmLabel: "Delete", destructive: true }))
             void send(
               `/api/v1/doctors/me/quick-replies/${r.id}`,
               "DELETE",

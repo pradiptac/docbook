@@ -108,7 +108,9 @@ describe("clinic onboarding integration", () => {
       type: "GST_CERTIFICATE",
       fileName: "gst.pdf",
       contentType: "application/pdf",
-      body: Buffer.from("%PDF-1.4 clinic"),
+      body: Buffer.from(
+        "%PDF-1.4\n1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj\n2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj\n3 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 200 200]>> endobj\ntrailer <</Root 1 0 R /Size 4>>\n%%EOF\n",
+      ),
     });
 
     const submitted = await submitClinicForReview(prisma, ownerId);

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useTransition } from "react";
 import { Badge } from "@/components/ui/badge";
+import { tell } from "@/components/ui/ask";
 
 export type DemoKind = "doctors" | "clinics";
 
@@ -34,7 +35,7 @@ export function useDemoFlag(kind: DemoKind) {
         const body = (await res.json().catch(() => null)) as {
           message?: string;
         } | null;
-        window.alert(body?.message ?? "Could not update demo flag.");
+        await tell(body?.message ?? "Could not update demo flag.");
         return;
       }
       startTransition(() => router.refresh());

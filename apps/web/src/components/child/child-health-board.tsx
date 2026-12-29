@@ -25,6 +25,7 @@ import { DataList } from "@/components/ui/data-list/data-list";
 import { VaccineTracker } from "@/components/engagement/vaccine-tracker";
 import { formatDateKey, istDateKey } from "@/lib/format-ist";
 import { GrowthChart, ordinal } from "./growth-chart";
+import { askConfirm } from "@/components/ui/ask";
 
 type Measure = "weight" | "height" | "head";
 type Tab = "growth" | "milestones" | "vaccines";
@@ -560,8 +561,8 @@ export function ChildHealthBoard({
                           type="button"
                           aria-label={`Remove reading from ${formatDateKey(r.measuredOn)}`}
                           disabled={busy !== null}
-                          onClick={() => {
-                            if (!window.confirm("Remove this reading?"))
+                          onClick={async () => {
+                            if (!(await askConfirm("Remove this reading?", { confirmLabel: "Remove", destructive: true })))
                               return;
                             void run(`del-${r.id}`, () =>
                               send<ChildHealth>(

@@ -6,6 +6,7 @@ import {
   deleteHealthRecord,
   readHealthRecordFile,
 } from "./health-record";
+import { testPdf } from "../storage/test-pdf";
 
 /*
  * Who can open a health record file, on the real database and object store.
@@ -28,7 +29,7 @@ vi.mock("../settings/service", async (original) => {
     },
   };
 });
-const FILE = Buffer.from(`%PDF-1.4 ${run}`);
+const FILE = testPdf(run);
 const DENIED = "404 NOT_FOUND Record not found.";
 const OPENED = `application/pdf ${run} report`;
 

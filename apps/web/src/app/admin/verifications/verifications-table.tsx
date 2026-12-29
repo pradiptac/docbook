@@ -14,6 +14,7 @@ import {
   submitVerificationDecision,
   type VerificationDecision,
 } from "./decision-buttons";
+import { askText } from "@/components/ui/ask";
 
 const AWAITING = new Set(["PENDING", "UNDER_REVIEW"]);
 
@@ -70,7 +71,7 @@ export function VerificationsTable({ rows }: { rows: VerificationRow[] }) {
   async function runBulk(keys: string[], decision: VerificationDecision) {
     let reason: string | undefined;
     if (decision === "reject") {
-      reason = window.prompt(`Rejection reason for ${keys.length} profile(s)`)?.trim();
+      reason = (await askText(`Rejection reason for ${keys.length} profile(s)`))?.trim();
       if (!reason) return;
     }
     const targets = keys

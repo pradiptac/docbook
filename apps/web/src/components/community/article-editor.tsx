@@ -26,6 +26,7 @@ import { ImageCropUpload, type CropUploadControl } from "@/components/media/imag
 import { MediaPickerDialog } from "@/components/cms/media-library";
 import { StatusChip } from "@/components/community/status-chip";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/ui/ask";
 
 const SummernoteEditor = dynamic(() => import("@/app/admin/cms/summernote-editor").then((m) => ({ default: m.SummernoteEditor })), {
   ssr: false,
@@ -215,7 +216,7 @@ export function ArticleEditor({
 
   const onDelete = () =>
     run("delete", async () => {
-      if (!article || !window.confirm(t("articles.deleteConfirm"))) return;
+      if (!article || !(await askConfirm(t("articles.deleteConfirm"), { confirmLabel: t("articles.delete"), destructive: true }))) return;
       await call(`${base}/${article.id}`, "DELETE");
       router.push(listPath);
       router.refresh();

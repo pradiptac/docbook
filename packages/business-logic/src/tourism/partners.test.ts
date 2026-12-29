@@ -64,6 +64,7 @@ import {
   requestDataExport,
 } from "../privacy/service";
 import { getObjectStore } from "../storage/object-store";
+import { testPdf } from "../storage/test-pdf";
 
 /* This file's own switch and types: the real settings are never touched. */
 const state = vi.hoisted(() => ({
@@ -94,7 +95,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
-const PDF = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n");
+const PDF = testPdf();
 
 const userIds: string[] = [];
 let patient = "";

@@ -8,7 +8,7 @@ import type {
 } from "@docbook/database";
 import { LOCALES } from "@docbook/i18n";
 import { AuthorizationError } from "../authz/permissions";
-import { sniffRecordMime } from "../engagement/health-record";
+import { safeUpload, sniffRecordMime } from "../storage/upload-safety";
 import { isUniqueViolation } from "../offers/lock";
 import { processImageUpload } from "../storage/images";
 import { getObjectStore } from "../storage/object-store";
@@ -481,7 +481,7 @@ export async function addTourismPartnerDocument(
   check({ status: mine.status, documents: mine._count.documents });
   const file =
     sniffed === "application/pdf"
-      ? { body: input.body, contentType: sniffed }
+      ? await safeUpload(input)
       : await processImageUpload(input.body, { forceFormat: sniffed });
   const fileName =
     input.fileName

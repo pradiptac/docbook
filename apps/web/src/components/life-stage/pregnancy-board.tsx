@@ -23,6 +23,7 @@ import {
 import type { PregnancyView } from "@docbook/business-logic";
 import { DateField } from "@/components/forms/date-field";
 import { formatDateKey, istDateKey } from "@/lib/format-ist";
+import { askConfirm } from "@/components/ui/ask";
 
 type Data = {
   pregnancies: PregnancyView[];
@@ -724,11 +725,11 @@ export function PregnancyBoard({ initial }: { initial: Data }) {
           type="button"
           disabled={busy}
           className="uv-btn-secondary h-9 px-4 text-sm"
-          onClick={() => {
+          onClick={async () => {
             if (
-              !window.confirm(
+              !(await askConfirm(
                 "Mark the baby as born? This closes the pregnancy.",
-              )
+              ))
             )
               return;
             void run(() =>
@@ -744,8 +745,8 @@ export function PregnancyBoard({ initial }: { initial: Data }) {
           type="button"
           disabled={busy}
           className="uv-btn-ghost h-9 px-4 text-sm"
-          onClick={() => {
-            if (!window.confirm("Close this pregnancy?")) return;
+          onClick={async () => {
+            if (!(await askConfirm("Close this pregnancy?", { confirmLabel: "Close" }))) return;
             void run(() =>
               send(`/api/v1/me/pregnancy/${p.id}`, "PATCH", {
                 outcome: "ended",
