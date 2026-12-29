@@ -122,7 +122,7 @@ async function Content({
     );
   }
   const initial = rows.map(toQueueAppointmentDto);
-  const unmarked = await loadUnmarkedVisits(prisma, { clinicBranch: { clinicId: membership.clinicId } });
+  const unmarked = await loadUnmarkedVisits(prisma, { clinicBranch: { clinicId: membership.clinicId } }, { take: 200 });
 
   const associations = await prisma.clinicDoctorAssociation.findMany({
     where: {

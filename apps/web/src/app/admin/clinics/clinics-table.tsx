@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/format-ist";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -45,6 +46,7 @@ export type AdminClinicRow = {
 export function AdminClinicsTable({
   now,
   clinics,
+  exportAll,
   total,
   page,
   pageSize,
@@ -52,6 +54,8 @@ export function AdminClinicsTable({
   /** Server time, for "3 days ago" dates. */
   now: number;
   clinics: AdminClinicRow[];
+  /** Every matching row, not only this page. */
+  exportAll: () => Promise<AdminClinicRow[]>;
   total: number;
   page: number;
   pageSize: number;
@@ -177,6 +181,7 @@ export function AdminClinicsTable({
     },
     {
       id: "created",
+      exportValue: (r) => formatDateTime(r.createdAt),
       header: "Created",
       sortValue: (r) => new Date(r.createdAt).getTime(),
       cell: (r) => <RelativeDate date={r.createdAt} now={now} />,
@@ -189,6 +194,7 @@ export function AdminClinicsTable({
         tableId="admin.clinics"
         columns={columns}
         rows={clinics}
+        exportRows={exportAll}
         total={total}
         page={page}
         pageSize={pageSize}

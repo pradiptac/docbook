@@ -34,7 +34,13 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   const search = typeof sp.q === "string" ? sp.q.trim().slice(0, 20) : "";
   // A reference is looked up everywhere, not only in the open tab.
   const filter = search ? { search } : { view };
-  const page = await listTourismCasesForStaff(prisma, userId, filter);
+  const page = await listTourismCasesForStaff(prisma, userId, { ...filter, limit: 100 });
+  // The list searches and exports what it holds, so load up to 1000 cases; "Show more" fetches any beyond.
+  while (page.nextCursor && page.cases.length < 1000) {
+    const next = await listTourismCasesForStaff(prisma, userId, { ...filter, limit: 100, cursor: page.nextCursor });
+    page.cases.push(...next.cases);
+    page.nextCursor = next.nextCursor;
+  }
   const { t } = await getTranslator();
 
   return (

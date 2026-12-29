@@ -15,6 +15,21 @@ import type { DoctorReferralDto } from "@docbook/business-logic";
 import { formatDate } from "@/lib/format-ist";
 import { EmptyState } from "@/components/ui/empty-state";
 import { REF_STATUS, URGENCY } from "@/components/engagement/referral-status";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "doctor", header: "Other doctor" },
+  { id: "speciality", header: "Speciality" },
+  { id: "reason", header: "Reason" },
+  { id: "urgency", header: "How soon" },
+  { id: "status", header: "Status" },
+  { id: "date", header: "Referred on" },
+  { id: "visit", header: "Visit on" },
+  { id: "note", header: "Note", hiddenByDefault: true },
+  { id: "reply", header: "Reply", hiddenByDefault: true },
+  { id: "actions", header: "Visit", actions: true },
+];
 
 type Data = {
   incoming: DoctorReferralDto[];
@@ -71,11 +86,42 @@ export function ReferralsBoard({ initial }: { initial: Data }) {
         ))}
       </div>
       {rows.length ? (
-        <ul className="flex flex-col gap-3">
-          {rows.map((r) => (
-            <ReferralCard key={r.id} r={r} onChange={reload} />
-          ))}
-        </ul>
+        <DataList
+          listId={tab === "in" ? "doctor-referrals-received" : "doctor-referrals-sent"}
+          label={tab === "in" ? "Referrals received" : "Referrals sent"}
+          columns={COLUMNS}
+          cardsClassName="flex flex-col gap-3"
+          rows={rows.map((r) => ({
+            id: r.id,
+            cells: {
+              patient: { v: r.patient },
+              doctor: { v: r.otherDoctor },
+              speciality: { v: r.otherSpecialities.join(", ") || null },
+              reason: { v: r.reason },
+              urgency: { v: URGENCY[r.urgency].label },
+              status: { v: REF_STATUS[r.status].label },
+              date: { v: formatDate(r.createdAt), sort: r.createdAt },
+              visit: { v: r.bookedFor ? formatDate(r.bookedFor) : null, sort: r.bookedFor },
+              note: { v: r.note },
+              reply: { v: r.replyNote },
+              actions: {
+                v: null,
+                node:
+                  r.direction === "out" ? (
+                    <Link href={`/doctor/consult/${r.fromAppointmentId}`} className="uv-btn-ghost h-9 text-sm">
+                      Your visit
+                    </Link>
+                  ) : r.bookedAppointmentId ? (
+                    <Link href={`/doctor/consult/${r.bookedAppointmentId}`} className="uv-btn-ghost h-9 text-sm">
+                      Open visit
+                    </Link>
+                  ) : undefined,
+              },
+            },
+            card: <ReferralCard r={r} onChange={reload} />,
+          }))}
+          key={tab}
+        />
       ) : (
         <EmptyState
           icon={
@@ -138,7 +184,7 @@ function ReferralCard({
   const st = REF_STATUS[r.status];
   const ur = URGENCY[r.urgency];
   return (
-    <li className="uv-panel flex flex-col gap-3 p-4">
+        <div className="uv-panel flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span
@@ -328,6 +374,6 @@ function ReferralCard({
           Withdraw referral
         </button>
       ) : null}
-    </li>
+        </div>
   );
 }

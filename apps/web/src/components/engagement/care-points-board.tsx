@@ -16,6 +16,7 @@ import {
   Ticket,
 } from "lucide-react";
 import type { CarePointsView } from "@docbook/business-logic";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { formatDate } from "@/lib/format-ist";
 
 const EARN = [
@@ -96,6 +97,24 @@ export function CarePointsBoard({ view }: { view: CarePointsView }) {
     router.refresh();
   }
 
+  const state = (c: CarePointsView["rewards"][number]) =>
+    c.used ? "Used" : c.expired ? "Expired" : c.endsAt ? `Use by ${formatDate(c.endsAt)}` : "";
+  const copy = (c: CarePointsView["rewards"][number]) =>
+    !c.used && !c.expired ? (
+      <button
+        type="button"
+        className="uv-btn-ghost h-8 px-2 text-xs"
+        onClick={() =>
+          void navigator.clipboard
+            .writeText(c.code)
+            .then(() => setNote({ ok: true, text: `Copied ${c.code}.` }))
+        }
+      >
+        <Copy className="size-3.5" aria-hidden />
+        Copy
+      </button>
+    ) : null;
+
   return (
     <div className="flex flex-col gap-4">
       <section className="uv-panel flex flex-col gap-3 p-5">
@@ -155,47 +174,43 @@ export function CarePointsBoard({ view }: { view: CarePointsView }) {
       {view.rewards.length ? (
         <section className="uv-panel flex flex-col gap-2 p-4">
           <h2 className="text-sm font-semibold">Your reward codes</h2>
-          <ul className="flex flex-col gap-1.5">
-            {view.rewards.map((c) => (
-              <li
-                key={c.code}
-                className="flex flex-wrap items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm"
-              >
-                <Ticket className="size-4 text-hue-amber" aria-hidden />
-                <span className="font-mono font-semibold tracking-wide">
-                  {c.code}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  ₹{c.valuePaise / 100} off
-                </span>
-                <span className="flex-1 text-xs text-muted-foreground">
-                  {c.used
-                    ? "Used"
-                    : c.expired
-                      ? "Expired"
-                      : c.endsAt
-                        ? `Use by ${formatDate(c.endsAt)}`
-                        : ""}
-                </span>
-                {!c.used && !c.expired ? (
-                  <button
-                    type="button"
-                    className="uv-btn-ghost h-8 px-2 text-xs"
-                    onClick={() =>
-                      void navigator.clipboard
-                        .writeText(c.code)
-                        .then(() =>
-                          setNote({ ok: true, text: `Copied ${c.code}.` }),
-                        )
-                    }
-                  >
-                    <Copy className="size-3.5" aria-hidden />
-                    Copy
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <DataList
+            listId="patient-reward-codes"
+            label="Your reward codes"
+            cardsClassName="flex flex-col gap-1.5"
+            columns={[
+              { id: "code", header: "Code" },
+              { id: "value", header: "Value (₹)", align: "right" },
+              { id: "status", header: "Status" },
+              { id: "ends", header: "Use by" },
+              { id: "actions", header: "Actions", actions: true },
+            ]}
+            rows={view.rewards.map((c) => ({
+              id: c.code,
+              cells: {
+                code: { v: c.code, node: <span className="font-mono font-semibold tracking-wide">{c.code}</span> },
+                value: { v: c.valuePaise / 100, node: `₹${c.valuePaise / 100}` },
+                status: { v: c.used ? "Used" : c.expired ? "Expired" : "Ready" },
+                ends: { v: c.endsAt ? formatDate(c.endsAt) : null, sort: c.endsAt ? new Date(c.endsAt).getTime() : null },
+                actions: { v: null, node: copy(c) },
+              },
+              card: (
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm">
+                  <Ticket className="size-4 text-hue-amber" aria-hidden />
+                  <span className="font-mono font-semibold tracking-wide">
+                    {c.code}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    ₹{c.valuePaise / 100} off
+                  </span>
+                  <span className="flex-1 text-xs text-muted-foreground">
+                    {state(c)}
+                  </span>
+                  {copy(c)}
+                </div>
+              ),
+            }))}
+          />
         </section>
       ) : null}
 
@@ -229,10 +244,24 @@ export function CarePointsBoard({ view }: { view: CarePointsView }) {
       {view.history.length ? (
         <section className="uv-panel flex flex-col gap-2 p-4">
           <h2 className="text-sm font-semibold">History</h2>
-          <ul className="divide-y divide-border">
-            {view.history.map((h) => (
-              <li
-                key={h.id}
+          <DataList
+            listId="patient-points-history"
+            label="Points history"
+            cardsClassName="divide-y divide-border"
+            columns={[
+              { id: "date", header: "Date" },
+              { id: "for", header: "For" },
+              { id: "points", header: "Points", align: "right" },
+            ]}
+            rows={view.history.map((h) => ({
+              id: h.id,
+              cells: {
+                date: { v: formatDate(h.at), sort: new Date(h.at).getTime() },
+                for: { v: h.label },
+                points: { v: h.points, node: h.points > 0 ? `+${h.points}` : h.points },
+              },
+              card: (
+              <div
                 className="flex items-center justify-between gap-3 py-2 text-sm"
               >
                 <span className="flex flex-col">
@@ -246,9 +275,10 @@ export function CarePointsBoard({ view }: { view: CarePointsView }) {
                 >
                   {h.points > 0 ? `+${h.points}` : h.points}
                 </span>
-              </li>
-            ))}
-          </ul>
+              </div>
+              ),
+            }))}
+          />
         </section>
       ) : null}
     </div>

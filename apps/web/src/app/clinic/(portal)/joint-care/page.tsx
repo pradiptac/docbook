@@ -27,6 +27,19 @@ import { PageHeader } from "@/components/ui/page-header";
 import { KpiTiles } from "@/components/older-care/kpi-tiles";
 import { JC_BAND, JOINT_OUTCOME_STYLE } from "@/components/joints/joint-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const DOCTOR_COLUMNS: DataListColumn[] = [
+  { id: "doctor", header: "Doctor" },
+  { id: "active", header: "Using", align: "right" },
+  { id: "started", header: "Started at a visit", align: "right" },
+  { id: "warning", header: "Warning signs", align: "right" },
+  { id: "rising", header: "Pain going up", align: "right" },
+  { id: "due", header: "Review due", align: "right" },
+  { id: "calls", header: "Calls", align: "right" },
+  { id: "pain", header: "Average pain (of 10)", align: "right" },
+  { id: "exercise", header: "Exercise days (of 7)", align: "right" },
+];
 
 function Chip({ tone, children }: { tone: string; children: React.ReactNode }) {
   return (
@@ -114,80 +127,68 @@ async function Content() {
             By doctor
           </h2>
           {d.perDoctor.length ? (
-            <ul className="flex flex-col gap-3" data-testid="jcc-docs">
-              {d.perDoctor.map((p) => {
+            <DataList
+              listId="clinic-joint-care-by-doctor"
+              label="By doctor"
+              columns={DOCTOR_COLUMNS}
+              cardsClassName="flex flex-col divide-y divide-border"
+              rows={d.perDoctor.map((p) => {
                 const b = p.avgBand ? JC_BAND[p.avgBand] : null;
-                return (
-                  <li
-                    key={p.doctor}
-                    className="flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
-                  >
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="mr-1 font-semibold">{p.doctor}</span>
-                      <Chip tone="bg-hue-teal-soft text-hue-teal">
-                        {p.active} using
-                      </Chip>
-                      {p.started ? (
-                        <Chip tone="bg-hue-lavender-soft text-hue-lavender">
-                          {p.started} started at a visit
+                return {
+                  id: p.doctor,
+                  cells: {
+                    doctor: { v: p.doctor },
+                    active: { v: p.active },
+                    started: { v: p.started },
+                    warning: { v: p.warning },
+                    rising: { v: p.rising },
+                    due: { v: p.reviewDue },
+                    calls: { v: p.calls },
+                    pain: { v: p.avgPain },
+                    exercise: { v: p.exerciseAvg },
+                  },
+                  card: (
+                    <div className="flex flex-col gap-2 py-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="mr-1 font-semibold">{p.doctor}</span>
+                        <Chip tone="bg-hue-teal-soft text-hue-teal">{p.active} using</Chip>
+                        {p.started ? <Chip tone="bg-hue-lavender-soft text-hue-lavender">{p.started} started at a visit</Chip> : null}
+                        {p.warning ? (
+                          <Chip tone="bg-hue-rose-soft text-hue-rose">
+                            {p.warning} warning sign{p.warning === 1 ? "" : "s"}
+                          </Chip>
+                        ) : null}
+                        {p.rising ? <Chip tone="bg-hue-amber-soft text-hue-amber">{p.rising} pain going up</Chip> : null}
+                        {p.reviewDue ? <Chip tone="bg-hue-amber-soft text-hue-amber">{p.reviewDue} review due</Chip> : null}
+                        <Chip tone="bg-hue-peach-soft text-hue-peach">
+                          {p.calls} call{p.calls === 1 ? "" : "s"}
                         </Chip>
-                      ) : null}
-                      {p.warning ? (
-                        <Chip tone="bg-hue-rose-soft text-hue-rose">
-                          {p.warning} warning sign{p.warning === 1 ? "" : "s"}
-                        </Chip>
-                      ) : null}
-                      {p.rising ? (
-                        <Chip tone="bg-hue-amber-soft text-hue-amber">
-                          {p.rising} pain going up
-                        </Chip>
-                      ) : null}
-                      {p.reviewDue ? (
-                        <Chip tone="bg-hue-amber-soft text-hue-amber">
-                          {p.reviewDue} review due
-                        </Chip>
-                      ) : null}
-                      <Chip tone="bg-hue-peach-soft text-hue-peach">
-                        {p.calls} call{p.calls === 1 ? "" : "s"}
-                      </Chip>
+                      </div>
+                      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                        <span className="inline-flex items-center gap-1.5">
+                          {b ? (
+                            <b.icon className={cn("size-3.5", b.tone.split(" ")[1])} aria-hidden />
+                          ) : (
+                            <Gauge className="size-3.5 text-muted-foreground" aria-hidden />
+                          )}
+                          Average pain{" "}
+                          <span className="font-semibold tabular-nums">
+                            {p.avgPain == null ? "None yet" : `${p.avgPain}/10 · ${b?.label ?? ""}`}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Dumbbell className="size-3.5 text-hue-peach" aria-hidden />
+                          Exercise days{" "}
+                          <span className="font-semibold tabular-nums">
+                            {p.exerciseAvg == null ? "None yet" : `${p.exerciseAvg}/7 on average`}
+                          </span>
+                        </span>
+                      </p>
                     </div>
-                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                      <span className="inline-flex items-center gap-1.5">
-                        {b ? (
-                          <b.icon
-                            className={cn("size-3.5", b.tone.split(" ")[1])}
-                            aria-hidden
-                          />
-                        ) : (
-                          <Gauge
-                            className="size-3.5 text-muted-foreground"
-                            aria-hidden
-                          />
-                        )}
-                        Average pain{" "}
-                        <span className="font-semibold tabular-nums">
-                          {p.avgPain == null
-                            ? "None yet"
-                            : `${p.avgPain}/10 · ${b?.label ?? ""}`}
-                        </span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Dumbbell
-                          className="size-3.5 text-hue-peach"
-                          aria-hidden
-                        />
-                        Exercise days{" "}
-                        <span className="font-semibold tabular-nums">
-                          {p.exerciseAvg == null
-                            ? "None yet"
-                            : `${p.exerciseAvg}/7 on average`}
-                        </span>
-                      </span>
-                    </p>
-                  </li>
-                );
+                  ),
+                };
               })}
-            </ul>
+            />
           ) : (
             <p className="text-sm text-muted-foreground">
               Nobody is using Easy joints yet.

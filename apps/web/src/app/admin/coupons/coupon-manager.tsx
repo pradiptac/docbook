@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BadgePercent, ChevronDown, IndianRupee, Pencil, Plus, Power, TicketPercent, Users, X } from "lucide-react";
 import type { CouponDto } from "@docbook/business-logic";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { RupeeInput, paiseToRupeesInput, rupeesInputToPaise } from "@/components/forms/rupee-input";
 import { MultiPick, type PickOption } from "@/components/offers/multi-pick";
@@ -48,6 +49,28 @@ type Redemption = {
   releaseReason: string | null;
   createdAt: string;
 };
+
+const COLUMNS: DataListColumn[] = [
+  { id: "code", header: "Code" },
+  { id: "note", header: "Note", hiddenByDefault: true },
+  { id: "discount", header: "Discount" },
+  { id: "scope", header: "Applies to" },
+  { id: "valid", header: "Valid" },
+  { id: "uses", header: "Uses", align: "right" },
+  { id: "limit", header: "Total uses allowed", align: "right", hiddenByDefault: true },
+  { id: "given", header: "Given (₹)", align: "right" },
+  { id: "status", header: "Status" },
+  { id: "actions", header: "Actions", actions: true },
+];
+
+const USE_COLUMNS: DataListColumn[] = [
+  { id: "date", header: "Date" },
+  { id: "patient", header: "Patient" },
+  { id: "for", header: "For" },
+  { id: "discount", header: "Discount (₹)", align: "right" },
+  { id: "paid", header: "Paid (₹)", align: "right" },
+  { id: "status", header: "Status" },
+];
 
 /** ISO → value for <input type="datetime-local"> in the viewer's time zone. */
 function toLocalInput(iso: string | null) {
@@ -324,106 +347,103 @@ export function CouponManager({
         </form>
       ) : null}
 
-      <div className="uv-panel relative overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-border text-xs text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">Code</th>
-              <th className="px-4 py-2.5 font-medium">Discount</th>
-              <th className="px-4 py-2.5 font-medium">Applies to</th>
-              <th className="px-4 py-2.5 font-medium">Valid</th>
-              <th className="px-4 py-2.5 font-medium">Uses</th>
-              <th className="px-4 py-2.5 font-medium">Given</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
-              <th className="px-4 py-2.5 font-medium sr-only">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {initial.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-4 py-6 text-center text-muted-foreground">
-                  No coupons yet.
-                </td>
-              </tr>
-            ) : null}
-            {initial.map((c) => {
-              const st = state(c, now);
-              const scope = SCOPES.find((s) => s.value === c.scope)?.label ?? c.scope;
-              const extra = c.scope === "SPECIALITIES" ? c.specialityIds.length : c.scope === "DOCTORS" ? c.doctorProfileIds.length : 0;
-              return (
-                <FragmentRow key={c.id}>
-                  <tr className="align-top">
-                    <td className="px-4 py-2.5">
-                      <p className="font-mono font-semibold">{c.code}</p>
-                      {c.description ? <p className="text-xs text-muted-foreground">{c.description}</p> : null}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span className="whitespace-nowrap">{valueLabel(c)}</span>
-                      {c.firstVisitOnly ? <p className="text-xs text-muted-foreground">First visit only</p> : null}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {scope}
-                      {extra ? <span className="text-muted-foreground"> ({extra})</span> : null}
-                    </td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">{windowLabel(c)}</td>
-                    <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">
-                      {c.usedCount}
-                      {c.totalLimit != null ? ` / ${c.totalLimit}` : ""}
-                      {c.stats?.reserved ? <p className="text-xs text-muted-foreground">{c.stats.reserved} at checkout</p> : null}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">{rupees(c.stats?.discountPaise ?? 0)}</td>
-                    <td className="px-4 py-2.5">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{st.label}</span>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex justify-end gap-1">
-                        <button type="button" className="uv-btn-ghost h-8 px-2 text-xs" onClick={() => void showUses(c.id)} aria-expanded={open === c.id}>
-                          Uses <ChevronDown className={`size-3.5 transition-transform ${open === c.id ? "rotate-180" : ""}`} aria-hidden />
-                        </button>
-                        <button type="button" className="uv-btn-ghost h-8 px-2 text-xs" onClick={() => setDraft(draftOf(c))}>
-                          <Pencil className="size-3.5" aria-hidden /> Edit
-                        </button>
-                        <button type="button" className="uv-btn-ghost h-8 px-2 text-xs" onClick={() => void toggle(c)}>
-                          <Power className="size-3.5" aria-hidden /> {c.isActive ? "Disable" : "Enable"}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                  {open === c.id ? (
-                    <tr className="bg-muted/40">
-                      <td colSpan={8} className="px-4 py-3">
-                        {!redemptions[c.id] ? (
-                          <p className="text-xs text-muted-foreground">Loading…</p>
-                        ) : redemptions[c.id]!.length === 0 ? (
-                          <p className="text-xs text-muted-foreground">Not used yet.</p>
-                        ) : (
-                          <ul className="grid gap-1 text-xs sm:grid-cols-2">
-                            {redemptions[c.id]!.map((r) => (
-                              <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg bg-card px-3 py-1.5">
-                                <span className="truncate">
-                                  {r.patient} · {r.purpose === "INSTANT_CONSULT" ? "Consult" : "Appointment"}
-                                </span>
-                                <span className="shrink-0 tabular-nums text-muted-foreground">
-                                  −{rupees(r.discountPaise)} · paid {rupees(r.paidPaise)} · {r.status.toLowerCase()}
-                                  {r.releaseReason ? ` (${r.releaseReason})` : ""}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </td>
-                    </tr>
-                  ) : null}
-                </FragmentRow>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <DataList
+        listId="admin-coupons"
+        label="All coupons"
+        columns={COLUMNS}
+        rows={initial.map((c) => {
+          const st = state(c, now);
+          const scope = SCOPES.find((s) => s.value === c.scope)?.label ?? c.scope;
+          const extra = c.scope === "SPECIALITIES" ? c.specialityIds.length : c.scope === "DOCTORS" ? c.doctorProfileIds.length : 0;
+          const uses = redemptions[c.id];
+          return {
+            id: c.id,
+            cells: {
+              code: {
+                v: c.code,
+                node: (
+                  <>
+                    <p className="font-mono font-semibold">{c.code}</p>
+                    {c.description ? <p className="text-xs text-muted-foreground">{c.description}</p> : null}
+                  </>
+                ),
+              },
+              note: { v: c.description },
+              discount: {
+                v: `${valueLabel(c)}${c.firstVisitOnly ? ", first visit only" : ""}`,
+                node: (
+                  <>
+                    <span className="whitespace-nowrap">{valueLabel(c)}</span>
+                    {c.firstVisitOnly ? <p className="text-xs text-muted-foreground">First visit only</p> : null}
+                  </>
+                ),
+              },
+              scope: {
+                v: extra ? `${scope} (${extra})` : scope,
+                node: (
+                  <>
+                    {scope}
+                    {extra ? <span className="text-muted-foreground"> ({extra})</span> : null}
+                  </>
+                ),
+              },
+              valid: { v: windowLabel(c), sort: c.endsAt ?? c.startsAt, node: <span className="whitespace-nowrap">{windowLabel(c)}</span> },
+              uses: {
+                v: c.usedCount,
+                node: (
+                  <span className="whitespace-nowrap">
+                    {c.usedCount}
+                    {c.totalLimit != null ? ` / ${c.totalLimit}` : ""}
+                    {c.stats?.reserved ? <span className="block text-xs text-muted-foreground">{c.stats.reserved} at checkout</span> : null}
+                  </span>
+                ),
+              },
+              limit: { v: c.totalLimit },
+              given: { v: (c.stats?.discountPaise ?? 0) / 100, node: rupees(c.stats?.discountPaise ?? 0) },
+              status: { v: st.label, node: <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{st.label}</span> },
+              actions: {
+                v: null,
+                node: (
+                  <div className="flex justify-end gap-1">
+                    <button type="button" className="uv-btn-ghost h-8 px-2 text-xs" onClick={() => void showUses(c.id)} aria-expanded={open === c.id}>
+                      Uses <ChevronDown className={`size-3.5 transition-transform ${open === c.id ? "rotate-180" : ""}`} aria-hidden />
+                    </button>
+                    <button type="button" className="uv-btn-ghost h-8 px-2 text-xs" onClick={() => setDraft(draftOf(c))}>
+                      <Pencil className="size-3.5" aria-hidden /> Edit
+                    </button>
+                    <button type="button" className="uv-btn-ghost h-8 px-2 text-xs" onClick={() => void toggle(c)}>
+                      <Power className="size-3.5" aria-hidden /> {c.isActive ? "Disable" : "Enable"}
+                    </button>
+                  </div>
+                ),
+              },
+            },
+            detail:
+              open !== c.id ? undefined : !uses ? (
+                <p className="text-xs text-muted-foreground">Loading…</p>
+              ) : (
+                <DataList
+                  listId="admin-coupon-uses"
+                  label={`Uses of ${c.code}`}
+                  columns={USE_COLUMNS}
+                  rows={uses.map((r) => ({
+                    id: r.id,
+                    cells: {
+                      date: { v: formatDate(r.createdAt), sort: r.createdAt },
+                      patient: { v: r.patient },
+                      for: { v: r.purpose === "INSTANT_CONSULT" ? "Consult" : "Appointment" },
+                      discount: { v: r.discountPaise / 100, node: rupees(r.discountPaise) },
+                      paid: { v: r.paidPaise / 100, node: rupees(r.paidPaise) },
+                      status: { v: `${r.status.toLowerCase()}${r.releaseReason ? ` (${r.releaseReason})` : ""}` },
+                    },
+                  }))}
+                  empty={<p className="text-xs text-muted-foreground">Not used yet.</p>}
+                />
+              ),
+          };
+        })}
+        empty={<p className="uv-panel px-4 py-6 text-center text-sm text-muted-foreground">No coupons yet.</p>}
+      />
     </div>
   );
-}
-
-function FragmentRow({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
 }

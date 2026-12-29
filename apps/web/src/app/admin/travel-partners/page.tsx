@@ -6,11 +6,11 @@ import { Inbox, ShieldAlert } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listTourismPartnersForReview, requireRoles, TOURISM_PARTNER_REVIEW_STATUSES, type TourismPartnerReviewStatus } from "@docbook/business-logic";
 import { PartnerLink } from "@/components/tourism/partner-link";
-import { PartnerReviewCard } from "@/components/tourism/partner-review";
 import { PageHeader } from "@/components/ui/page-header";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { requireTourismUser } from "@/lib/tourism-page";
 import { cn } from "@/lib/utils";
+import { PartnerList } from "./partner-list";
 
 export const metadata: Metadata = { title: "Travel partners" };
 
@@ -49,11 +49,7 @@ async function Content({ searchParams }: Props) {
         ))}
       </nav>
       {partners.length ? (
-        <ul className="grid items-start gap-4 xl:grid-cols-2">
-          {partners.map((p) => (
-            <PartnerReviewCard key={`${p.id}-${p.status}`} partner={p} />
-          ))}
-        </ul>
+        <PartnerList partners={partners} />
       ) : (
         <p className="uv-panel flex items-center gap-3 p-4 text-sm text-muted-foreground">
           <Inbox className="size-5 shrink-0 text-hue-teal" aria-hidden />

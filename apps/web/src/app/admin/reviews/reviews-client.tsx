@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 
 type ReviewRow = {
   kind: "doctor" | "clinic";
@@ -13,6 +14,17 @@ type ReviewRow = {
   doctor?: { displayName: string | null; slug: string };
   clinic?: { name: string; slug: string };
 };
+
+const COLUMNS: DataListColumn[] = [
+  { id: "rating", header: "Rating", align: "right" },
+  { id: "kind", header: "Kind" },
+  { id: "about", header: "About" },
+  { id: "patient", header: "Patient" },
+  { id: "comment", header: "Review" },
+  { id: "hidden", header: "Hidden" },
+  { id: "flagged", header: "Flagged" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 async function fetchReviews(flaggedOnly: boolean): Promise<ReviewRow[] | null> {
   const res = await fetch(`/api/v1/admin/reviews${flaggedOnly ? "?flagged=1" : ""}`).catch(() => null);
@@ -93,51 +105,71 @@ export function AdminReviewsClient() {
           {error}
         </p>
       ) : null}
-      <ul className="flex flex-col gap-3">
-        {rows.length === 0 ? (
-          <li className="text-sm text-muted-foreground">No reviews.</li>
-        ) : (
-          rows.map((r) => (
-            <li
-              key={`${r.kind}-${r.id}`}
-              className="uv-panel flex flex-col gap-2 p-4"
-            >
-              <p className="font-medium">
-                {r.rating}★ {r.kind === "clinic" ? "Clinic" : "Doctor"} ·{" "}
-                {r.kind === "clinic"
-                  ? (r.clinic?.name ?? r.clinic?.slug)
-                  : (r.doctor?.displayName ?? r.doctor?.slug)}{" "}
-                , {r.patient.name}
-                {r.hidden ? ", hidden" : ""}
-                {r.flagged ? ", flagged" : ""}
-              </p>
-              {r.comment ? (
-                <p className="text-sm text-muted-foreground">{r.comment}</p>
-              ) : null}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="uv-btn-ghost h-9 text-sm"
-                  onClick={() =>
-                    void moderate(r.id, r.kind, { hidden: !r.hidden })
-                  }
-                >
-                  {r.hidden ? "Unhide" : "Hide"}
-                </button>
-                <button
-                  type="button"
-                  className="uv-btn-ghost h-9 text-sm"
-                  onClick={() =>
-                    void moderate(r.id, r.kind, { flagged: !r.flagged })
-                  }
-                >
-                  {r.flagged ? "Clear flag" : "Flag"}
-                </button>
+      <DataList
+        listId="admin-reviews"
+        label="Reviews"
+        columns={COLUMNS}
+        rows={rows.map((r) => {
+          const buttons = (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="uv-btn-ghost h-9 text-sm"
+                onClick={() =>
+                  void moderate(r.id, r.kind, { hidden: !r.hidden })
+                }
+              >
+                {r.hidden ? "Unhide" : "Hide"}
+              </button>
+              <button
+                type="button"
+                className="uv-btn-ghost h-9 text-sm"
+                onClick={() =>
+                  void moderate(r.id, r.kind, { flagged: !r.flagged })
+                }
+              >
+                {r.flagged ? "Clear flag" : "Flag"}
+              </button>
+            </div>
+          );
+          return {
+            id: `${r.kind}-${r.id}`,
+            cells: {
+              rating: { v: r.rating, node: `${r.rating}★` },
+              kind: { v: r.kind === "clinic" ? "Clinic" : "Doctor" },
+              about: {
+                v:
+                  r.kind === "clinic"
+                    ? (r.clinic?.name ?? r.clinic?.slug)
+                    : (r.doctor?.displayName ?? r.doctor?.slug),
+              },
+              patient: { v: r.patient.name },
+              comment: { v: r.comment, node: r.comment ? <span className="line-clamp-3 min-w-56">{r.comment}</span> : null },
+              hidden: { v: r.hidden ? "Yes" : "No" },
+              flagged: { v: r.flagged ? "Yes" : "No" },
+              actions: { v: null, node: buttons },
+            },
+            card: (
+              <div className="uv-panel flex flex-col gap-2 p-4">
+                <p className="font-medium">
+                  {r.rating}★ {r.kind === "clinic" ? "Clinic" : "Doctor"} ·{" "}
+                  {r.kind === "clinic"
+                    ? (r.clinic?.name ?? r.clinic?.slug)
+                    : (r.doctor?.displayName ?? r.doctor?.slug)}{" "}
+                  , {r.patient.name}
+                  {r.hidden ? ", hidden" : ""}
+                  {r.flagged ? ", flagged" : ""}
+                </p>
+                {r.comment ? (
+                  <p className="text-sm text-muted-foreground">{r.comment}</p>
+                ) : null}
+                {buttons}
               </div>
-            </li>
-          ))
-        )}
-      </ul>
+            ),
+          };
+        })}
+        empty={<p className="text-sm text-muted-foreground">No reviews.</p>}
+      />
     </div>
   );
 }

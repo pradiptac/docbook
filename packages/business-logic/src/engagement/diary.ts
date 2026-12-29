@@ -200,6 +200,7 @@ export async function diaryView(
   db: PrismaClient,
   userId: string,
   now = new Date(),
+  opts: { entries?: number } = {},
 ) {
   const today = istDateString(now);
   const [rows, profile] = await Promise.all([
@@ -228,7 +229,7 @@ export async function diaryView(
     month: summariseDiary(
       entries.filter((e) => e.date >= istDateString(now, -29)),
     ),
-    entries: entries.slice(0, 30),
+    entries: entries.slice(0, opts.entries ?? 30),
     shared: profile?.diaryShared ?? true,
     symptoms: Object.entries(DIARY_SYMPTOMS).map(([key, label]) => ({
       key,

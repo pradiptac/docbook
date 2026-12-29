@@ -22,6 +22,16 @@ import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { FeelingSeenButton } from "@/components/doctor-tools/feeling-seen-button";
 import { formatDate } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "visit", header: "Visit" },
+  { id: "answered", header: "Answered" },
+  { id: "note", header: "Note" },
+  { id: "status", header: "Status" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Props = { searchParams: Promise<{ days?: string }> };
 
@@ -61,7 +71,8 @@ async function Content({ searchParams }: Props) {
     prisma,
     ctx.me.user.id,
     new Date(),
-    days,
+        days,
+    1000,
   ).catch(() => null);
   if (!o) redirect("/register/doctor");
   const small = o.overall.answered < o.minSample;
@@ -263,55 +274,65 @@ async function Content({ searchParams }: Props) {
             No one said they feel worse in the last 30 days.
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {o.needsLook.map((n) => (
-              <li
-                key={n.appointmentId}
-                className={`flex flex-col gap-3 rounded-xl border border-border p-3 sm:flex-row sm:items-start ${n.seen ? "opacity-70" : ""}`}
-              >
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/doctor/patients/${encodeURIComponent(n.patientKey)}`}
-                    className="inline-flex items-center gap-1 text-sm font-semibold hover:underline"
-                  >
-                    {n.patient}
-                    <ChevronRight className="size-3.5" aria-hidden />
-                  </Link>
-                  <p className="text-xs text-muted-foreground">
-                    Visit {formatDate(n.visitAt)} · answered{" "}
-                    {formatDate(n.answeredAt)}
-                  </p>
-                  {n.note ? (
-                    <p className="mt-1 flex items-start gap-1.5 text-sm">
-                      <MessageSquareText
-                        className="mt-0.5 size-3.5 shrink-0 text-hue-sky"
-                        aria-hidden
-                      />
-                      “{n.note}”
+          <DataList
+            listId="doctor-not-better"
+            label="Not feeling better"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-2"
+            rows={o.needsLook.map((n) => ({
+              id: n.appointmentId,
+              cells: {
+                patient: {
+                  v: n.patient,
+                  node: (
+                    <Link href={`/doctor/patients/${encodeURIComponent(n.patientKey)}`} className="font-medium hover:underline">
+                      {n.patient}
+                    </Link>
+                  ),
+                },
+                visit: { v: formatDate(n.visitAt), sort: new Date(n.visitAt).getTime() },
+                answered: { v: formatDate(n.answeredAt), sort: new Date(n.answeredAt).getTime() },
+                note: { v: n.note },
+                status: { v: n.seen ? "Handled" : n.followUpBooked ? "Booked again" : "Open" },
+                actions: { v: null, node: <FeelingSeenButton appointmentId={n.appointmentId} initial={n.seen} /> },
+              },
+              card: (
+                <div
+                  className={`flex flex-col gap-3 rounded-xl border border-border p-3 sm:flex-row sm:items-start ${n.seen ? "opacity-70" : ""}`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/doctor/patients/${encodeURIComponent(n.patientKey)}`}
+                      className="inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+                    >
+                      {n.patient}
+                      <ChevronRight className="size-3.5" aria-hidden />
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      Visit {formatDate(n.visitAt)} · answered {formatDate(n.answeredAt)}
                     </p>
-                  ) : null}
+                    {n.note ? (
+                      <p className="mt-1 flex items-start gap-1.5 text-sm">
+                        <MessageSquareText className="mt-0.5 size-3.5 shrink-0 text-hue-sky" aria-hidden />“{n.note}”
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {n.followUpBooked ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-hue-mint-soft px-2 py-1 text-xs font-medium text-hue-mint">
+                        <CalendarCheck className="size-3.5" aria-hidden />
+                        Booked again
+                      </span>
+                    ) : null}
+                    <Link href="/doctor/recall" className="uv-btn-ghost h-8 text-xs">
+                      Send a reminder
+                    </Link>
+                    <FeelingSeenButton appointmentId={n.appointmentId} initial={n.seen} />
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {n.followUpBooked ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-hue-mint-soft px-2 py-1 text-xs font-medium text-hue-mint">
-                      <CalendarCheck className="size-3.5" aria-hidden />
-                      Booked again
-                    </span>
-                  ) : null}
-                  <Link
-                    href="/doctor/recall"
-                    className="uv-btn-ghost h-8 text-xs"
-                  >
-                    Send a reminder
-                  </Link>
-                  <FeelingSeenButton
-                    appointmentId={n.appointmentId}
-                    initial={n.seen}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         )}
       </section>
     </div>

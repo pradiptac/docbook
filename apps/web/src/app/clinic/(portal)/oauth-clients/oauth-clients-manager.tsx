@@ -1,6 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "client", header: "Client ID" },
+  { id: "secret", header: "Secret" },
+  { id: "scopes", header: "Scopes" },
+  { id: "status", header: "Status" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type ClientRow = {
   id: string;
@@ -136,36 +146,47 @@ export function OauthClientsManager({ listPath }: { listPath: string }) {
         {clients.length === 0 ? (
           <p className="text-muted-foreground">No OAuth clients yet.</p>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {clients.map((c) => (
-              <li
-                key={c.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3 last:border-0"
-              >
-                <div>
-                  <p className="font-medium">{c.name}</p>
-                  <p className="font-mono text-xs text-muted-foreground">
-                    {c.clientId}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    secret {c.clientSecretPrefix}…, scopes{" "}
-                    {c.scopes.join(", ")}
-                    {c.revokedAt ? ", revoked" : ""}
-                  </p>
+          <DataList
+            listId="oauth-clients"
+            label="Clients"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col divide-y divide-border"
+            rows={clients.map((c) => ({
+              id: c.id,
+              cells: {
+                name: { v: c.name },
+                client: { v: c.clientId },
+                secret: { v: `${c.clientSecretPrefix}…` },
+                scopes: { v: c.scopes.join(", ") },
+                status: { v: c.revokedAt ? "Revoked" : "Active" },
+                actions: {
+                  v: null,
+                  node: c.revokedAt ? undefined : (
+                    <button type="button" className="uv-btn-ghost h-9" disabled={pending} onClick={() => revokeClient(c.id)}>
+                      Revoke
+                    </button>
+                  ),
+                },
+              },
+              card: (
+                <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div>
+                    <p className="font-medium">{c.name}</p>
+                    <p className="font-mono text-xs text-muted-foreground">{c.clientId}</p>
+                    <p className="text-xs text-muted-foreground">
+                      secret {c.clientSecretPrefix}…, scopes {c.scopes.join(", ")}
+                      {c.revokedAt ? ", revoked" : ""}
+                    </p>
+                  </div>
+                  {!c.revokedAt ? (
+                    <button type="button" className="uv-btn-ghost h-9" onClick={() => revokeClient(c.id)} disabled={pending}>
+                      Revoke
+                    </button>
+                  ) : null}
                 </div>
-                {!c.revokedAt ? (
-                  <button
-                    type="button"
-                    className="uv-btn-ghost h-9"
-                    onClick={() => revokeClient(c.id)}
-                    disabled={pending}
-                  >
-                    Revoke
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         )}
       </section>
     </div>

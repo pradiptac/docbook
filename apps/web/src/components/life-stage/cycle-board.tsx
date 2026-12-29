@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { CycleView } from "@docbook/business-logic";
 import { DateField } from "@/components/forms/date-field";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { formatDateKey, istDateKey } from "@/lib/format-ist";
 
 const DAY = 86_400_000;
@@ -474,10 +475,50 @@ export function CycleBoard({ initial }: { initial: CycleView }) {
           >
             Past periods
           </h2>
-          <ul className="flex flex-col divide-y divide-border">
-            {view.logs.map((l) => (
-              <li
-                key={l.id}
+          <DataList
+            listId="patient-cycle-history"
+            label="Past periods"
+            className="p-4"
+            cardsClassName="-mx-4 flex flex-col divide-y divide-border"
+            columns={[
+              { id: "start", header: "Started" },
+              { id: "end", header: "Ended" },
+              { id: "days", header: "Days", align: "right" },
+              { id: "flow", header: "Flow" },
+              { id: "symptoms", header: "Symptoms" },
+              { id: "note", header: "Note" },
+              { id: "actions", header: "Actions", actions: true },
+            ]}
+            rows={view.logs.map((l) => {
+              const remove = (
+                <button
+                  type="button"
+                  aria-label={`Remove the period from ${formatDateKey(l.startOn)}`}
+                  disabled={busy}
+                  onClick={() => {
+                    if (!window.confirm("Remove this period?")) return;
+                    void run(() =>
+                      send(`/api/v1/me/cycle/periods/${l.id}`, "DELETE"),
+                    );
+                  }}
+                  className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-hue-rose-soft hover:text-hue-rose"
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              );
+              return {
+                id: l.id,
+                cells: {
+                  start: { v: formatDateKey(l.startOn), sort: l.startOn },
+                  end: { v: l.endOn ? formatDateKey(l.endOn) : "Ongoing", sort: l.endOn },
+                  days: { v: l.days },
+                  flow: { v: l.flow },
+                  symptoms: { v: l.symptoms.join(", ") || null },
+                  note: { v: l.note },
+                  actions: { v: null, node: remove },
+                },
+                card: (
+              <div
                 className="flex items-center gap-3 px-4 py-2.5 text-sm"
               >
                 <span
@@ -504,23 +545,12 @@ export function CycleBoard({ initial }: { initial: CycleView }) {
                     </span>
                   ) : null}
                 </span>
-                <button
-                  type="button"
-                  aria-label={`Remove the period from ${formatDateKey(l.startOn)}`}
-                  disabled={busy}
-                  onClick={() => {
-                    if (!window.confirm("Remove this period?")) return;
-                    void run(() =>
-                      send(`/api/v1/me/cycle/periods/${l.id}`, "DELETE"),
-                    );
-                  }}
-                  className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-hue-rose-soft hover:text-hue-rose"
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
+                {remove}
+              </div>
+                ),
+              };
+            })}
+          />
         </section>
       ) : null}
 

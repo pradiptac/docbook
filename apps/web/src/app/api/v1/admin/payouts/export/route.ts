@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   try {
     const raw = new URL(request.url).searchParams.get("status") ?? "APPROVED";
     const status = STATUSES.has(raw) ? (raw as SettlementStatusValue) : "APPROVED";
-    const rows = await listSettlements(prisma, { status, take: 500 });
+    const rows = await listSettlements(prisma, { status, take: 1000 });
     return new Response(settlementsBankCsv(rows), {
       headers: {
         "content-type": "text/csv; charset=utf-8",

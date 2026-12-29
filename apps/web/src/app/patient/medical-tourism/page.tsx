@@ -18,6 +18,7 @@ import { PatientPage } from "@/components/layout/patient-page";
 import { TripInvitations } from "@/components/tourism/invitations";
 import { TourismCard, TourismIntakeFull, TourismNotices, TourismStatusPill, TOURISM_STATUS_LOOK, travelWindow } from "@/components/tourism/parts";
 import { PageHeader } from "@/components/ui/page-header";
+import { DataList, type DataListRow } from "@/components/ui/data-list/data-list";
 import { formatDate, formatDateKey } from "@/lib/format-ist";
 import { HUE_TILE } from "@/lib/hues";
 import { getTranslator } from "@/lib/i18n/server-t";
@@ -50,15 +51,32 @@ async function Content() {
     </Link>
   );
 
-  const row = (c: TourismMyCase) => {
+  const row = (c: TourismMyCase): DataListRow => {
     const { hue, icon: Icon } = TOURISM_STATUS_LOOK[c.status];
     const open = isTourismCaseOpen(c.status);
     // The standing texts speak to the patient.
     const step = (open && c.nextAction) || (c.myRole === "PATIENT" ? t(`tourism.next.${c.status}`) : null);
     const due = open ? c.nextActionDue : null;
     const when = travelWindow(t, c.travelFrom, c.travelTo);
-    return (
-      <li key={c.id}>
+    return {
+      id: c.id,
+      cells: {
+        treatment: {
+          v: c.treatmentInterest ?? t("tourism.title"),
+          node: (
+            <Link href={`/patient/medical-tourism/${c.id}`} className="font-medium hover:text-brand">
+              {c.treatmentInterest ?? t("tourism.title")}
+            </Link>
+          ),
+        },
+        reference: { v: c.reference },
+        received: { v: formatDate(c.createdAt), sort: new Date(c.createdAt).getTime() },
+        city: { v: c.destinationCity ?? t("tourism.cityUnsure") },
+        dates: { v: when, sort: c.travelFrom ?? c.travelTo },
+        status: { v: t(`tourism.status.${c.status}`), node: <TourismStatusPill status={c.status} t={t} /> },
+        next: { v: step ? `${step}${due ? ` (${t("tourism.untilDate", { date: formatDateKey(due) })})` : ""}` : null },
+      },
+      card: (
         <Link href={`/patient/medical-tourism/${c.id}`} className="uv-panel flex h-full items-start gap-3 p-4 transition-shadow hover:shadow-med">
           <span className={`inline-flex size-11 shrink-0 items-center justify-center rounded-2xl ${HUE_TILE[hue]}`}>
             <Icon className="size-5" aria-hidden />
@@ -88,9 +106,18 @@ async function Content() {
           </span>
           <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
         </Link>
-      </li>
-    );
+      ),
+    };
   };
+  const columns = [
+    { id: "treatment", header: t("tourism.dTreatment") },
+    { id: "reference", header: t("tourism.req.reference") },
+    { id: "received", header: t("table.colReceived") },
+    { id: "city", header: t("tourism.dCity") },
+    { id: "dates", header: t("tourism.dDates") },
+    { id: "status", header: t("table.colStatus") },
+    { id: "next", header: t("tourism.nextStep") },
+  ];
 
   return (
     <>
@@ -102,7 +129,7 @@ async function Content() {
           <h2 id="trip-own" className="text-base font-semibold">
             {t("tourism.yourRequests")}
           </h2>
-          <ul className="grid gap-3 lg:grid-cols-2">{own.map(row)}</ul>
+          <DataList listId="patient-trips" label={t("tourism.yourRequests")} cardsClassName="grid gap-3 lg:grid-cols-2" columns={columns} rows={own.map(row)} />
           {full ? <p className="text-sm text-muted-foreground">{t("tourism.eTooManyCases")}</p> : null}
         </section>
       ) : null}
@@ -112,7 +139,7 @@ async function Content() {
             <HeartHandshake className="size-4 text-hue-rose" aria-hidden />
             {t("tourism.helping")}
           </h2>
-          <ul className="grid gap-3 lg:grid-cols-2">{helping.map(row)}</ul>
+          <DataList listId="patient-trips-helping" label={t("tourism.helping")} cardsClassName="grid gap-3 lg:grid-cols-2" columns={columns} rows={helping.map(row)} />
         </section>
       ) : null}
       <TourismCard icon={Plane} hue="sky" title={t(own.length ? "tourism.about" : "tourism.emptyTitle")} hint={own.length ? undefined : t("tourism.emptyHint")}>

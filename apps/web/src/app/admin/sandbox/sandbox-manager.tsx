@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+import { formatDateTime } from "@/lib/format-ist";
 
 type Tenant = {
   clinicId: string;
@@ -38,6 +40,23 @@ type CreatedTenant = {
   branchSlug: string;
 };
 
+const TENANT_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Clinic" },
+  { id: "slug", header: "Slug" },
+  { id: "owner", header: "Owner" },
+  { id: "expires", header: "Expires" },
+  { id: "keys", header: "Keys", align: "right" },
+  { id: "webhooks", header: "Webhooks", align: "right" },
+  { id: "actions", header: "Actions", actions: true },
+];
+
+const EVENT_COLUMNS: DataListColumn[] = [
+  { id: "when", header: "When" },
+  { id: "method", header: "Method" },
+  { id: "tenant", header: "Tenant" },
+  { id: "body", header: "Body" },
+];
+
 export function SandboxManager() {
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [events, setEvents] = useState<CatcherEvent[]>([]);
@@ -51,7 +70,7 @@ export function SandboxManager() {
       setError(null);
       const [tRes, eRes] = await Promise.all([
         fetch("/api/v1/admin/sandbox/tenants", { credentials: "include" }),
-        fetch("/api/v1/admin/sandbox/catcher?limit=30", {
+        fetch("/api/v1/admin/sandbox/catcher?limit=100", {
           credentials: "include",
         }),
       ]);
@@ -151,40 +170,36 @@ export function SandboxManager() {
 
       <section className="uv-panel flex flex-col gap-3 p-6 text-sm">
         <h2 className="font-heading text-lg font-medium">Tenants</h2>
-        {tenants.length === 0 ? (
-          <p className="text-muted-foreground">No sandbox clinics yet.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {tenants.map((t) => (
-              <li
-                key={t.clinicId}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3"
-              >
-                <div>
-                  <p className="font-medium">
-                    {t.name}{" "}
-                    <span className="font-mono text-xs text-muted-foreground">
-                      /{t.slug}
-                    </span>
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    owner {t.owner?.email ?? "—"}, expires{" "}
-                    {t.expiresAt ?? "n/a"}, keys {t.apiKeys.length}, webhooks{" "}
-                    {t.webhooks.length}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="uv-btn-ghost h-9"
-                  onClick={() => wipeTenant(t.clinicId)}
-                  disabled={pending}
-                >
-                  Wipe
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <DataList
+          listId="admin-sandbox-tenants"
+          label="Tenants"
+          columns={TENANT_COLUMNS}
+          rows={tenants.map((t) => ({
+            id: t.clinicId,
+            cells: {
+              name: { v: t.name, node: <span className="font-medium">{t.name}</span> },
+              slug: { v: t.slug, node: <span className="font-mono text-xs text-muted-foreground">/{t.slug}</span> },
+              owner: { v: t.owner?.email },
+              expires: { v: t.expiresAt ? formatDateTime(t.expiresAt) : null, sort: t.expiresAt },
+              keys: { v: t.apiKeys.length },
+              webhooks: { v: t.webhooks.length },
+              actions: {
+                v: null,
+                node: (
+                  <button
+                    type="button"
+                    className="uv-btn-ghost h-9"
+                    onClick={() => wipeTenant(t.clinicId)}
+                    disabled={pending}
+                  >
+                    Wipe
+                  </button>
+                ),
+              },
+            },
+          }))}
+          empty={<p className="text-muted-foreground">No sandbox clinics yet.</p>}
+        />
       </section>
 
       <section className="uv-panel flex flex-col gap-3 p-6 text-sm">
@@ -205,25 +220,32 @@ export function SandboxManager() {
           POST{" "}
           <code className="text-xs">/api/v1/sandbox/webhook-catcher?tenant=…</code>
         </p>
-        {events.length === 0 ? (
-          <p className="text-muted-foreground">No catcher events yet.</p>
-        ) : (
-          <ul className="flex max-h-96 flex-col gap-2 overflow-auto">
-            {events.map((e) => (
-              <li
-                key={e.id}
-                className="rounded-md border border-border/50 p-3 font-mono text-xs"
-              >
-                <p>
-                  {e.createdAt}, {e.method}, tenant={e.tenantKey ?? "—"}
-                </p>
-                <pre className="mt-1 whitespace-pre-wrap break-all text-[11px] text-muted-foreground">
-                  {JSON.stringify(e.body, null, 2)}
-                </pre>
-              </li>
-            ))}
-          </ul>
-        )}
+        <DataList
+          listId="admin-sandbox-events"
+          label="Webhook catcher inbox"
+          columns={EVENT_COLUMNS}
+          rows={events.map((e) => ({
+            id: e.id,
+            cells: {
+              when: {
+                v: formatDateTime(e.createdAt),
+                sort: e.createdAt,
+                node: <span className="whitespace-nowrap">{formatDateTime(e.createdAt)}</span>,
+              },
+              method: { v: e.method },
+              tenant: { v: e.tenantKey },
+              body: {
+                v: JSON.stringify(e.body),
+                node: (
+                  <pre className="max-h-48 overflow-auto font-mono text-[11px] break-all whitespace-pre-wrap text-muted-foreground">
+                    {JSON.stringify(e.body, null, 2)}
+                  </pre>
+                ),
+              },
+            },
+          }))}
+          empty={<p className="text-muted-foreground">No catcher events yet.</p>}
+        />
       </section>
     </div>
   );

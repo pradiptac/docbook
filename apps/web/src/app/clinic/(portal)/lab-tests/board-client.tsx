@@ -5,6 +5,7 @@ import { Building2, FileUp, Home, Loader2, Phone } from "lucide-react";
 import type { LabBookingDto } from "@docbook/business-logic";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { LAB_STATUS_KEYS, LabStatusPill, rupees, slotLabel } from "@/components/labs/lab-ui";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 type Board = { lab: { name: string; slug: string }; counts: Record<string, number>; results: LabBookingDto[] };
 const FILTERS = ["", "BOOKED", "SAMPLE_COLLECTED", "PROCESSING", "REPORT_READY", "COMPLETED", "CANCELLED"] as const;
@@ -52,7 +53,7 @@ function OrderRow({ b, onChange }: { b: LabBookingDto; onChange: (next: LabBooki
   const canCancel = ["BOOKED", "SAMPLE_COLLECTED", "PROCESSING"].includes(b.status);
 
   return (
-    <li className="uv-panel flex flex-col gap-3 p-4">
+        <div className="uv-panel flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -130,12 +131,13 @@ function OrderRow({ b, onChange }: { b: LabBookingDto; onChange: (next: LabBooki
           {error}
         </p>
       ) : null}
-    </li>
+        </div>
   );
 }
 
 export function LabBoardClient({ initial }: { initial: Board }) {
-  const t = useT();
+    const t = useT();
+  const { locale } = useLocale();
   const [board, setBoard] = useState(initial);
   const [filter, setFilter] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -168,25 +170,50 @@ export function LabBoardClient({ initial }: { initial: Board }) {
       </div>
       {loading ? <div className="db-shimmer h-24 rounded-2xl" aria-hidden /> : null}
       {board.results.length ? (
-        <ul className="flex flex-col gap-2.5">
-          {board.results.map((b) => (
-            <OrderRow
-              key={b.id}
-              b={b}
-              onChange={(nb) =>
-                setBoard((prev) => {
-                  const old = prev.results.find((x) => x.id === nb.id)?.status;
-                  const counts = { ...prev.counts };
-                  if (old && old !== nb.status) {
-                    counts[old] = Math.max(0, (counts[old] ?? 1) - 1);
-                    counts[nb.status] = (counts[nb.status] ?? 0) + 1;
-                  }
-                  return { ...prev, counts, results: prev.results.map((x) => (x.id === nb.id ? nb : x)) };
-                })
-              }
-            />
-          ))}
-        </ul>
+        <DataList
+          listId="clinic-lab-bookings"
+          label={t("labs.portalTitle")}
+          cardsClassName="flex flex-col gap-2.5"
+          columns={[
+            { id: "patient", header: t("table.colPatient") },
+            { id: "phone", header: t("tourism.fPhone") },
+            { id: "tests", header: t("labs.testsHeading") },
+            { id: "mode", header: t("labs.fKind") },
+            { id: "slot", header: t("engage.vWhen") },
+            { id: "address", header: t("labs.collectionAddress") },
+            { id: "total", header: t("labs.total") + " (₹)", align: "right" },
+            { id: "status", header: t("table.colStatus") },
+          ]}
+          rows={board.results.map((b) => ({
+            id: b.id,
+            cells: {
+              patient: { v: b.patient.name },
+              phone: { v: b.patient.phone },
+              tests: { v: b.items.map((i) => i.name).join(", ") },
+              mode: { v: b.mode === "HOME" ? t("labs.modeHome") : t("labs.modeVisit") },
+              slot: { v: slotLabel(b.slotStart, locale), sort: b.slotStart },
+              address: { v: b.mode === "HOME" ? [b.addressLine, b.pincode].filter(Boolean).join(", ") : null },
+              total: { v: b.totalPaise / 100, node: rupees(b.totalPaise) },
+              status: { v: t(LAB_STATUS_KEYS[b.status] ?? "labs.stBooked"), node: <LabStatusPill status={b.status} t={t} /> },
+            },
+            card: (
+              <OrderRow
+                b={b}
+                onChange={(nb) =>
+                  setBoard((prev) => {
+                    const old = prev.results.find((x) => x.id === nb.id)?.status;
+                    const counts = { ...prev.counts };
+                    if (old && old !== nb.status) {
+                      counts[old] = Math.max(0, (counts[old] ?? 1) - 1);
+                      counts[nb.status] = (counts[nb.status] ?? 0) + 1;
+                    }
+                    return { ...prev, counts, results: prev.results.map((x) => (x.id === nb.id ? nb : x)) };
+                  })
+                }
+              />
+            ),
+          }))}
+        />
       ) : (
         <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">{t("labs.portalEmpty")}</p>
       )}

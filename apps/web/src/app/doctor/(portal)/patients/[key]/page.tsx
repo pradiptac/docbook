@@ -28,7 +28,25 @@ import { requireActingDoctorPage } from "@/lib/acting-doctor";
 import { formatDateKey, formatIstDateTime } from "@/lib/format-ist";
 import { CareVitalsPanel } from "@/components/clinical/care-vitals-panel";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { getStatusMeta } from "@/lib/status";
 import { EntityAvatar } from "@/components/admin/people-ui";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const VISIT_COLUMNS: DataListColumn[] = [
+  { id: "when", header: "When" },
+  { id: "type", header: "Type" },
+  { id: "place", header: "Place" },
+  { id: "token", header: "Token", align: "right" },
+  { id: "status", header: "Status" },
+  { id: "symptoms", header: "Reported" },
+  { id: "complaint", header: "Complaint", hiddenByDefault: true },
+  { id: "assessment", header: "Assessment" },
+  { id: "plan", header: "Plan", hiddenByDefault: true },
+  { id: "medicines", header: "Medicines" },
+  { id: "actions", header: "Open visit", actions: true },
+];
+/** Seen by the doctor only, never by an assistant. */
+const CLINICAL = ["symptoms", "complaint", "assessment", "plan", "medicines", "actions"];
 
 type Visit = MyPatientDetail["past"][number];
 
@@ -67,7 +85,7 @@ function VisitRow({ v, open, clinical }: { v: Visit; open: boolean; clinical: bo
     v.plan ? ["Plan", v.plan] : null,
   ].filter(Boolean) as [string, string][];
   return (
-    <li className="flex flex-col gap-2 py-3">
+        <div className="flex flex-col gap-2 py-3">
       <div className="flex flex-wrap items-center gap-3">
         <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg ${look.tone}`} title={look.label}>
           <Icon className="size-4" aria-hidden />
@@ -113,7 +131,47 @@ function VisitRow({ v, open, clinical }: { v: Visit; open: boolean; clinical: bo
           ))}
         </p>
       ) : null}
-    </li>
+        </div>
+  );
+}
+
+function VisitList({ visits, listId, label, open, clinical }: { visits: Visit[]; listId: string; label: string; open: (v: Visit) => boolean; clinical: boolean }) {
+  return (
+    <DataList
+      listId={listId}
+      label={label}
+      columns={clinical ? VISIT_COLUMNS : VISIT_COLUMNS.filter((c) => !CLINICAL.includes(c.id))}
+      className="mt-3"
+      cardsClassName="divide-y divide-border"
+      rows={visits.map((v) => ({
+        id: v.id,
+        cells: {
+          when: { v: when(v.at), sort: v.at },
+          type: { v: modalityOf(v.modality).label },
+          place: { v: v.place },
+          token: { v: v.token },
+          status: { v: getStatusMeta(v.status).label, node: <StatusBadge status={v.status} /> },
+          ...(clinical
+            ? {
+                symptoms: { v: v.symptoms },
+                complaint: { v: v.chiefComplaint },
+                assessment: { v: v.assessment },
+                plan: { v: v.plan },
+                medicines: { v: v.medicines.join(", ") || null },
+                actions: {
+                  v: null,
+                  node: open(v) ? (
+                    <Link href={`/doctor/consult/${v.id}`} className="uv-btn-secondary h-8 px-3 text-xs whitespace-nowrap">
+                      Open visit
+                    </Link>
+                  ) : undefined,
+                },
+              }
+            : {}),
+        },
+        card: <VisitRow v={v} open={open(v)} clinical={clinical} />,
+      }))}
+    />
   );
 }
 
@@ -123,9 +181,9 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
   const acting = await requireActingDoctorPage(`/doctor/patients/${raw}`, "patients");
   // Assistants help with the desk work; clinical notes stay with the doctor.
   const clinical = acting.as === "doctor";
-  const p = await getMyPatient(prisma, acting.doctorUserId, key).catch(() => null);
+    const p = await getMyPatient(prisma, acting.doctorUserId, key, undefined, 1000).catch(() => null);
   if (!p) notFound();
-  const vitals = await listCareVitals(prisma, acting.actorUserId, "doctor", key).catch(() => []);
+  const vitals = await listCareVitals(prisma, acting.actorUserId, "doctor", key, { limit: 300 }).catch(() => []);
   // Progress over time is clinical: the doctor sees it, assistants do not.
   const progress = clinical ? await patientProgress(prisma, acting.doctorUserId, key).catch(() => null) : null;
   // Plan E2: the doctor's private tags and note.
@@ -228,11 +286,7 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
           </h2>
         </div>
         {p.upcoming.length ? (
-          <ul className="divide-y divide-border">
-            {p.upcoming.map((v) => (
-              <VisitRow key={v.id} v={v} open clinical={clinical} />
-            ))}
-          </ul>
+                    <VisitList visits={p.upcoming} listId="doctor-patient-upcoming" label="Upcoming visits" open={() => true} clinical={clinical} />
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">Nothing booked right now.</p>
         )}
@@ -267,11 +321,7 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
           </h2>
         </div>
         {p.past.length ? (
-          <ul className="divide-y divide-border">
-            {p.past.map((v) => (
-              <VisitRow key={v.id} v={v} open={v.status === "COMPLETED"} clinical={clinical} />
-            ))}
-          </ul>
+                    <VisitList visits={p.past} listId="doctor-patient-visits" label="Visit history" open={(v) => v.status === "COMPLETED"} clinical={clinical} />
         ) : (
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
             {p.upcoming.length ? <Users className="size-4" aria-hidden /> : <UserX className="size-4" aria-hidden />}

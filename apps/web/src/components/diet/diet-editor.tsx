@@ -547,7 +547,7 @@ export function DietEditor({
   );
 }
 
-function statusOf(p: DietPlanDoctorView): [string, Hue] {
+export function statusOf(p: DietPlanDoctorView): [string, Hue] {
   if (p.status === "done") return ["Completed", "mint"];
   if (p.status === "stopped") return ["Stopped", "rose"];
   if (!p.sentAt) return ["Draft", "amber"];

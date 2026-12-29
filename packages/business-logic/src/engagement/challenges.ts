@@ -924,6 +924,7 @@ export async function listRunChallenges(
   userId: string,
   scope: ChallengeScope,
   now = new Date(),
+  take = 30,
 ) {
   const r = await runner(db, userId, scope);
   const today = istDateString(now);
@@ -941,7 +942,7 @@ export async function listRunChallenges(
       },
     },
     orderBy: { startDate: "desc" },
-    take: 30,
+    take,
   });
   const users = await db.user.findMany({
     where: {

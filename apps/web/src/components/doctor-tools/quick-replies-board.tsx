@@ -3,6 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Sparkles, Trash2, Zap } from "lucide-react";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "title", header: "Name" },
+  { id: "body", header: "Reply" },
+  { id: "uses", header: "Times used", align: "right" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Reply = { id: string; title: string; body: string; uses: number };
 type Starter = { title: string; body: string };
@@ -133,6 +141,34 @@ export function QuickRepliesBoard({
     </form>
   );
 
+  const buttons = (r: Reply) => (
+    <div className="flex shrink-0 gap-1">
+      <button
+        type="button"
+        onClick={() => start(r)}
+        aria-label={`Edit ${r.title}`}
+        className="uv-btn-ghost size-8 p-0"
+      >
+        <Pencil className="size-4" aria-hidden />
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          if (window.confirm(`Delete "${r.title}"?`))
+            void send(
+              `/api/v1/doctors/me/quick-replies/${r.id}`,
+              "DELETE",
+            );
+        }}
+        aria-label={`Delete ${r.title}`}
+        className="uv-btn-ghost size-8 p-0 hover:text-destructive"
+      >
+        <Trash2 className="size-4" aria-hidden />
+      </button>
+    </div>
+  );
+
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <section className="uv-panel flex flex-col gap-3 p-4 sm:p-5">
@@ -163,60 +199,40 @@ export function QuickRepliesBoard({
             No saved replies yet. Add one, or start from the ones beside.
           </p>
         ) : null}
-        <ul className="flex flex-col gap-2">
-          {replies.map((r, i) =>
-            editing === r.id ? (
-              <li key={r.id}>{form}</li>
-            ) : (
-              <li
-                key={r.id}
-                className="flex items-start gap-3 rounded-xl border border-border p-3"
-              >
-                <span
-                  className={`grid size-8 shrink-0 place-items-center rounded-lg ${TONES[i % TONES.length]}`}
-                >
-                  <Zap className="size-4" aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{r.title}</p>
-                  <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                    {r.body}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {r.uses
-                      ? `Used ${r.uses} time${r.uses === 1 ? "" : "s"}`
-                      : "Not used yet"}
-                  </p>
+        <DataList
+          listId="doctor-quick-replies"
+          label="My replies"
+          columns={COLUMNS}
+          cardsClassName="flex flex-col gap-2"
+          rows={replies.map((r, i) => ({
+            id: r.id,
+            cells: {
+              title: { v: r.title, node: <span className="font-medium">{r.title}</span> },
+              body: { v: r.body },
+              uses: { v: r.uses },
+              actions: { v: null, node: buttons(r) },
+            },
+            detail: editing === r.id ? form : undefined,
+            card:
+              editing === r.id ? (
+                form
+              ) : (
+                <div className="flex items-start gap-3 rounded-xl border border-border p-3">
+                  <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${TONES[i % TONES.length]}`}>
+                    <Zap className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">{r.title}</p>
+                    <p className="whitespace-pre-wrap text-sm text-muted-foreground">{r.body}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {r.uses ? `Used ${r.uses} time${r.uses === 1 ? "" : "s"}` : "Not used yet"}
+                    </p>
+                  </div>
+                  {buttons(r)}
                 </div>
-                <div className="flex shrink-0 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => start(r)}
-                    aria-label={`Edit ${r.title}`}
-                    className="uv-btn-ghost size-8 p-0"
-                  >
-                    <Pencil className="size-4" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      if (window.confirm(`Delete "${r.title}"?`))
-                        void send(
-                          `/api/v1/doctors/me/quick-replies/${r.id}`,
-                          "DELETE",
-                        );
-                    }}
-                    aria-label={`Delete ${r.title}`}
-                    className="uv-btn-ghost size-8 p-0 hover:text-destructive"
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                </div>
-              </li>
-            ),
-          )}
-        </ul>
+              ),
+          }))}
+        />
       </section>
 
       {starters.length ? (

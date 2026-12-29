@@ -3,8 +3,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, Loader2, Mail, Megaphone, Newspaper, Send, UserCheck, UserMinus, UserPlus, X } from "lucide-react";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { StatusChip } from "@/components/community/status-chip";
 import { shortDate } from "@/components/community/format";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "subject", header: "Email" },
+  { id: "kind", header: "Kind", hiddenByDefault: true },
+  { id: "status", header: "Status" },
+  { id: "sent", header: "Sent to", align: "right" },
+  { id: "created", header: "Created" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Issue = {
   id: string;
@@ -244,55 +254,55 @@ export function NewsletterAdmin({ overview, digestEnabled, digestDay }: { overvi
             </button>
           ) : null}
         </div>
-        {overview.issues.length ? (
-          <div className="overflow-hidden rounded-2xl border border-border bg-card">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">Email</th>
-                  <th className="px-4 py-2.5 font-medium">Status</th>
-                  <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Sent to</th>
-                  <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Created</th>
-                  <th className="px-4 py-2.5" />
-                </tr>
-              </thead>
-              <tbody>
-                {overview.issues.map((i) => (
-                  <tr key={i.id} className="border-t border-border/70">
-                    <td className="px-4 py-3">
+        <DataList
+          listId="admin-newsletter-sends"
+          label="Sends"
+          columns={COLUMNS}
+          rows={overview.issues.map((i) => {
+            const kind = i.kind === "DIGEST" ? `Digest · ${i.periodKey}` : "Product update";
+            const status = i.status.charAt(0) + i.status.slice(1).toLowerCase();
+            return {
+              id: i.id,
+              cells: {
+                subject: {
+                  v: i.subject,
+                  node: (
+                    <>
                       <p className="font-medium">{i.subject}</p>
-                      <p className="text-xs text-muted-foreground">{i.kind === "DIGEST" ? `Digest · ${i.periodKey}` : "Product update"}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusChip status={i.status} label={i.status.charAt(0) + i.status.slice(1).toLowerCase()} />
-                    </td>
-                    <td className="hidden px-4 py-3 tabular-nums sm:table-cell">{i.recipientCount}</td>
-                    <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{shortDate(i.createdAt)}</td>
-                    <td className="px-4 py-3 text-right">
-                      {i.status === "QUEUED" ? (
-                        <button
-                          type="button"
-                          className="text-sm text-muted-foreground hover:text-destructive"
-                          disabled={Boolean(busy)}
-                          onClick={() =>
-                            run("cancel", async () => {
-                              await api(`/api/v1/admin/newsletter/issues/${i.id}/cancel`, "POST");
-                              router.refresh();
-                            })
-                          }
-                        >
-                          Cancel
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="rounded-2xl border border-dashed border-border bg-card px-6 py-8 text-center text-sm text-muted-foreground">No sends yet.</p>
-        )}
+                      <p className="text-xs text-muted-foreground">{kind}</p>
+                    </>
+                  ),
+                },
+                kind: { v: kind },
+                status: { v: status, node: <StatusChip status={i.status} label={status} /> },
+                sent: { v: i.recipientCount },
+                created: { v: shortDate(i.createdAt), sort: i.createdAt },
+                actions: {
+                  v: null,
+                  node:
+                    i.status === "QUEUED" ? (
+                      <button
+                        type="button"
+                        className="text-sm text-muted-foreground hover:text-destructive"
+                        disabled={Boolean(busy)}
+                        onClick={() =>
+                          run("cancel", async () => {
+                            await api(`/api/v1/admin/newsletter/issues/${i.id}/cancel`, "POST");
+                            router.refresh();
+                          })
+                        }
+                      >
+                        Cancel
+                      </button>
+                    ) : (
+                      <span />
+                    ),
+                },
+              },
+            };
+          })}
+          empty={<p className="rounded-2xl border border-dashed border-border bg-card px-6 py-8 text-center text-sm text-muted-foreground">No sends yet.</p>}
+        />
       </section>
     </div>
   );

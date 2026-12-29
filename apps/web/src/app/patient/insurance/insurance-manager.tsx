@@ -6,6 +6,7 @@ import { HUE_TILE, hueFor } from "@/lib/hues";
 import { cn } from "@/lib/utils";
 import { formatDateKey } from "@/lib/format-ist";
 import { DateField } from "@/components/forms/date-field";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 type Kind = "insurer" | "tpa" | "government";
 type Policy = {
@@ -129,6 +130,21 @@ export function InsuranceManager({
     if (editingId === p.id) setEditingId(null);
   }
 
+  const actions = (p: Policy) => (
+    <div className="flex gap-2">
+      <button type="button" className="uv-btn-ghost h-9 gap-1.5 px-3 text-sm" onClick={() => startEdit(p)}>
+        <Pencil className="size-4" aria-hidden /> Edit
+      </button>
+      <button
+        type="button"
+        className="uv-btn-ghost h-9 gap-1.5 px-3 text-sm text-muted-foreground"
+        onClick={() => void remove(p)}
+      >
+        <Trash2 className="size-4" aria-hidden /> Remove
+      </button>
+    </div>
+  );
+
   const isNew = editingId === "new";
   const canSave =
     draft.providerId &&
@@ -138,9 +154,33 @@ export function InsuranceManager({
   return (
     <div className="flex flex-col gap-4">
       {policies.length ? (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {policies.map((p) => (
-            <li key={p.id} className="uv-panel flex flex-col gap-3 p-4">
+        <DataList
+          listId="patient-insurance"
+          label="Insurance policies"
+          cardsClassName="grid gap-3 sm:grid-cols-2"
+          columns={[
+            { id: "insurer", header: "Insurer or scheme" },
+            { id: "covers", header: "Covers" },
+            { id: "policy", header: "Policy ending" },
+            { id: "holder", header: "Policy holder" },
+            { id: "until", header: "Valid until" },
+            { id: "actions", header: "Actions", actions: true },
+          ]}
+          rows={policies.map((p) => ({
+            id: p.id,
+            cells: {
+              insurer: { v: p.providerName, node: <span className="font-medium">{p.providerName}</span> },
+              covers: { v: p.familyMemberName ?? "Myself" },
+              policy: { v: p.policyLast4 },
+              holder: { v: p.holderName },
+              until: {
+                v: p.validUntil ? `${formatDate(p.validUntil)}${isExpired(p.validUntil) ? " (ended)" : ""}` : null,
+                sort: p.validUntil,
+              },
+              actions: { v: null, node: actions(p) },
+            },
+            card: (
+            <div className="uv-panel flex flex-col gap-3 p-4">
               <div className="flex items-start gap-3">
                 <span className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-xl", HUE_TILE[hueFor(p.providerName)])}>
                   <ShieldCheck className="size-5" aria-hidden />
@@ -172,21 +212,11 @@ export function InsuranceManager({
                   <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">Holder: {p.holderName}</span>
                 ) : null}
               </div>
-              <div className="flex gap-2">
-                <button type="button" className="uv-btn-ghost h-9 gap-1.5 px-3 text-sm" onClick={() => startEdit(p)}>
-                  <Pencil className="size-4" aria-hidden /> Edit
-                </button>
-                <button
-                  type="button"
-                  className="uv-btn-ghost h-9 gap-1.5 px-3 text-sm text-muted-foreground"
-                  onClick={() => void remove(p)}
-                >
-                  <Trash2 className="size-4" aria-hidden /> Remove
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+              {actions(p)}
+            </div>
+            ),
+          }))}
+        />
       ) : editingId !== "new" ? (
         <p className="uv-panel p-4 text-sm text-muted-foreground">No policies saved yet.</p>
       ) : null}

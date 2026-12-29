@@ -8,6 +8,7 @@ import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { SAMPLE_KEYS, rupees, turnaround } from "@/components/labs/lab-ui";
 import { CHECKUP_AUDIENCE_META, checkupAudience } from "@/lib/checkup-audiences";
 import { HUE_TILE } from "@/lib/hues";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 type Portal = {
   lab: {
@@ -736,67 +737,94 @@ export function CatalogueClient({ initial }: { initial: Portal }) {
           />
         ) : null}
         {data.tests.length ? (
-          <ul className="flex flex-col gap-2">
-            {data.tests.map((x) => (
-              <li
-                key={x.id}
-                className={`flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 ${x.isActive ? "" : "opacity-60"}`}
-              >
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {x.isActive ? (
-                      <Link
-                        href={`/lab-tests/${x.slug}`}
-                        className="font-medium hover:text-brand"
-                      >
-                        {x.name}
-                      </Link>
-                    ) : (
-                      <span className="font-medium">{x.name}</span>
-                    )}
-                    {x.kind === "PACKAGE" ? (
-                      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">
-                        {t("labs.package")}
-                      </span>
-                    ) : null}
-                    {x.kind === "PACKAGE" && checkupAudience(x.audience) ? (
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${HUE_TILE[checkupAudience(x.audience)!.hue]}`}>
-                        {checkupAudience(x.audience)!.label}
-                      </span>
-                    ) : null}
-                    {x.kind === "PACKAGE" && x.reviewIncluded ? (
-                      <span className="rounded-full bg-hue-mint-soft px-2 py-0.5 text-[11px] font-semibold text-hue-mint">
-                        Doctor review
-                      </span>
-                    ) : null}
-                    {!x.isActive ? (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
-                        {t("labs.off")}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t(SAMPLE_KEYS[x.sampleType] ?? "labs.sampleOther")} ·{" "}
-                    {turnaround(t, x.turnaroundHours)} ·{" "}
-                    {x.homeCollection
-                      ? t("labs.homeCollection")
-                      : t("labs.labOnly")}
-                  </p>
-                </div>
-                <span className="text-sm font-semibold tabular-nums">
-                  {rupees(x.pricePaise)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setEditing(x)}
-                  className="inline-flex size-9 items-center justify-center rounded-full hover:bg-muted"
-                  aria-label={t("labs.editTest", { name: x.name })}
+          <DataList
+            listId="clinic-lab-catalogue"
+            label={t("labs.testsHeading")}
+            columns={[
+              { id: "name", header: t("labs.fName") },
+              { id: "kind", header: t("labs.fKind") },
+              { id: "sample", header: t("labs.sample") },
+              { id: "turn", header: t("labs.turnaround") },
+              { id: "home", header: t("labs.homeCollection") },
+              { id: "price", header: t("labs.price") + " (₹)", align: "right" },
+              { id: "status", header: t("table.colStatus") },
+              { id: "actions", header: t("tourism.edit"), actions: true },
+            ]}
+            cardsClassName="flex flex-col gap-2"
+            rows={data.tests.map((x) => ({
+              id: x.id,
+              cells: {
+                name: { v: x.name },
+                kind: { v: x.kind === "PACKAGE" ? t("labs.package") : t("labs.kindTest") },
+                sample: { v: t(SAMPLE_KEYS[x.sampleType] ?? "labs.sampleOther") },
+                turn: { v: turnaround(t, x.turnaroundHours), sort: x.turnaroundHours },
+                home: { v: x.homeCollection ? t("labs.homeCollection") : t("labs.labOnly") },
+                price: { v: x.pricePaise / 100, node: rupees(x.pricePaise) },
+                status: { v: x.isActive ? t("labs.fActive") : t("labs.off") },
+                actions: {
+                  v: null,
+                  node: (
+                    <button
+                      type="button"
+                      onClick={() => setEditing(x)}
+                      className="inline-flex size-9 items-center justify-center rounded-full hover:bg-muted"
+                      aria-label={t("labs.editTest", { name: x.name })}
+                    >
+                      <Pencil className="size-4" aria-hidden />
+                    </button>
+                  ),
+                },
+              },
+              card: (
+                <div
+                  className={`flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 ${x.isActive ? "" : "opacity-60"}`}
                 >
-                  <Pencil className="size-4" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {x.isActive ? (
+                        <Link href={`/lab-tests/${x.slug}`} className="font-medium hover:text-brand">
+                          {x.name}
+                        </Link>
+                      ) : (
+                        <span className="font-medium">{x.name}</span>
+                      )}
+                      {x.kind === "PACKAGE" ? (
+                        <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">
+                          {t("labs.package")}
+                        </span>
+                      ) : null}
+                      {x.kind === "PACKAGE" && checkupAudience(x.audience) ? (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${HUE_TILE[checkupAudience(x.audience)!.hue]}`}
+                        >
+                          {checkupAudience(x.audience)!.label}
+                        </span>
+                      ) : null}
+                      {x.kind === "PACKAGE" && x.reviewIncluded ? (
+                        <span className="rounded-full bg-hue-mint-soft px-2 py-0.5 text-[11px] font-semibold text-hue-mint">
+                          Doctor review
+                        </span>
+                      ) : null}
+                      {!x.isActive ? <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">{t("labs.off")}</span> : null}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t(SAMPLE_KEYS[x.sampleType] ?? "labs.sampleOther")} · {turnaround(t, x.turnaroundHours)} ·{" "}
+                      {x.homeCollection ? t("labs.homeCollection") : t("labs.labOnly")}
+                    </p>
+                  </div>
+                  <span className="text-sm font-semibold tabular-nums">{rupees(x.pricePaise)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setEditing(x)}
+                    className="inline-flex size-9 items-center justify-center rounded-full hover:bg-muted"
+                    aria-label={t("labs.editTest", { name: x.name })}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </button>
+                </div>
+              ),
+            }))}
+          />
         ) : (
           <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
             {t("labs.noTestsYet")}

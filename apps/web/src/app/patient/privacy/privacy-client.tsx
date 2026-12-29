@@ -6,9 +6,11 @@ import { CircleCheck, Clock, Download, Eraser, FileDown, Info, Lock, type Lucide
 import type { MessageKey } from "@docbook/i18n";
 import { useT } from "@/components/i18n/locale-provider";
 import { ErasureLists } from "@/components/privacy/erasure-lists";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate, formatDateTime } from "@/lib/format-ist";
 import { HUE_TILE, type Hue } from "@/lib/hues";
+import { getStatusMeta } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
 type PrivacyRequest = {
@@ -130,19 +132,39 @@ export function PrivacyClient({ initialRequests }: { initialRequests: PrivacyReq
         {initialRequests.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("privacyPage.none")}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {initialRequests.map((r) => {
+          <DataList
+            listId="patient-privacy-requests"
+            label={t("privacyPage.requests")}
+            cardsClassName="flex flex-col divide-y divide-border"
+            columns={[
+              { id: "date", header: t("engage.hDate") },
+              { id: "type", header: t("engage.hKind") },
+              { id: "status", header: t("table.colStatus") },
+              { id: "done", header: t("privacyPage.done") },
+              { id: "reason", header: t("tourism.reason") },
+            ]}
+            rows={initialRequests.map((r) => {
               const copy = r.type === "EXPORT";
               const Icon = copy ? FileDown : Eraser;
-              return (
-                <li key={r.id} className="flex items-start gap-3 py-3 text-sm first:pt-0 last:pb-0">
+              const status = STATUS[r.status] ? t(STATUS[r.status]!) : undefined;
+              return {
+                id: r.id,
+                cells: {
+                  date: { v: formatDateTime(r.createdAt), sort: r.createdAt },
+                  type: { v: t(copy ? "privacyPage.typeExport" : "privacyPage.typeErasure") },
+                  status: { v: status ?? getStatusMeta(r.status).label, node: <StatusBadge status={r.status} label={status} /> },
+                  done: { v: r.completedAt ? formatDateTime(r.completedAt) : null, sort: r.completedAt },
+                  reason: { v: r.status === "REJECTED" ? r.declineReason : null },
+                },
+                card: (
+                <div className="flex items-start gap-3 py-3 text-sm">
                   <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-xl", HUE_TILE[copy ? "sky" : "rose"])}>
                     <Icon className="size-4" aria-hidden />
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {t(copy ? "privacyPage.typeExport" : "privacyPage.typeErasure")}
-                      <StatusBadge status={r.status} label={STATUS[r.status] ? t(STATUS[r.status]!) : undefined} />
+                      <StatusBadge status={r.status} label={status} />
                     </p>
                     <p className="text-muted-foreground">
                       {t("privacyPage.askedOn", { date: formatDateTime(r.createdAt) })}
@@ -157,10 +179,11 @@ export function PrivacyClient({ initialRequests }: { initialRequests: PrivacyReq
                     ) : null}
                     {copy && r.status === "COMPLETED" ? <p className="text-muted-foreground">{r.availableUntil ? t("privacyPage.ready", { date: formatDate(r.availableUntil) }) : t("privacyPage.over")}</p> : null}
                   </div>
-                </li>
-              );
+                </div>
+                ),
+              };
             })}
-          </ul>
+          />
         )}
       </Card>
     </div>

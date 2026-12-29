@@ -10,10 +10,11 @@ DoctorX is a doctor booking and care platform for India. Patients find doctors a
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.15.93**. |
-| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.30.0** (Android versionCode **36**). |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.16.0**. |
+| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.30.3** (Android versionCode **39**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
+| Lists | Every table and record list on the web has search, export to a spreadsheet file (CSV, all matching rows), pages with a chosen page size, and a choice of columns that is remembered in that browser. Card lists can also be shown as a table. |
 | Look | 7 colour themes (DoctorX Teal is the default; also Minimal White, Pastel Peach, Sleek Charcoal, Calm Blue, Soft Green, Neutral Beige) plus dark mode, on web and mobile. |
 | Dates | Every date shown to people is `dd/mm/yyyy`. Days follow India time (IST). |
 

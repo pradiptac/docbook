@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 
 type Row = {
   id: string;
@@ -12,6 +13,16 @@ type Row = {
   dltStatus: string;
   dltRejectionReason: string | null;
 };
+
+const COLUMNS: DataListColumn[] = [
+  { id: "key", header: "Template" },
+  { id: "status", header: "Status" },
+  { id: "header", header: "Header" },
+  { id: "templateId", header: "DLT ID" },
+  { id: "body", header: "SMS text" },
+  { id: "rejection", header: "Why rejected" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 export function DltManager({ initial }: { initial: Row[] }) {
   const router = useRouter();
@@ -105,26 +116,12 @@ export function DltManager({ initial }: { initial: Row[] }) {
         </button>
       </div>
 
-      <ul className="flex flex-col gap-3">
-        {initial.length === 0 ? (
-          <p className="text-muted-foreground">No SMS DLT templates yet.</p>
-        ) : null}
-        {initial.map((row) => (
-          <li key={row.id} className="uv-panel flex flex-col gap-2 p-4 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-medium">{row.key}</p>
-              <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
-                {row.dltStatus}
-              </span>
-            </div>
-            <p className="text-muted-foreground">
-              Header {row.dltHeader ?? "—"}
-              {row.dltTemplateId ? `, ID ${row.dltTemplateId}` : ""}
-            </p>
-            <p className="whitespace-pre-wrap">{row.bodyText}</p>
-            {row.dltRejectionReason ? (
-              <p className="text-destructive">{row.dltRejectionReason}</p>
-            ) : null}
+      <DataList
+        listId="admin-dlt-templates"
+        label="SMS DLT templates"
+        columns={COLUMNS}
+        rows={initial.map((row) => {
+          const submitButton = (
             <button
               type="button"
               className="uv-btn-secondary h-8 w-fit px-3 text-xs"
@@ -133,9 +130,41 @@ export function DltManager({ initial }: { initial: Row[] }) {
             >
               Submit to DLT provider
             </button>
-          </li>
-        ))}
-      </ul>
+          );
+          return {
+            id: row.id,
+            cells: {
+              key: { v: row.key },
+              status: { v: row.dltStatus },
+              header: { v: row.dltHeader },
+              templateId: { v: row.dltTemplateId },
+              body: { v: row.bodyText, node: <span className="line-clamp-2 min-w-56">{row.bodyText}</span> },
+              rejection: { v: row.dltRejectionReason },
+              actions: { v: null, node: submitButton },
+            },
+            card: (
+              <div className="uv-panel flex flex-col gap-2 p-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium">{row.key}</p>
+                  <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
+                    {row.dltStatus}
+                  </span>
+                </div>
+                <p className="text-muted-foreground">
+                  Header {row.dltHeader ?? "—"}
+                  {row.dltTemplateId ? `, ID ${row.dltTemplateId}` : ""}
+                </p>
+                <p className="whitespace-pre-wrap">{row.bodyText}</p>
+                {row.dltRejectionReason ? (
+                  <p className="text-destructive">{row.dltRejectionReason}</p>
+                ) : null}
+                {submitButton}
+              </div>
+            ),
+          };
+        })}
+        empty={<p className="text-muted-foreground">No SMS DLT templates yet.</p>}
+      />
     </section>
   );
 }

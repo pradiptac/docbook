@@ -406,6 +406,30 @@ export type MessageTree = {
     emptyBody: string;
     previousPage: string;
     nextPage: string;
+    columns: string;
+    export: string;
+    perPage: string;
+    cardsView: string;
+    tableView: string;
+    noMatch: string;
+    exportNote: string;
+    colAmount: string;
+    colAddedBy: string;
+    colResult: string;
+    colShared: string;
+    colActions: string;
+    colDosesLeft: string;
+    colReceived: string;
+    colStatus: string;
+    colPatient: string;
+    colFlags: string;
+    colAsked: string;
+    colListed: string;
+    colReadMin: string;
+    colUpdated: string;
+    colAnswers: string;
+    colViewsBought: string;
+    colClicks: string;
   };
   admin: {
     users: {
@@ -3584,6 +3608,30 @@ export const en: MessageTree = {
     emptyBody: "Try a different search or clear filters.",
     previousPage: "Previous page",
     nextPage: "Next page",
+    columns: "Columns",
+    export: "Export",
+    perPage: "Per page",
+    cardsView: "Cards",
+    tableView: "Table",
+    noMatch: "Nothing matches your search",
+    exportNote: "Exports all {count} rows, not only this page",
+    colAmount: "Amount",
+    colAddedBy: "Added by",
+    colResult: "Result",
+    colShared: "Shared with doctors",
+    colActions: "Actions",
+    colDosesLeft: "Doses left",
+    colReceived: "Received",
+    colStatus: "Status",
+    colPatient: "Patient",
+    colFlags: "Flags",
+    colAsked: "Asked",
+    colListed: "Listed",
+    colReadMin: "Reading time (min)",
+    colUpdated: "Updated",
+    colAnswers: "Answers",
+    colViewsBought: "Views bought",
+    colClicks: "Clicks",
   },
   admin: {
     users: {

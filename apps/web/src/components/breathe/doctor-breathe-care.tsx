@@ -23,6 +23,23 @@ import type { DoctorBreatheCare as Data } from "@docbook/business-logic";
 import { KpiTiles } from "@/components/older-care/kpi-tiles";
 import { BREATHE_OUTCOME_STYLE, BREATHE_STATE_STYLE } from "./breathe-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "state", header: "Status" },
+  { id: "condition", header: "Condition" },
+  { id: "control", header: "Control" },
+  { id: "green", header: "Green days", align: "right" },
+  { id: "amber", header: "Amber days", align: "right" },
+  { id: "red", header: "Red days", align: "right" },
+  { id: "reliever", header: "Reliever", hiddenByDefault: true },
+  { id: "preventer", header: "Preventer", hiddenByDefault: true },
+  { id: "reviewed", header: "Reviewed" },
+  { id: "call", header: "Last call" },
+  { id: "outcome", header: "Call result" },
+  { id: "note", header: "Call note", hiddenByDefault: true },
+];
 
 type Row = Data["needCall"][number];
 type Outcome = Data["outcomes"][number]["key"];
@@ -238,11 +255,26 @@ export function DoctorBreatheCare({ initial }: { initial: Data }) {
     setError(null);
   }
 
+  const cells = (r: Row) => ({
+ patient: { v: r.name },
+state: { v: r.stateLabel },
+condition: { v: r.conditionLabel },
+control: { v: r.control?.label },
+green: { v: r.week.green },
+amber: { v: r.week.amber },
+red: { v: r.week.red },
+reliever: { v: r.reliever },
+preventer: { v: r.preventer },
+reviewed: { v: r.reviewedLabel },
+ call: { v: r.lastCall?.dayLabel, sort: r.lastCall?.dayLabel.split("/").reverse().join("-") },
+ outcome: { v: r.lastCall?.outcomeLabel },
+ note: { v: r.lastCall?.note },
+  });
   const row = (r: Row) => {
     const S = BREATHE_STATE_STYLE[r.state];
     const open = panel?.id === r.patientUserId ? panel.kind : null;
     return (
-      <li key={r.patientUserId} className="uv-panel flex flex-col gap-3 p-4">
+            <div key={r.patientUserId} className="uv-panel flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-start gap-3">
           <span
             className={cn(
@@ -485,7 +517,7 @@ export function DoctorBreatheCare({ initial }: { initial: Data }) {
             </p>
           </div>
         ) : null}
-      </li>
+            </div>
     );
   };
 
@@ -570,7 +602,13 @@ export function DoctorBreatheCare({ initial }: { initial: Data }) {
           Need a call ({v.needCall.length})
         </h2>
         {v.needCall.length ? (
-          <ul className="flex flex-col gap-3">{v.needCall.map(row)}</ul>
+          <DataList
+            listId="doctor-breathing-need-call"
+            label="May need a call"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.needCall.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         ) : (
           <p className="flex items-center gap-2 rounded-xl bg-hue-mint-soft px-4 py-3 text-sm font-medium text-hue-mint">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
@@ -583,7 +621,13 @@ export function DoctorBreatheCare({ initial }: { initial: Data }) {
           <h2 id="br-others" className="text-lg font-semibold">
             Other patients with a plan ({v.others.length})
           </h2>
-          <ul className="flex flex-col gap-3">{v.others.map(row)}</ul>
+          <DataList
+            listId="doctor-breathing-others"
+            label="Other patients"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.others.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         </section>
       ) : null}
     </div>

@@ -16,7 +16,7 @@ async function Content() {
   }
   const { plans, slots, foodTypes, tips, templates } = await doctorDiets(
     prisma,
-    ctx.me.user.id,
+    ctx.me.user.id, {}, undefined, 1000,
   );
   return (
     <DoctorDiets

@@ -132,6 +132,7 @@ export function QueueTable({
       tableId={`queue.${mode}`}
       columns={columns}
       rows={pageRows}
+      exportRows={filtered}
       total={total}
       page={page}
       pageSize={pageSize}

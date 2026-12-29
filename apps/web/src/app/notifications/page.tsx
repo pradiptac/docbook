@@ -28,7 +28,7 @@ async function Content() {
   if (!ctx) redirect("/login?next=/notifications");
   const userId = ctx.me.user.id;
   const [inbox, prefs] = await Promise.all([
-    listInbox(prisma, userId, { limit: 30 }),
+    listInbox(prisma, userId, { limit: 100 }),
     getNotificationPrefs(prisma, userId),
   ]);
   return (

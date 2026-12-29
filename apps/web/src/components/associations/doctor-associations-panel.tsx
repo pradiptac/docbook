@@ -9,6 +9,16 @@ import {
   associationStatusMeta,
   associationTypeLabel,
 } from "./association-meta";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "who", header: "Clinic" },
+  { id: "branch", header: "Branch" },
+  { id: "type", header: "Type" },
+  { id: "status", header: "Status" },
+  { id: "message", header: "Message" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Association = {
   id: string;
@@ -95,6 +105,41 @@ export function DoctorAssociationsPanel({
       setPending(false);
     }
   }
+
+  const buttons = (row: Association) => (
+    <div className="flex flex-wrap gap-2">
+      {row.status === "INVITED" ? (
+        <>
+          <button
+            type="button"
+            disabled={pending}
+            className="uv-btn-primary h-9 px-3 text-sm"
+            onClick={() => void act(row.id, "accept")}
+          >
+            Accept
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            className="uv-btn-secondary h-9 px-3 text-sm"
+            onClick={() => void act(row.id, "reject")}
+          >
+            Reject
+          </button>
+        </>
+      ) : null}
+      {row.status === "REQUESTED" ? (
+        <button
+          type="button"
+          disabled={pending}
+          className="uv-btn-secondary h-9 px-3 text-sm"
+          onClick={() => void act(row.id, "cancel")}
+        >
+          Withdraw request
+        </button>
+      ) : null}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -186,59 +231,45 @@ export function DoctorAssociationsPanel({
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">None yet.</p>
         ) : (
-          <ul className="flex flex-col gap-3 text-sm">
-            {rows.map((row) => (
-              <li
-                key={row.id}
-                className="flex flex-col gap-2 border-t border-border pt-3"
-              >
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <strong>{row.clinic.name}</strong>
-                  <span className="text-muted-foreground">
-                    {row.branch.name} · {associationTypeLabel(row.type)}
-                  </span>
-                  <Badge tone={associationStatusMeta(row.status, "doctor").tone} dot>
-                    {associationStatusMeta(row.status, "doctor").label}
-                  </Badge>
+          <DataList
+            listId="doctor-associations"
+            label="Associations"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3 text-sm"
+            rows={rows.map((row) => ({
+              id: row.id,
+              cells: {
+                who: { v: row.clinic.name, node: <strong className="font-medium">{row.clinic.name}</strong> },
+                branch: { v: row.branch.name },
+                type: { v: associationTypeLabel(row.type) },
+                status: {
+                  v: associationStatusMeta(row.status, "doctor").label,
+                  node: (
+                    <Badge tone={associationStatusMeta(row.status, "doctor").tone} dot>
+                      {associationStatusMeta(row.status, "doctor").label}
+                    </Badge>
+                  ),
+                },
+                message: { v: row.message },
+                actions: { v: null, node: buttons(row) },
+              },
+              card: (
+                <div className="flex flex-col gap-2 border-t border-border pt-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <strong>{row.clinic.name}</strong>
+                    <span className="text-muted-foreground">
+                      {row.branch.name} · {associationTypeLabel(row.type)}
+                    </span>
+                    <Badge tone={associationStatusMeta(row.status, "doctor").tone} dot>
+                      {associationStatusMeta(row.status, "doctor").label}
+                    </Badge>
+                  </div>
+                  {row.message ? <p className="text-muted-foreground">“{row.message}”</p> : null}
+                  {buttons(row)}
                 </div>
-                {row.message ? (
-                  <p className="text-muted-foreground">“{row.message}”</p>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  {row.status === "INVITED" ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        className="uv-btn-primary h-9 px-3 text-sm"
-                        onClick={() => void act(row.id, "accept")}
-                      >
-                        Accept
-                      </button>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        className="uv-btn-secondary h-9 px-3 text-sm"
-                        onClick={() => void act(row.id, "reject")}
-                      >
-                        Reject
-                      </button>
-                    </>
-                  ) : null}
-                  {row.status === "REQUESTED" ? (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      className="uv-btn-secondary h-9 px-3 text-sm"
-                      onClick={() => void act(row.id, "cancel")}
-                    >
-                      Withdraw request
-                    </button>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         )}
       </section>
     </div>

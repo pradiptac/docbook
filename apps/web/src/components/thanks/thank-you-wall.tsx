@@ -4,6 +4,15 @@ import { useState } from "react";
 import { Eye, EyeOff, Globe, Heart, Lock, Quote } from "lucide-react";
 import type { DoctorThankYou } from "@docbook/business-logic";
 import { formatDate } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "from", header: "From" },
+  { id: "note", header: "Note" },
+  { id: "date", header: "Date" },
+  { id: "profile", header: "Profile" },
+  { id: "actions", header: "Show or hide", actions: true },
+];
 
 const CARD = [
   "bg-hue-rose-soft/60 border-hue-rose/20",
@@ -60,6 +69,28 @@ export function ThankYouWall({
 
   const shown = notes.filter((n) => n.publicOk && !n.hidden).length;
 
+  const visibility = (n: DoctorThankYou) =>
+    n.publicOk ? (
+      <button
+        type="button"
+        disabled={busy === n.id}
+        onClick={() => void toggleHidden(n)}
+        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-foreground transition-colors hover:bg-background/70"
+      >
+        {n.hidden ? (
+          <EyeOff className="size-3.5" aria-hidden />
+        ) : (
+          <Eye className="size-3.5" aria-hidden />
+        )}
+        {n.hidden ? "Hidden from profile" : "Can show on profile"}
+      </button>
+    ) : (
+      <span className="inline-flex items-center gap-1">
+        <Lock className="size-3.5" aria-hidden />
+        Private
+      </span>
+    );
+
   return (
     <div className="flex flex-col gap-4">
       <section className="uv-panel flex flex-wrap items-center justify-between gap-3 p-4">
@@ -107,53 +138,39 @@ export function ThankYouWall({
           </p>
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {notes.map((n, i) => (
-            <li
-              key={n.id}
-              className={`flex flex-col gap-3 rounded-2xl border p-4 ${CARD[i % CARD.length]} ${n.hidden ? "opacity-60" : ""}`}
-            >
-              <div className="flex items-start gap-2">
-                <Quote
-                  className={`mt-0.5 size-4 shrink-0 ${ICON[i % ICON.length]}`}
-                  aria-hidden
-                />
-                <p className="text-sm leading-relaxed">{n.body}</p>
-              </div>
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>
-                  <span className="font-medium text-foreground">{n.from}</span>{" "}
-                  · {formatDate(n.at)}
-                  {n.isNew ? (
-                    <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-on-brand">
-                      New
-                    </span>
-                  ) : null}
-                </span>
-                {n.publicOk ? (
-                  <button
-                    type="button"
-                    disabled={busy === n.id}
-                    onClick={() => void toggleHidden(n)}
-                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-foreground transition-colors hover:bg-background/70"
-                  >
-                    {n.hidden ? (
-                      <EyeOff className="size-3.5" aria-hidden />
-                    ) : (
-                      <Eye className="size-3.5" aria-hidden />
-                    )}
-                    {n.hidden ? "Hidden from profile" : "Can show on profile"}
-                  </button>
-                ) : (
-                  <span className="inline-flex items-center gap-1">
-                    <Lock className="size-3.5" aria-hidden />
-                    Private
+        <DataList
+          listId="doctor-thank-you-notes"
+          label="Thank-you notes"
+          columns={COLUMNS}
+          cardsClassName="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          rows={notes.map((n, i) => ({
+            id: n.id,
+            cells: {
+              from: { v: n.from },
+              note: { v: n.body },
+              date: { v: formatDate(n.at), sort: n.at },
+              profile: { v: !n.publicOk ? "Private" : n.hidden ? "Hidden from profile" : "Can show on profile" },
+              actions: { v: null, node: visibility(n) },
+            },
+            card: (
+              <div className={`flex flex-col gap-3 rounded-2xl border p-4 ${CARD[i % CARD.length]} ${n.hidden ? "opacity-60" : ""}`}>
+                <div className="flex items-start gap-2">
+                  <Quote className={`mt-0.5 size-4 shrink-0 ${ICON[i % ICON.length]}`} aria-hidden />
+                  <p className="text-sm leading-relaxed">{n.body}</p>
+                </div>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>
+                    <span className="font-medium text-foreground">{n.from}</span> · {formatDate(n.at)}
+                    {n.isNew ? (
+                      <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-on-brand">New</span>
+                    ) : null}
                   </span>
-                )}
+                  {visibility(n)}
+                </div>
               </div>
-            </li>
-          ))}
-        </ul>
+            ),
+          }))}
+        />
       )}
     </div>
   );

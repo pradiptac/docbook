@@ -8,6 +8,8 @@ const META: Record<string, { label: string; tone: "sky" | "lavender" | "mint" | 
   ON_HOLD: { label: "On hold", tone: "amber" },
 };
 
+export const settlementLabel = (status: string) => META[status]?.label ?? status;
+
 export function SettlementStatusBadge({ status }: { status: string }) {
   const m = META[status] ?? { label: status, tone: "sky" as const };
   return (

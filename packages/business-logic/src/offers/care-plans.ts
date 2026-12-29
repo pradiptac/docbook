@@ -511,7 +511,7 @@ export async function listCarePlanSubscribers(db: PrismaClient, planId?: string 
   const rows = await db.carePlanSubscription.findMany({
     where: { ...(planId ? { carePlanId: planId } : {}), status: { not: "PENDING" } },
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: 1000,
     include: { plan: { select: { name: true, consultsPerMonth: true } }, user: { select: { name: true, email: true } } },
   });
   const { monthKey } = istKeys(now);

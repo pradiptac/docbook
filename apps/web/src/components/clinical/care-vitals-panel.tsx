@@ -6,6 +6,17 @@ import type { CareVitalSet } from "@docbook/business-logic";
 import { DateField } from "@/components/forms/date-field";
 import { formatDateTime, istDateKey } from "@/lib/format-ist";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "taken", header: "Taken" },
+  { id: "bp", header: "BP (mmHg)" },
+  { id: "pulse", header: "Pulse (bpm)", align: "right" },
+  { id: "weight", header: "Weight (kg)", align: "right" },
+  { id: "note", header: "Note" },
+  { id: "by", header: "Recorded by" },
+  { id: "role", header: "Role" },
+];
 
 const ROLE: Record<CareVitalSet["recordedAs"], { label: string; cls: string }> = {
   doctor: { label: "Doctor", cls: "bg-hue-teal-soft text-hue-teal" },
@@ -218,34 +229,52 @@ export function CareVitalsPanel({
       ) : null}
 
       {sets.length ? (
-        <ul className="divide-y divide-border">
-          {sets.map((s) => {
+        <DataList
+          listId="provider-patient-vitals"
+          label="Vitals"
+          columns={COLUMNS}
+          cardsClassName="divide-y divide-border"
+          rows={sets.map((s) => {
             const role = ROLE[s.recordedAs] ?? ROLE.patient;
-            return (
-              <li key={`${s.takenAt}-${s.recordedBy}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 text-sm">
-                <span className="min-w-0 basis-44 font-medium tabular-nums">{formatDateTime(s.takenAt)}</span>
-                <span className="flex flex-1 flex-wrap gap-1.5">
-                  {s.bp ? (
-                    <span className="rounded-full bg-hue-rose-soft px-2 py-0.5 text-xs text-hue-rose tabular-nums">
-                      BP {s.bp.systolic}/{s.bp.diastolic}
-                    </span>
-                  ) : null}
-                  {s.pulse != null ? (
-                    <span className="rounded-full bg-hue-peach-soft px-2 py-0.5 text-xs text-hue-peach tabular-nums">Pulse {s.pulse}</span>
-                  ) : null}
-                  {s.weightKg != null ? (
-                    <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 text-xs text-hue-sky tabular-nums">{s.weightKg} kg</span>
-                  ) : null}
-                  {s.note ? <span className="text-xs text-muted-foreground">{s.note}</span> : null}
-                </span>
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  {s.recordedBy}
-                  <span className={cn("rounded-full px-2 py-0.5 font-medium", role.cls)}>{role.label}</span>
-                </span>
-              </li>
-            );
+            return {
+              id: `${s.takenAt}-${s.recordedBy}`,
+              cells: {
+                taken: { v: formatDateTime(s.takenAt), sort: s.takenAt },
+                bp: { v: s.bp ? `${s.bp.systolic}/${s.bp.diastolic}` : null, sort: s.bp?.systolic },
+                pulse: { v: s.pulse },
+                weight: { v: s.weightKg },
+                note: { v: s.note },
+                by: { v: s.recordedBy },
+                role: { v: role.label },
+              },
+              card: (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 text-sm">
+                  <span className="min-w-0 basis-44 font-medium tabular-nums">{formatDateTime(s.takenAt)}</span>
+                  <span className="flex flex-1 flex-wrap gap-1.5">
+                    {s.bp ? (
+                      <span className="rounded-full bg-hue-rose-soft px-2 py-0.5 text-xs text-hue-rose tabular-nums">
+                        BP {s.bp.systolic}/{s.bp.diastolic}
+                      </span>
+                    ) : null}
+                    {s.pulse != null ? (
+                      <span className="rounded-full bg-hue-peach-soft px-2 py-0.5 text-xs text-hue-peach tabular-nums">
+                        Pulse {s.pulse}
+                      </span>
+                    ) : null}
+                    {s.weightKg != null ? (
+                      <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 text-xs text-hue-sky tabular-nums">{s.weightKg} kg</span>
+                    ) : null}
+                    {s.note ? <span className="text-xs text-muted-foreground">{s.note}</span> : null}
+                  </span>
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {s.recordedBy}
+                    <span className={cn("rounded-full px-2 py-0.5 font-medium", role.cls)}>{role.label}</span>
+                  </span>
+                </div>
+              ),
+            };
           })}
-        </ul>
+        />
       ) : (
         <p className="text-sm text-muted-foreground">No readings yet.</p>
       )}

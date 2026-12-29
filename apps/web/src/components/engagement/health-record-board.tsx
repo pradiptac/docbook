@@ -19,6 +19,7 @@ import type { MessageKey } from "@docbook/i18n";
 import { useT } from "@/components/i18n/locale-provider";
 import { istDateKey, formatDate, formatDateKey } from "@/lib/format-ist";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { DateField } from "@/components/forms/date-field";
 import { ReportValuesButton } from "@/components/engagement/report-values";
 import { AskDoctorButton } from "@/components/engagement/report-reviews";
@@ -233,8 +234,17 @@ function Timeline({ items, memberName }: { items: TimelineItem[]; memberName: (i
   }
   const icon = { visit: CalendarCheck2, prescription: Pill, record: FileText, lab: FlaskConical };
   return (
-    <ol className="flex flex-col gap-2">
-      {items.map((it) => {
+    <DataList
+      listId="patient-health-timeline"
+      label={t("engage.hTab_timeline")}
+      cardsClassName="flex flex-col gap-2"
+      columns={[
+        { id: "date", header: t("engage.hDate") },
+        { id: "title", header: t("engage.hTitle") },
+        { id: "details", header: t("tourism.details") },
+        { id: "for", header: t("engage.hFor") },
+      ]}
+      rows={items.map((it) => {
         const Icon = icon[it.type];
         const who = memberName(it.familyMemberId);
         const body = (
@@ -250,20 +260,41 @@ function Timeline({ items, memberName }: { items: TimelineItem[]; memberName: (i
             </span>
           </>
         );
-        return (
-          <li key={`${it.type}-${it.id}`} className="relative">
-            {it.href ? (
+        return {
+          id: `${it.type}-${it.id}`,
+          cells: {
+            date: { v: day(it.at), sort: it.at },
+            title: {
+              v: it.title,
+              node: (
+                <span className="inline-flex items-center gap-2">
+                  <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${HUE_TILE[TYPE_HUE[it.type]]}`}>
+                    <Icon className="size-3.5" aria-hidden />
+                  </span>
+                  {it.href ? (
+                    <Link href={it.href} className="font-medium hover:text-brand">
+                      {it.title}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{it.title}</span>
+                  )}
+                </span>
+              ),
+            },
+            details: { v: it.subtitle },
+            for: { v: who },
+          },
+          card: it.href ? (
               <Link href={it.href} className="uv-panel flex items-center gap-3 px-3.5 py-3 transition-colors hover:border-brand/40">
                 {body}
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               </Link>
             ) : (
               <div className="uv-panel flex items-center gap-3 px-3.5 py-3">{body}</div>
-            )}
-          </li>
-        );
+            ),
+        };
       })}
-    </ol>
+    />
   );
 }
 
@@ -407,12 +438,75 @@ function Files({
       {data.records.length === 0 ? (
         <div className="uv-panel p-6 text-center text-sm text-muted-foreground">{t("engage.hFilesEmpty")}</div>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {data.records.map((r) => {
+        <DataList
+          listId="patient-health-files"
+          label={t("engage.hTab_files")}
+          cardsClassName="grid gap-2 sm:grid-cols-2"
+          columns={[
+            { id: "date", header: t("engage.hDate") },
+            { id: "title", header: t("engage.hTitle") },
+            { id: "kind", header: t("engage.hKind") },
+            { id: "file", header: t("engage.hFile") },
+            { id: "for", header: t("engage.hFor") },
+            { id: "shared", header: t("table.colShared") },
+            { id: "actions", header: t("table.colActions"), actions: true },
+          ]}
+          rows={data.records.map((r) => {
             const Icon = r.contentType === "application/pdf" ? FileText : FileImage;
             const who = memberName(r.familyMemberId);
-            return (
-              <li key={r.id} className="uv-panel flex items-start gap-3 p-3">
+            const kind = t(`engage.hKind_${r.kind}` as MessageKey);
+            const share = (
+              <input
+                type="checkbox"
+                className="size-3.5 accent-brand"
+                checked={r.sharedWithDoctors}
+                onChange={(e) => void patch(r.id, { sharedWithDoctors: e.target.checked })}
+              />
+            );
+            const extras = (
+              <>
+                {r.kind === "lab_report" && r.contentType === "application/pdf" ? (
+                  <ReportValuesButton recordId={r.id} onSaved={onChange} />
+                ) : null}
+                {r.kind !== "bill" ? <AskDoctorButton recordId={r.id} recordTitle={r.title} /> : null}
+              </>
+            );
+            const del = (
+              <button
+                type="button"
+                onClick={() => void remove(r.id)}
+                className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                aria-label={t("engage.delete")}
+              >
+                <Trash2 className="size-4" aria-hidden />
+              </button>
+            );
+            return {
+              id: r.id,
+              cells: {
+                date: { v: day(r.recordDate), sort: r.recordDate },
+                title: {
+                  v: r.title,
+                  node: (
+                    <span className="flex flex-col">
+                      <a href={r.url} target="_blank" rel="noreferrer" className="font-medium hover:text-brand">
+                        {r.title}
+                      </a>
+                      {r.source === "clinic" ? <span className="text-xs text-brand">{t("engage.hFromClinic")}</span> : null}
+                    </span>
+                  ),
+                },
+                kind: { v: kind },
+                file: { v: `${r.contentType === "application/pdf" ? "PDF" : "JPG/PNG"} · ${mb(r.sizeBytes)}`, sort: r.sizeBytes },
+                for: { v: who },
+                shared: {
+                  v: t(r.sharedWithDoctors ? "engage.fallsYes" : "engage.fallsAnswerNo"),
+                  node: <label className="inline-flex cursor-pointer p-1">{share}<span className="sr-only">{t("engage.hShareDoctors")}</span></label>,
+                },
+                actions: { v: null, node: <span className="flex items-center gap-2 text-xs">{extras}{del}</span> },
+              },
+              card: (
+              <div className="uv-panel flex items-start gap-3 p-3">
                 <a
                   href={r.url}
                   target="_blank"
@@ -427,39 +521,25 @@ function Files({
                     {r.title}
                   </a>
                   <p className="truncate text-xs text-muted-foreground">
-                    {[t(`engage.hKind_${r.kind}` as MessageKey), day(r.recordDate), mb(r.sizeBytes), who].filter(Boolean).join(" · ")}
+                    {[kind, day(r.recordDate), mb(r.sizeBytes), who].filter(Boolean).join(" · ")}
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                     {r.source === "clinic" ? (
                       <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand">{t("engage.hFromClinic")}</span>
                     ) : null}
                     <label className="inline-flex cursor-pointer items-center gap-1.5 text-muted-foreground">
-                      <input
-                        type="checkbox"
-                        className="size-3.5 accent-brand"
-                        checked={r.sharedWithDoctors}
-                        onChange={(e) => void patch(r.id, { sharedWithDoctors: e.target.checked })}
-                      />
+                      {share}
                       {t("engage.hShareDoctors")}
                     </label>
-                    {r.kind === "lab_report" && r.contentType === "application/pdf" ? (
-                      <ReportValuesButton recordId={r.id} onSaved={onChange} />
-                    ) : null}
-                    {r.kind !== "bill" ? <AskDoctorButton recordId={r.id} recordTitle={r.title} /> : null}
+                    {extras}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void remove(r.id)}
-                  className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={t("engage.delete")}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </button>
-              </li>
-            );
+                {del}
+              </div>
+              ),
+            };
           })}
-        </ul>
+        />
       )}
     </div>
   );
@@ -592,6 +672,7 @@ function Vitals({
           {t("engage.vEmpty")}
         </div>
       ) : (
+        <>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {VITALS.filter((v) => byType.has(v.type)).map((spec) => {
             const rows = byType.get(spec.type)!;
@@ -610,40 +691,54 @@ function Vitals({
                   {fmt(latest)} <span className="text-xs font-normal text-muted-foreground">{spec.unit}</span>
                 </p>
                 <Sparkline points={series} />
-                <details className="text-xs">
-                  <summary className="cursor-pointer text-muted-foreground">{t("engage.vHistory", { count: rows.length })}</summary>
-                  <ul className="mt-1.5 flex max-h-40 flex-col gap-1 overflow-auto">
-                    {rows.map((r) => (
-                      <li key={r.id} className="flex items-center justify-between gap-2">
-                        <span className="tabular-nums">
-                          {fmt(r)}
-                          {r.context ? ` · ${t(`engage.v_ctx_${r.context}` as MessageKey)}` : ""}
-                        </span>
-                        <span className="flex items-center gap-1 text-muted-foreground">
-                          {day(r.takenAt)}
-                          {r.recordedBy ? (
-                            <span className="rounded-full bg-hue-sky-soft px-1.5 text-[11px] text-hue-sky" title={r.recordedBy}>
-                              {r.recordedBy}
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => void remove(r.id)}
-                              className="rounded p-0.5 hover:text-destructive"
-                              aria-label={t("engage.delete")}
-                            >
-                              <Trash2 className="size-3" aria-hidden />
-                            </button>
-                          )}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
               </div>
             );
           })}
         </div>
+        <h3 className="text-sm font-semibold">{t("engage.vHistory", { count: vitals.length })}</h3>
+        <DataList
+          listId="patient-vitals"
+          label={t("engage.hTab_vitals")}
+          columns={[
+            { id: "date", header: t("engage.hDate") },
+            { id: "type", header: t("engage.hKind") },
+            { id: "value", header: t("engage.vReading") },
+            { id: "when", header: t("engage.vWhen") },
+            { id: "for", header: t("engage.hFor") },
+            { id: "by", header: t("table.colAddedBy") },
+            { id: "actions", header: t("table.colActions"), actions: true },
+          ]}
+          rows={vitals.map((r) => ({
+            id: r.id,
+            cells: {
+              date: { v: day(r.takenAt), sort: r.takenAt },
+              type: { v: t(`engage.v_${r.type}`) },
+              value: { v: `${fmt(r)} ${VITALS.find((v) => v.type === r.type)?.unit ?? ""}`.trim(), sort: r.value },
+              when: { v: r.context ? t(`engage.v_ctx_${r.context}` as MessageKey) : null },
+              for: { v: family.find((f) => (r.familyMemberId ? f.id === r.familyMemberId : f.self))?.name },
+              by: {
+                v: r.recordedBy,
+                node: r.recordedBy ? (
+                  <span className="rounded-full bg-hue-sky-soft px-1.5 text-[11px] text-hue-sky">{r.recordedBy}</span>
+                ) : undefined,
+              },
+              actions: {
+                v: null,
+                node: r.recordedBy ? null : (
+                  <button
+                    type="button"
+                    onClick={() => void remove(r.id)}
+                    className="grid size-8 place-items-center rounded-full text-muted-foreground hover:text-destructive"
+                    aria-label={t("engage.delete")}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                ),
+              },
+            },
+          }))}
+        />
+        </>
       )}
     </div>
   );

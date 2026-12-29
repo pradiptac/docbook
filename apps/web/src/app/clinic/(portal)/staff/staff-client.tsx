@@ -8,6 +8,20 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { fmtDate, getStatusMeta } from "@/lib/status";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const STAFF_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "email", header: "Email" },
+  { id: "role", header: "Role" },
+];
+
+const INVITE_COLUMNS: DataListColumn[] = [
+  { id: "email", header: "Email" },
+  { id: "role", header: "Role" },
+  { id: "status", header: "Status" },
+  { id: "expires", header: "Expires" },
+];
 
 type StaffRow = {
   membershipId: string;
@@ -138,23 +152,35 @@ export function ClinicStaffClient() {
               description="Invite your front-desk staff by email to share the clinic workload."
             />
           ) : (
-            <ul className="divide-y divide-border">
-              {staff.map((s) => (
-                <li key={s.membershipId} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <span
-                    aria-hidden
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink"
-                  >
-                    {initials(s.user.name || s.user.email)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{s.user.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{s.user.email}</p>
+            <DataList
+              listId="clinic-staff"
+              label={t("portal.members")}
+              columns={STAFF_COLUMNS}
+              cardsClassName="divide-y divide-border"
+              rows={staff.map((s) => ({
+                id: s.membershipId,
+                cells: {
+                  name: { v: s.user.name },
+                  email: { v: s.user.email },
+                  role: { v: getStatusMeta(s.role).label },
+                },
+                card: (
+                  <div className="flex items-center gap-3 py-2.5">
+                    <span
+                      aria-hidden
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink"
+                    >
+                      {initials(s.user.name || s.user.email)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{s.user.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">{s.user.email}</p>
+                    </div>
+                    <StatusBadge status={s.role} dot={false} />
                   </div>
-                  <StatusBadge status={s.role} dot={false} />
-                </li>
-              ))}
-            </ul>
+                ),
+              }))}
+            />
           )}
         </section>
 
@@ -168,19 +194,32 @@ export function ClinicStaffClient() {
               description="Invitations you send appear here until they are accepted or expire."
             />
           ) : (
-            <ul className="divide-y divide-border">
-              {invitations.map((i) => (
-                <li key={i.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{i.email}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {getStatusMeta(i.role).label} · expires {fmtDate(i.expiresAt)}
-                    </p>
+            <DataList
+              listId="clinic-staff-invitations"
+              label={t("portal.invitations")}
+              columns={INVITE_COLUMNS}
+              cardsClassName="divide-y divide-border"
+              rows={invitations.map((i) => ({
+                id: i.id,
+                cells: {
+                  email: { v: i.email },
+                  role: { v: getStatusMeta(i.role).label },
+                  status: { v: getStatusMeta(i.status).label },
+                  expires: { v: fmtDate(i.expiresAt), sort: i.expiresAt },
+                },
+                card: (
+                  <div className="flex items-center gap-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{i.email}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {getStatusMeta(i.role).label} · expires {fmtDate(i.expiresAt)}
+                      </p>
+                    </div>
+                    <StatusBadge status={i.status} />
                   </div>
-                  <StatusBadge status={i.status} />
-                </li>
-              ))}
-            </ul>
+                ),
+              }))}
+            />
           )}
         </section>
       </div>

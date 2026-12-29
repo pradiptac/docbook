@@ -181,7 +181,7 @@ export async function listSandboxTenants(db: PrismaClient) {
   const rows = await db.clinic.findMany({
     where: { isSandbox: true },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: 500,
     include: {
       memberships: {
         where: { role: "OWNER" },

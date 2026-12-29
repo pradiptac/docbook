@@ -26,6 +26,19 @@ import { PageHeader } from "@/components/ui/page-header";
 import { KpiTiles } from "@/components/older-care/kpi-tiles";
 import { BREATHE_OUTCOME_STYLE } from "@/components/breathe/breathe-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const DOCTOR_COLUMNS: DataListColumn[] = [
+  { id: "doctor", header: "Doctor" },
+  { id: "active", header: "With a plan", align: "right" },
+  { id: "started", header: "Made at a visit", align: "right" },
+  { id: "help", header: "May need a call", align: "right" },
+  { id: "due", header: "Review due", align: "right" },
+  { id: "calls", header: "Calls", align: "right" },
+  { id: "well", header: "Well controlled", align: "right" },
+  { id: "partly", header: "Partly controlled", align: "right" },
+  { id: "poor", header: "Not well controlled", align: "right" },
+];
 
 /** One stacked bar: well, partly and not well controlled. */
 function ControlBar({
@@ -151,40 +164,55 @@ async function Content() {
             By doctor
           </h2>
           {d.perDoctor.length ? (
-            <ul className="flex flex-col gap-3">
-              {d.perDoctor.map((p) => (
-                <li
-                  key={p.doctor}
-                  className="flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
-                >
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 font-semibold">{p.doctor}</span>
-                    <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 text-xs font-medium text-hue-sky">
-                      {p.active} with a plan
-                    </span>
-                    {p.started ? (
-                      <span className="rounded-full bg-hue-lavender-soft px-2 py-0.5 text-xs font-medium text-hue-lavender">
-                        {p.started} made at a visit
+            <DataList
+              listId="clinic-breathing-by-doctor"
+              label="By doctor"
+              columns={DOCTOR_COLUMNS}
+              cardsClassName="flex flex-col divide-y divide-border"
+              rows={d.perDoctor.map((p) => ({
+                id: p.doctor,
+                cells: {
+                  doctor: { v: p.doctor },
+                  active: { v: p.active },
+                  started: { v: p.started },
+                  help: { v: p.needHelp },
+                  due: { v: p.reviewDue },
+                  calls: { v: p.calls },
+                  well: { v: p.well },
+                  partly: { v: p.partly },
+                  poor: { v: p.poor },
+                },
+                card: (
+                  <div className="flex flex-col gap-2 py-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 font-semibold">{p.doctor}</span>
+                      <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 text-xs font-medium text-hue-sky">
+                        {p.active} with a plan
                       </span>
-                    ) : null}
-                    {p.needHelp ? (
-                      <span className="rounded-full bg-hue-rose-soft px-2 py-0.5 text-xs font-medium text-hue-rose">
-                        {p.needHelp} may need a call
+                      {p.started ? (
+                        <span className="rounded-full bg-hue-lavender-soft px-2 py-0.5 text-xs font-medium text-hue-lavender">
+                          {p.started} made at a visit
+                        </span>
+                      ) : null}
+                      {p.needHelp ? (
+                        <span className="rounded-full bg-hue-rose-soft px-2 py-0.5 text-xs font-medium text-hue-rose">
+                          {p.needHelp} may need a call
+                        </span>
+                      ) : null}
+                      {p.reviewDue ? (
+                        <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 text-xs font-medium text-hue-amber">
+                          {p.reviewDue} review due
+                        </span>
+                      ) : null}
+                      <span className="rounded-full bg-hue-teal-soft px-2 py-0.5 text-xs font-medium text-hue-teal">
+                        {p.calls} call{p.calls === 1 ? "" : "s"}
                       </span>
-                    ) : null}
-                    {p.reviewDue ? (
-                      <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 text-xs font-medium text-hue-amber">
-                        {p.reviewDue} review due
-                      </span>
-                    ) : null}
-                    <span className="rounded-full bg-hue-teal-soft px-2 py-0.5 text-xs font-medium text-hue-teal">
-                      {p.calls} call{p.calls === 1 ? "" : "s"}
-                    </span>
+                    </div>
+                    <ControlBar well={p.well} partly={p.partly} poor={p.poor} />
                   </div>
-                  <ControlBar well={p.well} partly={p.partly} poor={p.poor} />
-                </li>
-              ))}
-            </ul>
+                ),
+              }))}
+            />
           ) : (
             <p className="text-sm text-muted-foreground">
               Nobody is using a breathing plan yet.

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CircleHelp, Eye, Pencil, Plus, ThumbsUp } from "lucide-react";
 import type { AdminTipRow, TipTopic } from "@docbook/business-logic";
 import { TOPIC_ART } from "@/components/engagement/daily-tip-card";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { HUE_TILE } from "@/lib/hues";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ const MONTHS = [
   "Nov",
   "Dec",
 ];
+
 const AUDIENCE_LABEL: Record<string, string> = {
   child: "Parents of young children",
   pregnancy: "Pregnancy",
@@ -46,6 +48,25 @@ const AUDIENCE_LABEL: Record<string, string> = {
   women: "Women",
   men: "Men",
 };
+
+const columns = (quiz: boolean): DataListColumn[] => [
+  { id: "title", header: quiz ? "Statement" : "Tip" },
+  { id: "body", header: quiz ? "Explanation" : "Text", hiddenByDefault: true },
+  ...(quiz ? [{ id: "answer", header: "Right answer" }] : []),
+  { id: "topic", header: "Topic" },
+  { id: "audience", header: "Who it suits" },
+  { id: "months", header: "Months" },
+  { id: "hindi", header: "Hindi" },
+  { id: "shown", header: "Shown", align: "right" },
+  ...(quiz
+    ? [
+        { id: "answered", header: "Answered", align: "right" as const },
+        { id: "right", header: "Right (%)", align: "right" as const },
+      ]
+    : [{ id: "helpful", header: "Helpful", align: "right" as const }]),
+  { id: "on", header: "On" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Draft = {
   id: string | null;
@@ -187,116 +208,142 @@ export function TipLibraryManager({ initial }: { initial: Data }) {
         />
       ) : null}
 
-      <ul className="flex flex-col gap-3">
-        {rows.map((t) => {
+      <DataList
+        key={tab}
+        listId={tab === "quiz" ? "admin-quizzes" : "admin-tips"}
+        label={tab === "quiz" ? "Weekly quizzes" : "Daily tips"}
+        columns={columns(tab === "quiz")}
+        rows={rows.map((t) => {
           const art =
             t.kind === "quiz"
               ? { icon: CircleHelp, hue: "lavender" as const }
               : TOPIC_ART[t.topic];
-          return (
-            <li
-              key={t.id}
-              className={cn(
-                "uv-panel flex items-start gap-3 p-4",
-                !t.active && "opacity-70",
-              )}
-            >
-              <span
-                className={cn(
-                  "grid size-10 shrink-0 place-items-center rounded-2xl",
-                  HUE_TILE[art.hue],
-                )}
-              >
-                <art.icon className="size-5" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">
-                  {t.title}
-                  {t.kind === "quiz" ? (
-                    <span
-                      className={cn(
-                        "ml-2 rounded-full px-2 py-0.5 text-xs font-medium",
-                        t.answer ? HUE_TILE.mint : HUE_TILE.amber,
-                      )}
-                    >
-                      {t.answer ? "True" : "False"}
-                    </span>
-                  ) : null}
-                </p>
-                <p className="text-sm text-muted-foreground">{t.body}</p>
-                {!t.titleHi ? (
-                  <p className="mt-1 text-xs text-hue-amber">
-                    No Hindi version yet
-                  </p>
-                ) : null}
-                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span>
-                    {t.audience.length
-                      ? t.audience.map((a) => AUDIENCE_LABEL[a] ?? a).join(", ")
-                      : "Everyone"}
-                  </span>
-                  <span>
-                    {t.months.length
-                      ? t.months.map((m) => MONTHS[m - 1]).join(", ")
-                      : "All year"}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Eye className="size-3.5" aria-hidden /> {t.shown}
-                  </span>
-                  {t.kind === "quiz" ? (
-                    <span>
-                      {t.answered} answered
-                      {t.answered
-                        ? `, ${Math.round((t.correct / t.answered) * 100)}% right`
-                        : ""}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1">
-                      <ThumbsUp className="size-3.5" aria-hidden /> {t.helpful}
-                    </span>
-                  )}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={t.active}
-                    disabled={busy}
-                    onChange={(e) =>
-                      void send(`/api/v1/admin/tips/${t.id}`, "PATCH", {
-                        active: e.target.checked,
-                      })
-                    }
-                  />
-                  On
-                </label>
-                <button
-                  type="button"
-                  aria-label={`Edit ${t.title}`}
-                  onClick={() =>
-                    setDraft({
-                      id: t.id,
-                      kind: t.kind,
-                      title: t.title,
-                      body: t.body,
-                      titleHi: t.titleHi ?? "",
-                      bodyHi: t.bodyHi ?? "",
-                      answer: t.answer,
-                      topic: t.topic,
-                      audience: t.audience,
-                      months: t.months,
+          const controls = (
+            <>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={t.active}
+                  disabled={busy}
+                  onChange={(e) =>
+                    void send(`/api/v1/admin/tips/${t.id}`, "PATCH", {
+                      active: e.target.checked,
                     })
                   }
-                  className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-                >
-                  <Pencil className="size-4" aria-hidden />
-                </button>
-              </div>
-            </li>
+                />
+                On
+              </label>
+              <button
+                type="button"
+                aria-label={`Edit ${t.title}`}
+                onClick={() =>
+                  setDraft({
+                    id: t.id,
+                    kind: t.kind,
+                    title: t.title,
+                    body: t.body,
+                    titleHi: t.titleHi ?? "",
+                    bodyHi: t.bodyHi ?? "",
+                    answer: t.answer,
+                    topic: t.topic,
+                    audience: t.audience,
+                    months: t.months,
+                  })
+                }
+                className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+              >
+                <Pencil className="size-4" aria-hidden />
+              </button>
+            </>
           );
+          return {
+            id: t.id,
+            keywords: [t.titleHi, t.bodyHi].filter(Boolean).join(" "),
+            cells: {
+              title: { v: t.title, node: <span className="font-medium">{t.title}</span> },
+              body: { v: t.body },
+              answer: { v: t.answer ? "True" : "False" },
+              topic: { v: t.topic[0]!.toUpperCase() + t.topic.slice(1) },
+              audience: { v: t.audience.length ? t.audience.map((a) => AUDIENCE_LABEL[a] ?? a).join(", ") : "Everyone" },
+              months: { v: t.months.length ? t.months.map((m) => MONTHS[m - 1]).join(", ") : "All year" },
+              hindi: { v: t.titleHi ? "Yes" : "No" },
+              shown: { v: t.shown },
+              answered: { v: t.answered },
+              right: { v: t.answered ? Math.round((t.correct / t.answered) * 100) : null },
+              helpful: { v: t.helpful },
+              on: { v: t.active ? "Yes" : "No" },
+              actions: { v: null, node: <div className="flex items-center justify-end gap-2">{controls}</div> },
+            },
+            card: (
+              <div
+                className={cn(
+                  "uv-panel flex items-start gap-3 p-4",
+                  !t.active && "opacity-70",
+                )}
+              >
+                <span
+                  className={cn(
+                    "grid size-10 shrink-0 place-items-center rounded-2xl",
+                    HUE_TILE[art.hue],
+                  )}
+                >
+                  <art.icon className="size-5" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {t.title}
+                    {t.kind === "quiz" ? (
+                      <span
+                        className={cn(
+                          "ml-2 rounded-full px-2 py-0.5 text-xs font-medium",
+                          t.answer ? HUE_TILE.mint : HUE_TILE.amber,
+                        )}
+                      >
+                        {t.answer ? "True" : "False"}
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{t.body}</p>
+                  {!t.titleHi ? (
+                    <p className="mt-1 text-xs text-hue-amber">
+                      No Hindi version yet
+                    </p>
+                  ) : null}
+                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span>
+                      {t.audience.length
+                        ? t.audience.map((a) => AUDIENCE_LABEL[a] ?? a).join(", ")
+                        : "Everyone"}
+                    </span>
+                    <span>
+                      {t.months.length
+                        ? t.months.map((m) => MONTHS[m - 1]).join(", ")
+                        : "All year"}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="size-3.5" aria-hidden /> {t.shown}
+                    </span>
+                    {t.kind === "quiz" ? (
+                      <span>
+                        {t.answered} answered
+                        {t.answered
+                          ? `, ${Math.round((t.correct / t.answered) * 100)}% right`
+                          : ""}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1">
+                        <ThumbsUp className="size-3.5" aria-hidden /> {t.helpful}
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">{controls}</div>
+              </div>
+            ),
+          };
         })}
-      </ul>
+        empty={<p className="text-sm text-muted-foreground">{tab === "quiz" ? "No quizzes yet." : "No tips yet."}</p>}
+      />
     </div>
   );
 }

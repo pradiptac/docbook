@@ -12,7 +12,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ tab?: string 
   if (!ctx) redirect("/login?next=/doctor/questions");
   const sp = await searchParams;
   const tab = sp.tab === "answered" ? "answered" : "open";
-  const data = await listDoctorQuestions(prisma, ctx.me.user.id, { tab }).catch(() => null);
+  const data = await listDoctorQuestions(prisma, ctx.me.user.id, { tab, limit: 500 }).catch(() => null);
   if (!data) redirect("/register/doctor");
   return <DoctorQuestions key={tab} initial={data as DoctorQuestionsData} />;
 }

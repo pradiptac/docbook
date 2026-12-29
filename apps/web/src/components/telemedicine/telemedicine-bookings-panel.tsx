@@ -5,7 +5,11 @@ import { useState } from "react";
 import { Clock, Video } from "lucide-react";
 import { VisitStatusBadge } from "@/components/visits/visit-status-badge";
 import { visitIsOver } from "@/lib/visit-time";
+import { useT } from "@/components/i18n/locale-provider";
+import { DataList, type DataListColumn, type DataListRow } from "@/components/ui/data-list/data-list";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDateTime } from "@/lib/format-ist";
+import { getStatusMeta } from "@/lib/status";
 import { buttonVariants } from "@/components/ui/button";
 
 export type TelemedicineBookingRow = {
@@ -44,6 +48,7 @@ export function TelemedicineBookingsPanel({
   perspective: "doctor" | "clinic" | "patient";
   rows: TelemedicineBookingRow[];
 }) {
+  const t = useT();
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +94,34 @@ export function TelemedicineBookingsPanel({
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const past = rows.filter((r) => !upcoming.includes(r));
 
-  const renderRow = (row: TelemedicineBookingRow) => {
+  const statusText = (row: TelemedicineBookingRow) => {
+    if (perspective !== "patient") return getStatusMeta(row.status).label;
+    if (row.status === "COMPLETED") return t("engage.visitAttended");
+    if (row.status === "NO_SHOW") return t("engage.visitMissed");
+    const over = visitIsOver(row);
+    if (over && canJoin(row.status)) return t("engage.visitNotMarked");
+    return getStatusMeta(over && ["PENDING_CONFIRMATION", "HELD"].includes(row.status) ? "EXPIRED" : row.status).label;
+  };
+
+  const columns: DataListColumn[] = [
+    { id: "when", header: "When" },
+    { id: "who", header: perspective === "patient" ? "Doctor" : "Patient" },
+    ...(perspective === "clinic" ? [{ id: "doctor", header: "Doctor" }] : []),
+    { id: "for", header: "For" },
+    { id: "status", header: "Status" },
+    { id: "place", header: "Place" },
+    { id: "fee", header: "Fee (₹)", align: "right" },
+    { id: "payment", header: "Payment" },
+    ...(perspective === "patient"
+      ? []
+      : [
+          { id: "room", header: "Room", hiddenByDefault: true },
+          { id: "id", header: "ID", hiddenByDefault: true },
+        ]),
+    { id: "actions", header: "Actions", actions: true },
+  ];
+
+  const renderRow = (row: TelemedicineBookingRow): DataListRow => {
     const counterpart =
       perspective === "patient"
         ? (row.doctor.displayName ?? row.doctor.slug)
@@ -110,9 +142,42 @@ export function TelemedicineBookingsPanel({
       row.videoStartedAt ? `Video started ${parts(row.videoStartedAt).time}` : null,
     ].filter(Boolean) as string[];
 
-    return (
-      <li
-        key={row.id}
+    const badge =
+      perspective === "patient" ? <VisitStatusBadge status={row.status} over={visitIsOver(row)} /> : <StatusBadge status={row.status} />;
+    const join =
+      canJoin(row.status) && !visitIsOver(row) ? (
+        <button
+          type="button"
+          className={buttonVariants({ variant: "brand", className: "w-full sm:w-auto" })}
+          disabled={pendingId === row.id}
+          onClick={() => void joinVideo(row.id)}
+        >
+          <Video aria-hidden />
+          {pendingId === row.id ? "Opening…" : "Join video"}
+        </button>
+      ) : null;
+
+    return {
+      id: row.id,
+      cells: {
+        when: { v: formatDateTime(row.startsAt), sort: row.startsAt },
+        who: { v: counterpart, node: <span className="font-medium">{counterpart}</span> },
+        doctor: { v: row.doctor.displayName ?? row.doctor.slug },
+        for: { v: row.familyMember?.fullName },
+        status: { v: statusText(row), node: badge },
+        place: { v: place },
+        fee: { v: row.feePaise != null ? row.feePaise / 100 : null, node: row.feePaise != null ? `₹${(row.feePaise / 100).toFixed(0)}` : undefined },
+        payment: { v: row.paymentStatus ? paymentLabel(row.paymentStatus) : null },
+        ...(perspective === "patient"
+          ? {}
+          : {
+              room: { v: row.videoRoomId ? `${row.videoProvider ?? ""} ${row.videoRoomId}`.trim() : null },
+              id: { v: row.id },
+            }),
+        actions: { v: null, node: join },
+      },
+      card: (
+      <div
         className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 transition-colors duration-150 hover:border-foreground/15 sm:flex-row sm:items-center sm:p-5"
       >
         <div className="flex min-w-0 flex-1 items-start gap-4">
@@ -126,7 +191,7 @@ export function TelemedicineBookingsPanel({
               <p className="truncate font-heading text-base font-semibold text-foreground sm:text-lg">
                 {counterpart}
               </p>
-              {perspective === "patient" ? <VisitStatusBadge status={row.status} over={visitIsOver(row)} /> : <StatusBadge status={row.status} />}
+              {badge}
             </div>
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <Clock className="size-4 text-hue-teal" aria-hidden />
@@ -145,19 +210,10 @@ export function TelemedicineBookingsPanel({
             ) : null}
           </div>
         </div>
-        {canJoin(row.status) && !visitIsOver(row) ? (
-          <button
-            type="button"
-            className={buttonVariants({ variant: "brand", className: "w-full sm:w-auto" })}
-            disabled={pendingId === row.id}
-            onClick={() => void joinVideo(row.id)}
-          >
-            <Video aria-hidden />
-            {pendingId === row.id ? "Opening…" : "Join video"}
-          </button>
-        ) : null}
-      </li>
-    );
+        {join}
+      </div>
+      ),
+    };
   };
 
   return (
@@ -172,7 +228,7 @@ export function TelemedicineBookingsPanel({
           <h2 className="text-sm font-semibold text-foreground">
             Upcoming <span className="font-normal text-muted-foreground tabular-nums">{upcoming.length}</span>
           </h2>
-          <ul className="flex flex-col gap-3">{upcoming.map(renderRow)}</ul>
+          <DataList listId={`${perspective}-video-upcoming`} label="Upcoming video visits" columns={columns} rows={upcoming.map(renderRow)} />
         </section>
       ) : null}
       {past.length ? (
@@ -180,7 +236,7 @@ export function TelemedicineBookingsPanel({
           <h2 className="text-sm font-semibold text-foreground">
             Past <span className="font-normal text-muted-foreground tabular-nums">{past.length}</span>
           </h2>
-          <ul className="flex flex-col gap-3">{past.map(renderRow)}</ul>
+          <DataList listId={`${perspective}-video-past`} label="Past video visits" columns={columns} rows={past.map(renderRow)} />
         </section>
       ) : null}
     </div>

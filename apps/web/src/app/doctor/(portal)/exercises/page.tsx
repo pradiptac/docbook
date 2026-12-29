@@ -16,7 +16,7 @@ async function Content() {
   }
   const { plans, areas, exercises, templates } = await doctorExercises(
     prisma,
-    ctx.me.user.id,
+    ctx.me.user.id, {}, undefined, 1000,
   );
   return (
     <DoctorExercises

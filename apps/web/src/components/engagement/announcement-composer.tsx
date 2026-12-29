@@ -5,6 +5,15 @@ import { useRouter } from "next/navigation";
 import { Megaphone, Send, Users } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { formatDate } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "title", header: "Title" },
+  { id: "body", header: "Message" },
+  { id: "sent", header: "Sent" },
+  { id: "to", header: "Sent to" },
+  { id: "patients", header: "Patients", align: "right" },
+];
 
 type Overview = {
   from: string;
@@ -28,6 +37,8 @@ type Overview = {
 };
 
 const when = (iso: string) => formatDate(iso);
+const sentTo = (h: Overview["history"][number]) =>
+  h.audience === "tag" ? `tagged “${h.tag}”` : h.audience === "branch" ? h.branch : h.audience === "recent" ? `last ${h.months} months` : "everyone";
 
 export function AnnouncementComposer({
   scope,
@@ -181,18 +192,31 @@ export function AnnouncementComposer({
             Nothing sent yet. Use this for health camps, new timings or holidays. Patients can switch these off any time.
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {data.history.map((h) => (
-              <li key={h.id} className="flex flex-col gap-0.5 py-2.5">
-                <span className="text-sm font-medium">{h.title}</span>
-                <span className="line-clamp-2 text-xs text-muted-foreground">{h.body}</span>
-                <span className="text-[11px] text-muted-foreground">
-                  {when(h.createdAt)} · {h.recipients} patients ·{" "}
-                  {h.audience === "tag" ? `tagged “${h.tag}”` : h.audience === "branch" ? h.branch : h.audience === "recent" ? `last ${h.months} months` : "everyone"}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <DataList
+            listId={`${scope}-announcements`}
+            label="Sent announcements"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col divide-y divide-border"
+            rows={data.history.map((h) => ({
+              id: h.id,
+              cells: {
+                title: { v: h.title, node: <span className="font-medium">{h.title}</span> },
+                body: { v: h.body, node: <span className="line-clamp-2 min-w-48">{h.body}</span> },
+                sent: { v: when(h.createdAt), sort: h.createdAt },
+                to: { v: sentTo(h) },
+                patients: { v: h.recipients },
+              },
+              card: (
+                <div className="flex flex-col gap-0.5 py-2.5">
+                  <span className="text-sm font-medium">{h.title}</span>
+                  <span className="line-clamp-2 text-xs text-muted-foreground">{h.body}</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {when(h.createdAt)} · {h.recipients} patients · {sentTo(h)}
+                  </span>
+                </div>
+              ),
+            }))}
+          />
         )}
       </section>
     </div>

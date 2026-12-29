@@ -11,6 +11,20 @@ import {
 } from "lucide-react";
 import type { ReorderRow } from "@docbook/business-logic";
 import { formatDate } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Item" },
+  { id: "sku", header: "SKU" },
+  { id: "why", header: "Why" },
+  { id: "stock", header: "In stock", align: "right" },
+  { id: "level", header: "Reorder at", align: "right" },
+  { id: "use", header: "Used per day", align: "right" },
+  { id: "days", header: "Days left", align: "right" },
+  { id: "qty", header: "Order quantity", align: "right" },
+  { id: "ordered", header: "Ordered on" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 /** What to reorder now, with use per day and a suggested quantity; mark ordered and received. */
 export function ReorderPanel({ rows }: { rows: ReorderRow[] }) {
@@ -77,6 +91,61 @@ export function ReorderPanel({ rows }: { rows: ReorderRow[] }) {
     URL.revokeObjectURL(url);
   }
 
+  const controls = (r: ReorderRow) =>
+    r.orderedAt ? (
+      <>
+        <span className="inline-flex items-center gap-1 text-xs text-hue-sky">
+          <Truck className="size-3.5" aria-hidden />
+          Ordered {r.orderedQty} on {formatDate(r.orderedAt)}
+        </span>
+        <button
+          type="button"
+          className="uv-btn-primary h-8 px-3 text-xs"
+          disabled={busy === r.id}
+          onClick={() =>
+            void call(
+              r.id,
+              `/api/v1/clinics/me/inventory/${r.id}`,
+              { delta: r.orderedQty ?? 0, reason: "received" },
+              "PATCH",
+            )
+          }
+        >
+          <PackageCheck className="size-3.5" aria-hidden />
+          Mark received
+        </button>
+      </>
+    ) : (
+      <>
+        <input
+          type="number"
+          min={1}
+          inputMode="numeric"
+          aria-label={`Quantity to order of ${r.name}`}
+          className="uv-input h-8 w-20 text-xs tabular-nums"
+          value={qty[r.id] ?? String(r.suggestQty)}
+          onChange={(e) =>
+            setQty((q) => ({ ...q, [r.id]: e.target.value }))
+          }
+        />
+        <button
+          type="button"
+          className="uv-btn-secondary h-8 px-3 text-xs"
+          disabled={busy === r.id}
+          onClick={() =>
+            void call(
+              r.id,
+              `/api/v1/clinics/me/inventory/${r.id}/order`,
+              { qty: Number(qty[r.id] ?? r.suggestQty) },
+            )
+          }
+        >
+          <Truck className="size-3.5" aria-hidden />
+          Mark ordered
+        </button>
+      </>
+    );
+
   return (
     <section
       id="reorder"
@@ -118,85 +187,46 @@ export function ReorderPanel({ rows }: { rows: ReorderRow[] }) {
         ) : null}
       </div>
       {rows.length ? (
-        <ul className="flex flex-col gap-2">
-          {rows.map((r) => (
-            <li
-              key={r.id}
-              className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm"
-            >
-              <span className="flex min-w-56 flex-1 flex-col">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{r.name}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.quantityOnHand === 0 || (r.daysLeft ?? 99) <= 3 ? "bg-hue-rose-soft text-hue-rose" : "bg-hue-amber-soft text-hue-amber"}`}
-                  >
-                    {r.why}
+        <DataList
+          listId="clinic-reorder"
+          label="Reorder now"
+          columns={COLUMNS}
+          cardsClassName="flex flex-col gap-2"
+          rows={rows.map((r) => ({
+            id: r.id,
+            cells: {
+              name: { v: r.name, node: <span className="font-medium">{r.name}</span> },
+              sku: { v: r.sku },
+              why: { v: r.why },
+              stock: { v: r.quantityOnHand, node: `${r.quantityOnHand} ${r.unit}` },
+              level: { v: r.reorderLevel },
+              use: { v: r.usedPerDay },
+              days: { v: r.daysLeft },
+              qty: { v: r.orderedAt ? r.orderedQty : Number(qty[r.id] ?? r.suggestQty) },
+              ordered: { v: r.orderedAt ? formatDate(r.orderedAt) : null, sort: r.orderedAt },
+              actions: { v: null, node: <span className="flex flex-wrap items-center gap-2">{controls(r)}</span> },
+            },
+            card: (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm">
+                <span className="flex min-w-56 flex-1 flex-col">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{r.name}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.quantityOnHand === 0 || (r.daysLeft ?? 99) <= 3 ? "bg-hue-rose-soft text-hue-rose" : "bg-hue-amber-soft text-hue-amber"}`}
+                    >
+                      {r.why}
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {r.sku} · {r.quantityOnHand} {r.unit} left · reorder at {r.reorderLevel}
+                    {r.usedPerDay != null ? ` · uses about ${r.usedPerDay}/day` : ""}
                   </span>
                 </span>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {r.sku} · {r.quantityOnHand} {r.unit} left · reorder at{" "}
-                  {r.reorderLevel}
-                  {r.usedPerDay != null
-                    ? ` · uses about ${r.usedPerDay}/day`
-                    : ""}
-                </span>
-              </span>
-              {r.orderedAt ? (
-                <>
-                  <span className="inline-flex items-center gap-1 text-xs text-hue-sky">
-                    <Truck className="size-3.5" aria-hidden />
-                    Ordered {r.orderedQty} on {formatDate(r.orderedAt)}
-                  </span>
-                  <button
-                    type="button"
-                    className="uv-btn-primary h-8 px-3 text-xs"
-                    disabled={busy === r.id}
-                    onClick={() =>
-                      void call(
-                        r.id,
-                        `/api/v1/clinics/me/inventory/${r.id}`,
-                        { delta: r.orderedQty ?? 0, reason: "received" },
-                        "PATCH",
-                      )
-                    }
-                  >
-                    <PackageCheck className="size-3.5" aria-hidden />
-                    Mark received
-                  </button>
-                </>
-              ) : (
-                <>
-                  <input
-                    type="number"
-                    min={1}
-                    inputMode="numeric"
-                    aria-label={`Quantity to order of ${r.name}`}
-                    className="uv-input h-8 w-20 text-xs tabular-nums"
-                    value={qty[r.id] ?? String(r.suggestQty)}
-                    onChange={(e) =>
-                      setQty((q) => ({ ...q, [r.id]: e.target.value }))
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="uv-btn-secondary h-8 px-3 text-xs"
-                    disabled={busy === r.id}
-                    onClick={() =>
-                      void call(
-                        r.id,
-                        `/api/v1/clinics/me/inventory/${r.id}/order`,
-                        { qty: Number(qty[r.id] ?? r.suggestQty) },
-                      )
-                    }
-                  >
-                    <Truck className="size-3.5" aria-hidden />
-                    Mark ordered
-                  </button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+                {controls(r)}
+              </div>
+            ),
+          }))}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">
           Nothing to reorder. Items show here when they reach the reorder level

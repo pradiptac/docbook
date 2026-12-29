@@ -13,3 +13,4 @@ pnpm monorepo: web app `apps/web` (Next.js), mobile app `apps/mobile` (Expo), wo
 2. **Every deployment bumps the version.** Web: `apps/web/package.json`. Mobile: `apps/mobile/app.json` (`version` and `android.versionCode`) and `apps/mobile/package.json`.
 3. **All displayed dates are dd/mm/yyyy.** Days follow India time (IST).
 4. **Design:** calm, friendly medical look; colourful small components; an icon beside the text in cards; dropdowns built from data, not hard-coded; compact layouts. Follow the 7 colour themes (DoctorX Teal is the default) and dark mode on both web and mobile.
+5. **Every table and data list has search, export, pages and column choice.** On the web use `DataList` (`apps/web/src/components/ui/data-list/data-list.tsx`) for lists loaded whole, or `DataTable` (`apps/web/src/components/ui/data-table/DataTable.tsx`) for lists paged on the server. Short dashboard previews with a "See all" link are the exception.

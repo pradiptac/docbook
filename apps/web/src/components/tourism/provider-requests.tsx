@@ -10,21 +10,61 @@ import { paiseToRupeesInput, RupeeInput, rupeesInputToPaise } from "@/components
 import { useT } from "@/components/i18n/locale-provider";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
-import { formatDate, istDateKey } from "@/lib/format-ist";
+import { formatDate, formatDateKey, istDateKey } from "@/lib/format-ist";
+import { rupees } from "@/components/offers/money";
 import { AREA } from "./desk-case";
-import { callTourism } from "./parts";
+import { callTourism, travelWindow } from "./parts";
 import { OptionPrice, OptionRow, optionRows, ProviderHead, QuestionList, RequestStatusPill, RequestText } from "./request-parts";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 const LABEL = { QUESTION: "tourism.req.status.asked", OPTION: "tourism.req.status.answered" } as const;
 
 /** The requests a doctor, clinic or lab may answer. */
 export function ProviderRequests({ requests, maxQuestions, optionDays }: { requests: TourismProviderRequestDto[]; maxQuestions: number; optionDays: number }) {
+    const t = useT();
   return (
-    <ul className="grid items-start gap-4 lg:grid-cols-2">
-      {requests.map((r) => (
-        <ProviderRequest key={r.id} r={r} maxQuestions={maxQuestions} optionDays={optionDays} />
-      ))}
-    </ul>
+    <DataList
+      listId="provider-travel-requests"
+      label={t("tourism.partner.navRequests")}
+      cardsClassName="grid items-start gap-4 lg:grid-cols-2"
+      columns={[
+        { id: "reference", header: t("tourism.req.reference") },
+        { id: "treatment", header: t("tourism.dTreatment") },
+        { id: "asked", header: t("table.colAsked") },
+        { id: "dates", header: t("tourism.dDates") },
+        { id: "message", header: t("tourism.req.message") },
+        { id: "received", header: t("tourism.status.SUBMITTED") },
+        { id: "min", header: t("tourism.req.minPrice") + " (₹)", align: "right" },
+        { id: "max", header: t("tourism.req.maxPrice") + " (₹)", align: "right" },
+        { id: "until", header: t("tourism.req.validUntil") },
+        { id: "status", header: t("table.colStatus") },
+      ]}
+      rows={requests.map((r) => {
+        const status = t(r.status === "SENT" || r.status === "CHOSEN" ? `tourism.req.status.${r.status}` : LABEL[r.status]);
+        return {
+          id: r.id,
+          cells: {
+            reference: { v: r.reference },
+            treatment: { v: r.treatment ?? t("tourism.req.untitled") },
+            asked: { v: r.askedName },
+            dates: { v: travelWindow(t, r.travelFrom, r.travelTo), sort: r.travelFrom },
+            message: { v: r.message },
+            received: { v: formatDate(r.receivedAt), sort: r.receivedAt },
+            min: { v: r.option ? r.option.minPaise / 100 : null, node: r.option ? rupees(r.option.minPaise) : undefined },
+            max: { v: r.option ? r.option.maxPaise / 100 : null, node: r.option ? rupees(r.option.maxPaise) : undefined },
+            until: { v: r.option ? formatDateKey(r.option.validUntil) : null, sort: r.option?.validUntil },
+            status: {
+              v: status,
+              node:
+                r.status === "SENT" ? undefined : (
+                  <RequestStatusPill status={r.status} label={r.status === "CHOSEN" ? undefined : status} t={t} />
+                ),
+            },
+          },
+          card: <ProviderRequest r={r} maxQuestions={maxQuestions} optionDays={optionDays} />,
+        };
+      })}
+    />
   );
 }
 
@@ -63,7 +103,7 @@ function ProviderRequest({ r, maxQuestions, optionDays }: { r: TourismProviderRe
 
   const chosen = r.status === "CHOSEN";
   return (
-    <li className="uv-panel flex min-w-0 flex-col gap-3.5 p-4 sm:p-5">
+        <article className="uv-panel flex min-w-0 flex-col gap-3.5 p-4 sm:p-5">
       {dialog}
       <ProviderHead kind={r.kind} name={r.treatment ?? t("tourism.req.untitled")} city={r.askedName} t={t}>
         {r.status === "SENT" ? null : <RequestStatusPill status={r.status} label={r.status === "CHOSEN" ? undefined : t(LABEL[r.status])} t={t} />}
@@ -130,7 +170,7 @@ function ProviderRequest({ r, maxQuestions, optionDays }: { r: TourismProviderRe
           </button>
         </div>
       )}
-    </li>
+        </article>
   );
 }
 

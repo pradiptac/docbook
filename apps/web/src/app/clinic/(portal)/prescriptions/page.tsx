@@ -17,7 +17,19 @@ import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RxReportView } from "@/components/prescriptions/rx-report";
-import { formatIstDateTime } from "@/lib/format-ist";
+import { formatDateTime, formatIstDateTime } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "rx", header: "RX number" },
+  { id: "version", header: "Version", align: "right", hiddenByDefault: true },
+  { id: "doctor", header: "Doctor" },
+  { id: "when", header: "Written" },
+  { id: "diagnosis", header: "Diagnosis" },
+  { id: "medicines", header: "Medicines" },
+  { id: "actions", header: "PDF", actions: true },
+];
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) =>
@@ -61,7 +73,8 @@ async function Content({ searchParams }: { searchParams: SP }) {
     listClinicPrescriptions(prisma, clinic.id, {
       doctorProfileId: doctorId,
       days,
-      q,
+            q,
+      take: 1000,
     }),
   ]);
 
@@ -127,57 +140,65 @@ async function Content({ searchParams }: { searchParams: SP }) {
           </span>
         </div>
         {rows.length ? (
-          <ul className="flex flex-col gap-2">
-            {rows.map((r) => (
-              <li
-                key={r.id}
-                className="uv-panel flex flex-wrap items-center justify-between gap-3 p-3.5"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-hue-teal-soft text-hue-teal">
-                    <FileText className="size-4" aria-hidden />
-                  </span>
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
-                      <UserRound
-                        className="size-3.5 text-muted-foreground"
-                        aria-hidden
-                      />
-                      {r.patientName}
-                      {r.rxNumber ? (
-                        <span className="font-normal text-muted-foreground tabular-nums">
-                          {r.rxNumber}
-                        </span>
-                      ) : null}
-                      {r.version > 1 ? (
-                        <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 text-[11px] font-medium text-hue-amber">
-                          v{r.version}
-                        </span>
-                      ) : null}
+          <DataList
+            listId="clinic-prescriptions"
+            label="Prescriptions written here"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-2"
+            rows={rows.map((r) => ({
+              id: r.id,
+              cells: {
+                patient: { v: r.patientName },
+                rx: { v: r.rxNumber },
+                version: { v: r.version },
+                doctor: { v: r.doctorName },
+                when: { v: formatDateTime(r.signedAt ?? r.createdAt), sort: new Date(r.signedAt ?? r.createdAt).getTime() },
+                diagnosis: { v: r.diagnosis },
+                medicines: { v: r.medicines.join(", ") },
+                actions: {
+                  v: null,
+                  node: (
+                    <a href={`/api/v1/prescriptions/${r.id}/pdf`} target="_blank" rel="noreferrer" className="text-brand hover:underline">
+                      PDF
+                    </a>
+                  ),
+                },
+              },
+              card: (
+                <div className="uv-panel flex flex-wrap items-center justify-between gap-3 p-3.5">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-hue-teal-soft text-hue-teal">
+                      <FileText className="size-4" aria-hidden />
                     </span>
-                    <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-                      <Stethoscope className="size-3.5" aria-hidden />
-                      {r.doctorName} ·{" "}
-                      {formatIstDateTime(r.signedAt ?? r.createdAt)}
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {r.diagnosis ? `${r.diagnosis} · ` : ""}
-                      {r.medicines.join(", ")}
-                    </span>
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
+                        <UserRound className="size-3.5 text-muted-foreground" aria-hidden />
+                        {r.patientName}
+                        {r.rxNumber ? <span className="font-normal text-muted-foreground tabular-nums">{r.rxNumber}</span> : null}
+                        {r.version > 1 ? (
+                          <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 text-[11px] font-medium text-hue-amber">
+                            v{r.version}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                        <Stethoscope className="size-3.5" aria-hidden />
+                        {r.doctorName} · {formatIstDateTime(r.signedAt ?? r.createdAt)}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {r.diagnosis ? `${r.diagnosis} · ` : ""}
+                        {r.medicines.join(", ")}
+                      </span>
+                    </div>
                   </div>
+                  <a href={`/api/v1/prescriptions/${r.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-secondary h-9 text-sm">
+                    <FileText className="size-4" aria-hidden />
+                    PDF
+                  </a>
                 </div>
-                <a
-                  href={`/api/v1/prescriptions/${r.id}/pdf`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="uv-btn-secondary h-9 text-sm"
-                >
-                  <FileText className="size-4" aria-hidden />
-                  PDF
-                </a>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         ) : (
           <EmptyState
             icon={<FileText aria-hidden />}

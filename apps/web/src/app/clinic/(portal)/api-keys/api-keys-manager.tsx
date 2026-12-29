@@ -2,6 +2,17 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { formatDateTime } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "key", header: "Key" },
+  { id: "scopes", header: "Scopes" },
+  { id: "status", header: "Status" },
+  { id: "used", header: "Last used" },
+  { id: "created", header: "Created" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type ApiKeyRow = {
   id: string;
@@ -133,38 +144,49 @@ export function ApiKeysManager({ listPath }: { listPath: string }) {
         {keys.length === 0 ? (
           <p className="text-muted-foreground">No API keys yet.</p>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {keys.map((k) => (
-              <li
-                key={k.id}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3 last:border-0"
-              >
-                <div>
-                  <p className="font-medium">{k.name}</p>
-                  <p className="font-mono text-xs text-muted-foreground">
-                    {k.keyPrefix}…
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    scopes: {k.scopes.join(", ")}
-                    {k.revokedAt ? ", revoked" : ""}
-                    {k.lastUsedAt
-                      ? `, last used ${formatDateTime(k.lastUsedAt)}`
-                      : ", never used"}
-                  </p>
+          <DataList
+            listId="api-keys"
+            label="Keys"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col divide-y divide-border"
+            rows={keys.map((k) => ({
+              id: k.id,
+              cells: {
+                name: { v: k.name },
+                key: { v: `${k.keyPrefix}…` },
+                scopes: { v: k.scopes.join(", ") },
+                status: { v: k.revokedAt ? "Revoked" : "Active" },
+                used: { v: k.lastUsedAt ? formatDateTime(k.lastUsedAt) : "Never", sort: k.lastUsedAt ?? "" },
+                created: { v: formatDateTime(k.createdAt), sort: k.createdAt },
+                actions: {
+                  v: null,
+                  node: k.revokedAt ? undefined : (
+                    <button type="button" className="uv-btn-ghost h-9" disabled={pending} onClick={() => revokeKey(k.id)}>
+                      Revoke
+                    </button>
+                  ),
+                },
+              },
+              card: (
+                <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <p className="font-medium">{k.name}</p>
+                    <p className="font-mono text-xs text-muted-foreground">{k.keyPrefix}…</p>
+                    <p className="text-xs text-muted-foreground">
+                      scopes: {k.scopes.join(", ")}
+                      {k.revokedAt ? ", revoked" : ""}
+                      {k.lastUsedAt ? `, last used ${formatDateTime(k.lastUsedAt)}` : ", never used"}
+                    </p>
+                  </div>
+                  {!k.revokedAt ? (
+                    <button type="button" className="uv-btn-ghost h-9" disabled={pending} onClick={() => revokeKey(k.id)}>
+                      Revoke
+                    </button>
+                  ) : null}
                 </div>
-                {!k.revokedAt ? (
-                  <button
-                    type="button"
-                    className="uv-btn-ghost h-9"
-                    disabled={pending}
-                    onClick={() => revokeKey(k.id)}
-                  >
-                    Revoke
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         )}
       </section>
     </div>

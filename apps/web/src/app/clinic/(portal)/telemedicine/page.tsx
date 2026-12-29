@@ -23,7 +23,7 @@ async function Content() {
   const rows = await listClinicTelemedicineAppointments(
     prisma,
     ctx.me.user.id,
-    { take: 100 },
+    { take: 1000 },
   );
   const bookings = rows.map(toAppointmentDto);
 

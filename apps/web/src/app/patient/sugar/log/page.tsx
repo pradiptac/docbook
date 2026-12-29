@@ -20,6 +20,7 @@ import { getTranslator } from "@/lib/i18n/server-t";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { PrintButton } from "@/components/print/print-button";
 import { SG_LEVEL_TONE } from "@/components/sugar/sugar-styles";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { cn } from "@/lib/utils";
 
 function Stat({
@@ -253,7 +254,56 @@ async function Content() {
         ) : null}
 
         {log.days.length ? (
-          <div className="overflow-x-auto">
+          <>
+          <DataList
+            listId="patient-sugar-log"
+            label={t("engage.sgLogTitle")}
+            className="print:hidden"
+            columns={[
+              { id: "date", header: t("engage.hDate") },
+              { id: "time", header: t("engage.sgLogTime") },
+              { id: "type", header: t("engage.hKind") },
+              { id: "reading", header: t("engage.sgLogReading") },
+              { id: "context", header: t("engage.vWhen") },
+              { id: "level", header: t("table.colResult") },
+            ]}
+            rows={log.days.flatMap((d) =>
+              d.readings.map((r) => ({
+                id: r.id,
+                cells: {
+                  date: { v: d.label, sort: d.day },
+                  time: { v: r.time },
+                  type: { v: t(r.type === "bp" ? "engage.v_bp" : "engage.v_sugar") },
+                  reading: {
+                    v: r.type === "bp" ? `${r.value}/${r.value2} mmHg` : `${r.value} mg/dL`,
+                    sort: r.value,
+                    node: (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        {r.type === "bp" ? (
+                          <HeartPulse className="size-3.5 shrink-0 text-hue-sky" aria-hidden />
+                        ) : (
+                          <Droplet className="size-3.5 shrink-0 text-hue-rose" aria-hidden />
+                        )}
+                        <span className="font-semibold tabular-nums">{r.type === "bp" ? `${r.value}/${r.value2}` : r.value}</span>
+                        <span className="text-xs text-muted-foreground">{r.type === "bp" ? "mmHg" : "mg/dL"}</span>
+                      </span>
+                    ),
+                  },
+                  context: { v: r.type === "bp" ? null : ctxLabel(r.context) || null },
+                  level: {
+                    v: t(`engage.sgL${r.level}` as MessageKey),
+                    node: (
+                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", SG_LEVEL_TONE[r.level])}>
+                        {t(`engage.sgL${r.level}` as MessageKey)}
+                      </span>
+                    ),
+                  },
+                },
+              })),
+            )}
+          />
+          {/* On paper: every reading, grouped by day. */}
+          <div className="hidden print:block">
             <table className="w-full table-fixed border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -332,6 +382,7 @@ async function Content() {
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">
             {t("engage.sgLogEmpty")}

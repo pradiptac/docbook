@@ -14,7 +14,7 @@ async function Content() {
   } catch {
     redirect("/forbidden");
   }
-  const data = await doctorThankYous(prisma, ctx.me.user.id).catch(() => null);
+  const data = await doctorThankYous(prisma, ctx.me.user.id, undefined, 1000).catch(() => null);
   if (!data) redirect("/register/doctor");
   return <ThankYouWall enabled={data.enabled} notes={data.notes} />;
 }

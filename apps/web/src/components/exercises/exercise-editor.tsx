@@ -463,7 +463,7 @@ export function ExerciseEditor({
   );
 }
 
-function statusOf(p: ExercisePlanDoctorView): [string, Hue] {
+export function statusOf(p: ExercisePlanDoctorView): [string, Hue] {
   if (p.status === "done") return ["Completed", "mint"];
   if (p.status === "stopped") return ["Stopped", "rose"];
   if (!p.sentAt) return ["Draft", "amber"];

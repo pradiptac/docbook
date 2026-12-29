@@ -27,6 +27,24 @@ import {
   hoursLabel,
 } from "@/components/mind/mind-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const WAITING_COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "suggested", header: "Suggested on" },
+];
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "state", header: "Status" },
+  { id: "logged", header: "Days logged this week", align: "right" },
+  { id: "low", header: "Low days", align: "right" },
+  { id: "sleep", header: "Average sleep (hours)", align: "right" },
+  { id: "tags", header: "Often noted" },
+  { id: "call", header: "Last call" },
+  { id: "outcome", header: "Call result" },
+  { id: "note", header: "Call note", hiddenByDefault: true },
+];
 
 type Row = Data["needCall"][number];
 type Outcome = Data["outcomes"][number]["key"];
@@ -96,13 +114,24 @@ export function DoctorMindCare({ initial }: { initial: Data }) {
     }
   }
 
+  const cells = (r: Row) => ({
+ patient: { v: r.name },
+state: { v: r.stateLabel },
+logged: { v: r.week.logged },
+low: { v: r.week.lowDays },
+sleep: { v: r.week.sleepAvg },
+tags: { v: r.topTags.map((t) => t.label).join(", ") || null },
+ call: { v: r.lastCall?.dayLabel, sort: r.lastCall?.dayLabel.split("/").reverse().join("-") },
+ outcome: { v: r.lastCall?.outcomeLabel },
+ note: { v: r.lastCall?.note },
+  });
   const row = (r: Row) => {
     const S = MIND_STATE_STYLE[r.state];
     const open = panel === r.patientUserId;
     const lc = r.lastCheck;
     const pc = r.prevCheck;
     return (
-      <li key={r.patientUserId} className="uv-panel flex flex-col gap-3 p-4">
+            <div key={r.patientUserId} className="uv-panel flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-start gap-3">
           <span
             className={cn(
@@ -288,7 +317,7 @@ export function DoctorMindCare({ initial }: { initial: Data }) {
             </button>
           </div>
         ) : null}
-      </li>
+            </div>
     );
   };
 
@@ -424,7 +453,13 @@ export function DoctorMindCare({ initial }: { initial: Data }) {
           May need a call ({v.needCall.length})
         </h2>
         {v.needCall.length ? (
-          <ul className="flex flex-col gap-3">{v.needCall.map(row)}</ul>
+          <DataList
+            listId="doctor-mind-need-call"
+            label="May need a call"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.needCall.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         ) : (
           <p className="flex items-center gap-2 rounded-xl bg-hue-mint-soft px-4 py-3 text-sm font-medium text-hue-mint">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
@@ -437,7 +472,13 @@ export function DoctorMindCare({ initial }: { initial: Data }) {
           <h2 id="mc-others" className="text-lg font-semibold">
             Other patients sharing with you ({v.others.length})
           </h2>
-          <ul className="flex flex-col gap-3">{v.others.map(row)}</ul>
+          <DataList
+            listId="doctor-mind-others"
+            label="Other patients sharing with you"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.others.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         </section>
       ) : null}
       {v.notSharing.length ? (
@@ -445,25 +486,32 @@ export function DoctorMindCare({ initial }: { initial: Data }) {
           <h2 id="mc-wait" className="text-lg font-semibold">
             Suggested, not sharing ({v.notSharing.length})
           </h2>
-          <ul className="flex flex-col gap-2">
-            {v.notSharing.map((p) => (
-              <li
-                key={p.patientUserId}
-                className="uv-panel flex items-center gap-3 p-3"
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-hue-amber-soft text-hue-amber">
-                  <Hourglass className="size-4" aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="font-semibold">{p.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    Suggested {p.startedLabel}. Details show once they choose to
-                    share
+          <DataList
+            listId="doctor-mind-not-sharing"
+            label="Suggested, not sharing"
+            columns={WAITING_COLUMNS}
+            cardsClassName="flex flex-col gap-2"
+            rows={v.notSharing.map((p) => ({
+              id: p.patientUserId,
+              cells: {
+                patient: { v: p.name },
+                suggested: { v: p.startedLabel, sort: p.startedLabel.split("/").reverse().join("-") },
+              },
+              card: (
+                <div className="uv-panel flex items-center gap-3 p-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-hue-amber-soft text-hue-amber">
+                    <Hourglass className="size-4" aria-hidden />
                   </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+                  <span className="min-w-0 flex-1">
+                    <span className="font-semibold">{p.name}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Suggested {p.startedLabel}. Details show once they choose to share
+                    </span>
+                  </span>
+                </div>
+              ),
+            }))}
+          />
         </section>
       ) : null}
     </div>

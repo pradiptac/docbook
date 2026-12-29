@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Clock, Flame, Pause, Pill, Play, Plus, SkipForward, Trash2, Undo2 } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import {
   CopyMedicineList,
@@ -460,9 +461,67 @@ export function MedicineBoard() {
         {data.reminders.length === 0 ? (
           <div className="uv-panel p-5 text-center text-sm text-muted-foreground">{t("engage.mEmpty")}</div>
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {data.reminders.map((r) => (
-              <li key={r.id} className={`uv-panel flex items-start gap-3 p-3 ${r.active ? "" : "opacity-60"}`}>
+          <DataList
+            listId="patient-medicine-reminders"
+            label={t("engage.mReminders")}
+            cardsClassName="grid gap-2 sm:grid-cols-2"
+            columns={[
+              { id: "name", header: t("engage.mName") },
+              { id: "dose", header: t("engage.mDose") },
+              { id: "times", header: t("engage.mWhen") },
+              { id: "status", header: t("table.colStatus") },
+              { id: "stock", header: t("table.colDosesLeft"), align: "right" },
+              { id: "actions", header: t("table.colActions"), actions: true },
+            ]}
+            rows={data.reminders.map((r) => {
+              const state = !r.active
+                ? t("engage.mPaused")
+                : r.daysLeft == null
+                  ? t("engage.mOngoing")
+                  : r.daysLeft <= 0
+                    ? t("engage.mEnded")
+                    : t("engage.mDaysLeft", { count: r.daysLeft });
+              const buttons = (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void toggle(r)}
+                    className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+                    aria-label={r.active ? t("engage.mPause") : t("engage.mResume")}
+                    title={r.active ? t("engage.mPause") : t("engage.mResume")}
+                  >
+                    {r.active ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void remove(r)}
+                    className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={t("engage.delete")}
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                </>
+              );
+              return {
+                id: r.id,
+                cells: {
+                  name: { v: r.medicineName, node: <span className="font-medium">{r.medicineName}</span> },
+                  dose: { v: r.dosage },
+                  times: { v: r.times.map(to12).join(", "), sort: r.times.join() },
+                  status: { v: state },
+                  stock: { v: r.pillsLeft },
+                  actions: {
+                    v: null,
+                    node: (
+                      <div className="flex items-center gap-1">
+                        <StockEditor r={r} onSaved={() => void load()} />
+                        {buttons}
+                      </div>
+                    ),
+                  },
+                },
+                card: (
+              <div className={`uv-panel flex items-start gap-3 p-3 ${r.active ? "" : "opacity-60"}`}>
                 <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${HUE_TILE[stockHue(r)]}`}>
                   <Pill className="size-4" aria-hidden />
                 </span>
@@ -471,39 +530,17 @@ export function MedicineBoard() {
                   <p className="truncate text-xs text-muted-foreground">
                     {[r.dosage, r.times.map(to12).join(", ")].filter(Boolean).join(" · ")}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    {!r.active
-                      ? t("engage.mPaused")
-                      : r.daysLeft == null
-                        ? t("engage.mOngoing")
-                        : r.daysLeft <= 0
-                          ? t("engage.mEnded")
-                          : t("engage.mDaysLeft", { count: r.daysLeft })}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{state}</p>
                   <StockBar r={r} />
                   <StockEditor r={r} onSaved={() => void load()} />
                   <RefillPanel r={r} onChanged={() => void load()} />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void toggle(r)}
-                  className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted"
-                  aria-label={r.active ? t("engage.mPause") : t("engage.mResume")}
-                  title={r.active ? t("engage.mPause") : t("engage.mResume")}
-                >
-                  {r.active ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void remove(r)}
-                  className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={t("engage.delete")}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
+                {buttons}
+              </div>
+                ),
+              };
+            })}
+          />
         )}
       </section>
     </div>

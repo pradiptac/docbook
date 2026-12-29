@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HeartHandshake, IndianRupee, Pencil, Plus, Stethoscope, Users, X } from "lucide-react";
 import type { listCarePlansAdmin, listCarePlanSubscribers } from "@docbook/business-logic";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { RupeeInput, paiseToRupeesInput, rupeesInputToPaise } from "@/components/forms/rupee-input";
 import { MultiPick, type PickOption } from "@/components/offers/multi-pick";
@@ -68,9 +69,31 @@ function draftOf(p: Plan | null, nextOrder: number): Draft {
       };
 }
 
-function fmtDate(iso: string | null) {
-  return iso ? formatDate(iso) : "—";
-}
+const PLAN_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Plan" },
+  { id: "code", header: "Code" },
+  { id: "price", header: "Price (₹)", align: "right" },
+  { id: "period", header: "Billing period" },
+  { id: "perMonth", header: "Consults / month", align: "right" },
+  { id: "perDay", header: "Consults / day", align: "right" },
+  { id: "people", header: "People", align: "right" },
+  { id: "specialities", header: "Specialities" },
+  { id: "members", header: "Active members", align: "right" },
+  { id: "status", header: "Status" },
+  { id: "actions", header: "Actions", actions: true },
+];
+
+const SUB_COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "email", header: "Email", hiddenByDefault: true },
+  { id: "plan", header: "Plan" },
+  { id: "status", header: "Status" },
+  { id: "used", header: "Used this month" },
+  { id: "people", header: "People", align: "right" },
+  { id: "ends", header: "Period ends" },
+];
+
+const SUB_STATUS = (s: string) => (s === "ACTIVE" ? "Active" : s === "CANCELLED" ? "Ends at period end" : "Ended");
 
 const PERIOD_SHORT: Record<string, string> = { MONTHLY: "/ month", QUARTERLY: "/ quarter", YEARLY: "/ year" };
 
@@ -266,52 +289,80 @@ export function CarePlanManager({
           </form>
         ) : null}
 
-        {data.plans.length ? (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {data.plans.map((p) => (
-              <li key={p.id} className="uv-panel flex flex-col gap-3 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-heading text-base font-semibold">{p.name}</p>
-                    <p className="font-mono text-xs text-muted-foreground">{p.code}</p>
+        <DataList
+          listId="admin-care-plans"
+          label="Plans"
+          columns={PLAN_COLUMNS}
+          cardsClassName="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+          rows={data.plans.map((p) => {
+            const members = (
+              <button type="button" className="text-xs font-medium text-brand hover:underline" onClick={() => void filterSubs(p.id)}>
+                {p.subscribers} active member{p.subscribers === 1 ? "" : "s"}
+              </button>
+            );
+            const edit = (
+              <button type="button" className="uv-btn-ghost h-8 px-2.5 text-xs" onClick={() => setDraft(draftOf(p, 0))}>
+                <Pencil className="size-3.5" aria-hidden /> Edit
+              </button>
+            );
+            const badge = (
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${p.isActive ? "bg-brand-soft text-brand-ink" : "bg-muted text-muted-foreground"}`}>
+                {p.isActive ? "On sale" : "Hidden"}
+              </span>
+            );
+            return {
+              id: p.id,
+              cells: {
+                name: { v: p.name, node: <span className="font-medium">{p.name}</span> },
+                code: { v: p.code, node: <span className="font-mono text-xs">{p.code}</span> },
+                price: { v: p.pricePaise / 100, node: rupees(p.pricePaise) },
+                period: { v: PERIODS.find((x) => x.value === p.period)?.label ?? p.period },
+                perMonth: { v: p.consultsPerMonth },
+                perDay: { v: p.consultsPerDay },
+                people: { v: p.membersCovered },
+                specialities: { v: p.specialities.length ? p.specialities.join(", ") : "All specialities" },
+                members: { v: p.subscribers, node: members },
+                status: { v: p.isActive ? "On sale" : "Hidden", node: badge },
+                actions: { v: null, node: edit },
+              },
+              card: (
+                <article className="uv-panel flex h-full flex-col gap-3 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-heading text-base font-semibold">{p.name}</p>
+                      <p className="font-mono text-xs text-muted-foreground">{p.code}</p>
+                    </div>
+                    {badge}
                   </div>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${p.isActive ? "bg-brand-soft text-brand-ink" : "bg-muted text-muted-foreground"}`}>
-                    {p.isActive ? "On sale" : "Hidden"}
-                  </span>
-                </div>
-                <p className="text-sm">
-                  <span className="font-heading text-xl font-semibold">{rupees(p.pricePaise)}</span>{" "}
-                  <span className="text-muted-foreground">{PERIOD_SHORT[p.period]}</span>
-                </p>
-                <dl className="grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-lg bg-muted/60 p-2">
-                    <dt className="text-muted-foreground">Per month</dt>
-                    <dd className="font-semibold">{p.consultsPerMonth}</dd>
+                  <p className="text-sm">
+                    <span className="font-heading text-xl font-semibold">{rupees(p.pricePaise)}</span>{" "}
+                    <span className="text-muted-foreground">{PERIOD_SHORT[p.period]}</span>
+                  </p>
+                  <dl className="grid grid-cols-3 gap-2 text-xs">
+                    <div className="rounded-lg bg-muted/60 p-2">
+                      <dt className="text-muted-foreground">Per month</dt>
+                      <dd className="font-semibold">{p.consultsPerMonth}</dd>
+                    </div>
+                    <div className="rounded-lg bg-muted/60 p-2">
+                      <dt className="text-muted-foreground">Per day</dt>
+                      <dd className="font-semibold">{p.consultsPerDay}</dd>
+                    </div>
+                    <div className="rounded-lg bg-muted/60 p-2">
+                      <dt className="text-muted-foreground">People</dt>
+                      <dd className="font-semibold">{p.membersCovered}</dd>
+                    </div>
+                  </dl>
+                  <p className="truncate text-xs text-muted-foreground">{p.specialities.length ? p.specialities.join(", ") : "All specialities"}</p>
+                  <div className="mt-auto flex items-center justify-between gap-2">
+                    {members}
+                    {edit}
                   </div>
-                  <div className="rounded-lg bg-muted/60 p-2">
-                    <dt className="text-muted-foreground">Per day</dt>
-                    <dd className="font-semibold">{p.consultsPerDay}</dd>
-                  </div>
-                  <div className="rounded-lg bg-muted/60 p-2">
-                    <dt className="text-muted-foreground">People</dt>
-                    <dd className="font-semibold">{p.membersCovered}</dd>
-                  </div>
-                </dl>
-                <p className="truncate text-xs text-muted-foreground">{p.specialities.length ? p.specialities.join(", ") : "All specialities"}</p>
-                <div className="mt-auto flex items-center justify-between gap-2">
-                  <button type="button" className="text-xs font-medium text-brand hover:underline" onClick={() => void filterSubs(p.id)}>
-                    {p.subscribers} active member{p.subscribers === 1 ? "" : "s"}
-                  </button>
-                  <button type="button" className="uv-btn-ghost h-8 px-2.5 text-xs" onClick={() => setDraft(draftOf(p, 0))}>
-                    <Pencil className="size-3.5" aria-hidden /> Edit
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="uv-panel p-5 text-sm text-muted-foreground">No plans yet. Create one to start selling memberships.</p>
-        )}
+                </article>
+              ),
+            };
+          })}
+          empty={<p className="uv-panel p-5 text-sm text-muted-foreground">No plans yet. Create one to start selling memberships.</p>}
+        />
       </section>
 
       <section className="flex flex-col gap-3">
@@ -326,49 +377,39 @@ export function CarePlanManager({
             ))}
           </select>
         </div>
-        <div className="uv-panel overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">Patient</th>
-                <th className="px-4 py-2.5 font-medium">Plan</th>
-                <th className="px-4 py-2.5 font-medium">Status</th>
-                <th className="px-4 py-2.5 font-medium">Used this month</th>
-                <th className="px-4 py-2.5 font-medium">People</th>
-                <th className="px-4 py-2.5 font-medium">Period ends</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {subs.length ? (
-                subs.map((s) => (
-                  <tr key={s.id}>
-                    <td className="px-4 py-2.5">
-                      <p className="font-medium">{s.patient}</p>
-                      <p className="text-xs text-muted-foreground">{s.email}</p>
-                    </td>
-                    <td className="px-4 py-2.5">{s.plan}</td>
-                    <td className="px-4 py-2.5">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.status === "ACTIVE" ? "bg-brand-soft text-brand-ink" : "bg-muted text-muted-foreground"}`}>
-                        {s.status === "ACTIVE" ? "Active" : s.status === "CANCELLED" ? "Ends at period end" : "Ended"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {s.usedThisMonth} / {s.consultsPerMonth}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">{s.members}</td>
-                    <td className="px-4 py-2.5">{fmtDate(s.currentPeriodEnd)}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
-                    No subscribers yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataList
+          listId="admin-care-plan-subscribers"
+          label="Subscribers"
+          columns={SUB_COLUMNS}
+          rows={subs.map((s) => ({
+            id: s.id,
+            cells: {
+              patient: {
+                v: s.patient,
+                node: (
+                  <>
+                    <p className="font-medium">{s.patient}</p>
+                    <p className="text-xs text-muted-foreground">{s.email}</p>
+                  </>
+                ),
+              },
+              email: { v: s.email },
+              plan: { v: s.plan },
+              status: {
+                v: SUB_STATUS(s.status),
+                node: (
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.status === "ACTIVE" ? "bg-brand-soft text-brand-ink" : "bg-muted text-muted-foreground"}`}>
+                    {SUB_STATUS(s.status)}
+                  </span>
+                ),
+              },
+              used: { v: `${s.usedThisMonth} of ${s.consultsPerMonth}`, sort: s.usedThisMonth },
+              people: { v: s.members },
+              ends: { v: s.currentPeriodEnd ? formatDate(s.currentPeriodEnd) : null, sort: s.currentPeriodEnd },
+            },
+          }))}
+          empty={<p className="uv-panel px-4 py-6 text-center text-sm text-muted-foreground">No subscribers yet.</p>}
+        />
       </section>
     </div>
   );

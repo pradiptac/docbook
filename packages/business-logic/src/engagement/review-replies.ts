@@ -24,6 +24,7 @@ export async function listOwnReviews(
   db: PrismaClient,
   userId: string,
   kind: "doctor" | "clinic",
+  take = 200,
 ): Promise<{ averageRating: number | null; count: number; unanswered: number; items: ProviderReviewDto[] }> {
   if (kind === "doctor") {
     const doctor = await db.doctorProfile.findUnique({ where: { userId }, select: { id: true } });
@@ -31,7 +32,7 @@ export async function listOwnReviews(
     const rows = await db.doctorReview.findMany({
       where: { doctorProfileId: doctor.id },
       orderBy: { createdAt: "desc" },
-      take: 200,
+      take,
       include: { patient: { select: { name: true } } },
     });
     return summarise(rows.map((r) => toDto("doctor", r)));
@@ -44,7 +45,7 @@ export async function listOwnReviews(
   const rows = await db.clinicReview.findMany({
     where: { clinicId: clinic.id },
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take,
     include: { patient: { select: { name: true } } },
   });
   return summarise(rows.map((r) => toDto("clinic", r)));

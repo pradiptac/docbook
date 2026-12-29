@@ -7,6 +7,7 @@ import { listPatientReferrals } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { formatDate } from "@/lib/format-ist";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { REF_STATUS, URGENCY } from "@/components/engagement/referral-status";
 
 async function Content() {
@@ -30,13 +31,48 @@ async function Content() {
         </div>
       </div>
       {rows.length ? (
-        <ul className="flex flex-col gap-3">
-          {rows.map((r) => {
+        <DataList
+          listId="patient-referrals"
+          label="Referrals"
+          columns={[
+            { id: "date", header: "Date" },
+            { id: "to", header: "Specialist" },
+            { id: "speciality", header: "Speciality" },
+            { id: "reason", header: "Reason" },
+            { id: "for", header: "For" },
+            { id: "by", header: "Referred by" },
+            { id: "urgency", header: "Urgency" },
+            { id: "status", header: "Status" },
+            { id: "visit", header: "Visit on" },
+            { id: "actions", header: "Actions", actions: true },
+          ]}
+          rows={rows.map((r) => {
             const st = REF_STATUS[r.status];
             const open = r.status === "sent" || r.status === "accepted";
-            return (
-              <li
-                key={r.id}
+            const book = open ? (
+              <Link href={`/doctor/${r.toSlug}`} className="uv-btn-primary h-10 text-sm">
+                Book a visit
+              </Link>
+            ) : null;
+            return {
+              id: r.id,
+              cells: {
+                date: { v: formatDate(r.createdAt), sort: new Date(r.createdAt).getTime() },
+                to: { v: r.toDoctor, node: <span className="font-medium">{r.toDoctor}</span> },
+                speciality: { v: r.toSpecialities.join(", ") || null },
+                reason: { v: r.reason },
+                for: { v: r.patient },
+                by: { v: r.fromDoctor },
+                urgency: { v: URGENCY[r.urgency].label },
+                status: {
+                  v: open ? "To book" : st.label,
+                  node: <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.chip}`}>{open ? "To book" : st.label}</span>,
+                },
+                visit: { v: r.bookedFor ? formatDate(r.bookedFor) : null, sort: r.bookedFor ? new Date(r.bookedFor).getTime() : null },
+                actions: { v: null, node: book },
+              },
+              card: (
+              <div
                 className="uv-panel flex flex-wrap items-start justify-between gap-3 p-4"
               >
                 <div className="flex min-w-0 items-start gap-3">
@@ -77,18 +113,12 @@ async function Content() {
                     ) : null}
                   </div>
                 </div>
-                {open ? (
-                  <Link
-                    href={`/doctor/${r.toSlug}`}
-                    className="uv-btn-primary h-10 text-sm"
-                  >
-                    Book a visit
-                  </Link>
-                ) : null}
-              </li>
-            );
+                {book}
+              </div>
+              ),
+            };
           })}
-        </ul>
+        />
       ) : (
         <div className="uv-panel flex items-start gap-3 p-5">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-hue-teal-soft text-hue-teal">

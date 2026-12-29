@@ -30,6 +30,25 @@ import type {
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
 import { Chip, KindTile } from "./event-bits";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const CALL_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "age", header: "Age", align: "right" },
+  { id: "phone", header: "Mobile" },
+  { id: "reading", header: "Reading" },
+  { id: "why", header: "Why" },
+  { id: "status", header: "Call" },
+  { id: "note", header: "Note" },
+  { id: "record", header: "Health record" },
+];
+
+const COMMENT_COLUMNS: DataListColumn[] = [
+  { id: "rating", header: "Stars", align: "right" },
+  { id: "comment", header: "Comment" },
+  { id: "date", header: "Date" },
+  { id: "recommend", header: "Would recommend" },
+];
 
 const input =
   "w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand/40";
@@ -148,7 +167,7 @@ function CallRow({
     }
   }
   return (
-    <li className="flex flex-col gap-2.5 rounded-2xl border border-border bg-background p-3">
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-background p-3">
       <div className="flex flex-wrap items-start gap-2">
         <span
           className={cn(
@@ -249,7 +268,7 @@ function CallRow({
         </span>
       ) : null}
       {error ? <p className="text-sm text-hue-rose">{error}</p> : null}
-    </li>
+        </div>
   );
 }
 
@@ -582,27 +601,39 @@ export function EventResults({
         }
       >
         {r.callBack.length ? (
-          <ul className="flex flex-col gap-2">
-            {r.callBack.map((c) => (
-              <CallRow
-                key={c.signupId}
-                row={c}
-                statuses={r.callStatuses}
-                apiBase={apiBase}
-                onSaved={(n) => {
-                  setR((x) => ({
-                    ...x,
-                    callBack: x.callBack.map((y) =>
-                      y.signupId === n.signupId ? n : y,
-                    ),
-                  }));
-                  setMessage(
-                    `Saved: ${n.name}, ${n.callStatusLabel.toLowerCase()}.`,
-                  );
-                }}
-              />
-            ))}
-          </ul>
+          <DataList
+            listId="event-call-back"
+            label="Call-back list"
+            columns={CALL_COLUMNS}
+            cardsClassName="flex flex-col gap-2"
+            rows={r.callBack.map((c) => ({
+              id: c.signupId,
+              cells: {
+                name: { v: c.name },
+                age: { v: c.age },
+                phone: { v: c.phone },
+                reading: { v: c.reading },
+                why: { v: c.flags.map((x) => x.label).join(", ") },
+                status: { v: c.callStatusLabel },
+                note: { v: c.callNote },
+                record: { v: c.savedToRecord ? "Saved" : "Not saved" },
+              },
+              card: (
+                <CallRow
+                  row={c}
+                  statuses={r.callStatuses}
+                  apiBase={apiBase}
+                  onSaved={(n) => {
+                    setR((x) => ({
+                      ...x,
+                      callBack: x.callBack.map((y) => (y.signupId === n.signupId ? n : y)),
+                    }));
+                    setMessage(`Saved: ${n.name}, ${n.callStatusLabel.toLowerCase()}.`);
+                  }}
+                />
+              ),
+            }))}
+          />
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Info className="size-4 shrink-0" aria-hidden />
@@ -701,22 +732,30 @@ export function EventResults({
               ))}
             </ul>
             {fb.comments.length ? (
-              <ul className="flex flex-col gap-2">
-                {fb.comments.map((c, i) => (
-                  <li
-                    key={i}
-                    className="flex flex-col gap-1 rounded-2xl border border-border bg-background p-3"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Stars value={c.rating} size="size-3.5" />
-                      <span className="text-xs text-muted-foreground">
-                        {c.date}
-                      </span>
+              <DataList
+                listId="event-feedback"
+                label="Feedback comments"
+                columns={COMMENT_COLUMNS}
+                cardsClassName="flex flex-col gap-2"
+                rows={fb.comments.map((c, i) => ({
+                  id: String(i),
+                  cells: {
+                    rating: { v: c.rating },
+                    comment: { v: c.comment },
+                    date: { v: c.date, sort: c.date.split("/").reverse().join("-") },
+                    recommend: { v: c.recommend == null ? null : c.recommend ? "Yes" : "No" },
+                  },
+                  card: (
+                    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-background p-3">
+                      <div className="flex items-center gap-2">
+                        <Stars value={c.rating} size="size-3.5" />
+                        <span className="text-xs text-muted-foreground">{c.date}</span>
+                      </div>
+                      <p className="text-sm text-foreground/90">{c.comment}</p>
                     </div>
-                    <p className="text-sm text-foreground/90">{c.comment}</p>
-                  </li>
-                ))}
-              </ul>
+                  ),
+                }))}
+              />
             ) : null}
           </div>
         ) : (

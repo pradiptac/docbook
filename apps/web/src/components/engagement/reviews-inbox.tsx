@@ -4,6 +4,16 @@ import { useMemo, useState } from "react";
 import { EyeOff, MessageSquareReply, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "rating", header: "Stars", align: "right" },
+  { id: "comment", header: "Review" },
+  { id: "date", header: "Date" },
+  { id: "reply", header: "Your reply" },
+  { id: "state", header: "Status" },
+];
 
 export type ProviderReview = {
   id: string;
@@ -62,7 +72,7 @@ function ReviewCard({ review }: { review: ProviderReview }) {
   }
 
   return (
-    <li className="uv-panel flex flex-col gap-3 p-4 sm:p-5">
+        <div className="uv-panel flex flex-col gap-3 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-brand">
@@ -142,7 +152,7 @@ function ReviewCard({ review }: { review: ProviderReview }) {
           Reply
         </button>
       )}
-    </li>
+        </div>
   );
 }
 
@@ -216,11 +226,24 @@ export function ReviewsInbox({
             : "Nothing here. Nice work!"}
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {shown.map((r) => (
-            <ReviewCard key={r.id} review={r} />
-          ))}
-        </ul>
+        <DataList
+          listId={`${shown[0]!.kind}-reviews`}
+          label="Reviews"
+          columns={COLUMNS}
+          cardsClassName="flex flex-col gap-3"
+          rows={shown.map((r) => ({
+            id: r.id,
+            cells: {
+              patient: { v: r.patientName },
+              rating: { v: r.rating },
+              comment: { v: r.comment },
+              date: { v: formatDate(r.createdAt), sort: r.createdAt },
+              reply: { v: r.replyText },
+              state: { v: r.hidden ? "Hidden by moderation" : "Public" },
+            },
+            card: <ReviewCard review={r} />,
+          }))}
+        />
       )}
     </div>
   );

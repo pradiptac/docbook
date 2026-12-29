@@ -130,11 +130,11 @@ export async function askHealthQuestion(db: PrismaClient, userId: string, raw: u
   return { question: created, emergency: check };
 }
 
-export async function listMyQuestions(db: PrismaClient, userId: string) {
+export async function listMyQuestions(db: PrismaClient, userId: string, opts: { take?: number } = {}) {
   const rows = await db.healthQuestion.findMany({
     where: { askerUserId: userId },
     orderBy: { createdAt: "desc" },
-    take: 50,
+    take: opts.take ?? 50,
     select: {
       id: true,
       slug: true,
@@ -212,7 +212,7 @@ export async function listDoctorQuestions(
   if (!doctor) fail("DOCTOR_PROFILE_REQUIRED", "Create your doctor profile first.", 403);
   const verified = doctor.verificationStatus === "APPROVED" && !doctor.isDemo;
   const tab = options.tab ?? "open";
-  const limit = Math.min(100, Math.max(1, options.limit ?? 50));
+  const limit = Math.min(500, Math.max(1, options.limit ?? 50));
   const base = {
     specialities: doctor.specialityNames,
     verified,

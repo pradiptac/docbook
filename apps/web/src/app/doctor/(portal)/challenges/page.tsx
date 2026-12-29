@@ -14,7 +14,7 @@ async function Content() {
   } catch {
     redirect("/forbidden");
   }
-  const data = await listRunChallenges(prisma, ctx.me.user.id, "doctor").catch(
+  const data = await listRunChallenges(prisma, ctx.me.user.id, "doctor", undefined, 300).catch(
     () => null,
   );
   if (!data) redirect("/register/doctor");

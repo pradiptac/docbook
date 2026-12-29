@@ -40,6 +40,7 @@ async function Content() {
         <KpiCard tone="peach" label="Refunds" value={paiseToInr(sum(rows, (r) => r.refundsPaise))} icon={<RotateCcw />} />
       </div>
       <ProviderPayouts
+        listId="clinic-payouts"
         rows={rows}
         statementHref="/api/v1/clinics/me/payouts/statement"
         scheduleNote={scheduleNote}

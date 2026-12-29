@@ -7,6 +7,7 @@ import type { MessageKey } from "@docbook/i18n";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
 import { rupees } from "@/components/offers/money";
 import { formatDate, formatDateKey } from "@/lib/format-ist";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 type Pkg = { id: string; name: string; views: number; pricePaise: number; city: string | null; speciality: string | null; validityDays: number };
 type Campaign = {
@@ -133,29 +134,68 @@ export function ReachClient({ initial }: { initial: Data }) {
           <h2 id="camps" className="text-base font-semibold">
             {t("labs.reachCampaigns")}
           </h2>
-          <ul className="flex flex-col gap-2">
-            {d.campaigns.map((c) => {
+          <DataList
+            listId="doctor-reach-packages"
+            label={t("labs.reachCampaigns")}
+            columns={[
+              { id: "package", header: t("labs.package") },
+              { id: "status", header: t("table.colStatus") },
+              { id: "speciality", header: t("qa.fSpeciality") },
+              { id: "city", header: t("labs.city") },
+              { id: "bought", header: t("table.colViewsBought"), align: "right" },
+              { id: "delivered", header: t("labs.reachDelivered"), align: "right" },
+              { id: "left", header: t("labs.reachRemaining"), align: "right" },
+              { id: "clicks", header: t("table.colClicks"), align: "right" },
+              { id: "price", header: t("labs.price") + " (₹)", align: "right" },
+              { id: "until", header: t("tourism.req.validUntil") },
+            ]}
+            cardsClassName="flex flex-col gap-2"
+            rows={d.campaigns.map((c) => {
               const pct = Math.round((c.viewsDelivered / Math.max(1, c.viewsPurchased)) * 100);
-              return (
-                <li key={c.id} className="uv-panel flex flex-col gap-2 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold">{c.package}</span>
-                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{t(STATUS_KEY[c.status] ?? "labs.reachActive")}</span>
+              return {
+                id: c.id,
+                cells: {
+                  package: { v: c.package },
+                  status: { v: t(STATUS_KEY[c.status] ?? "labs.reachActive") },
+                  speciality: { v: c.speciality },
+                  city: { v: c.city },
+                  bought: { v: c.viewsPurchased, node: fmt(c.viewsPurchased) },
+                  delivered: { v: c.viewsDelivered, node: fmt(c.viewsDelivered) },
+                  left: { v: c.remaining, node: fmt(c.remaining) },
+                  clicks: { v: c.clicks, node: fmt(c.clicks) },
+                  price: { v: c.pricePaise / 100, node: rupees(c.pricePaise) },
+                  until: { v: c.endsAt ? formatDate(c.endsAt) : null, sort: c.endsAt },
+                },
+                card: (
+                  <div className="uv-panel flex flex-col gap-2 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">{c.package}</span>
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">
+                        {t(STATUS_KEY[c.status] ?? "labs.reachActive")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {[c.speciality, c.city].filter(Boolean).join(" · ") || t("labs.reachEverywhere")}
+                      {c.endsAt ? ` · ${t("labs.reachUntil", { date: formatDate(c.endsAt) })}` : ""}
+                    </p>
+                    <div
+                      className="h-2 overflow-hidden rounded-full bg-muted"
+                      role="progressbar"
+                      aria-valuenow={c.viewsDelivered}
+                      aria-valuemin={0}
+                      aria-valuemax={c.viewsPurchased}
+                      aria-label={c.package}
+                    >
+                      <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+                    </div>
+                    <p className="text-sm tabular-nums">
+                      {t("labs.reachProgress", { delivered: fmt(c.viewsDelivered), total: fmt(c.viewsPurchased), clicks: fmt(c.clicks) })}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {[c.speciality, c.city].filter(Boolean).join(" · ") || t("labs.reachEverywhere")}
-                    {c.endsAt ? ` · ${t("labs.reachUntil", { date: formatDate(c.endsAt) })}` : ""}
-                  </p>
-                  <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={c.viewsDelivered} aria-valuemin={0} aria-valuemax={c.viewsPurchased} aria-label={c.package}>
-                    <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
-                  </div>
-                  <p className="text-sm tabular-nums">
-                    {t("labs.reachProgress", { delivered: fmt(c.viewsDelivered), total: fmt(c.viewsPurchased), clicks: fmt(c.clicks) })}
-                  </p>
-                </li>
-              );
+                ),
+              };
             })}
-          </ul>
+          />
         </section>
       ) : null}
 

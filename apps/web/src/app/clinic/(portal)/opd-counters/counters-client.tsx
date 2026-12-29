@@ -4,6 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LayoutGrid } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "code", header: "Code" },
+  { id: "status", header: "Status" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Counter = {
   id: string;
@@ -106,41 +114,39 @@ export function CountersClient({
           {error}
         </p>
       ) : null}
-      <ul className="flex flex-col gap-3">
-        {initialCounters.length === 0 ? (
-          <li>
-            <EmptyState art="clinic"
-              icon={<LayoutGrid aria-hidden />}
-              title="No OPD counters yet"
-              description="Create a counter above to run a token queue at your front desk."
-            />
-          </li>
-        ) : (
-          initialCounters.map((c) => (
-            <li
-              key={c.id}
-              className="uv-panel flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
-            >
-              <div>
-                <p className="font-medium">
-                  {c.name} ({c.code})
-                </p>
-                <p className="text-muted-foreground">
-                  {c.active ? "Active" : "Inactive"}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="uv-btn-ghost h-9 disabled:opacity-50"
-                disabled={pending}
-                onClick={() => void toggleActive(c.id, !c.active)}
-              >
-                {c.active ? "Deactivate" : "Activate"}
-              </button>
-            </li>
-          ))
-        )}
-      </ul>
+      <DataList
+        listId="clinic-opd-counters"
+        label="OPD counters"
+        columns={COLUMNS}
+        rows={initialCounters.map((c) => ({
+          id: c.id,
+          cells: {
+            name: { v: c.name, node: <span className="font-medium">{c.name}</span> },
+            code: { v: c.code },
+            status: { v: c.active ? "Active" : "Inactive" },
+            actions: {
+              v: null,
+              node: (
+                <button
+                  type="button"
+                  className="uv-btn-ghost h-9 disabled:opacity-50"
+                  disabled={pending}
+                  onClick={() => void toggleActive(c.id, !c.active)}
+                >
+                  {c.active ? "Deactivate" : "Activate"}
+                </button>
+              ),
+            },
+          },
+        }))}
+        empty={
+          <EmptyState art="clinic"
+            icon={<LayoutGrid aria-hidden />}
+            title="No OPD counters yet"
+            description="Create a counter above to run a token queue at your front desk."
+          />
+        }
+      />
     </div>
   );
 }

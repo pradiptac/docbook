@@ -38,6 +38,7 @@ import {
 } from "@docbook/business-logic";
 import { BarList } from "@/components/analytics/report-charts";
 import { TourismCard, TourismStatusPill } from "@/components/tourism/parts";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { PageHeader } from "@/components/ui/page-header";
 import { getCurrentUserContext } from "@/lib/session";
@@ -74,6 +75,15 @@ const REASON: Record<TourismAttentionReason, { label: string; hue: Hue; icon: Lu
   quiet: { label: "Nothing new", hue: "sky", icon: Hourglass },
 };
 
+const ATTENTION_COLUMNS: DataListColumn[] = [
+  { id: "trip", header: "Trip" },
+  { id: "status", header: "Stage" },
+  { id: "reasons", header: "Why" },
+  { id: "age", header: "Open (days)", align: "right" },
+  { id: "quiet", header: "Days since last change", align: "right" },
+  { id: "due", header: "Next step by" },
+];
+
 function Pill({ hue, icon: Icon, children }: { hue: Hue; icon: LucideIcon; children: ReactNode }) {
   return (
     <span className={cn("inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium whitespace-nowrap", HUE_TILE[hue])}>
@@ -94,6 +104,7 @@ function Line({ label, value, note }: { label: string; value: ReactNode; note?: 
     </div>
   );
 }
+
 const Lines = ({ children }: { children: ReactNode }) => <dl className="divide-y divide-border">{children}</dl>;
 
 /** The number, and always how many it rests on. */
@@ -174,45 +185,65 @@ async function Content({ searchParams }: Props) {
         title="Trips that need attention"
         hint={`No coordinator, a next step that is late, or nothing new for ${TOURISM_QUIET_DAYS} days. Urgent ones first.`}
       >
-        {r.attention.rows.length ? (
-          <ul className="divide-y divide-border">
-            {r.attention.rows.map((c) => {
-              const body = (
-                <>
-                  <span className="font-medium tabular-nums">{c.reference}</span>
-                  <TourismStatusPill status={c.status} t={t} />
-                  {c.reasons.map((x) => (
-                    <Pill key={x} hue={REASON[x].hue} icon={REASON[x].icon}>
-                      {REASON[x].label}
-                    </Pill>
-                  ))}
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    Open {plural(c.ageDays, "day")}, last change {c.quietDays ? `${plural(c.quietDays, "day")} ago` : "today"}
-                    {c.nextActionDue ? `, next step by ${formatDateKey(c.nextActionDue)}` : ""}
-                  </span>
-                </>
-              );
-              const row = "flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1.5";
-              return (
-                <li key={c.id}>
-                  {enabled ? (
-                    <Link href={`/coordinator/tourism/${c.id}`} className="flex min-h-11 items-center gap-2 py-2.5 text-sm hover:bg-muted/50">
-                      <span className={row}>{body}</span>
-                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <DataList
+          listId="admin-travel-attention"
+          label="Trips that need attention"
+          columns={ATTENTION_COLUMNS}
+          cardsClassName="divide-y divide-border"
+          rows={r.attention.rows.map((c) => {
+            const body = (
+              <>
+                <span className="font-medium tabular-nums">{c.reference}</span>
+                <TourismStatusPill status={c.status} t={t} />
+                {c.reasons.map((x) => (
+                  <Pill key={x} hue={REASON[x].hue} icon={REASON[x].icon}>
+                    {REASON[x].label}
+                  </Pill>
+                ))}
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  Open {plural(c.ageDays, "day")}, last change {c.quietDays ? `${plural(c.quietDays, "day")} ago` : "today"}
+                  {c.nextActionDue ? `, next step by ${formatDateKey(c.nextActionDue)}` : ""}
+                </span>
+              </>
+            );
+            const row = "flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1.5";
+            const href = `/coordinator/tourism/${c.id}`;
+            return {
+              id: c.id,
+              cells: {
+                trip: {
+                  v: c.reference,
+                  node: enabled ? (
+                    <Link href={href} className="font-medium text-brand hover:underline">
+                      {c.reference}
                     </Link>
                   ) : (
-                    <div className={cn(row, "py-2.5 text-sm")}>{body}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CircleCheck className="size-4 shrink-0 text-hue-mint" aria-hidden />
-            Nothing is waiting.
-          </p>
-        )}
+                    c.reference
+                  ),
+                },
+                status: { v: t(`tourism.status.${c.status}`), node: <TourismStatusPill status={c.status} t={t} /> },
+                reasons: { v: c.reasons.map((x) => REASON[x].label).join(", ") },
+                age: { v: c.ageDays },
+                quiet: { v: c.quietDays },
+                due: { v: c.nextActionDue ? formatDateKey(c.nextActionDue) : null, sort: c.nextActionDue },
+              },
+              card: enabled ? (
+                <Link href={href} className="flex min-h-11 items-center gap-2 py-2.5 text-sm hover:bg-muted/50">
+                  <span className={row}>{body}</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              ) : (
+                <div className={cn(row, "py-2.5 text-sm")}>{body}</div>
+              ),
+            };
+          })}
+          empty={
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <CircleCheck className="size-4 shrink-0 text-hue-mint" aria-hidden />
+              Nothing is waiting.
+            </p>
+          }
+        />
         {r.attention.total > r.attention.rows.length ? (
           <p className="text-xs text-muted-foreground">
             The first {r.attention.rows.length} of {nf.format(r.attention.total)}.

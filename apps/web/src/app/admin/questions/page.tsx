@@ -28,10 +28,11 @@ async function Content({ searchParams }: { searchParams: Promise<{ status?: stri
   const sp = await searchParams;
   const status = ((HEALTH_QUESTION_STATUSES as readonly string[]).includes(sp.status ?? "") ? sp.status : "PENDING") as QuestionStatus;
   const [list, options] = await Promise.all([
-    listQuestionsForModeration(prisma, { status, q: sp.q, limit: 100 }),
+    listQuestionsForModeration(prisma, { status, q: sp.q, limit: 200 }),
     listQuestionFormOptions(prisma),
   ]);
-
+  // The list itself can be searched. The server search is only for what did not fit in it.
+  const more = Boolean(sp.q) || (list.counts[status] ?? 0) > list.items.length;
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -66,10 +67,12 @@ async function Content({ searchParams }: { searchParams: Promise<{ status?: stri
             );
           })}
         </nav>
-        <form action="/admin/questions" className="flex items-center gap-2">
-          <input type="hidden" name="status" value={status} />
-          <input name="q" defaultValue={sp.q ?? ""} placeholder="Search title or details" className="uv-input h-9 w-56 rounded-lg text-sm" />
-        </form>
+        {more ? (
+          <form action="/admin/questions" className="flex items-center gap-2">
+            <input type="hidden" name="status" value={status} />
+            <input name="q" defaultValue={sp.q ?? ""} placeholder="Search all questions" aria-label="Search all questions" className="uv-input h-9 w-56 rounded-lg text-sm" />
+          </form>
+        ) : null}
       </div>
       <ModerationQueue key={`${status}:${sp.q ?? ""}`} items={list.items} specialities={options.specialities} concerns={options.concerns} />
     </div>

@@ -78,6 +78,48 @@ export function VitalCards({ vitals }: { vitals: LatestVital[] }) {
   );
 }
 
+/** One entry: icon, title, details and day; opens what it is about. */
+export function TimelineRow({ it }: { it: TimelineEntry }) {
+  const meta = TYPE_META[it.type];
+  const Icon = meta.icon;
+  const body = (
+    <>
+      <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${HUE_TILE[meta.hue]}`}>
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-foreground">{it.title}</span>
+        {it.subtitle ? <span className="block truncate text-xs text-muted-foreground">{it.subtitle}</span> : null}
+      </span>
+      <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+        {it.upcoming ? <span className="mr-1 font-medium text-hue-teal">Upcoming</span> : null}
+        {dayLabel(it.at)}
+      </span>
+    </>
+  );
+  return it.href ? (
+    it.href.startsWith("/api/") ? (
+      <a
+        href={it.href}
+        target="_blank"
+        rel="noreferrer"
+        className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:border-hue-teal/40"
+      >
+        {body}
+      </a>
+    ) : (
+      <Link
+        href={it.href}
+        className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:border-hue-teal/40"
+      >
+        {body}
+      </Link>
+    )
+  ) : (
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2">{body}</div>
+  );
+}
+
 /** Chronological list grouped by month, newest first. */
 export function TimelineMonths({ items }: { items: TimelineEntry[] }) {
   const groups: { month: string; items: TimelineEntry[] }[] = [];
@@ -95,46 +137,10 @@ export function TimelineMonths({ items }: { items: TimelineEntry[] }) {
           <ol className="relative flex flex-col gap-1.5 border-l border-border pl-4">
             {g.items.map((it) => {
               const meta = TYPE_META[it.type];
-              const Icon = meta.icon;
-              const body = (
-                <>
-                  <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${HUE_TILE[meta.hue]}`}>
-                    <Icon className="size-4" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-foreground">{it.title}</span>
-                    {it.subtitle ? <span className="block truncate text-xs text-muted-foreground">{it.subtitle}</span> : null}
-                  </span>
-                  <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                    {it.upcoming ? <span className="mr-1 font-medium text-hue-teal">Upcoming</span> : null}
-                    {dayLabel(it.at)}
-                  </span>
-                </>
-              );
               return (
                 <li key={it.id} className="relative">
                   <span className={`absolute -left-[1.3rem] top-3.5 size-2 rounded-full ${HUE_BAR[meta.hue]}`} aria-hidden />
-                  {it.href ? (
-                    it.href.startsWith("/api/") ? (
-                      <a
-                        href={it.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:border-hue-teal/40"
-                      >
-                        {body}
-                      </a>
-                    ) : (
-                      <Link
-                        href={it.href}
-                        className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:border-hue-teal/40"
-                      >
-                        {body}
-                      </Link>
-                    )
-                  ) : (
-                    <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2">{body}</div>
-                  )}
+                  <TimelineRow it={it} />
                 </li>
               );
             })}

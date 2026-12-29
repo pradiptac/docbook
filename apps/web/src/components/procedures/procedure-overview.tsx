@@ -22,6 +22,32 @@ import type {
 } from "@docbook/business-logic";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const PROCEDURE_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Procedure" },
+  { id: "done", header: "Done", align: "right" },
+  { id: "warn", header: "Warning signs (%)", align: "right" },
+  { id: "follow", header: "Follow-up kept (%)", align: "right" },
+];
+
+const DOCTOR_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Doctor" },
+  { id: "done", header: "Done", align: "right" },
+  { id: "checked", header: "Checked in (%)", align: "right" },
+  { id: "warn", header: "Warning signs (%)", align: "right" },
+  { id: "follow", header: "Follow-up kept (%)", align: "right" },
+];
+
+const RECOVERY_COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "procedure", header: "Procedure" },
+  { id: "doctor", header: "Doctor" },
+  { id: "day", header: "Day" },
+  { id: "today", header: "Today" },
+  { id: "pain", header: "Last pain score", align: "right" },
+  { id: "warning", header: "Last warning sign" },
+];
 
 const DAY = 86400_000;
 const IST = 330 * 60_000;
@@ -363,90 +389,45 @@ export function ProcedureOutcomesPanel({
         />
       </div>
       {o.byProcedure.length ? (
-        <Table
-          caption="By procedure"
-          head={["Procedure", "Done", "Warning signs", "Follow-up kept"]}
-          rows={o.byProcedure.map((r) => [
-            r.label,
-            String(r.count),
-            show(r.warnPct),
-            show(r.followUpPct),
-          ])}
-        />
+                <div className="flex flex-col gap-2">
+          <h3 className="text-xs font-semibold">By procedure</h3>
+          <DataList
+            listId="provider-procedure-outcomes"
+            label="By procedure"
+            columns={PROCEDURE_COLUMNS}
+            rows={o.byProcedure.map((r) => ({
+              id: r.label,
+              cells: {
+                name: { v: r.label },
+                done: { v: r.count },
+                warn: { v: r.warnPct, node: show(r.warnPct) },
+                follow: { v: r.followUpPct, node: show(r.followUpPct) },
+              },
+            }))}
+          />
+        </div>
       ) : null}
       {byDoctor?.length ? (
-        <Table
-          caption="By doctor"
-          head={[
-            "Doctor",
-            "Done",
-            "Checked in",
-            "Warning signs",
-            "Follow-up kept",
-          ]}
-          rows={byDoctor.map((r) => [
-            r.doctor,
-            String(r.total),
-            show(r.checkedInPct),
-            show(r.warnPct),
-            show(r.followUpPct),
-          ])}
-        />
+                <div className="flex flex-col gap-2">
+          <h3 className="text-xs font-semibold">By doctor</h3>
+          <DataList
+            listId="clinic-procedures-by-doctor"
+            label="By doctor"
+            columns={DOCTOR_COLUMNS}
+            rows={byDoctor.map((r) => ({
+              id: r.doctor,
+              cells: {
+                name: { v: r.doctor },
+                done: { v: r.total },
+                checked: { v: r.checkedInPct, node: show(r.checkedInPct) },
+                warn: { v: r.warnPct, node: show(r.warnPct) },
+                follow: { v: r.followUpPct, node: show(r.followUpPct) },
+              },
+            }))}
+          />
+        </div>
       ) : null}
     </section>
-  );
-}
-
-function Table({
-  caption,
-  head,
-  rows,
-}: {
-  caption: string;
-  head: string[];
-  rows: string[][];
-}) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[300px] text-xs sm:text-sm">
-        <caption className="mb-1 text-start text-xs font-semibold">
-          {caption}
-        </caption>
-        <thead>
-          <tr className="text-xs text-muted-foreground">
-            {head.map((h, i) => (
-              <th
-                key={h}
-                scope="col"
-                className={cn(
-                  "border-b border-border py-1.5 font-medium",
-                  i ? "text-end" : "text-start",
-                )}
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r[0]} className="border-b border-border/60 last:border-0">
-              {r.map((c, i) => (
-                <td
-                  key={i}
-                  className={cn(
-                    "py-1.5",
-                    i ? "text-end tabular-nums" : "font-medium",
-                  )}
-                >
-                  {c}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -480,62 +461,67 @@ export function RecoveringList({
         </span>
       </h2>
       {items.length ? (
-        <ul className="flex flex-col gap-2">
-          {items.map((r) => (
-            <li
-              key={r.id}
-              className={cn(
-                "flex flex-col gap-2 rounded-xl p-3 sm:flex-row sm:items-start",
-                r.warnings ? "bg-hue-rose-soft/50" : "bg-muted/40",
-              )}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">
-                  {r.patient}
-                  <span className="font-normal text-muted-foreground">
-                    {" "}
-                    · {r.title}
-                  </span>
-                </p>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {r.doctor} · day {r.day} of {r.days} ·{" "}
-                  {r.checkedToday
-                    ? "checked in today"
-                    : "no check-in today yet"}
-                </p>
-                {r.lastWarning ? (
-                  <p className="mt-1 flex items-start gap-1 text-xs font-medium text-hue-rose">
-                    <AlertTriangle
-                      className="mt-0.5 size-3.5 shrink-0"
-                      aria-hidden
-                    />
-                    {r.lastWarning.reasons.join(", ")} on {r.lastWarning.date}{" "}
-                    (doctor alerted)
+        <DataList
+          listId="clinic-procedure-recovery"
+          label="In recovery"
+          columns={RECOVERY_COLUMNS}
+          cardsClassName="flex flex-col gap-2"
+          rows={items.map((r) => ({
+            id: r.id,
+            cells: {
+              patient: { v: r.patient },
+              procedure: { v: r.title },
+              doctor: { v: r.doctor },
+              day: { v: `${r.day} of ${r.days}`, sort: r.day },
+              today: { v: r.checkedToday ? "Checked in" : "Not yet" },
+              pain: { v: r.lastPain },
+              warning: { v: r.lastWarning ? `${r.lastWarning.reasons.join(", ")} on ${r.lastWarning.date}` : null },
+            },
+            card: (
+              <div
+                className={cn(
+                  "flex flex-col gap-2 rounded-xl p-3 sm:flex-row sm:items-start",
+                  r.warnings ? "bg-hue-rose-soft/50" : "bg-muted/40",
+                )}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">
+                    {r.patient}
+                    <span className="font-normal text-muted-foreground"> · {r.title}</span>
                   </p>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {r.doctor} · day {r.day} of {r.days} · {r.checkedToday ? "checked in today" : "no check-in today yet"}
+                  </p>
+                  {r.lastWarning ? (
+                    <p className="mt-1 flex items-start gap-1 text-xs font-medium text-hue-rose">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                      {r.lastWarning.reasons.join(", ")} on {r.lastWarning.date} (doctor alerted)
+                    </p>
+                  ) : null}
+                </div>
+                {r.pains.length ? (
+                  <div
+                    className="flex flex-wrap gap-1"
+                    aria-label={`Pain by day: ${r.pains.map((p) => `day ${p.day} ${p.pain}`).join(", ")}`}
+                  >
+                    {r.pains.map((p) => (
+                      <span
+                        key={p.day}
+                        className={cn(
+                          "inline-flex flex-col items-center rounded-md px-1.5 py-0.5 text-[10px] leading-tight tabular-nums",
+                          HUE_TILE[painHue(p.pain, p.warn)],
+                        )}
+                      >
+                        <span>D{p.day}</span>
+                        <span className="font-semibold">{p.pain}</span>
+                      </span>
+                    ))}
+                  </div>
                 ) : null}
               </div>
-              {r.pains.length ? (
-                <div
-                  className="flex flex-wrap gap-1"
-                  aria-label={`Pain by day: ${r.pains.map((p) => `day ${p.day} ${p.pain}`).join(", ")}`}
-                >
-                  {r.pains.map((p) => (
-                    <span
-                      key={p.day}
-                      className={cn(
-                        "inline-flex flex-col items-center rounded-md px-1.5 py-0.5 text-[10px] leading-tight tabular-nums",
-                        HUE_TILE[painHue(p.pain, p.warn)],
-                      )}
-                    >
-                      <span>D{p.day}</span>
-                      <span className="font-semibold">{p.pain}</span>
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+            ),
+          }))}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">
           Patients who are in their check-in days after a procedure appear here,

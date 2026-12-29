@@ -26,6 +26,29 @@ import { DateField } from "@/components/forms/date-field";
 import { HUE_TILE } from "@/lib/hues";
 import { cn } from "@/lib/utils";
 import { Chip, KIND_HUE, KindTile, TOPIC_HUE, feeLabel } from "./event-bits";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const SIGNUP_COLUMNS: DataListColumn[] = [
+  { id: "no", header: "No.", align: "right" },
+  { id: "name", header: "Name" },
+  { id: "by", header: "Booked by" },
+  { id: "phone", header: "Mobile" },
+  { id: "status", header: "Status" },
+  { id: "code", header: "Code" },
+];
+
+const EVENT_COLUMNS: DataListColumn[] = [
+  { id: "title", header: "Event" },
+  { id: "kind", header: "Type" },
+  { id: "topic", header: "Topic" },
+  { id: "when", header: "When" },
+  { id: "venue", header: "Venue" },
+  { id: "fee", header: "Fee (₹)", align: "right" },
+  { id: "booked", header: "Booked", align: "right" },
+  { id: "seats", header: "Places", align: "right" },
+  { id: "waitlist", header: "Waitlist", align: "right" },
+  { id: "status", header: "Status" },
+];
 
 type Option = { key: string; label: string };
 type Branch = {
@@ -564,65 +587,69 @@ function Signups({ apiBase, eventId }: { apiBase: string; eventId: string }) {
       <p className="text-sm text-muted-foreground">No one has booked yet.</p>
     );
   let n = 0;
-  let w = 0;
+    let w = 0;
+  const places = new Map(
+    rows.map((s) => [s.id, s.status === "confirmed" ? String(++n) : s.status === "waitlist" ? `W${++w}` : "–"]),
+  );
   return (
-    <ul className="flex flex-col divide-y divide-border/70">
-      {rows.map((s) => (
-        <li
-          key={s.id}
-          className={cn(
-            "flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm",
-            s.status === "cancelled" && "opacity-60",
-          )}
-        >
-          <span className="w-6 text-right text-xs tabular-nums text-muted-foreground">
-            {s.status === "confirmed"
-              ? ++n
-              : s.status === "waitlist"
-                ? `W${++w}`
-                : "–"}
-          </span>
-          <span className="min-w-0 flex-1 font-medium text-foreground">
-            {s.attendeeName}
-            {s.bookedBy ? (
-              <span className="font-normal text-muted-foreground">
-                {" "}
-                · booked by {s.bookedBy}
-              </span>
+    <DataList
+      listId="event-signups"
+      label="Bookings"
+      columns={SIGNUP_COLUMNS}
+      cardsClassName="flex flex-col divide-y divide-border/70"
+      rows={rows.map((s) => ({
+        id: s.id,
+        cells: {
+          no: { v: s.status === "cancelled" ? null : places.get(s.id), sort: rows.indexOf(s) },
+          name: { v: s.attendeeName },
+          by: { v: s.bookedBy },
+          phone: {
+            v: s.phone,
+            node: s.phone ? (
+              <a href={`tel:${s.phone}`} className="hover:text-brand">
+                {s.phone}
+              </a>
+            ) : undefined,
+          },
+          status: { v: s.status === "confirmed" ? "Booked" : s.status === "waitlist" ? "Waitlist" : "Cancelled" },
+          code: { v: s.code, node: <span className="font-mono text-xs">{s.code}</span> },
+        },
+        card: (
+          <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm", s.status === "cancelled" && "opacity-60")}>
+            <span className="w-6 text-right text-xs tabular-nums text-muted-foreground">{places.get(s.id)}</span>
+            <span className="min-w-0 flex-1 font-medium text-foreground">
+              {s.attendeeName}
+              {s.bookedBy ? <span className="font-normal text-muted-foreground"> · booked by {s.bookedBy}</span> : null}
+            </span>
+            {s.phone ? (
+              <a href={`tel:${s.phone}`} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+                <Phone className="size-3.5 text-hue-teal" aria-hidden />
+                {s.phone}
+              </a>
             ) : null}
-          </span>
-          {s.phone ? (
-            <a
-              href={`tel:${s.phone}`}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <Phone className="size-3.5 text-hue-teal" aria-hidden />
-              {s.phone}
-            </a>
-          ) : null}
-          <Chip
-            hue={
-              s.status === "confirmed"
-                ? "mint"
-                : s.status === "waitlist"
-                  ? "amber"
-                  : "grey"
-            }
-          >
-            {s.status === "confirmed"
-              ? "Booked"
-              : s.status === "waitlist"
-                ? "Waitlist"
-                : "Cancelled"}
-          </Chip>
-          <span className="font-mono text-xs text-muted-foreground">
-            {s.code}
-          </span>
-        </li>
-      ))}
-    </ul>
+            <Chip hue={s.status === "confirmed" ? "mint" : s.status === "waitlist" ? "amber" : "grey"}>
+              {s.status === "confirmed" ? "Booked" : s.status === "waitlist" ? "Waitlist" : "Cancelled"}
+            </Chip>
+            <span className="font-mono text-xs text-muted-foreground">{s.code}</span>
+          </div>
+        ),
+      }))}
+    />
   );
 }
+
+const eventCells = (e: HostEventView) => ({
+  title: { v: e.title },
+  kind: { v: e.kindLabel },
+  topic: { v: e.topicLabel },
+  when: { v: e.whenLabel, sort: e.startsAt },
+  venue: { v: `${e.venue}, ${e.city}` },
+  fee: { v: e.feeInr, node: feeLabel(e.feeInr) },
+  booked: { v: e.confirmed },
+  seats: { v: e.seats },
+  waitlist: { v: e.waitlist },
+  status: { v: e.status === "cancelled" ? "Cancelled" : e.ended ? "Ended" : e.status === "draft" ? "Draft" : "Published" },
+});
 
 function EventRow({
   apiBase,
@@ -666,7 +693,7 @@ function EventRow({
           : { hue: "mint" as const, text: "Published" };
 
   return (
-    <li className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-5">
+        <div className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-5">
       <div className="flex items-start gap-3">
         <KindTile kind={e.kind} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -852,7 +879,7 @@ function EventRow({
           />
         </div>
       ) : null}
-    </li>
+        </div>
   );
 }
 
@@ -928,10 +955,15 @@ export function EventsManager({
           Upcoming
         </h2>
         {events.length ? (
-          <ul className="flex flex-col gap-3">
-            {events.map((e) =>
-              editing === e.id ? (
-                <li key={e.id}>
+          <DataList
+            listId="events-upcoming"
+            label="Upcoming events"
+            columns={EVENT_COLUMNS}
+            rows={events.map((e) => ({
+              id: e.id,
+              cells: eventCells(e),
+              card:
+                editing === e.id ? (
                   <Editor
                     apiBase={apiBase}
                     event={e}
@@ -944,18 +976,11 @@ export function EventsManager({
                     }}
                     onClose={() => setEditing(null)}
                   />
-                </li>
-              ) : (
-                <EventRow
-                  key={e.id}
-                  apiBase={apiBase}
-                  e={e}
-                  onEdit={() => setEditing(e.id)}
-                  onChange={upsert}
-                />
-              ),
-            )}
-          </ul>
+                ) : (
+                  <EventRow apiBase={apiBase} e={e} onEdit={() => setEditing(e.id)} onChange={upsert} />
+                ),
+            }))}
+          />
         ) : (
           <div className="flex items-start gap-3 rounded-3xl border border-dashed border-border bg-card p-5">
             <span
@@ -978,17 +1003,16 @@ export function EventsManager({
           <h2 id="past-events" className="font-heading text-lg font-semibold">
             Past
           </h2>
-          <ul className="flex flex-col gap-3">
-            {past.map((e) => (
-              <EventRow
-                key={e.id}
-                apiBase={apiBase}
-                e={e}
-                onEdit={() => undefined}
-                onChange={() => undefined}
-              />
-            ))}
-          </ul>
+          <DataList
+            listId="events-past"
+            label="Past events"
+            columns={EVENT_COLUMNS}
+            rows={past.map((e) => ({
+              id: e.id,
+              cells: eventCells(e),
+              card: <EventRow apiBase={apiBase} e={e} onEdit={() => undefined} onChange={() => undefined} />,
+            }))}
+          />
         </section>
       ) : null}
     </div>

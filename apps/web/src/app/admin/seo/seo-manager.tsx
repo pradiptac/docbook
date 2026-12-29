@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 
 type Row = {
   id: string;
@@ -10,6 +11,13 @@ type Row = {
   description: string;
   noIndex: boolean;
 };
+
+const COLUMNS: DataListColumn[] = [
+  { id: "path", header: "Path" },
+  { id: "title", header: "Title" },
+  { id: "description", header: "Description" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 export function SeoManager({ initial }: { initial: Row[] }) {
   const router = useRouter();
@@ -89,17 +97,13 @@ export function SeoManager({ initial }: { initial: Row[] }) {
         </button>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
-      <ul className="flex flex-col gap-2">
-        {initial.map((row) => (
-          <li
-            key={row.id}
-            className="uv-panel flex items-start justify-between gap-3 p-4 text-sm"
-          >
-            <div>
-              <p className="font-medium">{row.path}</p>
-              <p>{row.title}</p>
-              <p className="text-muted-foreground">{row.description}</p>
-            </div>
+      <DataList
+        listId="admin-seo-pages"
+        label="SEO pages"
+        columns={COLUMNS}
+        cardsClassName="flex flex-col gap-2"
+        rows={initial.map((row) => {
+          const deleteButton = (
             <button
               type="button"
               className="uv-btn-secondary h-9 shrink-0 px-3 text-xs"
@@ -108,9 +112,29 @@ export function SeoManager({ initial }: { initial: Row[] }) {
             >
               Delete
             </button>
-          </li>
-        ))}
-      </ul>
+          );
+          return {
+            id: row.id,
+            cells: {
+              path: { v: row.path },
+              title: { v: row.title },
+              description: { v: row.description },
+              actions: { v: null, node: deleteButton },
+            },
+            card: (
+              <div className="uv-panel flex items-start justify-between gap-3 p-4 text-sm">
+                <div>
+                  <p className="font-medium">{row.path}</p>
+                  <p>{row.title}</p>
+                  <p className="text-muted-foreground">{row.description}</p>
+                </div>
+                {deleteButton}
+              </div>
+            ),
+          };
+        })}
+        empty={<p className="text-sm text-muted-foreground">No SEO pages yet.</p>}
+      />
     </section>
   );
 }

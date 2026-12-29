@@ -54,7 +54,7 @@ export async function listReachCampaignsAdmin(db: PrismaClient) {
   const rows = await db.reachCampaign.findMany({
     where: { status: { not: "PENDING_PAYMENT" } },
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: 1000,
     include: { doctor: { select: { displayName: true, slug: true, user: { select: { name: true } } } }, package: { select: { name: true } } },
   });
   return rows.map((r) => ({
@@ -82,7 +82,7 @@ async function doctorOf(db: PrismaClient, userId: string) {
 }
 
 /** Packages the doctor can buy, with their stats and campaigns. */
-export async function getDoctorReach(db: PrismaClient, userId: string, now = new Date()) {
+export async function getDoctorReach(db: PrismaClient, userId: string, now = new Date(), take = 20) {
   const doctor = await doctorOf(db, userId);
   const config = await getLabsConfig(db);
   const since = new Date(`${reachDay(new Date(now.getTime() - 29 * DAY_MS))}T00:00:00.000Z`);
@@ -92,7 +92,7 @@ export async function getDoctorReach(db: PrismaClient, userId: string, now = new
       where: { doctorProfileId: doctor.id, status: { not: "PENDING_PAYMENT" } },
       include: { package: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
-      take: 20,
+      take,
     }),
     db.listingStatDay.findMany({ where: { doctorProfileId: doctor.id, day: { gte: since } }, orderBy: { day: "asc" } }),
   ]);

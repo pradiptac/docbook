@@ -104,6 +104,7 @@ export async function doctorOutcomes(
   doctorUserId: string,
   now = new Date(),
   days = 90,
+  take = 30,
 ): Promise<DoctorOutcomes> {
   const d = await doctorOf(db, doctorUserId);
   const since = new Date(now.getTime() - days * DAY);
@@ -130,7 +131,7 @@ export async function doctorOutcomes(
         feelingAnsweredAt: { gte: new Date(now.getTime() - 30 * DAY) },
       },
       orderBy: [{ feelingAnsweredAt: "desc" }],
-      take: 30,
+      take,
       select: {
         id: true,
         startsAt: true,
@@ -397,12 +398,13 @@ export async function doctorThankYous(
   db: PrismaClient,
   doctorUserId: string,
   now = new Date(),
+  take = 100,
 ) {
   const d = await doctorOf(db, doctorUserId);
   const rows = await db.thankYouNote.findMany({
     where: { doctorProfileId: d.id },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take,
     select: {
       id: true,
       body: true,

@@ -9,6 +9,14 @@ import { PageHeader } from "@/components/ui/page-header";
 import { VisitMessages } from "@/components/engagement/visit-messages";
 import { MessageSettingsForm } from "./message-settings";
 import { formatDateTime } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "last", header: "Last message" },
+  { id: "when", header: "When" },
+  { id: "unread", header: "New", align: "right" },
+];
 
 const when = (iso: string) => formatDateTime(iso);
 
@@ -18,7 +26,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ visit?: strin
   if (!ctx) redirect("/login?next=/doctor/messages");
   const [settings, threads] = await Promise.all([
     getMessageSettings(prisma, ctx.me.user.id).catch(() => null),
-    listDoctorThreads(prisma, ctx.me.user.id).catch(() => []),
+        listDoctorThreads(prisma, ctx.me.user.id, 1000).catch(() => []),
   ]);
   if (!settings) redirect("/register/doctor");
   const open = sp.visit && threads.some((t) => t.appointmentId === sp.visit) ? sp.visit : threads[0]?.appointmentId;
@@ -35,33 +43,54 @@ async function Content({ searchParams }: { searchParams: Promise<{ visit?: strin
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-          <ul className="uv-panel flex max-h-[70vh] flex-col divide-y divide-border overflow-y-auto p-0">
-            {threads.map((t) => (
-              <li key={t.appointmentId}>
-                <Link
-                  href={`/doctor/messages?visit=${t.appointmentId}`}
-                  aria-current={open === t.appointmentId ? "true" : undefined}
-                  className={`flex flex-col gap-0.5 px-4 py-3 text-sm transition-colors hover:bg-muted ${
-                    open === t.appointmentId ? "bg-brand-soft/60" : ""
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate font-medium">{t.patient}</span>
-                    {t.unread ? (
-                      <span className="rounded-full bg-brand px-1.5 text-[10px] font-semibold text-on-brand">{t.unread}</span>
-                    ) : null}
-                  </span>
-                  {t.last ? (
-                    <span className="truncate text-xs text-muted-foreground">
-                      {t.last.fromDoctor ? "You: " : ""}
-                      {t.last.body}
+          <DataList
+            listId="doctor-message-threads"
+            label="Conversations"
+            columns={COLUMNS}
+            cardsClassName="uv-panel flex max-h-[70vh] flex-col divide-y divide-border overflow-y-auto p-0"
+            rows={threads.map((t) => ({
+              id: t.appointmentId,
+              cells: {
+                patient: {
+                  v: t.patient,
+                  node: (
+                    <Link href={`/doctor/messages?visit=${t.appointmentId}`} className="font-medium hover:text-brand">
+                      {t.patient}
+                    </Link>
+                  ),
+                },
+                last: { v: t.last ? `${t.last.fromDoctor ? "You: " : ""}${t.last.body}` : null },
+                when: { v: t.last ? when(t.last.at) : null, sort: t.last?.at },
+                unread: { v: t.unread },
+              },
+              card: (
+                <div>
+                  <Link
+                    href={`/doctor/messages?visit=${t.appointmentId}`}
+                    aria-current={open === t.appointmentId ? "true" : undefined}
+                    className={`flex flex-col gap-0.5 px-4 py-3 text-sm transition-colors hover:bg-muted ${
+                      open === t.appointmentId ? "bg-brand-soft/60" : ""
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate font-medium">{t.patient}</span>
+                      {t.unread ? (
+                        <span className="rounded-full bg-brand px-1.5 text-[10px] font-semibold text-on-brand">{t.unread}</span>
+                      ) : null}
                     </span>
-                  ) : null}
-                  <span className="text-[10px] text-muted-foreground">{t.last ? when(t.last.at) : ""}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    {t.last ? (
+                      <span className="truncate text-xs text-muted-foreground">
+                        {t.last.fromDoctor ? "You: " : ""}
+                        {t.last.body}
+                      </span>
+                    ) : null}
+                    <span className="text-[10px] text-muted-foreground">{t.last ? when(t.last.at) : ""}</span>
+                  </Link>
+                </div>
+              ),
+            }))}
+            className="self-start"
+          />
           {open ? <VisitMessages key={open} appointmentId={open} labels="doctor" /> : null}
         </div>
       )}

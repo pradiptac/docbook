@@ -233,7 +233,7 @@ export async function listCouponRedemptions(db: PrismaClient, couponId: string) 
   const rows = await db.couponRedemption.findMany({
     where: { couponId },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: 1000,
     include: { user: { select: { name: true } }, payment: { select: { purpose: true, amountPaise: true, status: true } } },
   });
   return rows.map((r) => ({

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Inbox, Loader2, MessageSquareText, PenLine, ShieldCheck, UserRound } from "lucide-react";
@@ -8,6 +8,7 @@ import { ANSWER_MAX } from "@docbook/validation";
 import { useT } from "@/components/i18n/locale-provider";
 import { shortDate } from "@/components/community/format";
 import { cn } from "@/lib/utils";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 type Item = {
   id: string;
@@ -46,6 +47,16 @@ export function DoctorQuestions({ initial }: { initial: DoctorQuestionsData }) {
     { id: "open", label: t("qa.dOpen"), n: initial.counts.open },
     { id: "answered", label: t("qa.dAnswered"), n: initial.counts.answered },
   ] as const;
+
+    // A notification links to one question (#q-…), which may be on a later page: put it first.
+  useEffect(() => {
+    const id = window.location.hash.replace(/^#q-/, "");
+    if (!id) return;
+    // The hash is only known in the browser, after the first paint.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setItems((cur) => [...cur.filter((q) => q.id === id), ...cur.filter((q) => q.id !== id)]);
+    requestAnimationFrame(() => document.getElementById(`q-${id}`)?.scrollIntoView());
+  }, []);
 
   return (
     <div className="flex flex-col gap-4">
@@ -88,29 +99,75 @@ export function DoctorQuestions({ initial }: { initial: DoctorQuestionsData }) {
           <p className="min-w-0 flex-1 text-sm text-muted-foreground">{initial.tab === "open" ? t("qa.dEmpty") : t("qa.dNoneAnswered")}</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((q) => (
-            <li key={q.id} id={`q-${q.id}`} className="scroll-mt-24">
-              <QuestionCard
-                q={q}
-                expanded={open === q.id}
-                onToggle={() => setOpen((cur) => (cur === q.id ? null : q.id))}
-                onAnswered={(body) => {
-                  setItems((cur) =>
-                    cur.map((x) =>
-                      x.id === q.id ? { ...x, myAnswer: { id: x.myAnswer?.id ?? "new", body, status: "PUBLISHED", updatedAt: new Date().toISOString() } } : x,
-                    ),
-                  );
-                  setOpen(null);
-                  router.refresh();
-                }}
-              />
-            </li>
-          ))}
-        </ul>
+        <DataList
+          listId="doctor-questions"
+          label={t("qa.dTitle")}
+          columns={[
+            { id: "title", header: t("qa.fTitle") },
+            { id: "details", header: t("qa.fDetails") },
+            { id: "speciality", header: t("qa.fSpeciality") },
+            { id: "concern", header: t("consult.topic") },
+            { id: "asked", header: t("engage.vWhen") },
+            { id: "about", header: t("qa.fWho") },
+            { id: "answers", header: t("table.colAnswers"), align: "right" },
+            { id: "mine", header: t("qa.dYourAnswer") },
+          ]}
+          cardsClassName="flex flex-col gap-3"
+          rows={items.map((q) => ({
+            id: q.id,
+            cells: {
+              title: { v: q.title, node: <span className="font-medium">{q.title}</span> },
+              details: { v: q.details, node: <span className="line-clamp-2 min-w-48">{q.details}</span> },
+              speciality: { v: q.speciality },
+              concern: { v: q.concern },
+              asked: { v: shortDate(q.createdAt), sort: q.createdAt },
+              about: { v: aboutText(q, t) },
+              answers: { v: q.answers },
+              mine: {
+                v: q.myAnswer?.body,
+                node: q.myAnswer ? <span className="line-clamp-2 min-w-48">{q.myAnswer.body}</span> : undefined,
+              },
+            },
+            card: (
+              <div id={`q-${q.id}`} className="scroll-mt-24">
+                <QuestionCard
+                  q={q}
+                  expanded={open === q.id}
+                  onToggle={() => setOpen((cur) => (cur === q.id ? null : q.id))}
+                  onAnswered={(body) => {
+                    setItems((cur) =>
+                      cur.map((x) =>
+                        x.id === q.id
+                          ? {
+                              ...x,
+                              myAnswer: { id: x.myAnswer?.id ?? "new", body, status: "PUBLISHED", updatedAt: new Date().toISOString() },
+                            }
+                          : x,
+                      ),
+                    );
+                    setOpen(null);
+                    router.refresh();
+                  }}
+                />
+              </div>
+            ),
+          }))}
+        />
       )}
     </div>
   );
+}
+
+function aboutText(q: Item, t: ReturnType<typeof useT>) {
+  const gender = { female: t("qa.gFemale"), male: t("qa.gMale"), other: t("qa.gOther") }[q.gender as "female" | "male" | "other"];
+  return [
+    q.askerFirstName ?? t("qa.anonymous"),
+    q.ageYears != null ? t("qa.age", { n: q.ageYears }) : null,
+    gender ?? null,
+    q.forSelf ? null : t("qa.forSomeone"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function QuestionCard({
@@ -128,15 +185,7 @@ function QuestionCard({
   const [body, setBody] = useState(q.myAnswer?.body ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const gender = { female: t("qa.gFemale"), male: t("qa.gMale"), other: t("qa.gOther") }[q.gender as "female" | "male" | "other"];
-  const about = [
-    q.askerFirstName ?? t("qa.anonymous"),
-    q.ageYears != null ? t("qa.age", { n: q.ageYears }) : null,
-    gender ?? null,
-    q.forSelf ? null : t("qa.forSomeone"),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+    const about = aboutText(q, t);
   const hidden = q.myAnswer?.status === "HIDDEN";
 
   async function save(e: React.FormEvent) {

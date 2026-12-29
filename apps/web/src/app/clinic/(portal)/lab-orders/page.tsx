@@ -43,7 +43,7 @@ async function Content() {
   let patients: Awaited<ReturnType<typeof listClinicRecentPatients>>;
   try {
     [orders, patients] = await Promise.all([
-      listLabBoard(prisma, ctx.me.user.id),
+      listLabBoard(prisma, ctx.me.user.id, 1000),
       listClinicRecentPatients(prisma, ctx.me.user.id),
     ]);
   } catch (error) {

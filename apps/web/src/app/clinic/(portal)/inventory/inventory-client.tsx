@@ -5,6 +5,17 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, Minus, PackagePlus, Plus } from "lucide-react";
 import { formatDateKey } from "@/lib/format-ist";
 import { DateField } from "@/components/forms/date-field";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "sku", header: "SKU / code" },
+  { id: "qty", header: "In stock", align: "right" },
+  { id: "unit", header: "Unit" },
+  { id: "reorder", header: "Reorder at", align: "right" },
+  { id: "expiry", header: "Expiry date" },
+  { id: "status", header: "Status" },
+];
 
 type Item = {
   id: string;
@@ -154,56 +165,84 @@ export function InventoryClient({ initialItems }: { initialItems: Item[] }) {
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">{initialItems.length ? "Nothing in this view." : "No inventory items yet."}</p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border">
-          {shown.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 text-sm">
-              <button type="button" onClick={() => edit(item)} className="flex min-w-0 flex-1 flex-col text-left">
-                <span className="truncate font-medium hover:text-brand">{item.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {item.sku} · reorder at {item.reorderLevel}
-                  {item.expiryDate ? ` · expires ${pretty(item.expiryDate)}` : ""}
-                </span>
-              </button>
-              {item.lowStock ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning dark:bg-amber-500/10 dark:text-amber-300">
-                  <AlertTriangle className="size-3" aria-hidden /> Low
-                </span>
-              ) : null}
-              {item.expired ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning dark:bg-amber-500/10 dark:text-amber-300">
-                  <CalendarClock className="size-3" aria-hidden /> Expired
-                </span>
-              ) : item.expiringSoon ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] text-brand">
-                  <CalendarClock className="size-3" aria-hidden /> Expires soon
-                </span>
-              ) : null}
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-label={`Use one ${item.name}`}
-                  disabled={busy === item.id || item.quantityOnHand <= 0}
-                  onClick={() => void adjust(item.id, -1)}
-                  className="grid size-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40"
-                >
-                  <Minus className="size-3.5" aria-hidden />
+        <DataList
+          listId="clinic-inventory"
+          label="Stock"
+          columns={COLUMNS}
+          cardsClassName="divide-y divide-border rounded-xl border border-border"
+          rows={shown.map((item) => ({
+            id: item.id,
+            cells: {
+              name: {
+                v: item.name,
+                node: (
+                  <button type="button" onClick={() => edit(item)} className="text-left font-medium hover:text-brand">
+                    {item.name}
+                  </button>
+                ),
+              },
+              sku: { v: item.sku },
+              qty: { v: item.quantityOnHand },
+              unit: { v: item.unit },
+              reorder: { v: item.reorderLevel },
+              expiry: { v: item.expiryDate ? pretty(item.expiryDate) : null, sort: ymd(item.expiryDate) || null },
+              status: {
+                v:
+                  [item.lowStock ? "Low" : null, item.expired ? "Expired" : item.expiringSoon ? "Expires soon" : null]
+                    .filter(Boolean)
+                    .join(", ") || null,
+              },
+            },
+            card: (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 text-sm">
+                <button type="button" onClick={() => edit(item)} className="flex min-w-0 flex-1 flex-col text-left">
+                  <span className="truncate font-medium hover:text-brand">{item.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {item.sku} · reorder at {item.reorderLevel}
+                    {item.expiryDate ? ` · expires ${pretty(item.expiryDate)}` : ""}
+                  </span>
                 </button>
-                <span className="w-16 text-center tabular-nums">
-                  {item.quantityOnHand} <span className="text-xs text-muted-foreground">{item.unit}</span>
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Add one ${item.name}`}
-                  disabled={busy === item.id}
-                  onClick={() => void adjust(item.id, 1)}
-                  className="grid size-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40"
-                >
-                  <Plus className="size-3.5" aria-hidden />
-                </button>
+                {item.lowStock ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning dark:bg-amber-500/10 dark:text-amber-300">
+                    <AlertTriangle className="size-3" aria-hidden /> Low
+                  </span>
+                ) : null}
+                {item.expired ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning dark:bg-amber-500/10 dark:text-amber-300">
+                    <CalendarClock className="size-3" aria-hidden /> Expired
+                  </span>
+                ) : item.expiringSoon ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] text-brand">
+                    <CalendarClock className="size-3" aria-hidden /> Expires soon
+                  </span>
+                ) : null}
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label={`Use one ${item.name}`}
+                    disabled={busy === item.id || item.quantityOnHand <= 0}
+                    onClick={() => void adjust(item.id, -1)}
+                    className="grid size-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40"
+                  >
+                    <Minus className="size-3.5" aria-hidden />
+                  </button>
+                  <span className="w-16 text-center tabular-nums">
+                    {item.quantityOnHand} <span className="text-xs text-muted-foreground">{item.unit}</span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Add one ${item.name}`}
+                    disabled={busy === item.id}
+                    onClick={() => void adjust(item.id, 1)}
+                    className="grid size-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40"
+                  >
+                    <Plus className="size-3.5" aria-hidden />
+                  </button>
+                </div>
               </div>
-            </li>
-          ))}
-        </ul>
+            ),
+          }))}
+        />
       )}
     </div>
   );

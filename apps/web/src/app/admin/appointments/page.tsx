@@ -10,6 +10,7 @@ import {
   requireRoles,
   type AdminAppointmentView,
 } from "@docbook/business-logic";
+import { exportAllForAdmin } from "@/lib/export-all";
 import { getCurrentUserContext } from "@/lib/session";
 import { AdminAppointmentsTable } from "./appointments-table";
 
@@ -47,6 +48,17 @@ function parseDate(value: string | undefined): Date | undefined {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
+
+const toRow = (a: Awaited<ReturnType<typeof listAdminAppointments>>["appointments"][number]) => ({
+            id: a.id,
+            status: a.status,
+            paymentStatus: a.paymentStatus,
+            startsAt: a.startsAt,
+            doctorName: a.doctor.displayName ?? a.doctor.slug,
+            doctorSlug: a.doctor.slug,
+            patientName: a.patient.name,
+            patientEmail: a.patient.email,
+          });
 
 async function Content({
   searchParams,
@@ -99,22 +111,9 @@ async function Content({
   const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
   const pageSize = [10, 25, 50, 100].includes(pageSizeRaw) ? pageSizeRaw : 25;
 
+  const filters = { q, doctorId, clinicId, branchId, status, view, payment, from, to, sort, dir } satisfies Omit<NonNullable<Parameters<typeof listAdminAppointments>[1]>, "take" | "skip">;
   const [result, doctor] = await Promise.all([
-    listAdminAppointments(prisma, {
-      q,
-      doctorId,
-      clinicId,
-      branchId,
-      status,
-      view,
-      payment,
-      from,
-      to,
-      sort,
-      dir,
-      take: pageSize,
-      skip: (page - 1) * pageSize,
-    }),
+    listAdminAppointments(prisma, { ...filters, take: pageSize, skip: (page - 1) * pageSize }),
     doctorId
       ? prisma.doctorProfile.findUnique({
           where: { id: doctorId },
@@ -122,6 +121,11 @@ async function Content({
         })
       : Promise.resolve(null),
   ]);
+
+  const exportAll = async () => {
+    "use server";
+    return exportAllForAdmin(async (take, skip) => (await listAdminAppointments(prisma, { ...filters, take, skip })).appointments.map(toRow));
+  };
 
   return (
     <>
@@ -145,16 +149,8 @@ async function Content({
       ) : null}
       <section className="uv-fade-up-delay">
         <AdminAppointmentsTable
-          rows={result.appointments.map((a) => ({
-            id: a.id,
-            status: a.status,
-            paymentStatus: a.paymentStatus,
-            startsAt: a.startsAt,
-            doctorName: a.doctor.displayName ?? a.doctor.slug,
-            doctorSlug: a.doctor.slug,
-            patientName: a.patient.name,
-            patientEmail: a.patient.email,
-          }))}
+          rows={result.appointments.map(toRow)}
+          exportAll={exportAll}
           total={result.total}
           page={page}
           pageSize={pageSize}

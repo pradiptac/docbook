@@ -26,7 +26,7 @@ export function PartnerReviewCard({ partner: p }: { partner: TourismPartnerRevie
   }
   const button = "h-9 gap-1.5 px-3.5 text-sm max-md:min-h-11";
   return (
-    <li className="uv-panel flex min-w-0 flex-col gap-3.5 p-4 sm:p-5">
+    <article className="uv-panel flex min-w-0 flex-col gap-3.5 p-4 sm:p-5">
       {dialog}
       <PartnerHead type={p.type} name={name} t={t}>
         <PartnerStatePill status={p.status} t={t} />
@@ -114,6 +114,6 @@ export function PartnerReviewCard({ partner: p }: { partner: TourismPartnerRevie
           ) : null}
         </div>
       )}
-    </li>
+    </article>
   );
 }

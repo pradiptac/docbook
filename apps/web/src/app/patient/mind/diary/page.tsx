@@ -9,6 +9,7 @@ import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { PrintButton } from "@/components/print/print-button";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { cn } from "@/lib/utils";
 
 const MOOD_DOT: Record<number, string> = {
@@ -127,7 +128,8 @@ async function Content() {
                 </span>
               ) : null}
             </div>
-            <div className="overflow-x-auto">
+            {/* On paper only; the screen has one list of all days below. */}
+            <div className="hidden print:block">
               <table className="w-full min-w-[480px] text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -194,6 +196,41 @@ async function Content() {
             </div>
           </section>
         ))}
+        <DataList
+          listId="patient-sleep-diary"
+          label={t("engage.mindDiaryTitle")}
+          className="print:hidden"
+          columns={[
+            { id: "date", header: t("engage.mindDiaryDate") },
+            { id: "bed", header: t("engage.mindBed") },
+            { id: "wake", header: t("engage.mindWake") },
+            { id: "sleep", header: t("engage.mindDiaryHours") },
+            { id: "rested", header: t("engage.mindDiaryRested") },
+            { id: "mood", header: t("engage.mindDiaryMood") },
+          ]}
+          rows={diary.weeks.flatMap((w) =>
+            w.rows.map((r) => ({
+              id: r.day,
+              cells: {
+                date: { v: r.label, sort: r.day },
+                bed: { v: r.bedtime },
+                wake: { v: r.wakeTime },
+                sleep: { v: r.sleepMinutes != null ? hours(r.sleepMinutes) : null, sort: r.sleepMinutes },
+                rested: { v: r.rested ? t(`engage.mindR${r.rested}` as MessageKey) : null },
+                mood: {
+                  v: r.mood ? t(`engage.mindM${r.mood}` as MessageKey) : null,
+                  sort: r.mood,
+                  node: r.mood ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className={cn("size-2.5 rounded-full", MOOD_DOT[r.mood])} />
+                      {t(`engage.mindM${r.mood}` as MessageKey)}
+                    </span>
+                  ) : undefined,
+                },
+              },
+            })),
+          )}
+        />
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           {t("engage.mindDiaryTip")}

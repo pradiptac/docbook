@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/format-ist";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarCheck, LogIn, MoreHorizontal, Users } from "lucide-react";
@@ -53,6 +54,7 @@ const LOGIN_AS_BTN = cn(
 
 export function AdminUsersTable({
   users,
+  exportAll,
   total,
   page,
   pageSize,
@@ -60,6 +62,8 @@ export function AdminUsersTable({
   showPatientColumns,
 }: {
   users: AdminUserRow[];
+  /** Every matching row, not only this page. */
+  exportAll: () => Promise<AdminUserRow[]>;
   total: number;
   page: number;
   pageSize: number;
@@ -111,6 +115,7 @@ export function AdminUsersTable({
           id: "family",
           header: "Family",
           sortValue: (r) => r.patient?.familyCount ?? -1,
+          exportValue: (r) => r.patient?.familyCount ?? null,
           cell: (r) =>
             r.patient ? (
               <MiniStat
@@ -125,6 +130,7 @@ export function AdminUsersTable({
         },
         {
           id: "visits",
+          exportValue: (r) => (r.patient?.lastVisitAt ? formatDateTime(r.patient.lastVisitAt) : null),
           header: "Last visit",
           sortValue: (r) =>
             r.patient?.lastVisitAt ? Date.parse(r.patient.lastVisitAt) : 0,
@@ -210,6 +216,7 @@ export function AdminUsersTable({
     ...patientColumns,
     {
       id: "created",
+      exportValue: (r) => formatDateTime(r.createdAt),
       header: "Joined",
       sortValue: (r) =>
         r.createdAt instanceof Date
@@ -225,6 +232,7 @@ export function AdminUsersTable({
         tableId="admin.users"
         columns={columns}
         rows={users}
+        exportRows={exportAll}
         total={total}
         page={page}
         pageSize={pageSize}

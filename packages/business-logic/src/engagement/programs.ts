@@ -559,12 +559,13 @@ export async function listDoctorPrograms(
   db: PrismaClient,
   doctorUserId: string,
   now = new Date(),
+  take = 300,
 ) {
   const ids = await myDoctorIds(db, doctorUserId);
   const rows = await db.healthProgram.findMany({
     where: { doctorProfileId: { in: ids }, endedAt: null },
     orderBy: { createdAt: "desc" },
-    take: 300,
+    take,
   });
   const dtos = await buildDtos(db, rows, now);
   const rank = { off_target: 0, not_logging: 1, new: 2, on_track: 3 };

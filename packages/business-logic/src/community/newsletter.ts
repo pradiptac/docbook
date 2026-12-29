@@ -428,7 +428,7 @@ export async function getNewsletterOverview(db: PrismaClient) {
     db.newsletterSubscriber.groupBy({ by: ["status"], _count: { _all: true } }),
     db.newsletterSubscriber.count({ where: { status: "ACTIVE", digest: true } }),
     db.newsletterSubscriber.count({ where: { status: "ACTIVE", productUpdates: true } }),
-    db.newsletterIssue.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
+    db.newsletterIssue.findMany({ orderBy: { createdAt: "desc" }, take: 500 }),
   ]);
   const counts: Record<string, number> = { PENDING: 0, ACTIVE: 0, UNSUBSCRIBED: 0 };
   for (const g of byStatus) counts[g.status] = g._count._all;

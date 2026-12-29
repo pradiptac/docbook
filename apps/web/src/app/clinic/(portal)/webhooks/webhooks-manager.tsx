@@ -3,6 +3,26 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { Webhook } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { formatDateTime } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const ENDPOINT_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "url", header: "URL" },
+  { id: "status", header: "Status" },
+  { id: "secret", header: "Secret" },
+  { id: "events", header: "Events" },
+  { id: "actions", header: "Actions", actions: true },
+];
+
+const DELIVERY_COLUMNS: DataListColumn[] = [
+  { id: "when", header: "When" },
+  { id: "event", header: "Event" },
+  { id: "status", header: "Status" },
+  { id: "attempts", header: "Attempts", align: "right" },
+  { id: "http", header: "HTTP", align: "right" },
+  { id: "error", header: "Error" },
+];
 
 type Endpoint = {
   id: string;
@@ -256,65 +276,57 @@ export function WebhooksManager({ basePath }: { basePath: string }) {
             description="Add an https endpoint above to receive booking events in your own systems."
           />
         ) : (
-          <ul className="flex flex-col gap-4">
-            {endpoints.map((ep) => (
-              <li
-                key={ep.id}
-                className="flex flex-col gap-2 border-b border-border/60 pb-3 last:border-0"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-medium">
-                      {ep.name}{" "}
-                      <span className="text-xs text-muted-foreground">
-                        {ep.enabled ? "enabled" : "disabled"}
-                      </span>
-                    </p>
-                    <p className="break-all font-mono text-xs text-muted-foreground">
-                      {ep.url}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      secret {ep.secretPrefix}…, events: {ep.events.join(", ")}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      className="uv-btn-ghost h-9"
-                      disabled={pending}
-                      onClick={() => sendTest(ep.id)}
-                    >
-                      Test
-                    </button>
-                    <button
-                      type="button"
-                      className="uv-btn-ghost h-9"
-                      disabled={pending}
-                      onClick={() => loadDeliveries(ep.id)}
-                    >
-                      Deliveries
-                    </button>
-                    <button
-                      type="button"
-                      className="uv-btn-ghost h-9"
-                      disabled={pending}
-                      onClick={() => toggleEnabled(ep)}
-                    >
-                      {ep.enabled ? "Disable" : "Enable"}
-                    </button>
-                    <button
-                      type="button"
-                      className="uv-btn-ghost h-9"
-                      disabled={pending}
-                      onClick={() => removeEndpoint(ep.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
+          <DataList
+            listId="webhooks"
+            label="Endpoints"
+            columns={ENDPOINT_COLUMNS}
+            cardsClassName="flex flex-col divide-y divide-border"
+            rows={endpoints.map((ep) => {
+              const buttons = (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="uv-btn-ghost h-9" disabled={pending} onClick={() => sendTest(ep.id)}>
+                    Test
+                  </button>
+                  <button type="button" className="uv-btn-ghost h-9" disabled={pending} onClick={() => loadDeliveries(ep.id)}>
+                    Deliveries
+                  </button>
+                  <button type="button" className="uv-btn-ghost h-9" disabled={pending} onClick={() => toggleEnabled(ep)}>
+                    {ep.enabled ? "Disable" : "Enable"}
+                  </button>
+                  <button type="button" className="uv-btn-ghost h-9" disabled={pending} onClick={() => removeEndpoint(ep.id)}>
+                    Delete
+                  </button>
                 </div>
-              </li>
-            ))}
-          </ul>
+              );
+              return {
+                id: ep.id,
+                cells: {
+                  name: { v: ep.name },
+                  url: { v: ep.url },
+                  status: { v: ep.enabled ? "Enabled" : "Disabled" },
+                  secret: { v: `${ep.secretPrefix}…` },
+                  events: { v: ep.events.join(", ") },
+                  actions: { v: null, node: buttons },
+                },
+                card: (
+                  <div className="flex flex-col gap-2 py-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-medium">
+                          {ep.name} <span className="text-xs text-muted-foreground">{ep.enabled ? "enabled" : "disabled"}</span>
+                        </p>
+                        <p className="break-all font-mono text-xs text-muted-foreground">{ep.url}</p>
+                        <p className="text-xs text-muted-foreground">
+                          secret {ep.secretPrefix}…, events: {ep.events.join(", ")}
+                        </p>
+                      </div>
+                      {buttons}
+                    </div>
+                  </div>
+                ),
+              };
+            })}
+          />
         )}
       </section>
 
@@ -324,15 +336,22 @@ export function WebhooksManager({ basePath }: { basePath: string }) {
           {deliveries.length === 0 ? (
             <p className="text-muted-foreground">No deliveries yet.</p>
           ) : (
-            <ul className="flex flex-col gap-2 font-mono text-xs">
-              {deliveries.map((d) => (
-                <li key={d.id}>
-                  {d.event}, {d.status}, attempts {d.attempts}
-                  {d.responseStatus != null ? `, HTTP ${d.responseStatus}` : ""}
-                  {d.lastError ? `, ${d.lastError}` : ""}
-                </li>
-              ))}
-            </ul>
+            <DataList
+              listId="webhook-deliveries"
+              label="Recent deliveries"
+              columns={DELIVERY_COLUMNS}
+              rows={deliveries.map((d) => ({
+                id: d.id,
+                cells: {
+                  when: { v: formatDateTime(d.createdAt), sort: d.createdAt },
+                  event: { v: d.event },
+                  status: { v: d.status },
+                  attempts: { v: d.attempts },
+                  http: { v: d.responseStatus },
+                  error: { v: d.lastError },
+                },
+              }))}
+            />
           )}
         </section>
       ) : null}

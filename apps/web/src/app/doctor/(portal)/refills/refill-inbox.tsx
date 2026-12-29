@@ -6,6 +6,19 @@ import { CalendarCheck, Check, ChevronDown, FileText, Pill, X } from "lucide-rea
 import { Badge } from "@/components/ui/badge";
 import { HUE_TILE, hueFor } from "@/lib/hues";
 import { formatDate } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "medicine", header: "Medicine" },
+  { id: "dose", header: "Dose" },
+  { id: "asked", header: "Asked" },
+  { id: "prescribed", header: "Prescribed" },
+  { id: "last", header: "Last visit" },
+  { id: "note", header: "Patient's note" },
+  { id: "status", header: "Status" },
+  { id: "answer", header: "Your note" },
+];
 
 type Row = {
   id: string;
@@ -75,7 +88,7 @@ function RefillCard({ r }: { r: Row }) {
   const suggestions = mode === "DECLINED" ? DECLINE_NOTES : APPROVE_NOTES;
 
   return (
-    <li className={`uv-panel flex flex-col gap-2 p-4 ${open ? "" : "opacity-80"}`}>
+        <div className={`uv-panel flex flex-col gap-2 p-4 ${open ? "" : "opacity-80"}`}>
       <div className="flex items-start gap-3">
         <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${HUE_TILE[hueFor(r.medicineName)]}`}>
           <Pill className="size-4" aria-hidden />
@@ -199,9 +212,21 @@ function RefillCard({ r }: { r: Row }) {
           </div>
         </div>
       ) : null}
-    </li>
+        </div>
   );
 }
+
+const refillCells = (r: Row) => ({
+  patient: { v: r.patientName },
+  medicine: { v: r.medicineName },
+  dose: { v: [r.dosage, r.frequency, r.duration].filter(Boolean).join(", ") || null },
+  asked: { v: formatDate(r.createdAt), sort: r.createdAt },
+  prescribed: { v: r.prescription ? formatDate(r.prescription.date) : null, sort: r.prescription?.date },
+  last: { v: r.lastVisitAt ? formatDate(r.lastVisitAt) : null, sort: r.lastVisitAt },
+  note: { v: r.note },
+  status: { v: r.status === "REQUESTED" ? "Waiting" : r.status === "APPROVED" ? "Approved" : "Declined" },
+  answer: { v: r.doctorNote },
+});
 
 export function RefillInbox({ rows }: { rows: Row[] }) {
   const open = rows.filter((r) => r.status === "REQUESTED");
@@ -229,11 +254,13 @@ export function RefillInbox({ rows }: { rows: Row[] }) {
           <Badge tone={open.length ? "amber" : "muted"}>{open.length}</Badge>
         </h2>
         {open.length ? (
-          <ul className="grid gap-2 lg:grid-cols-2">
-            {open.map((r) => (
-              <RefillCard key={r.id} r={r} />
-            ))}
-          </ul>
+          <DataList
+            listId="doctor-refills-open"
+            label="Waiting for you"
+            cardsClassName="grid items-start gap-2 lg:grid-cols-2"
+            columns={COLUMNS}
+            rows={open.map((r) => ({ id: r.id, cells: refillCells(r), card: <RefillCard r={r} /> }))}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">All caught up.</p>
         )}
@@ -241,11 +268,13 @@ export function RefillInbox({ rows }: { rows: Row[] }) {
       {done.length ? (
         <section className="flex flex-col gap-2">
           <h2 className="text-base font-semibold">Answered</h2>
-          <ul className="grid gap-2 lg:grid-cols-2">
-            {done.map((r) => (
-              <RefillCard key={r.id} r={r} />
-            ))}
-          </ul>
+          <DataList
+            listId="doctor-refills-answered"
+            label="Answered"
+            cardsClassName="grid items-start gap-2 lg:grid-cols-2"
+            columns={COLUMNS}
+            rows={done.map((r) => ({ id: r.id, cells: refillCells(r), card: <RefillCard r={r} /> }))}
+          />
         </section>
       ) : null}
     </div>

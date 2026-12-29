@@ -33,6 +33,7 @@ import {
   Money,
   PeopleStatus,
 } from "@/components/admin/people-ui";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { HUE_TILE, hueFor, type Hue } from "@/lib/hues";
 import { fmtDate, humanizeEnum } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,30 @@ const TAB_LOOK: Record<Tab, { icon: LucideIcon; hue: Hue }> = {
   appointments: { icon: CalendarCheck, hue: "amber" },
   documents: { icon: FolderOpen, hue: "peach" },
 };
+
+const CLINIC_COLUMNS: DataListColumn[] = [
+  { id: "clinic", header: "Clinic" },
+  { id: "branch", header: "Branch" },
+  { id: "city", header: "City" },
+  { id: "type", header: "Type" },
+  { id: "department", header: "Department" },
+  { id: "status", header: "Status" },
+];
+
+const APPOINTMENT_COLUMNS: DataListColumn[] = [
+  { id: "when", header: "When" },
+  { id: "patient", header: "Patient" },
+  { id: "where", header: "Where" },
+  { id: "status", header: "Status" },
+];
+
+const DOCUMENT_COLUMNS: DataListColumn[] = [
+  { id: "file", header: "File" },
+  { id: "type", header: "Type" },
+  { id: "format", header: "Format" },
+  { id: "size", header: "Size", align: "right" },
+  { id: "added", header: "Added" },
+];
 
 /** Literal classes so Tailwind keeps them. */
 const HUE_UNDERLINE: Record<Hue, string> = {
@@ -133,7 +158,7 @@ async function loadRecentAppointments(doctorProfileId: string) {
     prisma.appointment.findMany({
       where: { doctorProfileId },
       orderBy: { startsAt: "desc" },
-      take: 10,
+      take: 1000,
       select: {
         id: true,
         startsAt: true,
@@ -410,12 +435,30 @@ async function Content({
               </p>
             </div>
           ) : (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {doctor.associations.map((a) => (
-                <li
-                  key={a.id}
-                  className="flex min-w-0 items-start gap-3 rounded-[10px] border border-border bg-card p-4"
-                >
+            <DataList
+              listId="admin-doctor-clinics"
+              label="Clinics"
+              columns={CLINIC_COLUMNS}
+              cardsClassName="grid gap-3 md:grid-cols-2"
+              rows={doctor.associations.map((a) => ({
+                id: a.id,
+                cells: {
+                  clinic: {
+                    v: a.clinic.name,
+                    node: (
+                      <Link href={`/admin/clinics/${a.clinic.id}`} className="font-medium hover:underline">
+                        {a.clinic.name}
+                      </Link>
+                    ),
+                  },
+                  branch: { v: a.branch.name },
+                  city: { v: a.branch.city },
+                  type: { v: humanizeEnum(a.type) },
+                  department: { v: a.department?.name ?? a.roomLabel },
+                  status: { v: humanizeEnum(a.status), node: <PeopleStatus status={a.status} /> },
+                },
+                card: (
+                  <div className="flex h-full min-w-0 items-start gap-3 rounded-[10px] border border-border bg-card p-4">
                   <EntityAvatar name={a.clinic.name} kind="clinic" />
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -439,9 +482,10 @@ async function Content({
                       Department: {a.department?.name ?? a.roomLabel ?? "—"}
                     </p>
                   </div>
-                </li>
-              ))}
-            </ul>
+                  </div>
+                ),
+              }))}
+            />
           )
         ) : null}
 
@@ -513,36 +557,26 @@ async function Content({
               </div>
             ) : null}
             {recent && recent.rows.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[32rem] text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border text-muted-foreground">
-                      <th className="py-2 pr-3 font-medium">When</th>
-                      <th className="py-2 pr-3 font-medium">Patient</th>
-                      <th className="py-2 pr-3 font-medium">Where</th>
-                      <th className="py-2 font-medium">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recent.rows.map((ap) => (
-                      <tr key={ap.id} className="border-b border-border/60">
-                        <td className="py-2.5 pr-3 whitespace-nowrap">
-                          {formatIstDateTime(ap.startsAt)}
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          {ap.familyMember?.fullName ?? ap.patient.name}
-                        </td>
-                        <td className="py-2.5 pr-3 text-muted-foreground">
-                          {ap.clinicBranch?.name ?? humanizeEnum(ap.modality)}
-                        </td>
-                        <td className="py-2.5">
-                          <StatusBadge status={ap.status} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="mt-2 text-xs text-muted-foreground">
+              <div className="flex flex-col gap-2">
+                <DataList
+                  listId="admin-doctor-appointments"
+                  label="Appointments"
+                  columns={APPOINTMENT_COLUMNS}
+                  rows={recent.rows.map((ap) => ({
+                    id: ap.id,
+                    cells: {
+                      when: {
+                        v: formatIstDateTime(ap.startsAt),
+                        sort: ap.startsAt.getTime(),
+                        node: <span className="whitespace-nowrap">{formatIstDateTime(ap.startsAt)}</span>,
+                      },
+                      patient: { v: ap.familyMember?.fullName ?? ap.patient.name },
+                      where: { v: ap.clinicBranch?.name ?? humanizeEnum(ap.modality) },
+                      status: { v: humanizeEnum(ap.status), node: <StatusBadge status={ap.status} /> },
+                    },
+                  }))}
+                />
+                <p className="text-xs text-muted-foreground">
                   Latest {recent.rows.length} by appointment time.
                 </p>
               </div>
@@ -559,39 +593,50 @@ async function Content({
               <p className="text-sm text-muted-foreground">No documents.</p>
             </div>
           ) : (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {doctor.documents.map((d) => {
+            <DataList
+              listId="admin-doctor-documents"
+              label="Documents"
+              columns={DOCUMENT_COLUMNS}
+              cardsClassName="grid gap-3 md:grid-cols-2"
+              rows={doctor.documents.map((d) => {
                 const look = fileLook(d.contentType, d.fileName);
                 const Icon = look.icon;
-                return (
-                  <li
-                    key={d.id}
-                    className="flex min-w-0 items-center gap-3 rounded-[10px] border border-border bg-card p-3"
-                  >
-                    <span
-                      title={look.label}
-                      className={cn(
-                        "inline-flex size-10 shrink-0 items-center justify-center rounded-lg",
-                        HUE_TILE[look.hue],
-                      )}
-                    >
-                      <Icon className="size-5" aria-hidden />
-                      <span className="sr-only">{look.label}</span>
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <p className="truncate text-sm font-medium" title={d.fileName}>
-                        {d.fileName}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                        <Badge tone={hueFor(d.type)}>{humanizeEnum(d.type)}</Badge>
-                        <span>{formatSize(d.sizeBytes)}</span>
-                        <span>· {fmtDate(d.createdAt)}</span>
+                return {
+                  id: d.id,
+                  cells: {
+                    file: { v: d.fileName },
+                    type: { v: humanizeEnum(d.type) },
+                    format: { v: look.label },
+                    size: { v: formatSize(d.sizeBytes), sort: d.sizeBytes },
+                    added: { v: fmtDate(d.createdAt), sort: d.createdAt.getTime() },
+                  },
+                  card: (
+                    <div className="flex h-full min-w-0 items-center gap-3 rounded-[10px] border border-border bg-card p-3">
+                      <span
+                        title={look.label}
+                        className={cn(
+                          "inline-flex size-10 shrink-0 items-center justify-center rounded-lg",
+                          HUE_TILE[look.hue],
+                        )}
+                      >
+                        <Icon className="size-5" aria-hidden />
+                        <span className="sr-only">{look.label}</span>
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <p className="truncate text-sm font-medium" title={d.fileName}>
+                          {d.fileName}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                          <Badge tone={hueFor(d.type)}>{humanizeEnum(d.type)}</Badge>
+                          <span>{formatSize(d.sizeBytes)}</span>
+                          <span>· {fmtDate(d.createdAt)}</span>
+                        </div>
                       </div>
                     </div>
-                  </li>
-                );
+                  ),
+                };
               })}
-            </ul>
+            />
           )
         ) : null}
       </section>

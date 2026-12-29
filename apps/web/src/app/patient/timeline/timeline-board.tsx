@@ -6,13 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { HUE_TILE, hueAt } from "@/lib/hues";
 import {
   TYPE_META,
-  TimelineMonths,
+  TimelineRow,
   VitalCards,
   type LatestVital,
   type TimelineEntry,
   type TimelineType,
 } from "@/components/timeline/timeline-list";
-import { formatDateTime } from "@/lib/format-ist";
+import { DataList } from "@/components/ui/data-list/data-list";
+import { formatDate, formatDateTime } from "@/lib/format-ist";
 
 type Person = { key: string; name: string; relation: string };
 
@@ -330,7 +331,38 @@ export function TimelineBoard({ people }: { people: Person[] }) {
           </div>
 
           {items.length ? (
-            <TimelineMonths items={items} />
+            <DataList
+              listId="patient-timeline"
+              label="Health timeline"
+              cardsClassName="flex flex-col gap-1.5"
+              columns={[
+                { id: "date", header: "Date" },
+                { id: "type", header: "Type" },
+                { id: "title", header: "Title" },
+                { id: "details", header: "Details" },
+              ]}
+              rows={items.map((it) => ({
+                id: `${it.type}-${it.id}`,
+                cells: {
+                  date: { v: formatDate(it.at), sort: it.at },
+                  type: { v: TYPE_META[it.type].label },
+                  title: {
+                    v: it.title,
+                    node: it.href ? (
+                      <a
+                        href={it.href}
+                        {...(it.href.startsWith("/api/") ? { target: "_blank", rel: "noreferrer" } : {})}
+                        className="font-medium hover:text-brand"
+                      >
+                        {it.title}
+                      </a>
+                    ) : undefined,
+                  },
+                  details: { v: [it.upcoming ? "Upcoming" : null, it.subtitle].filter(Boolean).join(" · ") || null },
+                },
+                card: <TimelineRow it={it} />,
+              }))}
+            />
           ) : (
             <div className="uv-panel p-6 text-center text-sm text-muted-foreground">
               Nothing here yet for the last {data.months} months. Visits, prescriptions, reports, vitals and vaccines show up as you add them.

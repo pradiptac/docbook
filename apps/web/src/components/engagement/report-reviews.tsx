@@ -12,6 +12,7 @@ import {
   Stethoscope,
   X,
 } from "lucide-react";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { formatDate } from "@/lib/format-ist";
 
 /** Plan E1: "Ask my doctor about this report", the patient side. */
@@ -325,12 +326,64 @@ export function DoctorReviewsPanel() {
           </p>
         </div>
       </div>
-      <ul className="flex flex-col gap-2">
-        {data.reviews.map((r) => {
+      <DataList
+        listId="patient-report-reviews"
+        label="Doctor's view on your reports"
+        cardsClassName="flex flex-col gap-2"
+        columns={[
+          { id: "report", header: "Report" },
+          { id: "doctor", header: "Doctor" },
+          { id: "sent", header: "Sent" },
+          { id: "answered", header: "Answered" },
+          { id: "question", header: "You asked" },
+          { id: "answer", header: "Answer" },
+          { id: "reply", header: "Reply" },
+          { id: "actions", header: "Actions", actions: true },
+        ]}
+        rows={data.reviews.map((r) => {
           const v = r.verdict ? VERDICT_STYLE[r.verdict] : null;
-          return (
-            <li
-              key={r.id}
+          const book =
+            r.verdict === "discuss" ||
+            r.verdict === "repeat_test" ||
+            r.verdict === "change_medicine" ? (
+              <Link
+                href={`/doctor/${r.doctorSlug}`}
+                className="w-fit text-xs font-medium text-brand hover:underline"
+              >
+                Book a visit with {r.doctorName}
+              </Link>
+            ) : null;
+          const takeBack =
+            r.status === "requested" ? (
+              <button
+                type="button"
+                className="text-xs text-muted-foreground hover:text-destructive"
+                onClick={() => void withdraw(r.id)}
+              >
+                Take back
+              </button>
+            ) : null;
+          return {
+            id: r.id,
+            cells: {
+              report: {
+                v: r.recordTitle,
+                node: (
+                  <a href={r.recordUrl} target="_blank" rel="noreferrer" className="font-medium hover:text-brand">
+                    {r.recordTitle}
+                  </a>
+                ),
+              },
+              doctor: { v: r.doctorName },
+              sent: { v: formatDate(r.askedAt), sort: r.askedAt },
+              answered: { v: r.answeredAt ? formatDate(r.answeredAt) : null, sort: r.answeredAt },
+              question: { v: r.question },
+              answer: { v: r.verdictLabel ?? "Waiting for the doctor" },
+              reply: { v: r.reply },
+              actions: { v: null, node: takeBack ?? book },
+            },
+            card: (
+            <div
               className="flex items-start gap-3 rounded-xl border border-border p-3"
             >
               <a
@@ -388,30 +441,14 @@ export function DoctorReviewsPanel() {
                   </span>
                 )}
                 {r.reply ? <p className="text-sm">{r.reply}</p> : null}
-                {r.verdict === "discuss" ||
-                r.verdict === "repeat_test" ||
-                r.verdict === "change_medicine" ? (
-                  <Link
-                    href={`/doctor/${r.doctorSlug}`}
-                    className="w-fit text-xs font-medium text-brand hover:underline"
-                  >
-                    Book a visit with {r.doctorName}
-                  </Link>
-                ) : null}
+                {book}
               </div>
-              {r.status === "requested" ? (
-                <button
-                  type="button"
-                  className="text-xs text-muted-foreground hover:text-destructive"
-                  onClick={() => void withdraw(r.id)}
-                >
-                  Take back
-                </button>
-              ) : null}
-            </li>
-          );
+              {takeBack}
+            </div>
+            ),
+          };
         })}
-      </ul>
+      />
     </section>
   );
 }

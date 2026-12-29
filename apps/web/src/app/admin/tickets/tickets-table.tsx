@@ -96,6 +96,7 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
     },
     {
       id: "body",
+      exportValue: (r) => r.body,
       header: "Message",
       cell: (r) => (
         <span className="line-clamp-2 text-muted-foreground">{r.body}</span>
@@ -109,6 +110,7 @@ export function TicketsTable({ initial }: { initial: Row[] }) {
       tableId="admin.tickets"
       columns={columns}
       rows={pageRows}
+      exportRows={filtered}
       total={total}
       page={page}
       pageSize={pageSize}

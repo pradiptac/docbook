@@ -63,6 +63,7 @@ export function PaymentsTable({ initial }: { initial: PaymentRow[] }) {
   const columns: DataTableColumn<PaymentRow>[] = [
     {
       id: "amount",
+      exportValue: (r) => r.amountPaise / 100,
       header: "Amount",
       primary: true,
       sortValue: (r) => r.amountPaise,
@@ -119,6 +120,7 @@ export function PaymentsTable({ initial }: { initial: PaymentRow[] }) {
       tableId="admin.payments"
       columns={columns}
       rows={filtered.slice((page - 1) * pageSize, page * pageSize)}
+      exportRows={filtered}
       total={filtered.length}
       page={page}
       pageSize={pageSize}

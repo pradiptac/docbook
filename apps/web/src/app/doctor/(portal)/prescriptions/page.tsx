@@ -15,6 +15,26 @@ import { BarChart3, Pill } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getStatusMeta } from "@/lib/status";
 import { formatDateTime } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "when", header: "Written" },
+  { id: "rx", header: "RX number" },
+  { id: "version", header: "Version", align: "right", hiddenByDefault: true },
+  { id: "medicines", header: "Medicines" },
+  { id: "actions", header: "Open", actions: true },
+];
+
+const links = (id: string) => (
+  <span className="flex flex-wrap gap-1">
+    <a href={`/api/v1/prescriptions/${id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-ghost h-8 text-xs">
+      Open PDF
+    </a>
+    <a href={`/dose-chart/${id}`} target="_blank" rel="noreferrer" className="uv-btn-ghost h-8 text-xs">
+      Dose chart
+    </a>
+  </span>
+);
 
 async function Content() {
   const { t } = await getTranslator();
@@ -52,7 +72,7 @@ async function Content() {
   });
 
   const prescriptions = (
-    await listDoctorPrescriptions(prisma, ctx.me.user.id)
+        await listDoctorPrescriptions(prisma, ctx.me.user.id, 1000)
   ).map(toPrescriptionDto);
 
   return (
@@ -105,37 +125,44 @@ async function Content() {
             description="Prescriptions you write after a completed visit appear here."
           />
         ) : (
-          <ul className="flex flex-col gap-3">
-            {prescriptions.map((p) => (
-              <li key={p.id} className="uv-panel p-4 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-medium">
-                    {formatDateTime(p.createdAt)}
-                    {p.rxNumber ? (
-                      <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        {p.rxNumber} · v{p.version}
-                      </span>
-                    ) : null}
-                  </p>
-                  <span className="flex flex-wrap gap-1">
-                    <a href={`/api/v1/prescriptions/${p.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-ghost h-8 text-xs">
-                      Open PDF
-                    </a>
-                    <a href={`/dose-chart/${p.id}`} target="_blank" rel="noreferrer" className="uv-btn-ghost h-8 text-xs">
-                      Dose chart
-                    </a>
-                  </span>
+          <DataList
+            listId="doctor-prescriptions"
+            label={t("portal.prescriptions")}
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={prescriptions.map((p) => ({
+              id: p.id,
+              cells: {
+                when: { v: formatDateTime(p.createdAt), sort: new Date(p.createdAt).getTime() },
+                rx: { v: p.rxNumber },
+                version: { v: p.version },
+                medicines: { v: p.items.map((i) => `${i.medicineName}, ${i.dosage}, ${i.frequency}, ${i.duration}`).join("; ") },
+                actions: { v: null, node: links(p.id) },
+              },
+              card: (
+                <div className="uv-panel p-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-medium">
+                      {formatDateTime(p.createdAt)}
+                      {p.rxNumber ? (
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">
+                          {p.rxNumber} · v{p.version}
+                        </span>
+                      ) : null}
+                    </p>
+                    {links(p.id)}
+                  </div>
+                  <ul className="mt-2 text-muted-foreground">
+                    {p.items.map((i) => (
+                      <li key={i.id}>
+                        {i.medicineName} — {i.dosage}, {i.frequency}, {i.duration}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="mt-2 text-muted-foreground">
-                  {p.items.map((i) => (
-                    <li key={i.id}>
-                      {i.medicineName} — {i.dosage}, {i.frequency}, {i.duration}
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         )}
       </section>
 

@@ -244,7 +244,7 @@ async function notifyThreadOtherSide(
   }
 }
 
-export async function listDoctorThreads(db: PrismaClient, userId: string) {
+export async function listDoctorThreads(db: PrismaClient, userId: string, take = 200) {
   const d = await db.doctorProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!d) throw new AuthorizationError("DOCTOR_NOT_FOUND", "Doctor profile not found.", 404);
   const visits = await db.appointment.findMany({
@@ -257,7 +257,7 @@ export async function listDoctorThreads(db: PrismaClient, userId: string) {
       messages: { orderBy: { createdAt: "desc" }, take: 1, select: { body: true, objectKey: true, fromDoctor: true, createdAt: true } },
       _count: { select: { messages: { where: { fromDoctor: false, readAt: null } } } },
     },
-    take: 200,
+    take,
   });
   return visits
     .map((v) => ({

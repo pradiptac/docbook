@@ -21,6 +21,20 @@ import type { DoctorQuitCare } from "@docbook/business-logic";
 import { KpiTiles } from "@/components/older-care/kpi-tiles";
 import { QUIT_OUTCOME_STYLE, STATE_STYLE } from "./quit-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "state", header: "Status" },
+  { id: "products", header: "Uses" },
+  { id: "date", header: "Quit date" },
+  { id: "free", header: "Free days", align: "right" },
+  { id: "slips", header: "Slips (14 days)", align: "right" },
+  { id: "dependence", header: "Dependence" },
+  { id: "call", header: "Last call" },
+  { id: "outcome", header: "Call result" },
+  { id: "note", header: "Call note", hiddenByDefault: true },
+];
 
 type Row = DoctorQuitCare["needCall"][number];
 type Outcome = DoctorQuitCare["outcomes"][number]["key"];
@@ -201,11 +215,23 @@ export function DoctorQuitSupport({ initial }: { initial: DoctorQuitCare }) {
     setError(null);
   }
 
+  const cells = (r: Row) => ({
+ patient: { v: r.name },
+state: { v: r.stateLabel },
+products: { v: r.products.join(", ") },
+date: { v: r.quitDateLabel, sort: r.quitDateLabel.split("/").reverse().join("-") },
+free: { v: r.freeDays },
+slips: { v: r.slips14 },
+dependence: { v: r.dependence?.label },
+ call: { v: r.lastCall?.dayLabel, sort: r.lastCall?.dayLabel.split("/").reverse().join("-") },
+ outcome: { v: r.lastCall?.outcomeLabel },
+ note: { v: r.lastCall?.note },
+  });
   const row = (r: Row) => {
     const S = STATE_STYLE[r.state];
     const open = panel?.id === r.patientUserId ? panel.kind : null;
     return (
-      <li key={r.patientUserId} className="uv-panel flex flex-col gap-3 p-4">
+            <div key={r.patientUserId} className="uv-panel flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-start gap-3">
           <span
             className={cn(
@@ -413,7 +439,7 @@ export function DoctorQuitSupport({ initial }: { initial: DoctorQuitCare }) {
             </button>
           </div>
         ) : null}
-      </li>
+            </div>
     );
   };
 
@@ -484,7 +510,13 @@ export function DoctorQuitSupport({ initial }: { initial: DoctorQuitCare }) {
           Need a call ({v.needCall.length})
         </h2>
         {v.needCall.length ? (
-          <ul className="flex flex-col gap-3">{v.needCall.map(row)}</ul>
+          <DataList
+            listId="doctor-quit-need-call"
+            label="May need a call"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.needCall.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         ) : (
           <p className="flex items-center gap-2 rounded-xl bg-hue-mint-soft px-4 py-3 text-sm font-medium text-hue-mint">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
@@ -497,7 +529,13 @@ export function DoctorQuitSupport({ initial }: { initial: DoctorQuitCare }) {
           <h2 id="quit-others" className="text-lg font-semibold">
             On track or starting soon ({v.others.length})
           </h2>
-          <ul className="flex flex-col gap-3">{v.others.map(row)}</ul>
+          <DataList
+            listId="doctor-quit-others"
+            label="Other patients"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.others.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         </section>
       ) : null}
     </div>

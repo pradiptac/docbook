@@ -9,7 +9,7 @@ import { ReviewsInbox } from "@/components/engagement/reviews-inbox";
 async function Content() {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor/reviews");
-  const data = await listOwnReviews(prisma, ctx.me.user.id, "doctor").catch(() => null);
+  const data = await listOwnReviews(prisma, ctx.me.user.id, "doctor", 1000).catch(() => null);
   if (!data) redirect("/register/doctor");
   return <ReviewsInbox {...data} />;
 }

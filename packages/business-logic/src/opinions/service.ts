@@ -523,6 +523,7 @@ export async function listMyOpinions(
   db: PrismaClient,
   userId: string,
   now = new Date(),
+  opts: { take?: number } = {},
 ) {
   await releaseStaleUnpaid(db, { patientUserId: userId }, now);
   const rows = await db.secondOpinion.findMany({
@@ -532,7 +533,7 @@ export async function listMyOpinions(
     },
     include,
     orderBy: { createdAt: "desc" },
-    take: 50,
+    take: opts.take ?? 50,
   });
   return Promise.all(rows.map((r) => toDto(db, r)));
 }
@@ -621,7 +622,7 @@ export async function cancelMyOpinion(
 
 /* ---------------- Doctor ---------------- */
 
-export async function listDoctorOpinions(db: PrismaClient, userId: string) {
+export async function listDoctorOpinions(db: PrismaClient, userId: string, take = 100) {
   const d = await doctorOf(db, userId);
   const rows = await db.secondOpinion.findMany({
     where: {
@@ -630,7 +631,7 @@ export async function listDoctorOpinions(db: PrismaClient, userId: string) {
     },
     include,
     orderBy: [{ status: "desc" }, { dueAt: "asc" }],
-    take: 100,
+    take,
   });
   const list = await Promise.all(rows.map((r) => toDto(db, r)));
   // Open first (soonest due), then the rest newest first.

@@ -9,7 +9,7 @@ import { ReachClient } from "./reach-client";
 async function Content() {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor/reach");
-  const data = await getDoctorReach(prisma, ctx.me.user.id).catch((e: unknown) => {
+  const data = await getDoctorReach(prisma, ctx.me.user.id, undefined, 500).catch((e: unknown) => {
     if (e instanceof AuthorizationError) return null;
     throw e;
   });

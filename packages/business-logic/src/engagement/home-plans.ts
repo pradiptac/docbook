@@ -404,6 +404,7 @@ export async function clinicHomePlans(
   db: PrismaClient,
   clinicId: string,
   now = new Date(),
+  take = 200,
 ) {
   const today = exIstDay(now);
   const assoc = await db.clinicDoctorAssociation.findMany({
@@ -519,7 +520,7 @@ export async function clinicHomePlans(
       ).length,
     },
     byDoctor,
-    plans: rows.slice(0, 200),
+    plans: rows.slice(0, take),
   };
 }
 

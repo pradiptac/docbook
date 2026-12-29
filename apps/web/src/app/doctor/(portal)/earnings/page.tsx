@@ -17,6 +17,17 @@ import { PayoutAccountForm } from "@/components/payouts/payout-account-form";
 import { DateRangeFilter } from "@/components/ui/date-range-filter";
 import { parseDateRange, rangeQuery } from "@/lib/date-range";
 import { formatDate } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const PAYMENT_COLUMNS: DataListColumn[] = [
+  { id: "date", header: "Date" },
+  { id: "patient", header: "Patient" },
+  { id: "status", header: "Status" },
+  { id: "amount", header: "Amount (₹)", align: "right" },
+  { id: "fee", header: "Fee (₹)", align: "right" },
+  { id: "refund", header: "Refund (₹)", align: "right" },
+  { id: "invoice", header: "Invoice" },
+];
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -100,7 +111,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
         </div>
       </section>
 
-      <section className="uv-panel overflow-hidden">
+            <section className="uv-panel">
         <h2 className="flex items-baseline justify-between gap-2 border-b border-border px-4 py-3 text-sm font-semibold">
           Payments
           <span className="text-xs font-normal text-muted-foreground tabular-nums">{data.payments.length} in this period</span>
@@ -108,43 +119,38 @@ async function Content({ searchParams }: { searchParams: SP }) {
         {data.payments.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">No payments in this period. Paid bookings show up here.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2 font-medium">Date</th>
-                  <th className="px-4 py-2 font-medium">Patient</th>
-                  <th className="px-4 py-2 font-medium">Status</th>
-                  <th className="px-4 py-2 text-right font-medium">Amount</th>
-                  <th className="px-4 py-2 text-right font-medium">Fee</th>
-                  <th className="px-4 py-2 text-right font-medium">Refund</th>
-                  <th className="px-4 py-2 font-medium">Invoice</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {data.payments.map((p) => (
-                  <tr key={p.id}>
-                    <td className="whitespace-nowrap px-4 py-2">{when(p.at)}</td>
-                    <td className="px-4 py-2">{p.patient}</td>
-                    <td className="whitespace-nowrap px-4 py-2 text-xs text-muted-foreground">{STATUS[p.status] ?? p.status}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{inr(p.amountPaise)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{inr(p.feePaise)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{p.refundedPaise ? inr(p.refundedPaise) : "—"}</td>
-                    <td className="px-4 py-2">
+                    <div className="p-4">
+            <DataList
+              listId="doctor-payments"
+              label="Payments"
+              columns={PAYMENT_COLUMNS}
+              rows={data.payments.map((p) => ({
+                id: p.id,
+                cells: {
+                  date: { v: when(p.at), sort: p.at },
+                  patient: { v: p.patient },
+                  status: { v: STATUS[p.status] ?? p.status },
+                  amount: { v: p.amountPaise / 100, node: inr(p.amountPaise) },
+                  fee: { v: p.feePaise / 100, node: inr(p.feePaise) },
+                  refund: { v: p.refundedPaise ? p.refundedPaise / 100 : null, node: p.refundedPaise ? inr(p.refundedPaise) : undefined },
+                  invoice: {
+                    v: p.invoiceNumber,
+                    node: p.invoiceNumber ? (
                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        {p.invoiceNumber ? <FileText className="size-3.5 text-brand" aria-hidden /> : null}
-                        {p.invoiceNumber ?? "—"}
+                        <FileText className="size-3.5 text-brand" aria-hidden />
+                        {p.invoiceNumber}
                       </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    ) : undefined,
+                  },
+                },
+              }))}
+            />
           </div>
         )}
       </section>
 
       <ProviderPayouts
+        listId="doctor-payouts"
         rows={settlements}
         statementHref="/api/v1/me/payouts/statement"
         scheduleNote={scheduleNote}

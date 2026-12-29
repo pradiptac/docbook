@@ -5,6 +5,7 @@ import { AlertTriangle, BadgeCheck, Building2, Download, FilePlus2, Loader2, Ste
 import type { SettlementPreviewRow, SettlementView } from "@docbook/business-logic";
 import { Badge } from "@/components/ui/badge";
 import { DateField } from "@/components/forms/date-field";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { SettlementStatusBadge, paiseToInr, periodLabel } from "@/components/payouts/settlement-status";
 
@@ -62,6 +63,36 @@ function presetRange(id: PresetId): { from: string; to: string } {
   const lastOfPrev = addDays(first, -1);
   return { from: `${lastOfPrev.slice(0, 7)}-01`, to: lastOfPrev };
 }
+
+const PREVIEW_COLUMNS: DataListColumn[] = [
+  { id: "payee", header: "Payee" },
+  { id: "account", header: "Account" },
+  { id: "payments", header: "Payments", align: "right" },
+  { id: "gross", header: "Gross (₹)", align: "right" },
+  { id: "fee", header: "Fee (₹)", align: "right" },
+  { id: "gst", header: "GST (₹)", align: "right" },
+  { id: "refunds", header: "Refunds (₹)", align: "right" },
+  { id: "net", header: "Net (₹)", align: "right" },
+];
+
+const PAYOUT_COLUMNS: DataListColumn[] = [
+  { id: "payee", header: "Payee" },
+  { id: "payments", header: "Payments", align: "right", hiddenByDefault: true },
+  { id: "period", header: "Period" },
+  { id: "account", header: "Account" },
+  { id: "net", header: "Net (₹)", align: "right" },
+  { id: "status", header: "Status" },
+  { id: "reference", header: "Reference", hiddenByDefault: true },
+  { id: "actions", header: "Actions", actions: true },
+];
+
+/** The account as one line of text, for search and export. */
+function accountText(a: SettlementView["account"]): string {
+  if (!a) return "No payout account";
+  return [a.accountLast4 ? `•••• ${a.accountLast4}` : null, a.accountLast4 ? a.ifsc : null, a.upiId].filter(Boolean).join(" · ");
+}
+
+const muted = (paise: number) => <span className="text-muted-foreground">{paiseToInr(paise)}</span>;
 
 function PayeeName({ kind, name }: { kind: string; name: string }) {
   const Icon = kind === "CLINIC" ? Building2 : Stethoscope;
@@ -284,66 +315,39 @@ export function PayoutsClient({
             drafts; ask them to add one under Earnings or Payouts before you pay.
           </p>
         ) : null}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">Payee</th>
-                <th className="px-3 py-2 font-medium">Account</th>
-                <th className="px-3 py-2 text-right font-medium">Payments</th>
-                <th className="px-3 py-2 text-right font-medium">Gross</th>
-                <th className="px-3 py-2 text-right font-medium">Fee</th>
-                <th className="px-3 py-2 text-right font-medium">GST</th>
-                <th className="px-3 py-2 text-right font-medium">Refunds</th>
-                <th className="px-3 py-2 text-right font-medium">Net</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {loadingPreview ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">
-                    Loading…
-                  </td>
-                </tr>
-              ) : !preview?.length ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">
-                    Nothing to pay out for this period. Payments already in a payout are not counted again.
-                  </td>
-                </tr>
-              ) : (
-                preview.map((p) => (
-                  <tr key={`${p.kind}:${p.id}`}>
-                    <td className="px-3 py-2">
-                      <PayeeName kind={p.kind} name={p.name} />
-                    </td>
-                    <td className="px-3 py-2">
-                      <AccountCell account={p.account} />
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{p.paymentCount}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{paiseToInr(p.grossPaise)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{paiseToInr(p.platformFeePaise)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{paiseToInr(p.gstOnFeePaise)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-                      {p.refundsPaise ? paiseToInr(p.refundsPaise) : "—"}
-                    </td>
-                    <td className="px-3 py-2 text-right font-medium tabular-nums">{paiseToInr(p.netPaise)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-            {preview?.length ? (
-              <tfoot>
-                <tr className="border-t border-border text-xs">
-                  <td colSpan={7} className="px-3 py-2 text-right text-muted-foreground">
-                    Total net for {preview.length} payees
-                  </td>
-                  <td className="px-3 py-2 text-right font-semibold tabular-nums">{paiseToInr(previewNet)}</td>
-                </tr>
-              </tfoot>
-            ) : null}
-          </table>
-        </div>
+        {loadingPreview ? (
+          <p className="px-3 py-6 text-center text-sm text-muted-foreground">Loading…</p>
+        ) : (
+          <DataList
+            listId="admin-payout-preview"
+            label="Payees for this period"
+            columns={PREVIEW_COLUMNS}
+            rows={(preview ?? []).map((p) => ({
+              id: `${p.kind}:${p.id}`,
+              keywords: p.kind === "CLINIC" ? "clinic" : "doctor",
+              cells: {
+                payee: { v: p.name, node: <PayeeName kind={p.kind} name={p.name} /> },
+                account: { v: accountText(p.account), node: <AccountCell account={p.account} /> },
+                payments: { v: p.paymentCount },
+                gross: { v: p.grossPaise / 100, node: paiseToInr(p.grossPaise) },
+                fee: { v: p.platformFeePaise / 100, node: muted(p.platformFeePaise) },
+                gst: { v: p.gstOnFeePaise / 100, node: muted(p.gstOnFeePaise) },
+                refunds: { v: p.refundsPaise / 100, node: p.refundsPaise ? muted(p.refundsPaise) : <span className="text-muted-foreground">—</span> },
+                net: { v: p.netPaise / 100, node: <span className="font-medium">{paiseToInr(p.netPaise)}</span> },
+              },
+            }))}
+            empty={
+              <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+                Nothing to pay out for this period. Payments already in a payout are not counted again.
+              </p>
+            }
+          />
+        )}
+        {preview?.length ? (
+          <p className="text-right text-sm text-muted-foreground">
+            Total net for {preview.length} payees <span className="ml-2 font-semibold text-foreground tabular-nums">{paiseToInr(previewNet)}</span>
+          </p>
+        ) : null}
       </section>
 
       <section className="uv-panel overflow-hidden">
@@ -368,32 +372,36 @@ export function PayoutsClient({
             <Download className="size-3.5" aria-hidden /> Bank file (approved)
           </a>
         </div>
-        {shown.length === 0 ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">No payouts here yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Payee</th>
-                  <th className="px-3 py-2 font-medium">Period</th>
-                  <th className="px-3 py-2 font-medium">Account</th>
-                  <th className="px-3 py-2 text-right font-medium">Net</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {shown.map((r) => {
-                  const busy = busyId === r.id;
-                  return (
-                    <tr key={r.id} className="align-top">
-                      <td className="px-3 py-2">
+        <div className="p-4">
+          <DataList
+            listId="admin-payouts"
+            label="Payouts"
+            columns={PAYOUT_COLUMNS}
+            rows={shown.map((r) => {
+              const busy = busyId === r.id;
+              return {
+                id: r.id,
+                keywords: r.payeeKind === "CLINIC" ? "clinic" : "doctor",
+                cells: {
+                  payee: {
+                    v: r.name,
+                    node: (
+                      <>
                         <PayeeName kind={r.payeeKind} name={r.name} />
                         <p className="mt-0.5 text-xs text-muted-foreground">{r.paymentCount} payments</p>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2">{periodLabel(r.periodStart, r.periodEnd)}</td>
-                      <td className="px-3 py-2">
+                      </>
+                    ),
+                  },
+                  payments: { v: r.paymentCount },
+                  period: {
+                    v: periodLabel(r.periodStart, r.periodEnd),
+                    sort: r.periodStart,
+                    node: <span className="whitespace-nowrap">{periodLabel(r.periodStart, r.periodEnd)}</span>,
+                  },
+                  account: {
+                    v: accountText(r.account),
+                    node: (
+                      <>
                         <AccountCell account={r.account} />
                         {r.account && !r.account.verifiedAt ? (
                           <button
@@ -405,14 +413,24 @@ export function PayoutsClient({
                             Mark account checked
                           </button>
                         ) : null}
-                      </td>
-                      <td className="px-3 py-2 text-right font-medium tabular-nums">{paiseToInr(r.netPaise)}</td>
-                      <td className="px-3 py-2">
+                      </>
+                    ),
+                  },
+                  net: { v: r.netPaise / 100, node: <span className="font-medium">{paiseToInr(r.netPaise)}</span> },
+                  status: {
+                    v: STATUS_FILTERS.find((f) => f.id === r.status)?.label ?? r.status,
+                    node: (
+                      <>
                         <SettlementStatusBadge status={r.status} />
                         {r.reference ? <p className="mt-0.5 text-xs text-muted-foreground">Ref {r.reference}</p> : null}
                         {r.status === "ON_HOLD" && r.note ? <p className="mt-0.5 text-xs text-muted-foreground">{r.note}</p> : null}
-                      </td>
-                      <td className="px-3 py-2">
+                      </>
+                    ),
+                  },
+                  reference: { v: r.reference },
+                  actions: {
+                    v: null,
+                    node: (
                         <div className="flex flex-wrap items-center gap-1.5">
                           {r.status === "DRAFT" || r.status === "ON_HOLD" ? (
                             <button type="button" className="uv-btn-secondary h-7 px-2.5 text-xs" disabled={busy} onClick={() => act(r.id, { status: "APPROVED" })}>
@@ -465,14 +483,14 @@ export function PayoutsClient({
                           ) : null}
                           {busy ? <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden /> : null}
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                    ),
+                  },
+                },
+              };
+            })}
+            empty={<p className="p-2 text-center text-sm text-muted-foreground">No payouts here yet.</p>}
+          />
+        </div>
       </section>
     </div>
   );

@@ -14,8 +14,9 @@ import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { EmptyState } from "@/components/ui/empty-state";
 import { OpinionAsk } from "@/components/opinions/opinion-ask";
-import { OpinionStatus, rupees } from "@/components/opinions/opinion-ui";
+import { OpinionStatus, opinionStatusLabel, rupees } from "@/components/opinions/opinion-ui";
 import { formatDate } from "@/lib/format-ist";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -27,7 +28,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const preselect = typeof sp.doctor === "string" ? sp.doctor : null;
   const [mine, doctors, recs, members] = await Promise.all([
-    listMyOpinions(prisma, userId),
+    listMyOpinions(prisma, userId, undefined, { take: 200 }),
     listOpinionDoctors(prisma),
     listHealthRecords(prisma, userId),
     listFamilyMembers(prisma, userId).catch(() => []),
@@ -76,9 +77,36 @@ async function Content({ searchParams }: { searchParams: SP }) {
       {mine.length ? (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold">Your questions</h2>
-          <ul className="flex flex-col gap-2">
-            {mine.map((o) => (
-              <li key={o.id}>
+          <DataList
+            listId="patient-opinions"
+            label="Your questions"
+            cardsClassName="flex flex-col gap-2"
+            columns={[
+              { id: "date", header: "Date" },
+              { id: "question", header: "Question" },
+              { id: "doctor", header: "Doctor" },
+              { id: "for", header: "For" },
+              { id: "fee", header: "Fee (₹)", align: "right" },
+              { id: "status", header: "Status" },
+            ]}
+            rows={mine.map((o) => ({
+              id: o.id,
+              cells: {
+                date: { v: formatDate(o.createdAt), sort: String(o.createdAt) },
+                question: {
+                  v: o.question,
+                  node: (
+                    <Link href={`/patient/opinions/${o.id}`} className="line-clamp-2 min-w-48 font-medium hover:text-brand">
+                      {o.question}
+                    </Link>
+                  ),
+                },
+                doctor: { v: o.doctor.name },
+                for: { v: o.patientName },
+                fee: { v: o.feePaise / 100, node: rupees(o.feePaise) },
+                status: { v: opinionStatusLabel(o.status), node: <OpinionStatus status={o.status} /> },
+              },
+              card: (
                 <Link
                   href={`/patient/opinions/${o.id}`}
                   className="uv-panel flex items-center gap-3 p-3 transition-colors hover:border-brand/40"
@@ -101,9 +129,9 @@ async function Content({ searchParams }: { searchParams: SP }) {
                     aria-hidden
                   />
                 </Link>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         </section>
       ) : null}
     </div>

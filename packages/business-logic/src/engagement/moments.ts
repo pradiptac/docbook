@@ -913,7 +913,7 @@ export async function adminAlerts(db: PrismaClient, now = new Date()) {
   const today = istDateString(now);
   const rows = await db.healthAlert.findMany({
     orderBy: [{ active: "desc" }, { createdAt: "desc" }],
-    take: 200,
+    take: 1000,
   });
   const closed = await db.patientMoment.groupBy({
     by: ["key"],

@@ -7,6 +7,7 @@ import { listArticlesForEditor, requireRoles, type ArticleStatus } from "@docboo
 import { HEALTH_ARTICLE_STATUSES } from "@docbook/validation";
 import { getCurrentUserContext } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { StatusChip } from "@/components/community/status-chip";
 import { shortDate } from "@/components/community/format";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,17 @@ const LABEL: Record<string, string> = {
   PUBLISHED: "Published",
   ARCHIVED: "Archived",
 };
+
 const ORDER = ["SUBMITTED", "CHANGES_REQUESTED", "DRAFT", "PUBLISHED", "ARCHIVED"] as const;
+
+const columns = (submitted: boolean): DataListColumn[] => [
+  { id: "title", header: "Article" },
+  { id: "speciality", header: "Speciality", hiddenByDefault: true },
+  { id: "author", header: "Author" },
+  { id: "reviewer", header: "Reviewer" },
+  { id: "status", header: "Status" },
+  { id: "date", header: submitted ? "Sent" : "Updated" },
+];
 
 type SP = Promise<{ status?: string; q?: string }>;
 
@@ -32,7 +43,9 @@ async function Content({ searchParams }: { searchParams: SP }) {
   }
   const sp = await searchParams;
   const status = ((HEALTH_ARTICLE_STATUSES as readonly string[]).includes(sp.status ?? "") ? sp.status : "SUBMITTED") as ArticleStatus;
-  const list = await listArticlesForEditor(prisma, { status, q: sp.q });
+  const list = await listArticlesForEditor(prisma, { status, q: sp.q, limit: 200 });
+  // The list itself can be searched. The server search is only for what did not fit in it.
+  const more = Boolean(sp.q) || (list.counts[status] ?? 0) > list.items.length;
 
   return (
     <div className="flex flex-col gap-5">
@@ -74,60 +87,58 @@ async function Content({ searchParams }: { searchParams: SP }) {
             );
           })}
         </nav>
-        <form action="/admin/articles" className="flex items-center gap-2">
-          <input type="hidden" name="status" value={status} />
-          <input name="q" defaultValue={sp.q ?? ""} placeholder="Search titles" className="uv-input h-9 w-56 rounded-lg text-sm" />
-        </form>
+        {more ? (
+          <form action="/admin/articles" className="flex items-center gap-2">
+            <input type="hidden" name="status" value={status} />
+            <input name="q" defaultValue={sp.q ?? ""} placeholder="Search all titles" aria-label="Search all titles" className="uv-input h-9 w-56 rounded-lg text-sm" />
+          </form>
+        ) : null}
       </div>
-      {list.items.length ? (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">Article</th>
-                <th className="hidden px-4 py-2.5 font-medium md:table-cell">Author</th>
-                <th className="hidden px-4 py-2.5 font-medium lg:table-cell">Reviewer</th>
-                <th className="px-4 py-2.5 font-medium">Status</th>
-                <th className="hidden px-4 py-2.5 font-medium sm:table-cell">{status === "SUBMITTED" ? "Sent" : "Updated"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.items.map((a) => (
-                <tr key={a.id} className="border-t border-border/70 hover:bg-muted/30">
-                  <td className="px-4 py-3">
+      <DataList
+        listId="admin-articles"
+        label="Health articles"
+        columns={columns(status === "SUBMITTED")}
+        rows={list.items.map((a) => {
+          const date = status === "SUBMITTED" ? a.submittedAt : a.updatedAt;
+          return {
+            id: a.id,
+            cells: {
+              title: {
+                v: a.title,
+                node: (
+                  <>
                     <Link href={`/admin/articles/${a.id}`} className="font-medium text-foreground hover:text-brand hover:underline">
                       {a.title}
                     </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {[a.speciality, `${a.readingMinutes} min`].filter(Boolean).join(" · ")}
-                    </p>
-                  </td>
-                  <td className="hidden px-4 py-3 md:table-cell">{a.author ?? <span className="text-muted-foreground">Editorial team</span>}</td>
-                  <td className="hidden px-4 py-3 lg:table-cell">
-                    {a.reviewer ? (
-                      <span className="inline-flex items-center gap-1">
-                        <BadgeCheck className="size-3.5 text-success" aria-hidden />
-                        {a.reviewer}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">None yet</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusChip status={a.status} label={LABEL[a.status] ?? a.status} />
-                  </td>
-                  <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{shortDate(status === "SUBMITTED" ? a.submittedAt : a.updatedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
-          <NotebookPen className="size-7 text-brand" aria-hidden />
-          Nothing here right now.
-        </div>
-      )}
+                    <p className="text-xs text-muted-foreground">{[a.speciality, `${a.readingMinutes} min`].filter(Boolean).join(" · ")}</p>
+                  </>
+                ),
+              },
+              speciality: { v: a.speciality },
+              author: { v: a.author ?? "Editorial team", node: a.author ?? <span className="text-muted-foreground">Editorial team</span> },
+              reviewer: {
+                v: a.reviewer,
+                node: a.reviewer ? (
+                  <span className="inline-flex items-center gap-1">
+                    <BadgeCheck className="size-3.5 text-success" aria-hidden />
+                    {a.reviewer}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">None yet</span>
+                ),
+              },
+              status: { v: LABEL[a.status] ?? a.status, node: <StatusChip status={a.status} label={LABEL[a.status] ?? a.status} /> },
+              date: { v: shortDate(date), sort: date },
+            },
+          };
+        })}
+        empty={
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+            <NotebookPen className="size-7 text-brand" aria-hidden />
+            Nothing here right now.
+          </div>
+        }
+      />
     </div>
   );
 }

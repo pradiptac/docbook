@@ -193,6 +193,7 @@ export async function listTourismRecordsForDoctor(
   db: PrismaClient,
   doctorUserId: string,
   now = new Date(),
+  take = 100,
 ): Promise<TourismSharedWithMe[]> {
   if (!(await getTourismConfig(db)).enabled) return [];
   const where = await doctorGrantWhere(db, doctorUserId, now);
@@ -222,7 +223,7 @@ export async function listTourismRecordsForDoctor(
       },
     },
     orderBy: [{ grantedAt: "desc" }, { id: "desc" }],
-    take: 100,
+    take,
   });
   return rows
     .filter((g) => g.case.patientUserId === g.patientUserId)

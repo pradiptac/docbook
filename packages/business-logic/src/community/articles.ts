@@ -192,12 +192,12 @@ async function ownArticle(db: PrismaClient, doctorId: string, id: string) {
   return a;
 }
 
-export async function listMyArticles(db: PrismaClient, userId: string) {
+export async function listMyArticles(db: PrismaClient, userId: string, take = 100) {
   const d = await doctorOf(db, userId);
   const rows = await db.healthArticle.findMany({
     where: { authorDoctorId: d.id },
     orderBy: { updatedAt: "desc" },
-    take: 100,
+    take,
     select: EDITOR_LIST_SELECT,
   });
   return { verified: d.verificationStatus === "APPROVED" && !d.isDemo, items: rows.map(listItem) };

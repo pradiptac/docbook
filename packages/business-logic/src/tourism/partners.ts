@@ -641,7 +641,7 @@ export async function listTourismPartnersForReview(
         status === "SUBMITTED" ? { submittedAt: "asc" } : { decidedAt: "desc" },
         { id: "asc" },
       ],
-      take: 100,
+      take: 1000,
     }),
     db.tourismPartner.groupBy({ by: ["status"], _count: { _all: true } }),
   ]);

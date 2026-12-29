@@ -14,7 +14,7 @@ async function Content() {
   } catch {
     redirect("/forbidden");
   }
-  const data = await hostEvents(prisma, ctx.me.user.id, "doctor");
+  const data = await hostEvents(prisma, ctx.me.user.id, "doctor", undefined, 1000);
   return (
     <EventsManager
       apiBase="/api/v1/doctors/me/events"

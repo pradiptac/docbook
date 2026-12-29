@@ -4,6 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDateKey } from "@/lib/format-ist";
 import { DateField } from "@/components/forms/date-field";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "date", header: "Date" },
+  { id: "type", header: "Type" },
+  { id: "reason", header: "Reason" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Exception = {
   id: string;
@@ -97,34 +105,33 @@ export function ExceptionsClient({
           {error}
         </p>
       ) : null}
-      <ul className="flex flex-col gap-3">
-        {initialExceptions.length === 0 ? (
-          <li className="text-sm text-muted-foreground">No blocked days.</li>
-        ) : (
-          initialExceptions.map((ex) => (
-            <li
-              key={ex.id}
-              className="uv-panel flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
-            >
-              <div>
-                <p className="font-medium">{formatDateKey(ex.date)}</p>
-                <p className="text-muted-foreground">
-                  {ex.isClosed ? "Closed" : "Partial"}
-                  {ex.reason ? ` · ${ex.reason}` : ""}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="uv-btn-ghost h-9 disabled:opacity-50"
-                disabled={pending}
-                onClick={() => void removeException(ex.id)}
-              >
-                Remove
-              </button>
-            </li>
-          ))
-        )}
-      </ul>
+      <DataList
+        listId="doctor-schedule-exceptions"
+        label="Blocked days"
+        columns={COLUMNS}
+        rows={initialExceptions.map((ex) => ({
+          id: ex.id,
+          cells: {
+            date: { v: formatDateKey(ex.date), sort: ex.date, node: <span className="font-medium">{formatDateKey(ex.date)}</span> },
+            type: { v: ex.isClosed ? "Closed" : "Partial" },
+            reason: { v: ex.reason },
+            actions: {
+              v: null,
+              node: (
+                <button
+                  type="button"
+                  className="uv-btn-ghost h-9 disabled:opacity-50"
+                  disabled={pending}
+                  onClick={() => void removeException(ex.id)}
+                >
+                  Remove
+                </button>
+              ),
+            },
+          },
+        }))}
+        empty={<p className="text-sm text-muted-foreground">No blocked days.</p>}
+      />
     </div>
   );
 }

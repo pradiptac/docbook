@@ -66,7 +66,7 @@ export async function listAdminClinics(
       where,
       skip: opts.skip,
       take: opts.take,
-      orderBy,
+      orderBy: [...orderBy, { id: "asc" }],
       include: {
         branches: {
           where: { isPrimary: true },

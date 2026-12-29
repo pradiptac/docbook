@@ -300,14 +300,14 @@ export type DoctorRefillRow = RefillDto & {
 };
 
 /** Requests addressed to this doctor: open ones first, then the last 60 answered. */
-export async function listDoctorRefills(db: PrismaClient, doctorUserId: string): Promise<DoctorRefillRow[]> {
+export async function listDoctorRefills(db: PrismaClient, doctorUserId: string, take = 60): Promise<DoctorRefillRow[]> {
   const d = await doctorProfileFor(db, doctorUserId);
   const [open, done] = await Promise.all([
     db.refillRequest.findMany({ where: { doctorProfileId: d.id, status: "REQUESTED" }, orderBy: { createdAt: "asc" }, take: 200 }),
     db.refillRequest.findMany({
       where: { doctorProfileId: d.id, status: { not: "REQUESTED" } },
       orderBy: { respondedAt: "desc" },
-      take: 60,
+      take,
     }),
   ]);
   const rows = [...open, ...done];
