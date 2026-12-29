@@ -384,7 +384,7 @@ const CLINIC_NAV: NavGroup[] = [
   },
 ];
 
-const PATIENT_NAV: NavGroup[] = [
+export const PATIENT_NAV: NavGroup[] = [
   {
     label: "Home",
     labelKey: "engage.menuHome",

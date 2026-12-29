@@ -37,10 +37,10 @@ export function ShareControl({ url, title, text }: { url: string; title: string;
   }
 
   const btn =
-    "inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-[13px] font-medium text-foreground/85 transition-colors hover:border-brand/40 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+    "inline-flex min-h-8 items-center gap-1.5 text-sm font-medium text-foreground/85 underline decoration-foreground/35 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand";
 
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label="Share this profile" role="group">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Share this profile" role="group">
       <a
         className={btn}
         href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`}

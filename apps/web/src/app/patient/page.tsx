@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import {
   Activity,
   AlarmClock,
-  BellRing,
   HeartPulse,
   CalendarDays,
   ChevronRight,
@@ -12,14 +11,11 @@ import {
   FileText,
   FlaskConical,
   ShieldPlus,
-  Plane,
-  Syringe,
-  Baby,
-  CalendarHeart,
   Droplet,
   Scale,
   Search,
   Thermometer,
+  MessageCircle,
   Users,
   Wind,
   type LucideIcon,
@@ -66,12 +62,11 @@ import { MomentsCard } from "@/components/engagement/moments-card";
 import { WeekCard } from "@/components/engagement/week-view";
 import { DailyTipCard } from "@/components/engagement/daily-tip-card";
 import { CheckinHomeCard } from "@/components/checkin/checkin-home-card";
-import { HUE_TILE, hueAt, type Hue } from "@/lib/hues";
+import { PatientQuickLinks } from "@/components/patient/patient-quick-links";
+import { HUE_TILE, type Hue } from "@/lib/hues";
 import { visitIsOver } from "@/lib/visit-time";
 
 /** Quick-link tile: icon tile beside the label and hint. */
-const TILE_ROW = "uv-tile flex-row items-center gap-3";
-const TILE_ICON = "inline-flex size-10 shrink-0 items-center justify-center rounded-xl";
 
 /** Health overview: latest own reading per vital, in this order. */
 const VITAL_CARDS: { type: VitalType; icon: LucideIcon; hue: Hue }[] = [
@@ -181,43 +176,9 @@ async function PatientHomeContent() {
     { href: "/patient/prescriptions", label: t("engage.prescriptions"), icon: FileText, hue: "amber" },
     { href: "/patient/health", label: t("engage.healthRecord"), icon: HeartPulse, hue: "mint" },
     { href: "/patient/emergency", label: "Emergency card", icon: ShieldPlus, hue: "peach" },
+    { href: "/patient/consults", label: t("consult.myConsults"), icon: MessageCircle, hue: "rose" },
+    { href: "/patient/family", label: t("engage.family"), icon: Users, hue: "teal" },
   ] as const;
-
-  const quick = [
-    {
-      href: "/patient/family",
-      label: t("patient.members"),
-      hint: t("patient.membersHint"),
-      icon: Users,
-    },
-    {
-      href: "/patient/children",
-      label: "Child health",
-      hint: "Growth chart, milestones, vaccines",
-      icon: Baby,
-    },
-    {
-      href: "/patient/pregnancy",
-      label: "Pregnancy",
-      hint: "Week by week, check-ups, kick counter",
-      icon: CalendarHeart,
-    },
-    {
-      href: "/patient/cycle",
-      label: "Period tracker",
-      hint: "Next period, private by default",
-      icon: Droplet,
-    },
-    {
-      href: "/patient/vaccines",
-      label: t("engage.vaccines"),
-      hint: t("engage.vxTileHint"),
-      icon: Syringe,
-    },
-    ...(tourismOn
-      ? [{ href: "/patient/medical-tourism", label: t("tourism.nav"), hint: t("tourism.homeHint"), icon: Plane }]
-      : []),
-  ];
 
   return (
     <>
@@ -396,6 +357,8 @@ async function PatientHomeContent() {
         </section>
       </div>
 
+      <PatientQuickLinks t={t} tourismOn={tourismOn} />
+
       {today ? <TodayHealthCard data={today} /> : null}
       {isPatient ? <WeekCard /> : null}
       {isPatient ? <CheckinHomeCard userId={ctx.me.user.id} /> : null}
@@ -413,45 +376,6 @@ async function PatientHomeContent() {
         bookAgain={t("engage.bookAgain")}
         lastVisitLabel={(date) => t("engage.lastVisit", { date })}
       />
-
-      <section className="uv-fade-up-delay-2 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {quick.map((item, i) => {
-          const Icon = item.icon;
-          return (
-            <Link key={item.href} href={item.href} className={TILE_ROW}>
-              <span className={`${TILE_ICON} ${HUE_TILE[hueAt(i)]}`}>
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-base font-semibold">{item.label}</span>
-                <span className="text-xs text-muted-foreground">{item.hint}</span>
-              </span>
-            </Link>
-          );
-        })}
-        <Link href="/patient/appointments" className={`${TILE_ROW} col-span-2 sm:col-span-1`}>
-          <span className={`${TILE_ICON} ${HUE_TILE.teal}`}>
-            <CalendarDays className="size-5" aria-hidden />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-base font-semibold">{t("patient.visits")}</span>
-            <span className="text-xs text-muted-foreground">
-              {t("patient.visitsHint")}
-            </span>
-          </span>
-        </Link>
-        <Link href="/patient/waitlist" className={`${TILE_ROW} col-span-2 sm:col-span-1`}>
-          <span className={`${TILE_ICON} ${HUE_TILE.amber}`}>
-            <BellRing className="size-5" aria-hidden />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-base font-semibold">Waitlist</span>
-            <span className="text-xs text-muted-foreground">
-              Alerts when a slot opens
-            </span>
-          </span>
-        </Link>
-      </section>
     </>
   );
 }

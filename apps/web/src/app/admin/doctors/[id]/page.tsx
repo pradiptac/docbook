@@ -276,7 +276,7 @@ async function Content({
 
       <nav
         aria-label="Doctor sections"
-        className="uv-fade-up-delay mt-6 flex gap-1 overflow-x-auto border-b border-border"
+        className="uv-fade-up-delay mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border"
       >
         {TABS.map((t) => {
           const look = TAB_LOOK[t];

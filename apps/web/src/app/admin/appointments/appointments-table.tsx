@@ -135,7 +135,7 @@ export function AdminAppointmentsTable({
       <div
         role="tablist"
         aria-label="Appointment views"
-        className="flex gap-1 overflow-x-auto border-b border-border"
+        className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border"
       >
         {VIEW_TABS.map((tab) => {
           const selected = activeView === tab.id;

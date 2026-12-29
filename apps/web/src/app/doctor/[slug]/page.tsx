@@ -1,17 +1,18 @@
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { ViewBeacon } from "@/components/engagement/view-beacon";
 import { followOldSlug } from "@/lib/slug-redirect";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { BadgeCheck, Building2, CalendarClock, Clock3, GraduationCap, House, Languages, MapPin, MessageSquareText, Video } from "lucide-react";
+import { Clock3, MessageSquareText, Star } from "lucide-react";
 import { SaveDoctorButton } from "@/components/engagement/save-doctor-button";
 import { prisma } from "@docbook/database";
 import { ProfileBlocks } from "@/components/cms/profile-blocks";
 import {
   PROMO_TEMPLATES,
   findNextAvailableSlot,
+  listAvailableSlots,
   DOCTOR_TEMPLATE_SLUG,
   getPublicDoctorBySlug,
   listDoctorReviews,
@@ -31,26 +32,22 @@ import { JsonLdScript } from "@/components/seo/json-ld";
 import { absoluteUrl, physicianJsonLd } from "@/lib/structured-data";
 import { ShareControl } from "@/components/profile/share-control";
 import {
-  AtAGlance,
   CareerTimeline,
   MembershipsAndAwards,
   ProfileFaq,
   SimilarDoctors,
 } from "@/components/profile/profile-extras";
 import { getCurrentUserContext } from "@/lib/session";
-import { formatPublicFee, formatIstDateTime, initialsOf } from "@/lib/format-ist";
+import { formatPublicFee, formatIstDateTime, initialsOf, nextIstDateKeys } from "@/lib/format-ist";
 import { loadPlatformBranding } from "@/lib/platform-branding";
 import { AppHeader } from "@/components/layout/app-header";
 import { SiteHeader } from "@/components/layout/site-header";
 import {
   ProfileAvatar,
-  ProfileBadge,
   ProfileSection,
-  RatingInline,
-  ReviewList,
   StickyBookBar,
-  bookButtonClass,
 } from "@/components/profile/profile-parts";
+import { DoctorBooking, type BookingDay, type BookingWhere } from "@/components/profile/doctor-booking";
 import { ReportReviewButton } from "./report-review-button";
 import { PublicThankYous } from "@/components/thanks/public-thank-yous";
 import { PromoGallery } from "./promo-gallery";
@@ -172,76 +169,14 @@ async function Content({ params, searchParams }: Props) {
     ? `/api/v1/doctors/${encodeURIComponent(doctor.slug)}/photo`
     : null;
 
-  const bookingCard = (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted-foreground">Consultation fee</p>
-          <p className="text-2xl font-semibold tracking-[-0.02em] text-foreground">
-            {fee ?? "On request"}
-          </p>
-        </div>
-        {doctor.offersTelemedicine ? (
-          <ProfileBadge>
-            <Video className="size-3.5" aria-hidden />
-            Video consult
-          </ProfileBadge>
-        ) : null}
-      </div>
-      {homeVisitAreas ? (
-        <p className="flex items-center gap-2 rounded-xl bg-hue-peach-soft px-3.5 py-2.5 text-sm text-foreground">
-          <House className="size-4 shrink-0 text-hue-peach" aria-hidden />
-          <span>
-            Home visits in {homeVisitAreas} area{homeVisitAreas === 1 ? "" : "s"}
-            {homeVisitFee ? <span className="text-foreground/75"> · {homeVisitFee}</span> : null}
-          </span>
-        </p>
-      ) : null}
-      <div className="flex items-start gap-3 rounded-xl bg-brand-soft p-3.5">
-        <CalendarClock className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
-        <div>
-          <p className="text-sm font-semibold text-brand-ink">
-            {nextLabel ? "Next available" : "Availability"}
-          </p>
-          <p className="text-sm text-foreground/85">
-            {nextLabel ?? "Pick a day to see open times"}
-          </p>
-        </div>
-      </div>
-      <Link href={bookHref} className={`${bookButtonClass} w-full`}>
-        Book appointment
-      </Link>
-      {opinion ? (
-        <Link
-          href={`/patient/opinions?doctor=${doctor.id}`}
-          className="flex items-center gap-3 rounded-xl bg-hue-lavender-soft px-3.5 py-2.5 text-sm transition-colors hover:bg-hue-lavender-soft/70"
-        >
-          <MessageSquareText className="size-4 shrink-0 text-hue-lavender" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium text-foreground">Ask for a written second opinion</span>
-            <span className="block text-xs text-foreground/75">
-              Share your reports · reply within {opinion.replyHours} hours · ₹{(opinion.feePaise / 100).toLocaleString("en-IN")}
-            </span>
-          </span>
-        </Link>
-      ) : null}
-      <p className="text-center text-xs text-muted-foreground">
-        Free for patients. Times shown in IST.
-      </p>
-    </div>
-  );
-
-  const reviewItems = reviews.results.slice(0, 5).map((r) => {
-    const dto = toReviewDto(r);
-    return {
-      id: dto.id,
-      rating: dto.rating,
-      patientName: dto.patient.name,
-      comment: dto.comment,
-      replyText: r.replyText,
-      replyFrom: name,
-    };
+  const bookable = places.filter((p) => p.bookable);
+  const where = bookingChoices(bookable, {
+    video: doctor.offersTelemedicine,
+    feePaise: doctor.consultationFeePaise,
+    homeVisit: homeVisitAreas > 0 ? { feePaise: doctor.homeVisitFeePaise ?? doctor.consultationFeePaise } : null,
   });
+  const days = where.length > 0 ? await comingDays(doctor.slug, where[0]) : [];
+  const reviewItems = reviews.results.slice(0, 6).map((r) => ({ ...toReviewDto(r), replyText: r.replyText }));
 
   const profilePath = `/doctor/${doctor.slug}`;
   const structured = physicianJsonLd({
@@ -266,120 +201,143 @@ async function Content({ params, searchParams }: Props) {
     faqs: extras.faqs,
   });
 
+  const about = (
+    <div className="flex flex-col gap-6 text-sm leading-relaxed text-foreground/80">
+      <section>
+        <h2 className="mb-1.5 font-sans text-[15px] font-semibold text-foreground">About</h2>
+        <p className="text-pretty">
+          {doctor.bio?.trim() || `${name} practises ${specialityLabel.toLowerCase()} and accepts bookings through ${branding.platformName}.`}
+        </p>
+      </section>
+      {doctor.languages.length > 0 ? (
+        <section>
+          <h2 className="mb-1.5 font-sans text-[15px] font-semibold text-foreground">Speaks</h2>
+          <p>{doctor.languages.join(", ")}</p>
+        </section>
+      ) : null}
+      {doctor.qualifications.length > 0 ? (
+        <section>
+          <h2 className="mb-1.5 font-sans text-[15px] font-semibold text-foreground">Qualifications</h2>
+          <ul className="flex flex-col gap-1.5">
+            {doctor.qualifications.map((q) => (
+              <li key={q.id}>{[q.degree, [q.institution, q.year].filter(Boolean).join(", ")].filter(Boolean).join(", ")}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {homeVisitAreas ? (
+        <section>
+          <h2 className="mb-1.5 font-sans text-[15px] font-semibold text-foreground">Home visits</h2>
+          <p>
+            In {homeVisitAreas} area{homeVisitAreas === 1 ? "" : "s"}
+            {homeVisitFee ? `, ${homeVisitFee}` : ""}
+          </p>
+        </section>
+      ) : null}
+    </div>
+  );
+
   return (
-    <div
-      className={`mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-16 ${
-        heroStyle === "editorial" ? "rounded-3xl bg-cream px-4 sm:px-6" : ""
-      } ${heroStyle === "compact" ? "max-w-3xl" : ""}`}
-      data-landing-template={template?.key ?? "doctor-classic"}
-    >
+    <div className="flex flex-1 flex-col bg-card dark:bg-background" data-landing-template={template?.key ?? "doctor-classic"}>
       <ViewBeacon kind="doctor" slug={doctor.slug} />
       {doctor.isDemo ? null : <JsonLdScript data={structured} />}
       <div
-        className={`grid items-start gap-6 lg:gap-8 ${
-          heroStyle === "split"
-            ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
-            : "lg:grid-cols-[minmax(0,1fr)_340px]"
-        }`}
+        className="db-doc grid flex-1 pb-28 lg:pb-0"
+        style={{ "--doc-panel": heroStyle === "split" ? "26rem" : heroStyle === "compact" ? "17rem" : "20rem" } as CSSProperties}
       >
-        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
-          <header className="uv-fade-up flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-start sm:p-6">
-            <ProfileAvatar initials={initialsOf(name)} photoUrl={photoUrl} />
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <div className="flex items-start justify-between gap-3">
-                <h1 className="font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[29px]">
+        <aside className={`db-doc-panel px-4 py-6 sm:px-6 lg:py-10 ${heroStyle === "editorial" ? "bg-cream" : "bg-brand-soft"}`}>
+          <div className="flex flex-col gap-6 lg:sticky lg:top-24">
+            <header className="uv-fade-up flex items-start gap-4 lg:flex-col">
+              <ProfileAvatar initials={initialsOf(name)} photoUrl={photoUrl} square solid />
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <h1 className="font-sans text-2xl leading-tight font-semibold tracking-[-0.03em] text-balance text-foreground lg:text-[32px]">
                   {name}
                 </h1>
-                {isOwner ? null : <SaveDoctorButton slug={doctor.slug} />}
-              </div>
-              {runningLate ? (
-                <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-info-soft px-3 py-1 text-xs font-medium text-info ring-1 ring-info/20">
-                  <Clock3 className="size-3.5" aria-hidden />
-                  Running about {runningLate} min late today
+                <p className="text-[15px] text-foreground/85">{specialityLabel}</p>
+                <p className="text-sm text-foreground/80">
+                  Verified{doctor.yearsExperience != null ? `, with ${doctor.yearsExperience}+ years of experience` : ""}
                 </p>
-              ) : null}
-              <p className="text-[15px] text-foreground/75">{specialityLabel}</p>
-              <div className="flex flex-wrap gap-2">
-                <ProfileBadge tone="brand">
-                  <BadgeCheck className="size-3.5" aria-hidden />
-                  Verified
-                </ProfileBadge>
-                {doctor.yearsExperience != null ? (
-                  <ProfileBadge>{doctor.yearsExperience}+ yrs experience</ProfileBadge>
+                {reviews.count > 0 && reviews.averageRating != null ? (
+                  <p className="flex items-center gap-1 text-sm text-foreground/80">
+                    <Star className="size-3.5 fill-hue-amber text-hue-amber" aria-hidden />
+                    <span className="font-semibold text-hue-amber">{reviews.averageRating.toFixed(1)}</span> from {reviews.count} review
+                    {reviews.count === 1 ? "" : "s"}
+                  </p>
                 ) : null}
-                {doctor.offersTelemedicine ? (
-                  <ProfileBadge>
-                    <Video className="size-3.5" aria-hidden />
-                    Video consult
-                  </ProfileBadge>
-                ) : null}
-                {homeVisitAreas ? (
-                  <ProfileBadge>
-                    <House className="size-3.5 text-hue-peach" aria-hidden />
-                    Home visits in {homeVisitAreas} area{homeVisitAreas === 1 ? "" : "s"}
-                  </ProfileBadge>
+                {runningLate ? (
+                  <p className="flex items-center gap-1.5 text-sm font-medium text-info">
+                    <Clock3 className="size-4" aria-hidden />
+                    Running about {runningLate} min late today
+                  </p>
                 ) : null}
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                <RatingInline average={reviews.averageRating} count={reviews.count} />
-                {fee ? (
-                  <span className="text-sm text-foreground/75">
-                    <span className="font-semibold text-foreground">{fee}</span>{fee === "Free" ? " consultation" : " fee"}
-                  </span>
-                ) : null}
-                {primary ? (
-                  <span className="inline-flex items-center gap-1 text-sm text-foreground/75">
-                    <MapPin className="size-3.5" aria-hidden />
-                    {primary.city}
-                  </span>
-                ) : null}
-              </div>
-              <div className="mt-2">
-                <ShareControl
-                  url={absoluteUrl(profilePath)}
-                  title={name}
-                  text={`${name}, ${specialityLabel}${primary ? ` in ${primary.city}` : ""}. Book on ${branding.platformName}:`}
-                />
-              </div>
+            </header>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 [&>div]:contents">
+              {isOwner ? null : <SaveDoctorButton slug={doctor.slug} />}
+              <ShareControl
+                url={absoluteUrl(profilePath)}
+                title={name}
+                text={`${name}, ${specialityLabel}${primary ? ` in ${primary.city}` : ""}. Book on ${branding.platformName}:`}
+              />
             </div>
-          </header>
+            <div className="hidden lg:block">{about}</div>
+          </div>
+        </aside>
 
-          <AtAGlance
-            yearsExperience={doctor.yearsExperience}
-            video={doctor.offersTelemedicine}
-            inClinic={doctor.locations.length > 0}
-            feePaise={doctor.consultationFeePaise}
-            languages={doctor.languages}
-          />
-
-          <div className="lg:hidden">{bookingCard}</div>
-
-          <ProfileSection title="About">
-            <p className="text-pretty text-[15px] leading-relaxed text-foreground/75">
-              {doctor.bio?.trim() ||
-                `${name} practises ${specialityLabel.toLowerCase()} and accepts bookings through ${branding.platformName}.`}
-            </p>
-            {doctor.languages.length > 0 ? (
-              <p className="mt-4 flex items-center gap-2 text-sm text-foreground/75">
-                <Languages className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                Speaks {doctor.languages.join(", ")}
-              </p>
+        <div className="db-doc-main flex min-w-0 flex-col gap-10 px-4 py-6 sm:px-6 lg:gap-12 lg:py-10 lg:pl-12">
+          <div className="flex flex-col gap-5">
+            {where.length > 0 ? (
+              <DoctorBooking slug={doctor.slug} where={where} initialDays={days} nextLabel={nextLabel} />
+            ) : (
+              <section id="book" className="flex flex-col items-start gap-3">
+                <h2 className="font-sans text-2xl font-semibold tracking-[-0.02em]">Book a consultation</h2>
+                <p className="text-sm text-foreground/75">This doctor has not opened online booking yet.</p>
+              </section>
+            )}
+            {opinion ? (
+              <Link
+                href={`/patient/opinions?doctor=${doctor.id}`}
+                className="flex w-fit items-center gap-3 rounded-xl bg-hue-lavender-soft px-4 py-2.5 text-sm transition-colors hover:bg-hue-lavender-soft/70"
+              >
+                <MessageSquareText className="size-4 shrink-0 text-hue-lavender" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block font-medium text-foreground">Ask for a written second opinion</span>
+                  <span className="block text-xs text-foreground/75">
+                    Share your reports · reply within {opinion.replyHours} hours · ₹{(opinion.feePaise / 100).toLocaleString("en-IN")}
+                  </span>
+                </span>
+              </Link>
             ) : null}
+          </div>
+
+          <div className="lg:hidden">{about}</div>
+
+          <ProfileSection title="Where to visit">
+            {places.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Location shared at booking.</p>
+            ) : (
+              <PlacesList places={places} doctorSlug={doctor.slug} />
+            )}
           </ProfileSection>
 
-          {doctor.qualifications.length > 0 ? (
-            <ProfileSection title="Qualifications">
-              <ul className="flex flex-col gap-3">
-                {doctor.qualifications.map((q) => (
-                  <li key={q.id} className="flex items-start gap-3">
-                    <GraduationCap className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <span className="text-[15px] text-foreground/85">
-                      <span className="font-semibold text-foreground">{q.degree}</span>
-                      <span className="block text-sm text-muted-foreground">
-                        {q.institution}
-                        {q.year ? `, ${q.year}` : ""}
-                      </span>
-                    </span>
+          {reviewItems.length > 0 ? (
+            <ProfileSection title="Patient reviews">
+              <ul className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+                {reviewItems.map((r) => (
+                  <li key={r.id} className="flex flex-col items-start gap-1 text-sm">
+                    <p className="font-semibold text-foreground">{r.patient.name}</p>
+                    <p className="flex items-center gap-1 text-foreground/80">
+                      <Star className="size-3.5 fill-hue-amber text-hue-amber" aria-hidden />
+                      <span className="font-semibold text-hue-amber">{r.rating}</span> out of 5
+                    </p>
+                    {r.comment ? <p className="leading-relaxed text-foreground/85">{r.comment}</p> : null}
+                    {r.replyText ? (
+                      <div className="mt-1 rounded-xl bg-brand-soft px-3.5 py-2.5">
+                        <p className="text-xs font-semibold text-brand-ink">Reply from {name}</p>
+                        <p className="mt-0.5 leading-relaxed text-foreground/80">{r.replyText}</p>
+                      </div>
+                    ) : null}
+                    <ReportReviewButton reviewId={r.id} kind="doctor" />
                   </li>
                 ))}
               </ul>
@@ -394,26 +352,6 @@ async function Content({ params, searchParams }: Props) {
 
           <CareerTimeline extras={extras} />
           <MembershipsAndAwards extras={extras} />
-
-          <ProfileSection title={places.length > 1 ? `Where to visit · ${places.length} places` : "Where to visit"}>
-            {places.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Location shared at booking.</p>
-            ) : (
-              <PlacesList places={places} doctorSlug={doctor.slug} />
-            )}
-          </ProfileSection>
-
-          {reviewItems.length > 0 ? (
-            <ProfileSection title="Patient reviews">
-              <div className="mb-4">
-                <RatingInline average={reviews.averageRating} count={reviews.count} />
-              </div>
-              <ReviewList
-                reviews={reviewItems}
-                renderReport={(id) => <ReportReviewButton reviewId={id} kind="doctor" />}
-              />
-            </ProfileSection>
-          ) : null}
 
           {thanks ? <PublicThankYous count={thanks.count} notes={thanks.notes} /> : null}
 
@@ -437,17 +375,13 @@ async function Content({ params, searchParams }: Props) {
               />
             </div>
           ) : null}
+
+          <ProfileBlocks
+            templateSlug={DOCTOR_TEMPLATE_SLUG}
+            vars={{ doctor: name, city: primary?.city ?? "", speciality: specialityLabel }}
+          />
         </div>
-
-        <aside className="sticky top-24 hidden lg:block" aria-label="Book an appointment">
-          {bookingCard}
-        </aside>
       </div>
-
-      <ProfileBlocks
-        templateSlug={DOCTOR_TEMPLATE_SLUG}
-        vars={{ doctor: name, city: primary?.city ?? "", speciality: specialityLabel }}
-      />
 
       <StickyBookBar
         primary={fee ?? "Fee on request"}
@@ -456,6 +390,38 @@ async function Content({ params, searchParams }: Props) {
         label="Book"
       />
     </div>
+  );
+}
+
+const STRIP_DAYS = 7;
+
+/** The "Where" choices: each bookable place, then video and home visits when offered. */
+function bookingChoices(
+  places: DoctorPlace[],
+  extra: { video: boolean; feePaise: number | null; homeVisit: { feePaise: number | null } | null },
+): BookingWhere[] {
+  const labels = places.map((p) => `${p.clinic?.name ?? "Chamber"}, ${p.city}`);
+  const out: BookingWhere[] = places.map((p, i) => ({
+    key: `${p.kind}-${p.id}`,
+    // Two places that read the same get their own names.
+    label: labels.filter((l) => l === labels[i]).length > 1 ? `${p.name}, ${p.city}` : labels[i],
+    query: p.kind === "chamber" ? { locationId: p.id } : { associationId: p.id },
+    feePaise: p.feePaise,
+  }));
+  const first = out[0];
+  if (!first) return [];
+  if (extra.video) out.push({ ...first, key: "video", label: "Video consult", modality: "TELEMEDICINE" });
+  if (extra.homeVisit) out.push({ ...first, key: "home", label: "Home visit", modality: "HOME_VISIT", feePaise: extra.homeVisit.feePaise });
+  return out;
+}
+
+/** Free times at one place for the next few days. A place without hours gives empty days. */
+async function comingDays(slug: string, where: BookingWhere): Promise<BookingDay[]> {
+  return Promise.all(
+    nextIstDateKeys(STRIP_DAYS).map(async (date) => {
+      const res = await listAvailableSlots(prisma, { doctorSlug: slug, date, ...where.query }).catch(() => null);
+      return { date, slots: (res?.slots ?? []).map((s) => ({ startsAt: s.startsAt, feePaise: s.feePaise })) };
+    }),
   );
 }
 
@@ -492,81 +458,52 @@ export default async function PublicDoctorPage({
   );
 }
 
-/** Own chambers and linked clinics, each with its address, hours, fee and a booking link. */
+/** Own chambers and linked clinics, each with its address, hours, fee and links. */
 function PlacesList({ places, doctorSlug }: { places: DoctorPlace[]; doctorSlug: string }) {
+  const link = "inline-flex min-h-8 items-center text-sm font-semibold text-brand underline underline-offset-4 hover:decoration-2";
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="-my-4 divide-y divide-border">
       {places.map((p) => {
         const fee = formatPublicFee(p.feePaise);
         const bookHref = `/book/${doctorSlug}?${p.kind === "chamber" ? "locationId" : "associationId"}=${encodeURIComponent(p.id)}`;
+        const branch = p.clinic && p.name !== p.clinic.name ? `${p.name}, ` : "";
         return (
-          <li key={`${p.kind}-${p.id}`} className="flex gap-3 rounded-2xl border border-border/70 p-4">
-            <span
-              aria-hidden
-              className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${
-                p.kind === "chamber" ? "bg-hue-teal-soft text-hue-teal" : "bg-hue-sky-soft text-hue-sky"
-              }`}
-            >
-              {p.kind === "chamber" ? <House className="size-5" /> : <Building2 className="size-5" />}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="text-[15px] font-semibold text-foreground">
-                  {p.clinic ? (
-                    <Link href={`/clinic/${p.clinic.slug}`} className="hover:underline">
-                      {p.clinic.name}
-                    </Link>
-                  ) : (
-                    p.name
-                  )}
-                </p>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    p.kind === "chamber" ? "bg-hue-teal-soft text-hue-teal" : "bg-hue-sky-soft text-hue-sky"
-                  }`}
-                >
-                  {p.kind === "chamber" ? "Own chamber" : "Clinic"}
-                </span>
-              </div>
-              {p.clinic && p.name !== p.clinic.name ? (
-                <p className="mt-0.5 text-sm text-muted-foreground">{p.name}</p>
-              ) : null}
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          <li
+            key={`${p.kind}-${p.id}`}
+            className="grid gap-x-6 gap-y-2 py-4 text-sm sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto]"
+          >
+            <div className="min-w-0">
+              <p className="font-semibold text-foreground">
+                {p.clinic ? (
+                  <Link href={`/clinic/${p.clinic.slug}`} className="hover:underline">
+                    {p.clinic.name}
+                  </Link>
+                ) : (
+                  p.name
+                )}
+              </p>
+              <p className="mt-0.5 leading-relaxed text-foreground/80">
+                {branch}
                 {p.addressLine1}
                 {p.addressLine2 ? `, ${p.addressLine2}` : ""}, {p.city}, {p.state} {p.pinCode}
               </p>
-              {p.hours || fee ? (
-                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground">
-                  {p.hours ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock3 className="size-4 text-hue-amber" aria-hidden />
-                      {p.hours}
-                    </span>
-                  ) : null}
-                  {fee ? <span className="text-muted-foreground">Fee {fee}</span> : null}
-                </p>
+            </div>
+            <div className="leading-relaxed text-foreground/80">
+              {p.hours ? <p>{p.hours}</p> : null}
+              {fee ? <p>{fee}</p> : null}
+            </div>
+            <div className="flex flex-wrap items-start gap-x-4">
+              {p.bookable ? (
+                <Link href={bookHref} className={link}>
+                  Book here
+                </Link>
               ) : null}
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
-                {p.bookable ? (
-                  <Link
-                    href={bookHref}
-                    className="inline-flex min-h-10 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline"
-                  >
-                    Book here
-                  </Link>
-                ) : null}
-                {p.mapsUrl ? (
-                  <a
-                    href={p.mapsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-brand underline-offset-4 hover:underline"
-                  >
-                    <MapPin className="size-4" aria-hidden />
-                    Get directions
-                  </a>
-                ) : null}
-              </div>
+              {p.mapsUrl ? (
+                <a href={p.mapsUrl} target="_blank" rel="noreferrer" className={link}>
+                  Get directions
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : null}
             </div>
           </li>
         );

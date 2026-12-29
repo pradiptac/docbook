@@ -259,7 +259,7 @@ async function Content({
 
       <nav
         aria-label="Clinic sections"
-        className="uv-fade-up-delay flex gap-1 overflow-x-auto border-b border-border pb-px"
+        className="uv-fade-up-delay flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border pb-px"
       >
         {TABS.map((t) => {
           const look = TAB_LOOK[t];
