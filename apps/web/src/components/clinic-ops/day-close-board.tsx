@@ -15,6 +15,29 @@ import {
 import type { cashDay } from "@docbook/business-logic";
 import { formatDateTime, formatIstTime } from "@/lib/format-ist";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const VISIT_COLUMNS: DataListColumn[] = [
+  { id: "time", header: "Time" },
+  { id: "token", header: "Token", align: "right" },
+  { id: "patient", header: "Patient" },
+  { id: "doctor", header: "Doctor" },
+  { id: "status", header: "Status" },
+  { id: "fee", header: "Fee (₹)", align: "right" },
+  { id: "paid", header: "Payment" },
+  { id: "desk", header: "Paid at desk (₹)", align: "right" },
+  { id: "actions", header: "Record payment", actions: true },
+];
+
+const ENTRY_COLUMNS: DataListColumn[] = [
+  { id: "who", header: "Who paid" },
+  { id: "amount", header: "Amount (₹)", align: "right" },
+  { id: "method", header: "Method" },
+  { id: "by", header: "Recorded by" },
+  { id: "time", header: "Time" },
+  { id: "state", header: "Status" },
+  { id: "actions", header: "Remove", actions: true },
+];
 
 type Day = Awaited<ReturnType<typeof cashDay>>;
 const rs = (p: number) =>
@@ -169,6 +192,47 @@ export function DayCloseBoard({ day }: { day: Day }) {
       (v.feePaise ?? 0) > 0,
   ).length;
 
+  const recordButton = (v: Day["visits"][number]) => (
+    day.canRecord && !v.paidOnline ? (
+      <button
+        type="button"
+        className="uv-btn-ghost inline-flex h-8 items-center gap-1 px-2.5 text-xs"
+        onClick={() => setOpen(open === v.id ? null : v.id)}
+      >
+        <Plus className="size-3.5" aria-hidden />
+        Record payment
+      </button>
+    ) : null
+  );
+  const removeButton = (e: Day["entries"][number], who: string) => (
+    day.canRecord && !e.voided ? (
+      <button
+        type="button"
+        className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        aria-label={`Remove ${rs(e.amountPaise)} from ${who}`}
+        onClick={async () => {
+          if (
+            !(await confirm({
+              title: "Remove this entry?",
+              description: "It stays on record as removed.",
+              confirmLabel: "Remove",
+              destructive: true,
+            }))
+          )
+            return;
+          done(
+            await send(
+              `/api/v1/clinics/me/desk-payments/${e.id}`,
+              "DELETE",
+            ),
+          );
+        }}
+      >
+        <Trash2 className="size-4" aria-hidden />
+      </button>
+    ) : null
+  );
+
   return (
     <div className="flex flex-col gap-4">
       {dialog}
@@ -255,54 +319,54 @@ export function DayCloseBoard({ day }: { day: Day }) {
           ) : null}
         </div>
         {day.visits.length ? (
-          <ul className="flex flex-col gap-2">
-            {day.visits.map((v) => (
-              <li key={v.id} className="uv-panel flex flex-col gap-2 p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="w-14 text-xs tabular-nums text-muted-foreground">
-                    {formatIstTime(v.time)}
-                  </span>
-                  <span className="flex min-w-40 flex-1 flex-col">
-                    <span className="text-sm font-medium">
-                      {v.token ? `#${v.token} · ` : ""}
-                      {v.patient}
+          <DataList
+            listId="clinic-day-visits"
+            label="Visits"
+            columns={VISIT_COLUMNS}
+            cardsClassName="flex flex-col gap-2"
+            rows={day.visits.map((v) => ({
+              id: v.id,
+              cells: {
+                time: { v: formatIstTime(v.time), sort: v.time },
+                token: { v: v.token },
+                patient: { v: v.patient },
+                doctor: { v: v.doctor },
+                status: { v: v.status.replace(/_/g, " ").toLowerCase() },
+                fee: { v: v.feePaise ? v.feePaise / 100 : null, node: v.feePaise ? rs(v.feePaise) : undefined },
+                paid: { v: v.paidOnline ? "Paid online" : v.paidDeskPaise ? "Paid at desk" : "Not marked paid" },
+                desk: { v: v.paidDeskPaise ? v.paidDeskPaise / 100 : null, node: v.paidDeskPaise ? rs(v.paidDeskPaise) : undefined },
+                actions: { v: null, node: recordButton(v) },
+              },
+              detail: open === v.id ? <RecordRow visitId={v.id} defaultPaise={v.feePaise} onDone={done} /> : undefined,
+              card: (
+                <div className="uv-panel flex flex-col gap-2 p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="w-14 text-xs tabular-nums text-muted-foreground">{formatIstTime(v.time)}</span>
+                    <span className="flex min-w-40 flex-1 flex-col">
+                      <span className="text-sm font-medium">
+                        {v.token ? `#${v.token} · ` : ""}
+                        {v.patient}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {v.doctor} · {v.status.replace(/_/g, " ").toLowerCase()}
+                        {v.feePaise ? ` · fee ${rs(v.feePaise)}` : ""}
+                      </span>
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {v.doctor} · {v.status.replace(/_/g, " ").toLowerCase()}
-                      {v.feePaise ? ` · fee ${rs(v.feePaise)}` : ""}
-                    </span>
-                  </span>
-                  {v.paidOnline ? (
-                    <span className="rounded-full bg-hue-peach-soft px-2 py-0.5 text-xs font-medium text-hue-peach">
-                      Paid online
-                    </span>
-                  ) : null}
-                  {v.paidDeskPaise ? (
-                    <span className="rounded-full bg-hue-mint-soft px-2 py-0.5 text-xs font-medium text-hue-mint">
-                      {rs(v.paidDeskPaise)} at desk
-                    </span>
-                  ) : null}
-                  {day.canRecord && !v.paidOnline ? (
-                    <button
-                      type="button"
-                      className="uv-btn-ghost inline-flex h-8 items-center gap-1 px-2.5 text-xs"
-                      onClick={() => setOpen(open === v.id ? null : v.id)}
-                    >
-                      <Plus className="size-3.5" aria-hidden />
-                      Record payment
-                    </button>
-                  ) : null}
+                    {v.paidOnline ? (
+                      <span className="rounded-full bg-hue-peach-soft px-2 py-0.5 text-xs font-medium text-hue-peach">Paid online</span>
+                    ) : null}
+                    {v.paidDeskPaise ? (
+                      <span className="rounded-full bg-hue-mint-soft px-2 py-0.5 text-xs font-medium text-hue-mint">
+                        {rs(v.paidDeskPaise)} at desk
+                      </span>
+                    ) : null}
+                    {recordButton(v)}
+                  </div>
+                  {open === v.id ? <RecordRow visitId={v.id} defaultPaise={v.feePaise} onDone={done} /> : null}
                 </div>
-                {open === v.id ? (
-                  <RecordRow
-                    visitId={v.id}
-                    defaultPaise={v.feePaise}
-                    onDone={done}
-                  />
-                ) : null}
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         ) : (
           <p className="uv-panel p-4 text-sm text-muted-foreground">
             No visits on this day.
@@ -331,63 +395,45 @@ export function DayCloseBoard({ day }: { day: Day }) {
           <h2 id="entries-h" className="text-sm font-semibold">
             Desk entries
           </h2>
-          <ul className="uv-panel divide-y divide-border">
-            {day.entries.map((e) => {
+          <DataList
+            listId="clinic-desk-entries"
+            label="Desk entries"
+            columns={ENTRY_COLUMNS}
+            cardsClassName="flex flex-col divide-y divide-border"
+            rows={day.entries.map((e) => {
               const M = METHOD[e.method as Method];
-              const who =
-                e.label ??
-                day.visits.find((v) => v.id === e.appointmentId)?.patient ??
-                "Visit";
-              return (
-                <li
-                  key={e.id}
-                  className={`flex items-center gap-3 px-3 py-2 text-sm ${e.voided ? "opacity-50" : ""}`}
-                >
-                  <M.Icon
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden
-                  />
-                  <span className="min-w-0 flex-1 truncate">
-                    {who} ·{" "}
-                    <span className="text-muted-foreground">
-                      {e.by}, {formatIstTime(e.at)}
+              const who = e.label ?? day.visits.find((v) => v.id === e.appointmentId)?.patient ?? "Visit";
+              return {
+                id: e.id,
+                cells: {
+                  who: { v: who },
+                  amount: {
+                    v: e.amountPaise / 100,
+                    node: <span className={e.voided ? "line-through" : "font-medium"}>{rs(e.amountPaise)}</span>,
+                  },
+                  method: { v: M.label },
+                  by: { v: e.by },
+                  time: { v: formatIstTime(e.at), sort: e.at },
+                  state: { v: e.voided ? "Removed" : "Recorded" },
+                  actions: { v: null, node: removeButton(e, who) },
+                },
+                card: (
+                  <div className={`flex items-center gap-3 px-3 py-2 text-sm ${e.voided ? "opacity-50" : ""}`}>
+                    <M.Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">
+                      {who} ·{" "}
+                      <span className="text-muted-foreground">
+                        {e.by}, {formatIstTime(e.at)}
+                      </span>
                     </span>
-                  </span>
-                  <span
-                    className={`tabular-nums ${e.voided ? "line-through" : "font-medium"}`}
-                  >
-                    {rs(e.amountPaise)}
-                  </span>
-                  {day.canRecord && !e.voided ? (
-                    <button
-                      type="button"
-                      className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      aria-label={`Remove ${rs(e.amountPaise)} from ${who}`}
-                      onClick={async () => {
-                        if (
-                          !(await confirm({
-                            title: "Remove this entry?",
-                            description: "It stays on record as removed.",
-                            confirmLabel: "Remove",
-                            destructive: true,
-                          }))
-                        )
-                          return;
-                        done(
-                          await send(
-                            `/api/v1/clinics/me/desk-payments/${e.id}`,
-                            "DELETE",
-                          ),
-                        );
-                      }}
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </button>
-                  ) : null}
-                </li>
-              );
+                    <span className={`tabular-nums ${e.voided ? "line-through" : "font-medium"}`}>{rs(e.amountPaise)}</span>
+                    {removeButton(e, who)}
+                  </div>
+                ),
+              };
             })}
-          </ul>
+            className="uv-panel p-3"
+          />
         </section>
       ) : null}
 

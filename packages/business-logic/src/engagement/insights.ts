@@ -396,7 +396,7 @@ export const patientKeyOf = (patientUserId: string, familyMemberId: string | nul
 export async function listMyPatients(
   db: PrismaClient,
   userId: string,
-  options: { q?: string; filter?: MyPatientFilter; tag?: string | null } = {},
+  options: { q?: string; filter?: MyPatientFilter; tag?: string | null; take?: number } = {},
   now = new Date(),
 ): Promise<{
   patients: MyPatient[];
@@ -514,7 +514,7 @@ export async function listMyPatients(
       (y.lastVisit ?? "").localeCompare(x.lastVisit ?? ""),
   );
   return {
-    patients: list.slice(0, 500),
+    patients: list.slice(0, options.take ?? 500),
     counts,
     tags: [...tagCounts.entries()]
       .map(([tag, count]) => ({ tag, count }))
@@ -527,7 +527,7 @@ export async function listMyPatients(
  * and the visits with this doctor, with the doctor's own notes. Only opens for
  * a patient who has a real booking or visit with this doctor.
  */
-export async function getMyPatient(db: PrismaClient, userId: string, key: string, now = new Date()) {
+export async function getMyPatient(db: PrismaClient, userId: string, key: string, now = new Date(), take = 100) {
   const d = await doctorFor(db, userId);
   const [patientUserId, familyRaw] = key.split(":");
   if (!patientUserId) throw new AuthorizationError("NOT_FOUND", "Patient not found.", 404);
@@ -540,7 +540,7 @@ export async function getMyPatient(db: PrismaClient, userId: string, key: string
       status: { notIn: ["HELD", "EXPIRED"] },
     },
     orderBy: { startsAt: "desc" },
-    take: 100,
+    take,
     select: {
       id: true,
       startsAt: true,

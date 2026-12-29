@@ -20,6 +20,22 @@ import { redirectIfClinicPortalBlocked } from "@/lib/clinic-portal-redirect";
 import { PageHeader } from "@/components/ui/page-header";
 import { KpiTiles } from "@/components/older-care/kpi-tiles";
 import { FlagChips } from "@/components/older-care/doctor-older-care";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const DOCTOR_COLUMNS: DataListColumn[] = [
+  { id: "doctor", header: "Doctor" },
+  { id: "tracked", header: "Followed", align: "right" },
+  { id: "flagged", header: "To look at", align: "right" },
+  { id: "calls", header: "Calls", align: "right" },
+];
+
+const FLAGGED_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Patient" },
+  { id: "doctor", header: "Doctor" },
+  { id: "flags", header: "To look at" },
+  { id: "called", header: "Last call" },
+  { id: "outcome", header: "How it went" },
+];
 
 const BAR: Record<string, string> = {
   fine: "bg-hue-mint",
@@ -125,36 +141,25 @@ async function Content() {
             By doctor
           </h2>
           {d.perDoctor.length ? (
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="py-1 font-medium">Doctor</th>
-                  <th className="py-1 text-right font-medium">Followed</th>
-                  <th className="py-1 text-right font-medium">To look at</th>
-                  <th className="py-1 text-right font-medium">Calls</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.perDoctor.map((p) => (
-                  <tr key={p.doctor} className="border-t border-border">
-                    <td className="py-2">{p.doctor}</td>
-                    <td className="py-2 text-right tabular-nums">
-                      {p.tracked}
-                    </td>
-                    <td className="py-2 text-right tabular-nums">
-                      {p.flagged ? (
-                        <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 font-semibold text-hue-amber">
-                          {p.flagged}
-                        </span>
-                      ) : (
-                        0
-                      )}
-                    </td>
-                    <td className="py-2 text-right tabular-nums">{p.calls}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataList
+              listId="clinic-older-by-doctor"
+              label="By doctor"
+              columns={DOCTOR_COLUMNS}
+              rows={d.perDoctor.map((p) => ({
+                id: p.doctor,
+                cells: {
+                  doctor: { v: p.doctor },
+                  tracked: { v: p.tracked },
+                  flagged: {
+                    v: p.flagged,
+                    node: p.flagged ? (
+                      <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 font-semibold text-hue-amber">{p.flagged}</span>
+                    ) : undefined,
+                  },
+                  calls: { v: p.calls },
+                },
+              }))}
+            />
           ) : (
             <p className="text-sm text-muted-foreground">
               No older patients followed yet.
@@ -167,27 +172,36 @@ async function Content() {
           May need a call ({d.flagged.length})
         </h2>
         {d.flagged.length ? (
-          <ul className="flex flex-col gap-2">
-            {d.flagged.map((r) => (
-              <li
-                key={r.patientUserId}
-                className="uv-panel flex flex-col gap-1.5 p-3 sm:flex-row sm:items-center sm:gap-4"
-              >
-                <div className="min-w-44">
-                  <p className="text-sm font-semibold">{r.name}</p>
-                  <p className="text-xs text-muted-foreground">{r.doctor}</p>
+          <DataList
+            listId="clinic-older-flagged"
+            label="May need a call"
+            columns={FLAGGED_COLUMNS}
+            cardsClassName="flex flex-col gap-2"
+            rows={d.flagged.map((r) => ({
+              id: r.patientUserId,
+              cells: {
+                name: { v: r.name },
+                doctor: { v: r.doctor },
+                flags: { v: r.flags.map((f) => f.text).join("; "), node: <FlagChips flags={r.flags} /> },
+                called: { v: r.lastCall?.dayLabel, sort: r.lastCall?.dayLabel.split("/").reverse().join("") },
+                outcome: { v: r.lastCall?.outcomeLabel ?? "Not called yet" },
+              },
+              card: (
+                <div className="uv-panel flex flex-col gap-1.5 p-3 sm:flex-row sm:items-center sm:gap-4">
+                  <div className="min-w-44">
+                    <p className="text-sm font-semibold">{r.name}</p>
+                    <p className="text-xs text-muted-foreground">{r.doctor}</p>
+                  </div>
+                  <div className="flex-1">
+                    <FlagChips flags={r.flags} />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {r.lastCall ? `Last call ${r.lastCall.dayLabel}: ${r.lastCall.outcomeLabel}` : "Not called yet"}
+                  </p>
                 </div>
-                <div className="flex-1">
-                  <FlagChips flags={r.flags} />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {r.lastCall
-                    ? `Last call ${r.lastCall.dayLabel}: ${r.lastCall.outcomeLabel}`
-                    : "Not called yet"}
-                </p>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         ) : (
           <p className="flex items-center gap-2 rounded-xl bg-hue-mint-soft px-4 py-3 text-sm font-medium text-hue-mint">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />

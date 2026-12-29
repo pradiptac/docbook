@@ -21,6 +21,7 @@ import {
   requireRoles,
   type EngagementReport,
 } from "@docbook/business-logic";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { getCurrentUserContext } from "@/lib/session";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { formatDateKey } from "@/lib/format-ist";
@@ -62,6 +63,7 @@ const KPIS: { key: keyof Week; label: string; icon: LucideIcon; hue: Hue }[] = [
     hue: "sky",
   },
 ];
+
 const COLS: { key: keyof Week; label: string }[] = [
   { key: "active", label: "Engaged" },
   { key: "tipReaders", label: "Tip readers" },
@@ -76,6 +78,11 @@ const COLS: { key: keyof Week; label: string }[] = [
   { key: "weekNotices", label: "Week notices" },
   { key: "momentsClosed", label: "Cards closed" },
   { key: "points", label: "Points given" },
+];
+
+const WEEK_COLUMNS: DataListColumn[] = [
+  { id: "week", header: "Week from" },
+  ...COLS.map((c) => ({ id: c.key, header: c.label, align: "right" as const })),
 ];
 
 async function Content() {
@@ -173,37 +180,19 @@ async function Content() {
         </div>
       </section>
 
-      <section className="uv-panel mt-6 overflow-x-auto p-0">
-        <table className="w-full min-w-[900px] text-sm">
-          <thead>
-            <tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="px-4 py-3 font-medium">Week from</th>
-              {COLS.map((c) => (
-                <th key={c.key} className="px-3 py-3 text-right font-medium">
-                  {c.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {[...r.weeks].reverse().map((w) => (
-              <tr key={w.week} className="border-b last:border-0">
-                <td className="px-4 py-2.5 tabular-nums">
-                  {formatDateKey(w.week)}
-                </td>
-                {COLS.map((c) => (
-                  <td
-                    key={c.key}
-                    className="px-3 py-2.5 text-right tabular-nums"
-                  >
-                    {Number(w[c.key])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <DataList
+        className="mt-6"
+        listId="admin-engagement-weeks"
+        label="Engagement by week"
+        columns={WEEK_COLUMNS}
+        rows={[...r.weeks].reverse().map((w) => ({
+          id: w.week,
+          cells: {
+            week: { v: formatDateKey(w.week), sort: w.week },
+            ...Object.fromEntries(COLS.map((c) => [c.key, { v: Number(w[c.key]) }])),
+          },
+        }))}
+      />
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <section className="uv-panel p-4 sm:p-5">

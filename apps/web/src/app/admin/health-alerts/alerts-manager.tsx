@@ -6,6 +6,7 @@ import { BellRing, MapPin, Pencil, Plus, TriangleAlert } from "lucide-react";
 import type { adminAlerts } from "@docbook/business-logic";
 import { DateField } from "@/components/forms/date-field";
 import { TOPIC_ART } from "@/components/engagement/daily-tip-card";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { HUE_TILE } from "@/lib/hues";
 import { formatDateKey } from "@/lib/format-ist";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ const MONTHS = [
   "Nov",
   "Dec",
 ];
+
 const TOPICS = [
   "season",
   "water",
@@ -36,6 +38,19 @@ const TOPICS = [
   "child",
   "general",
 ] as const;
+
+const COLUMNS: DataListColumn[] = [
+  { id: "title", header: "Alert" },
+  { id: "message", header: "Message" },
+  { id: "kind", header: "Kind" },
+  { id: "cities", header: "Cities" },
+  { id: "when", header: "When" },
+  { id: "now", header: "Showing now" },
+  { id: "on", header: "On" },
+  { id: "sent", header: "Sent", align: "right" },
+  { id: "closed", header: "Closed", align: "right" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Draft = {
   id: string | null;
@@ -50,6 +65,7 @@ type Draft = {
   startsOn: string;
   endsOn: string;
 };
+
 const empty: Draft = {
   id: null,
   title: "",
@@ -293,131 +309,154 @@ export function AlertsManager({ initial }: { initial: Alert[] }) {
         </button>
       )}
 
-      <ul className="flex flex-col gap-3">
-        {initial.map((a) => {
+      <DataList
+        listId="admin-health-alerts"
+        label="Health alerts"
+        columns={COLUMNS}
+        rows={initial.map((a) => {
           const art =
             TOPIC_ART[a.topic as keyof typeof TOPIC_ART] ?? TOPIC_ART.general;
-          return (
-            <li
-              key={a.id}
-              className={cn(
-                "uv-panel flex items-start gap-3 p-4",
-                !a.active && "opacity-60",
-              )}
-            >
-              <span
+          const when = a.months.length
+            ? a.months.map((m) => MONTHS[m - 1]).join(", ")
+            : `${a.startsOn ? formatDateKey(a.startsOn) : "…"} to ${a.endsOn ? formatDateKey(a.endsOn) : "…"}`;
+          const controls = (
+            <>
+              <label className="inline-flex items-center gap-1.5 text-xs">
+                <input
+                  type="checkbox"
+                  checked={a.active}
+                  disabled={busy}
+                  onChange={(e) =>
+                    void send(
+                      `/api/v1/admin/health-alerts/${a.id}`,
+                      "PATCH",
+                      { active: e.target.checked },
+                    )
+                  }
+                />
+                On
+              </label>
+              <button
+                type="button"
+                aria-label={`Edit ${a.title}`}
+                onClick={() =>
+                  setDraft({
+                    id: a.id,
+                    title: a.title,
+                    body: a.body,
+                    titleHi: a.titleHi ?? "",
+                    bodyHi: a.bodyHi ?? "",
+                    topic: a.topic,
+                    level: a.level === "watch" ? "watch" : "info",
+                    cities: a.cities.join(", "),
+                    months: a.months,
+                    startsOn: a.startsOn ?? "",
+                    endsOn: a.endsOn ?? "",
+                  })
+                }
+                className="inline-flex size-9 items-center justify-center rounded-full hover:bg-muted"
+              >
+                <Pencil className="size-4" aria-hidden />
+              </button>
+            </>
+          );
+          return {
+            id: a.id,
+            keywords: [a.titleHi, a.bodyHi].filter(Boolean).join(" "),
+            cells: {
+              title: { v: a.title, node: <span className="font-medium">{a.title}</span> },
+              message: { v: a.body, node: <span className="line-clamp-2 min-w-48">{a.body}</span> },
+              kind: { v: a.level === "watch" ? "Take care now" : "Good to know" },
+              cities: { v: a.cities.length ? a.cities.join(", ") : "All cities" },
+              when: { v: when },
+              now: { v: a.liveToday && a.active ? "Yes" : "No" },
+              on: { v: a.active ? "Yes" : "No" },
+              sent: { v: a.notified },
+              closed: { v: a.closed },
+              actions: { v: null, node: <div className="flex items-center justify-end gap-2">{controls}</div> },
+            },
+            card: (
+              <div
                 className={cn(
-                  "grid size-11 shrink-0 place-items-center rounded-2xl",
-                  a.level === "watch" ? HUE_TILE.peach : HUE_TILE[art.hue],
+                  "uv-panel flex items-start gap-3 p-4",
+                  !a.active && "opacity-60",
                 )}
               >
-                {a.level === "watch" ? (
-                  <TriangleAlert className="size-5" aria-hidden />
-                ) : (
-                  <art.icon className="size-5" aria-hidden />
-                )}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{a.title}</p>
-                <p className="text-sm text-muted-foreground">{a.body}</p>
-                <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                  {a.liveToday && a.active ? (
+                <span
+                  className={cn(
+                    "grid size-11 shrink-0 place-items-center rounded-2xl",
+                    a.level === "watch" ? HUE_TILE.peach : HUE_TILE[art.hue],
+                  )}
+                >
+                  {a.level === "watch" ? (
+                    <TriangleAlert className="size-5" aria-hidden />
+                  ) : (
+                    <art.icon className="size-5" aria-hidden />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{a.title}</p>
+                  <p className="text-sm text-muted-foreground">{a.body}</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                    {a.liveToday && a.active ? (
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-1 font-medium",
+                          HUE_TILE.mint,
+                        )}
+                      >
+                        Showing now
+                      </span>
+                    ) : null}
+                    {a.level === "watch" ? (
+                      <span
+                        className={cn("rounded-full px-2.5 py-1", HUE_TILE.peach)}
+                      >
+                        Take care now
+                      </span>
+                    ) : null}
                     <span
                       className={cn(
-                        "rounded-full px-2.5 py-1 font-medium",
-                        HUE_TILE.mint,
+                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
+                        HUE_TILE.sky,
                       )}
                     >
-                      Showing now
+                      <MapPin className="size-3" aria-hidden />{" "}
+                      {a.cities.length ? a.cities.join(", ") : "All cities"}
                     </span>
-                  ) : null}
-                  {a.level === "watch" ? (
                     <span
-                      className={cn("rounded-full px-2.5 py-1", HUE_TILE.peach)}
+                      className={cn(
+                        "rounded-full px-2.5 py-1",
+                        HUE_TILE.lavender,
+                      )}
                     >
-                      Take care now
+                      {when}
                     </span>
-                  ) : null}
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
-                      HUE_TILE.sky,
-                    )}
-                  >
-                    <MapPin className="size-3" aria-hidden />{" "}
-                    {a.cities.length ? a.cities.join(", ") : "All cities"}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-1",
-                      HUE_TILE.lavender,
-                    )}
-                  >
-                    {a.months.length
-                      ? a.months.map((m) => MONTHS[m - 1]).join(", ")
-                      : `${a.startsOn ? formatDateKey(a.startsOn) : "…"} to ${a.endsOn ? formatDateKey(a.endsOn) : "…"}`}
-                  </span>
-                  {a.titleHi ? (
+                    {a.titleHi ? (
+                      <span
+                        className={cn("rounded-full px-2.5 py-1", HUE_TILE.amber)}
+                      >
+                        हिंदी
+                      </span>
+                    ) : null}
                     <span
-                      className={cn("rounded-full px-2.5 py-1", HUE_TILE.amber)}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
+                        HUE_TILE.teal,
+                      )}
                     >
-                      हिंदी
+                      <BellRing className="size-3" aria-hidden /> {a.notified}{" "}
+                      sent · {a.closed} closed
                     </span>
-                  ) : null}
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
-                      HUE_TILE.teal,
-                    )}
-                  >
-                    <BellRing className="size-3" aria-hidden /> {a.notified}{" "}
-                    sent · {a.closed} closed
-                  </span>
+                  </div>
                 </div>
+                <div className="flex shrink-0 flex-col items-end gap-2">{controls}</div>
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-2">
-                <label className="inline-flex items-center gap-1.5 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={a.active}
-                    disabled={busy}
-                    onChange={(e) =>
-                      void send(
-                        `/api/v1/admin/health-alerts/${a.id}`,
-                        "PATCH",
-                        { active: e.target.checked },
-                      )
-                    }
-                  />
-                  On
-                </label>
-                <button
-                  type="button"
-                  aria-label={`Edit ${a.title}`}
-                  onClick={() =>
-                    setDraft({
-                      id: a.id,
-                      title: a.title,
-                      body: a.body,
-                      titleHi: a.titleHi ?? "",
-                      bodyHi: a.bodyHi ?? "",
-                      topic: a.topic,
-                      level: a.level === "watch" ? "watch" : "info",
-                      cities: a.cities.join(", "),
-                      months: a.months,
-                      startsOn: a.startsOn ?? "",
-                      endsOn: a.endsOn ?? "",
-                    })
-                  }
-                  className="inline-flex size-9 items-center justify-center rounded-full hover:bg-muted"
-                >
-                  <Pencil className="size-4" aria-hidden />
-                </button>
-              </div>
-            </li>
-          );
+            ),
+          };
         })}
-      </ul>
+        empty={<p className="text-sm text-muted-foreground">No alerts yet.</p>}
+      />
     </div>
   );
 }

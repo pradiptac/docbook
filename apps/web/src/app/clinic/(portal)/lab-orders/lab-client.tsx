@@ -4,6 +4,18 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, FileCheck2, FlaskConical, Plus, Search, TestTube2, Upload, X } from "lucide-react";
 import { formatDate, formatDateTime } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "phone", header: "Phone" },
+  { id: "tests", header: "Tests" },
+  { id: "status", header: "Status" },
+  { id: "ordered", header: "Ordered" },
+  { id: "sample", header: "Sample collected" },
+  { id: "result", header: "Result ready" },
+  { id: "notes", header: "Notes" },
+];
 
 export type LabBoardOrder = {
   id: string;
@@ -270,84 +282,109 @@ export function LabClient({ orders, patients }: { orders: LabBoardOrder[]; patie
           {filter === "active" ? "No orders in progress." : "No lab orders here yet."}
         </div>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {shown.map((o) => {
+        <DataList
+          listId="clinic-lab-orders"
+          label="Lab orders"
+          columns={COLUMNS}
+          cardsClassName="flex flex-col gap-2"
+          rows={shown.map((o) => {
             const idx = stepIndex(o.status);
             const cancelled = o.status === "CANCELLED";
-            return (
-              <li key={o.id} className={`uv-panel flex flex-col gap-3 p-4 ${cancelled ? "opacity-60" : ""}`}>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-base font-semibold">{o.patientName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {[o.patientPhone, `Ordered ${fmt(o.createdAt)}`].filter(Boolean).join(" · ")}
-                    </p>
+            return {
+              id: o.id,
+              cells: {
+                patient: { v: o.patientName },
+                phone: { v: o.patientPhone },
+                tests: { v: o.tests.map((x) => x.name).join(", ") },
+                status: { v: cancelled ? "Cancelled" : STEPS[idx]?.label },
+                ordered: { v: fmt(o.createdAt), sort: o.createdAt },
+                sample: { v: o.sampleAt ? fmt(o.sampleAt) : null, sort: o.sampleAt },
+                result: { v: o.resultAt ? fmt(o.resultAt) : null, sort: o.resultAt },
+                notes: { v: o.notes },
+              },
+              card: (
+                <div className={`uv-panel flex flex-col gap-3 p-4 ${cancelled ? "opacity-60" : ""}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-base font-semibold">{o.patientName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[o.patientPhone, `Ordered ${fmt(o.createdAt)}`].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    {cancelled ? <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">Cancelled</span> : null}
                   </div>
-                  {cancelled ? (
-                    <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">Cancelled</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {o.tests.map((t) => (
+                      <span key={t.code} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs">
+                        <TestTube2 className="size-3 text-brand" aria-hidden />
+                        {t.name}
+                      </span>
+                    ))}
+                  </div>
+                  {o.notes ? <p className="text-xs text-muted-foreground">{o.notes}</p> : null}
+                  {!cancelled ? (
+                    <ol className="grid grid-cols-3 gap-1">
+                      {STEPS.map((s, i) => (
+                        <li key={s.status} className="flex flex-col gap-1">
+                          <span className={`h-1.5 rounded-full ${i <= idx ? "bg-brand" : "bg-muted"}`} />
+                          <span className={`text-[11px] ${i <= idx ? "font-medium text-foreground" : "text-muted-foreground"}`}>
+                            {s.label}
+                            {i === 1 && o.sampleAt ? ` · ${fmt(o.sampleAt)}` : ""}
+                            {i === 2 && o.resultAt ? ` · ${fmt(o.resultAt)}` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : null}
+                  {!cancelled ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {idx === 0 ? (
+                        <button
+                          type="button"
+                          className="uv-btn-secondary h-9"
+                          disabled={busy === o.id}
+                          onClick={() => void setStatus(o.id, "SAMPLE_COLLECTED")}
+                        >
+                          <TestTube2 className="size-4" aria-hidden />
+                          Sample collected
+                        </button>
+                      ) : null}
+                      {!o.hasResult ? (
+                        <button
+                          type="button"
+                          className="uv-btn-primary h-9"
+                          disabled={busy === o.id}
+                          onClick={() => {
+                            fileFor.current = o.id;
+                            fileRef.current?.click();
+                          }}
+                        >
+                          <Upload className="size-4" aria-hidden />
+                          {busy === o.id ? "Uploading…" : "Upload result"}
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-brand">
+                          <FileCheck2 className="size-4" aria-hidden />
+                          Sent to the patient&apos;s health record
+                        </span>
+                      )}
+                      {idx < 2 ? (
+                        <button
+                          type="button"
+                          className="uv-btn-ghost h-9 text-muted-foreground"
+                          disabled={busy === o.id}
+                          onClick={() => void setStatus(o.id, "CANCELLED")}
+                        >
+                          Cancel order
+                        </button>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {o.tests.map((t) => (
-                    <span key={t.code} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs">
-                      <TestTube2 className="size-3 text-brand" aria-hidden />
-                      {t.name}
-                    </span>
-                  ))}
-                </div>
-                {o.notes ? <p className="text-xs text-muted-foreground">{o.notes}</p> : null}
-                {!cancelled ? (
-                  <ol className="grid grid-cols-3 gap-1">
-                    {STEPS.map((s, i) => (
-                      <li key={s.status} className="flex flex-col gap-1">
-                        <span className={`h-1.5 rounded-full ${i <= idx ? "bg-brand" : "bg-muted"}`} />
-                        <span className={`text-[11px] ${i <= idx ? "font-medium text-foreground" : "text-muted-foreground"}`}>
-                          {s.label}
-                          {i === 1 && o.sampleAt ? ` · ${fmt(o.sampleAt)}` : ""}
-                          {i === 2 && o.resultAt ? ` · ${fmt(o.resultAt)}` : ""}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                ) : null}
-                {!cancelled ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {idx === 0 ? (
-                      <button type="button" className="uv-btn-secondary h-9" disabled={busy === o.id} onClick={() => void setStatus(o.id, "SAMPLE_COLLECTED")}>
-                        <TestTube2 className="size-4" aria-hidden />
-                        Sample collected
-                      </button>
-                    ) : null}
-                    {!o.hasResult ? (
-                      <button
-                        type="button"
-                        className="uv-btn-primary h-9"
-                        disabled={busy === o.id}
-                        onClick={() => {
-                          fileFor.current = o.id;
-                          fileRef.current?.click();
-                        }}
-                      >
-                        <Upload className="size-4" aria-hidden />
-                        {busy === o.id ? "Uploading…" : "Upload result"}
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-brand">
-                        <FileCheck2 className="size-4" aria-hidden />
-                        Sent to the patient&apos;s health record
-                      </span>
-                    )}
-                    {idx < 2 ? (
-                      <button type="button" className="uv-btn-ghost h-9 text-muted-foreground" disabled={busy === o.id} onClick={() => void setStatus(o.id, "CANCELLED")}>
-                        Cancel order
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </li>
-            );
+              ),
+            };
           })}
-        </ul>
+        />
       )}
     </div>
   );

@@ -597,6 +597,7 @@ export async function listOwnTips(
   db: PrismaClient,
   userId: string,
   scope: TipScope,
+  take = 100,
 ) {
   const o = await owner(db, userId, scope);
   const rows = await db.healthTip.findMany({
@@ -604,7 +605,7 @@ export async function listOwnTips(
       ? { clinicId: o.clinicId }
       : { doctorProfileId: o.doctorProfileId },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take,
   });
   const stats = await statsFor(
     db,

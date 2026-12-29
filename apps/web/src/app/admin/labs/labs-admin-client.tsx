@@ -3,10 +3,32 @@
 import { useMemo, useState } from "react";
 import type { listLabBookingsAdmin, listLabsAdmin } from "@docbook/business-logic";
 import { rupees } from "@/components/offers/money";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { formatDateTime } from "@/lib/format-ist";
 
 type Labs = Awaited<ReturnType<typeof listLabsAdmin>>;
 type Orders = Awaited<ReturnType<typeof listLabBookingsAdmin>>;
+
+const CLINIC_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Clinic" },
+  { id: "city", header: "City" },
+  { id: "status", header: "Status" },
+  { id: "tests", header: "Active tests", align: "right" },
+  { id: "areas", header: "Home areas", align: "right" },
+  { id: "orders", header: "Orders", align: "right" },
+  { id: "lab", header: "Partner lab" },
+];
+
+const ORDER_COLUMNS: DataListColumn[] = [
+  { id: "placed", header: "Placed" },
+  { id: "lab", header: "Lab" },
+  { id: "patient", header: "Patient" },
+  { id: "tests", header: "Tests" },
+  { id: "how", header: "How" },
+  { id: "status", header: "Status" },
+  { id: "coupon", header: "Coupon" },
+  { id: "total", header: "Total (₹)", align: "right" },
+];
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING_PAYMENT: "Awaiting payment",
@@ -21,15 +43,14 @@ const STATUS_LABEL: Record<string, string> = {
 export function LabsAdminClient({ labs: initialLabs, orders: initialOrders }: { labs: Labs; orders: Orders }) {
   const [labs, setLabs] = useState(initialLabs);
   const [orders, setOrders] = useState(initialOrders);
-  const [q, setQ] = useState("");
   const [onlyLabs, setOnlyLabs] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
 
   const shown = useMemo(
-    () => labs.filter((l) => (!onlyLabs || l.isLab) && (!q.trim() || `${l.name} ${l.city ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()))),
-    [labs, q, onlyLabs],
+    () => labs.filter((l) => !onlyLabs || l.isLab),
+    [labs, onlyLabs],
   );
 
   async function toggle(id: string, isLab: boolean) {
@@ -60,7 +81,6 @@ export function LabsAdminClient({ labs: initialLabs, orders: initialOrders }: { 
             Clinics
           </h2>
           <div className="flex flex-wrap items-center gap-3">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clinics" aria-label="Search clinics" className="uv-input h-9 w-56 text-sm" />
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" checked={onlyLabs} onChange={(e) => setOnlyLabs(e.target.checked)} className="size-4 accent-brand" />
               Partner labs only
@@ -72,29 +92,22 @@ export function LabsAdminClient({ labs: initialLabs, orders: initialOrders }: { 
             {error}
           </p>
         ) : null}
-        <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">Clinic</th>
-                <th className="px-3 py-2 font-medium">City</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 text-right font-medium">Active tests</th>
-                <th className="px-3 py-2 text-right font-medium">Home areas</th>
-                <th className="px-3 py-2 text-right font-medium">Orders</th>
-                <th className="px-3 py-2 font-medium">Partner lab</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((l) => (
-                <tr key={l.id} className="border-t border-border/70">
-                  <td className="px-3 py-2 font-medium">{l.name}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{l.city ?? "—"}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{l.verificationStatus.toLowerCase()}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{l.activeTests}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{l.homeAreas}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{l.bookings}</td>
-                  <td className="px-3 py-2">
+        <DataList
+          listId="admin-labs"
+          label="Clinics"
+          columns={CLINIC_COLUMNS}
+          rows={shown.map((l) => ({
+            id: l.id,
+            cells: {
+              name: { v: l.name, node: <span className="font-medium">{l.name}</span> },
+              city: { v: l.city },
+              status: { v: l.verificationStatus.toLowerCase() },
+              tests: { v: l.activeTests },
+              areas: { v: l.homeAreas },
+              orders: { v: l.bookings },
+              lab: {
+                v: l.isLab ? "Yes" : "No",
+                node: (
                     <button
                       type="button"
                       role="switch"
@@ -106,19 +119,12 @@ export function LabsAdminClient({ labs: initialLabs, orders: initialOrders }: { 
                     >
                       <span className={`inline-block size-5 rounded-full bg-background shadow transition-transform ${l.isLab ? "translate-x-[22px]" : "translate-x-0.5"}`} />
                     </button>
-                  </td>
-                </tr>
-              ))}
-              {shown.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
-                    No clinics match.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+                ),
+              },
+            },
+          }))}
+          empty={<p className="text-sm text-muted-foreground">No clinics match.</p>}
+        />
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="orders">
@@ -141,44 +147,25 @@ export function LabsAdminClient({ labs: initialLabs, orders: initialOrders }: { 
             </select>
           </label>
         </div>
-        <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">Placed</th>
-                <th className="px-3 py-2 font-medium">Lab</th>
-                <th className="px-3 py-2 font-medium">Patient</th>
-                <th className="px-3 py-2 font-medium">Tests</th>
-                <th className="px-3 py-2 font-medium">How</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 text-right font-medium">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.results.map((o) => (
-                <tr key={o.id} className="border-t border-border/70">
-                  <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{formatDateTime(o.createdAt)}</td>
-                  <td className="px-3 py-2">{o.lab}</td>
-                  <td className="px-3 py-2">{o.patient}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{o.tests.join(", ")}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{o.mode === "HOME" ? "Home" : "Lab visit"}</td>
-                  <td className="px-3 py-2">{STATUS_LABEL[o.status] ?? o.status}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {rupees(o.totalPaise)}
-                    {o.couponCode ? <span className="block text-xs text-muted-foreground">{o.couponCode}</span> : null}
-                  </td>
-                </tr>
-              ))}
-              {orders.results.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
-                    No orders yet.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+        <DataList
+          listId="admin-lab-orders"
+          label="Orders"
+          columns={ORDER_COLUMNS}
+          rows={orders.results.map((o) => ({
+            id: o.id,
+            cells: {
+              placed: { v: formatDateTime(o.createdAt), sort: new Date(o.createdAt).getTime() },
+              lab: { v: o.lab },
+              patient: { v: o.patient },
+              tests: { v: o.tests.join(", ") },
+              how: { v: o.mode === "HOME" ? "Home" : "Lab visit" },
+              status: { v: STATUS_LABEL[o.status] ?? o.status },
+              coupon: { v: o.couponCode },
+              total: { v: o.totalPaise / 100, node: rupees(o.totalPaise) },
+            },
+          }))}
+          empty={<p className="text-sm text-muted-foreground">No orders yet.</p>}
+        />
       </section>
     </div>
   );

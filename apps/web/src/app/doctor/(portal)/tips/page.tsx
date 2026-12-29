@@ -14,7 +14,7 @@ async function Content() {
   } catch {
     redirect("/forbidden");
   }
-  const data = await listOwnTips(prisma, ctx.me.user.id, "doctor").catch(
+  const data = await listOwnTips(prisma, ctx.me.user.id, "doctor", 500).catch(
     () => null,
   );
   if (!data) redirect("/register/doctor");

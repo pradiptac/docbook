@@ -340,7 +340,7 @@ export async function doctorReportReviews(
   const rows = await db.reportReview.findMany({
     where: { doctorProfileId: id, status: { in: ["requested", "answered"] } },
     orderBy: { createdAt: "desc" },
-    take: 80,
+    take: 500,
     include: {
       record: {
         select: {
@@ -395,7 +395,7 @@ export async function doctorReportReviews(
     };
   });
   const waiting = list.filter((r) => r.status === "requested").reverse(); // oldest first
-  const answered = list.filter((r) => r.status === "answered").slice(0, 30);
+  const answered = list.filter((r) => r.status === "answered");
   return {
     waiting,
     answered,

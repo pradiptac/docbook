@@ -11,7 +11,7 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Closed requests shown under the open ones. */
-const RECENT = 20;
+const RECENT = 500;
 
 export type AdminPrivacyRequestDto = {
   id: string;
@@ -60,7 +60,7 @@ export async function listPrivacyRequestsForAdmin(
       where: { status: open },
       select,
       orderBy: { createdAt: "asc" },
-      take: 200,
+      take: 1000,
     }),
     db.privacyRequest.findMany({
       where: { NOT: { status: open } },

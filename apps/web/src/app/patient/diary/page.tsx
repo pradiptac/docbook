@@ -10,7 +10,7 @@ import { DiaryBoard } from "@/components/engagement/diary-board";
 async function Content() {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/patient/diary");
-  const view = await diaryView(prisma, ctx.me.user.id);
+  const view = await diaryView(prisma, ctx.me.user.id, undefined, { entries: 90 });
   return (
     <div className="flex flex-col gap-4">
       <div className="uv-fade-up flex items-start gap-3">

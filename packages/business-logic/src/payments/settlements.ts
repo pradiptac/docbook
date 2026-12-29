@@ -449,7 +449,7 @@ export async function listSettlements(db: PrismaClient, opts: { status?: Settlem
   const rows = await db.providerSettlement.findMany({
     where: opts.status ? { status: opts.status } : {},
     orderBy: [{ createdAt: "desc" }],
-    take: Math.min(Math.max(opts.take ?? 200, 1), 500),
+    take: Math.min(Math.max(opts.take ?? 1000, 1), 1000),
   });
   return toViews(db, rows);
 }

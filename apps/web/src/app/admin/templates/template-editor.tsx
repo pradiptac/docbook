@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 
 type Row = {
   id: string;
@@ -11,6 +12,14 @@ type Row = {
   bodyText: string;
   bodyHtml: string | null;
 };
+
+const COLUMNS: DataListColumn[] = [
+  { id: "key", header: "Template" },
+  { id: "channel", header: "Channel" },
+  { id: "subject", header: "Subject" },
+  { id: "body", header: "Text", hiddenByDefault: true },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 export function TemplateEditor({ initial }: { initial: Row[] }) {
   const router = useRouter();
@@ -84,16 +93,16 @@ export function TemplateEditor({ initial }: { initial: Row[] }) {
         </button>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
       </div>
-      <ul className="flex flex-col gap-2">
-        {initial.map((row) => (
-          <li key={row.id} className="uv-panel p-4 text-sm">
-            <p className="font-medium">
-              {row.key}, {row.channel}
-            </p>
-            <p className="text-muted-foreground">{row.subject}</p>
+      <DataList
+        listId="admin-notification-templates"
+        label="Templates"
+        columns={COLUMNS}
+        cardsClassName="flex flex-col gap-2"
+        rows={initial.map((row) => {
+          const editButton = (
             <button
               type="button"
-              className="mt-2 text-xs text-primary underline-offset-4 hover:underline"
+              className="text-xs text-primary underline-offset-4 hover:underline"
               onClick={() => {
                 setKey(row.key);
                 setSubject(row.subject);
@@ -102,9 +111,29 @@ export function TemplateEditor({ initial }: { initial: Row[] }) {
             >
               Edit
             </button>
-          </li>
-        ))}
-      </ul>
+          );
+          return {
+            id: row.id,
+            cells: {
+              key: { v: row.key },
+              channel: { v: row.channel },
+              subject: { v: row.subject },
+              body: { v: row.bodyText },
+              actions: { v: null, node: editButton },
+            },
+            card: (
+              <div className="uv-panel p-4 text-sm">
+                <p className="font-medium">
+                  {row.key}, {row.channel}
+                </p>
+                <p className="mb-2 text-muted-foreground">{row.subject}</p>
+                {editButton}
+              </div>
+            ),
+          };
+        })}
+        empty={<p className="text-sm text-muted-foreground">No templates yet.</p>}
+      />
     </section>
   );
 }

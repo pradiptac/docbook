@@ -32,6 +32,7 @@ import {
   RelativeDate,
   RoleChips,
 } from "@/components/admin/people-ui";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { Badge } from "@/components/ui/badge";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { WeeklyScheduleView } from "@/components/schedule/weekly-schedule-view";
@@ -81,6 +82,49 @@ const MEMBER_ROLE: Record<string, string> = {
   OWNER: "CLINIC_OWNER",
   STAFF: "CLINIC_STAFF",
 };
+
+const BRANCH_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Branch" },
+  { id: "address", header: "Address" },
+  { id: "city", header: "City" },
+  { id: "phone", header: "Phone" },
+  { id: "hours", header: "OPD hours" },
+  { id: "primary", header: "Primary" },
+  { id: "active", header: "Active" },
+];
+
+const DOCTOR_COLUMNS: DataListColumn[] = [
+  { id: "doctor", header: "Doctor" },
+  { id: "specialities", header: "Specialities" },
+  { id: "branch", header: "Branch" },
+  { id: "type", header: "Type" },
+  { id: "status", header: "Status" },
+  { id: "actions", header: "Hours", actions: true },
+];
+
+const STAFF_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "email", header: "Email" },
+  { id: "phone", header: "Phone" },
+  { id: "role", header: "Role" },
+  { id: "joined", header: "Joined" },
+];
+
+const INVITE_COLUMNS: DataListColumn[] = [
+  { id: "email", header: "Email" },
+  { id: "role", header: "Role" },
+  { id: "status", header: "Status" },
+  { id: "expires", header: "Expires" },
+];
+
+const DOCUMENT_COLUMNS: DataListColumn[] = [
+  { id: "file", header: "File" },
+  { id: "type", header: "Type" },
+  { id: "format", header: "Format" },
+  { id: "access", header: "Access" },
+  { id: "size", header: "Size (KB)", align: "right" },
+  { id: "uploaded", header: "Uploaded" },
+];
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -320,11 +364,26 @@ async function Content({
                   No branches yet.
                 </EmptyCard>
               ) : (
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  {clinic.branches.map((b, i) => {
+                <DataList
+                  listId="admin-clinic-branches"
+                  label="Branches"
+                  columns={BRANCH_COLUMNS}
+                  cardsClassName="grid grid-cols-1 gap-3 md:grid-cols-2"
+                  rows={clinic.branches.map((b, i) => {
                     const hours = hoursSummary(branchHours[i]!.slots);
-                    return (
-                      <div key={b.id} className="uv-panel flex gap-3 p-4">
+                    return {
+                      id: b.id,
+                      cells: {
+                        name: { v: b.name },
+                        address: { v: [b.addressLine1, b.addressLine2, b.pinCode].filter(Boolean).join(", ") },
+                        city: { v: `${b.city}, ${b.state}` },
+                        phone: { v: b.contactPhone },
+                        hours: { v: hours || null },
+                        primary: { v: b.isPrimary ? "Yes" : "No" },
+                        active: { v: b.isActive ? "Yes" : "No" },
+                      },
+                      card: (
+                        <div className="uv-panel flex h-full gap-3 p-4">
                         <span
                           className={cn(
                             "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
@@ -362,10 +421,11 @@ async function Content({
                             {hours ? `OPD ${hours}` : "OPD hours not set"}
                           </p>
                         </div>
-                      </div>
-                    );
+                        </div>
+                      ),
+                    };
                   })}
-                </div>
+                />
               )}
               {branchHours.some((b) => b.slots.length > 0) ? (
                 <div className="uv-panel flex flex-col gap-3 p-5">
@@ -402,56 +462,82 @@ async function Content({
                 No doctor associations.
               </EmptyCard>
             ) : (
-              <ul className="uv-panel divide-y divide-border/60">
-                {clinic.associations.map((a) => {
+              <DataList
+                listId="admin-clinic-doctors"
+                label="Doctors"
+                columns={DOCTOR_COLUMNS}
+                cardsClassName="uv-panel divide-y divide-border/60"
+                rows={clinic.associations.map((a) => {
                   const name = a.doctor.displayName ?? a.doctor.slug;
-                  return (
-                    <li
-                      key={a.id}
-                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <EntityAvatar name={name} kind="doctor" />
-                        <div className="flex min-w-0 flex-col gap-1">
-                          <Link
-                            href={`/admin/doctors/${a.doctor.id}`}
-                            className="truncate font-medium hover:underline"
-                          >
+                  return {
+                    id: a.id,
+                    cells: {
+                      doctor: {
+                        v: name,
+                        node: (
+                          <Link href={`/admin/doctors/${a.doctor.id}`} className="font-medium hover:underline">
                             {name}
                           </Link>
-                          <ChipList
-                            items={a.doctor.specialities.map(
-                              (s) => s.speciality.name,
+                        ),
+                      },
+                      specialities: { v: a.doctor.specialities.map((s) => s.speciality.name).join(", ") || null },
+                      branch: { v: [a.branch.name, a.branch.city].filter(Boolean).join(" · ") },
+                      type: { v: humanizeEnum(a.type) },
+                      status: { v: humanizeEnum(a.status), node: <PeopleStatus status={a.status} /> },
+                      actions: {
+                        v: null,
+                        node: (
+                          <Link href={`/admin/doctors/${a.doctor.id}?tab=availability`} className="text-brand hover:underline">
+                            Hours
+                          </Link>
+                        ),
+                      },
+                    },
+                    card: (
+                      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <EntityAvatar name={name} kind="doctor" />
+                          <div className="flex min-w-0 flex-col gap-1">
+                            <Link
+                              href={`/admin/doctors/${a.doctor.id}`}
+                              className="truncate font-medium hover:underline"
+                            >
+                              {name}
+                            </Link>
+                            <ChipList
+                              items={a.doctor.specialities.map(
+                                (s) => s.speciality.name,
+                              )}
+                              max={2}
+                            />
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                          <Badge tone={hueFor(a.branch.name)} className="h-6 gap-1 px-2">
+                            <MapPin className="size-3.5" aria-hidden />
+                            {a.branch.name}
+                            {a.branch.city ? ` · ${a.branch.city}` : ""}
+                          </Badge>
+                          <Badge tone={hueFor(a.type)} className="h-6 px-2">
+                            {humanizeEnum(a.type)}
+                          </Badge>
+                          <PeopleStatus status={a.status} />
+                          <Link
+                            href={`/admin/doctors/${a.doctor.id}?tab=availability`}
+                            className={cn(
+                              "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium hover:underline",
+                              HUE_TILE.mint,
                             )}
-                            max={2}
-                          />
+                          >
+                            <CalendarClock className="size-3.5" aria-hidden />
+                            Hours
+                          </Link>
                         </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-                        <Badge tone={hueFor(a.branch.name)} className="h-6 gap-1 px-2">
-                          <MapPin className="size-3.5" aria-hidden />
-                          {a.branch.name}
-                          {a.branch.city ? ` · ${a.branch.city}` : ""}
-                        </Badge>
-                        <Badge tone={hueFor(a.type)} className="h-6 px-2">
-                          {humanizeEnum(a.type)}
-                        </Badge>
-                        <PeopleStatus status={a.status} />
-                        <Link
-                          href={`/admin/doctors/${a.doctor.id}?tab=availability`}
-                          className={cn(
-                            "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium hover:underline",
-                            HUE_TILE.mint,
-                          )}
-                        >
-                          <CalendarClock className="size-3.5" aria-hidden />
-                          Hours
-                        </Link>
-                      </div>
-                    </li>
-                  );
+                    ),
+                  };
                 })}
-              </ul>
+              />
             )}
             {doctorHours.length > 0 ? (
               <div className="uv-panel flex flex-col gap-3 p-5">
@@ -471,31 +557,45 @@ async function Content({
               {clinic.memberships.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No members.</p>
               ) : (
-                <ul className="divide-y divide-border/60">
-                  {clinic.memberships.map((m) => (
-                    <li
-                      key={m.id}
-                      className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <EntityAvatar name={m.user.name} kind="staff" />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">{m.user.name}</p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {m.user.email}
-                            {m.user.phone ? ` · ${m.user.phone}` : ""}
-                          </p>
+                <DataList
+                  listId="admin-clinic-staff"
+                  label="Memberships"
+                  columns={STAFF_COLUMNS}
+                  cardsClassName="divide-y divide-border/60"
+                  rows={clinic.memberships.map((m) => {
+                    const role = MEMBER_ROLE[m.role] ?? m.role;
+                    return {
+                      id: m.id,
+                      cells: {
+                        name: { v: m.user.name },
+                        email: { v: m.user.email },
+                        phone: { v: m.user.phone },
+                        role: { v: humanizeEnum(role), node: <RoleChips roles={[role]} /> },
+                        joined: { v: fmtDate(m.createdAt), sort: m.createdAt.getTime() },
+                      },
+                      card: (
+                        <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <EntityAvatar name={m.user.name} kind="staff" />
+                            <div className="min-w-0">
+                              <p className="truncate font-medium">{m.user.name}</p>
+                              <p className="truncate text-xs text-muted-foreground">
+                                {m.user.email}
+                                {m.user.phone ? ` · ${m.user.phone}` : ""}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs sm:justify-end">
+                            <RoleChips roles={[MEMBER_ROLE[m.role] ?? m.role]} />
+                            <span className="text-muted-foreground">
+                              Joined <RelativeDate date={m.createdAt} now={now} />
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs sm:justify-end">
-                        <RoleChips roles={[MEMBER_ROLE[m.role] ?? m.role]} />
-                        <span className="text-muted-foreground">
-                          Joined <RelativeDate date={m.createdAt} now={now} />
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                      ),
+                    };
+                  })}
+                />
               )}
             </div>
             <div className="uv-panel flex flex-col gap-3 p-5">
@@ -507,35 +607,48 @@ async function Content({
                   No pending invitations.
                 </p>
               ) : (
-                <ul className="divide-y divide-border/60">
-                  {clinic.invitations.map((inv) => (
-                    <li
-                      key={inv.id}
-                      className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className={cn(
-                            "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
-                            HUE_TILE.sky,
-                          )}
-                        >
-                          <MailPlus className="size-4" aria-hidden />
-                        </span>
-                        <p className="truncate text-sm">{inv.email}</p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs sm:justify-end">
-                        <RoleChips
-                          roles={[MEMBER_ROLE[inv.role] ?? inv.role]}
-                        />
-                        <PeopleStatus status="INVITED" />
-                        <span className="text-muted-foreground">
-                          Expires {fmtDate(inv.expiresAt)}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <DataList
+                  listId="admin-clinic-invitations"
+                  label="Pending invitations"
+                  columns={INVITE_COLUMNS}
+                  cardsClassName="divide-y divide-border/60"
+                  rows={clinic.invitations.map((inv) => {
+                    const role = MEMBER_ROLE[inv.role] ?? inv.role;
+                    return {
+                      id: inv.id,
+                      cells: {
+                        email: { v: inv.email },
+                        role: { v: humanizeEnum(role), node: <RoleChips roles={[role]} /> },
+                        status: { v: "Invited", node: <PeopleStatus status="INVITED" /> },
+                        expires: { v: fmtDate(inv.expiresAt), sort: inv.expiresAt.getTime() },
+                      },
+                      card: (
+                        <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              className={cn(
+                                "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
+                                HUE_TILE.sky,
+                              )}
+                            >
+                              <MailPlus className="size-4" aria-hidden />
+                            </span>
+                            <p className="truncate text-sm">{inv.email}</p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs sm:justify-end">
+                            <RoleChips
+                              roles={[MEMBER_ROLE[inv.role] ?? inv.role]}
+                            />
+                            <PeopleStatus status="INVITED" />
+                            <span className="text-muted-foreground">
+                              Expires {fmtDate(inv.expiresAt)}
+                            </span>
+                          </div>
+                        </div>
+                      ),
+                    };
+                  })}
+                />
               )}
             </div>
           </div>
@@ -564,40 +677,55 @@ async function Content({
               No documents.
             </EmptyCard>
           ) : (
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {clinic.documents.map((d) => {
+            <DataList
+              listId="admin-clinic-documents"
+              label="Documents"
+              columns={DOCUMENT_COLUMNS}
+              cardsClassName="grid grid-cols-1 gap-3 md:grid-cols-2"
+              rows={clinic.documents.map((d) => {
                 const look = fileLook(d.contentType, d.fileName);
                 const Icon = look.icon;
-                return (
-                  <li key={d.id} className="uv-panel flex gap-3 p-4">
-                    <span
-                      className={cn(
-                        "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
-                        HUE_TILE[look.hue],
-                      )}
-                      title={look.label}
-                    >
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <p className="truncate text-sm font-medium" title={d.fileName}>
-                        {d.fileName}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge tone={hueFor(d.type)}>{humanizeEnum(d.type)}</Badge>
-                        <Badge tone={d.isPrivate ? "muted" : "sky"}>
-                          {d.isPrivate ? "Private" : "Public"}
-                        </Badge>
+                return {
+                  id: d.id,
+                  cells: {
+                    file: { v: d.fileName },
+                    type: { v: humanizeEnum(d.type) },
+                    format: { v: look.label },
+                    access: { v: d.isPrivate ? "Private" : "Public" },
+                    size: { v: Math.round(d.sizeBytes / 102.4) / 10 },
+                    uploaded: { v: fmtDate(d.createdAt), sort: d.createdAt.getTime() },
+                  },
+                  card: (
+                    <div className="uv-panel flex h-full gap-3 p-4">
+                      <span
+                        className={cn(
+                          "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
+                          HUE_TILE[look.hue],
+                        )}
+                        title={look.label}
+                      >
+                        <Icon className="size-5" aria-hidden />
+                      </span>
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <p className="truncate text-sm font-medium" title={d.fileName}>
+                          {d.fileName}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone={hueFor(d.type)}>{humanizeEnum(d.type)}</Badge>
+                          <Badge tone={d.isPrivate ? "muted" : "sky"}>
+                            {d.isPrivate ? "Private" : "Public"}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {look.label} · {(d.sizeBytes / 1024).toFixed(1)} KB ·
+                          uploaded <RelativeDate date={d.createdAt} now={now} />
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {look.label} · {(d.sizeBytes / 1024).toFixed(1)} KB ·
-                        uploaded <RelativeDate date={d.createdAt} now={now} />
-                      </p>
                     </div>
-                  </li>
-                );
+                  ),
+                };
               })}
-            </ul>
+            />
           )
         ) : null}
       </section>

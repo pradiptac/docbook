@@ -521,6 +521,7 @@ export async function doctorExercises(
   doctorUserId: string,
   opts: { appointmentId?: string | null } = {},
   now = new Date(),
+  take = 200,
 ) {
   let visit: { id: string; patientName: string; canPlan: boolean } | null =
     null;
@@ -553,7 +554,7 @@ export async function doctorExercises(
           OR: [{ status: "active" }, { updatedAt: { gte: recent } }],
         },
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take,
   })) as PlanRow[];
   const plans = await doctorViews(db, rows, now);
   // Alerts first, then active plans, then the rest.

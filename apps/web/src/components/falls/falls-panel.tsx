@@ -25,6 +25,7 @@ import type { LucideIcon } from "lucide-react";
 import type { FallsView } from "@docbook/business-logic";
 import type { MessageKey } from "@docbook/i18n";
 import { useLocale, useT } from "@/components/i18n/locale-provider";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { cn } from "@/lib/utils";
 
 type Place = FallsView["places"][number]["key"];
@@ -468,12 +469,61 @@ export function FallsPanel({
                 {t("engage.fallsYear", { count: v.fallsYear })}
               </span>
             </h3>
-            <ul className="flex flex-col gap-2">
-              {v.falls.map((f) => {
+            <DataList
+              listId="patient-falls"
+              label={t("engage.fallsList")}
+              cardsClassName="flex flex-col gap-2"
+              columns={[
+                { id: "date", header: t("engage.hDate") },
+                { id: "time", header: t("engage.sgLogTime") },
+                { id: "place", header: t("tourism.plan.fPlace") },
+                { id: "hurt", header: t("engage.fallsHurt") },
+                { id: "up", header: t("engage.fallsGotUp") },
+                { id: "note", header: t("tourism.req.note") },
+                { id: "by", header: t("table.colAddedBy") },
+                { id: "actions", header: t("engage.fallsRemove"), actions: true },
+              ]}
+              rows={v.falls.map((f) => {
                 const P = PLACE[f.place] ?? PLACE.other;
-                return (
-                  <li
-                    key={f.id}
+                const hurt = HURT[f.hurt] ?? HURT.none;
+                const remove = f.byMe ? (
+                  <button
+                    type="button"
+                    aria-label={t("engage.fallsRemove")}
+                    title={t("engage.fallsRemove")}
+                    disabled={!!busy}
+                    onClick={() =>
+                      send(`rm:${f.id}`, {
+                        action: "removeFall",
+                        fallId: f.id,
+                      })
+                    }
+                    className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                ) : null;
+                return {
+                  id: f.id,
+                  cells: {
+                    date: { v: f.dayLabel, sort: f.day },
+                    time: { v: f.timeLabel },
+                    place: { v: t(P.key) },
+                    hurt: {
+                      v: t(hurt.key),
+                      node: (
+                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", hurt.tone)}>
+                          {t(hurt.key)}
+                        </span>
+                      ),
+                    },
+                    up: { v: t(f.gotUp ? "engage.fallsYes" : "engage.fallsAnswerNo") },
+                    note: { v: f.note },
+                    by: { v: f.byName },
+                    actions: { v: null, node: remove },
+                  },
+                  card: (
+                  <div
                     className="flex items-start gap-3 rounded-xl border border-border bg-background px-3 py-2.5"
                   >
                     <span
@@ -515,27 +565,12 @@ export function FallsPanel({
                         </p>
                       ) : null}
                     </div>
-                    {f.byMe ? (
-                      <button
-                        type="button"
-                        aria-label={t("engage.fallsRemove")}
-                        title={t("engage.fallsRemove")}
-                        disabled={!!busy}
-                        onClick={() =>
-                          send(`rm:${f.id}`, {
-                            action: "removeFall",
-                            fallId: f.id,
-                          })
-                        }
-                        className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                      </button>
-                    ) : null}
-                  </li>
-                );
+                    {remove}
+                  </div>
+                  ),
+                };
               })}
-            </ul>
+            />
           </div>
         ) : !formOpen ? (
           <p className="flex items-center gap-2 rounded-xl bg-hue-mint-soft px-4 py-3 text-sm font-medium text-hue-mint">

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/format-ist";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -48,12 +49,15 @@ function councilShortName(council: string): string {
 
 export function AdminDoctorsTable({
   doctors,
+  exportAll,
   total,
   page,
   pageSize,
   now,
 }: {
   doctors: AdminDoctorRow[];
+  /** Every matching row, not only this page. */
+  exportAll: () => Promise<AdminDoctorRow[]>;
   total: number;
   page: number;
   pageSize: number;
@@ -171,6 +175,7 @@ export function AdminDoctorsTable({
     },
     {
       id: "fee",
+      exportValue: (r) => r.consultationFeePaise == null ? null : r.consultationFeePaise / 100,
       header: "Fee",
       sortValue: (r) => r.consultationFeePaise ?? 0,
       cell: (r) => <Money paise={r.consultationFeePaise} />,
@@ -178,6 +183,7 @@ export function AdminDoctorsTable({
     },
     {
       id: "contact",
+      exportValue: (r) => [r.user.email, r.user.phone].filter(Boolean).join(", "),
       header: "Email / phone",
       cell: (r) => (
         <div className="min-w-0 text-sm">
@@ -190,6 +196,7 @@ export function AdminDoctorsTable({
     },
     {
       id: "created",
+      exportValue: (r) => formatDateTime(r.createdAt),
       header: "Created",
       sortValue: (r) => new Date(r.createdAt).getTime(),
       cell: (r) => <RelativeDate date={r.createdAt} now={now} />,
@@ -202,6 +209,7 @@ export function AdminDoctorsTable({
         tableId="admin.doctors"
         columns={columns}
         rows={doctors}
+        exportRows={exportAll}
         total={total}
         page={page}
         pageSize={pageSize}

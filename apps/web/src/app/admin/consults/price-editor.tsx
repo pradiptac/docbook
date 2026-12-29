@@ -122,9 +122,7 @@ export function PriceEditor({ initial, defaultFeePaise, search = "" }: { initial
       {searching && !shown.length ? (
         <p className="uv-panel flex items-center gap-3 p-4 text-sm text-muted-foreground">
           <Search className="size-5 shrink-0 text-primary" aria-hidden />
-          Nothing matches &ldquo;{query.trim()}&rdquo;. Try a shorter word, such as such as &ldquo;skin&rdquo; or
-          &ldquo;fever&rdquo;ldquo;painsuch as &ldquo;skin&rdquo; or &ldquo;fever&rdquo;rdquo; or such as &ldquo;skin&rdquo; or
-          &ldquo;fever&rdquo;ldquo;feversuch as &ldquo;skin&rdquo; or &ldquo;fever&rdquo;rdquo;.
+          Nothing matches &ldquo;{query.trim()}&rdquo;. Try a shorter word, such as &ldquo;skin&rdquo; or &ldquo;fever&rdquo;.
         </p>
       ) : null}
       <ul hidden={!shown.length} className="uv-panel flex flex-col divide-y divide-border p-0">

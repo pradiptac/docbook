@@ -21,7 +21,7 @@ async function Content() {
     clinicPortalGate({ roles: ctx.roles, hasClinic: clinic != null, branchCount: clinic?.branches.length ?? 0 }),
   );
   if (!clinic) redirect("/forbidden");
-  const data = await announcementOverview(prisma, ctx.me.user.id, "clinic");
+  const data = await announcementOverview(prisma, ctx.me.user.id, "clinic", undefined, 500);
   return <AnnouncementComposer scope="clinic" data={data} />;
 }
 

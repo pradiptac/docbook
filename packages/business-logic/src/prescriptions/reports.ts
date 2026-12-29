@@ -279,7 +279,7 @@ export async function listClinicPrescriptions(
         : {}),
     },
     orderBy: { createdAt: "desc" },
-    take: Math.min(opts.take ?? 50, 200),
+    take: Math.min(opts.take ?? 50, 1000),
     select: {
       id: true,
       appointmentId: true,

@@ -11,6 +11,16 @@ import {
   associationStatusMeta,
   associationTypeLabel,
 } from "./association-meta";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "who", header: "Doctor" },
+  { id: "branch", header: "Branch" },
+  { id: "type", header: "Type" },
+  { id: "status", header: "Status" },
+  { id: "message", header: "Message" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Branch = { id: string; name: string; slug: string };
 type Association = {
@@ -103,6 +113,60 @@ export function ClinicAssociationsPanel({
     }
   }
 
+  const buttons = (row: Association) => (
+    <div className="flex flex-wrap gap-2">
+      {row.status === "REQUESTED" ? (
+        <>
+          <button
+            type="button"
+            disabled={pending}
+            className="uv-btn-primary h-9 px-3 text-sm"
+            onClick={() => void act(row.id, "accept")}
+          >
+            Accept
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            className="uv-btn-secondary h-9 px-3 text-sm"
+            onClick={() => void act(row.id, "reject")}
+          >
+            Reject
+          </button>
+        </>
+      ) : null}
+      {row.status === "INVITED" ? (
+        <button
+          type="button"
+          disabled={pending}
+          className="uv-btn-secondary h-9 px-3 text-sm"
+          onClick={() => void act(row.id, "cancel")}
+        >
+          Withdraw invite
+        </button>
+      ) : null}
+      {row.status === "ACTIVE" ? (
+        <>
+          <button
+            type="button"
+            disabled={pending}
+            className="rounded-lg border border-border px-2 py-1"
+            onClick={() => void act(row.id, "end")}
+          >
+            End
+          </button>
+          <Link
+            href={`/clinic/associations/${encodeURIComponent(row.id)}/hours`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-hue-teal-soft px-2.5 py-1 font-medium text-hue-teal transition-colors hover:border-hue-teal/40"
+          >
+            <CalendarClock className="size-4" aria-hidden />
+            Hours
+          </Link>
+        </>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <form className="flex flex-col gap-3" onSubmit={(e) => void invite(e)}>
@@ -187,78 +251,48 @@ export function ClinicAssociationsPanel({
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">None yet.</p>
         ) : (
-          <ul className="flex flex-col gap-3 text-sm">
-            {rows.map((row) => (
-              <li
-                key={row.id}
-                className="flex flex-col gap-2 border-t border-border pt-3"
-              >
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <strong>{row.doctor.displayName ?? row.doctor.slug}</strong>
-                  <span className="text-muted-foreground">
-                    {row.branch.name} · {associationTypeLabel(row.type)}
-                  </span>
-                  <Badge tone={associationStatusMeta(row.status, "clinic").tone} dot>
-                    {associationStatusMeta(row.status, "clinic").label}
-                  </Badge>
+          <DataList
+            listId="clinic-associations"
+            label="Associations"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3 text-sm"
+            rows={rows.map((row) => ({
+              id: row.id,
+              cells: {
+                who: {
+                  v: row.doctor.displayName ?? row.doctor.slug,
+                  node: <strong className="font-medium">{row.doctor.displayName ?? row.doctor.slug}</strong>,
+                },
+                branch: { v: row.branch.name },
+                type: { v: associationTypeLabel(row.type) },
+                status: {
+                  v: associationStatusMeta(row.status, "clinic").label,
+                  node: (
+                    <Badge tone={associationStatusMeta(row.status, "clinic").tone} dot>
+                      {associationStatusMeta(row.status, "clinic").label}
+                    </Badge>
+                  ),
+                },
+                message: { v: row.message },
+                actions: { v: null, node: buttons(row) },
+              },
+              card: (
+                <div className="flex flex-col gap-2 border-t border-border pt-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <strong>{row.doctor.displayName ?? row.doctor.slug}</strong>
+                    <span className="text-muted-foreground">
+                      {row.branch.name} · {associationTypeLabel(row.type)}
+                    </span>
+                    <Badge tone={associationStatusMeta(row.status, "clinic").tone} dot>
+                      {associationStatusMeta(row.status, "clinic").label}
+                    </Badge>
+                  </div>
+                  {row.message ? <p className="text-muted-foreground">“{row.message}”</p> : null}
+                  {buttons(row)}
                 </div>
-                {row.message ? (
-                  <p className="text-muted-foreground">“{row.message}”</p>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  {row.status === "REQUESTED" ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        className="uv-btn-primary h-9 px-3 text-sm"
-                        onClick={() => void act(row.id, "accept")}
-                      >
-                        Accept
-                      </button>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        className="uv-btn-secondary h-9 px-3 text-sm"
-                        onClick={() => void act(row.id, "reject")}
-                      >
-                        Reject
-                      </button>
-                    </>
-                  ) : null}
-                  {row.status === "INVITED" ? (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      className="uv-btn-secondary h-9 px-3 text-sm"
-                      onClick={() => void act(row.id, "cancel")}
-                    >
-                      Withdraw invite
-                    </button>
-                  ) : null}
-                  {row.status === "ACTIVE" ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        className="rounded-lg border border-border px-2 py-1"
-                        onClick={() => void act(row.id, "end")}
-                      >
-                        End
-                      </button>
-                      <Link
-                        href={`/clinic/associations/${encodeURIComponent(row.id)}/hours`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-hue-teal-soft px-2.5 py-1 font-medium text-hue-teal transition-colors hover:border-hue-teal/40"
-                      >
-                        <CalendarClock className="size-4" aria-hidden />
-                        Hours
-                      </Link>
-                    </>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         )}
       </section>
     </div>

@@ -20,8 +20,20 @@ import { formatIstDateTime } from "@/lib/format-ist";
 import { CareVitalsPanel } from "@/components/clinical/care-vitals-panel";
 import { getCurrentUserContext } from "@/lib/session";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { getStatusMeta } from "@/lib/status";
 import { EntityAvatar } from "@/components/admin/people-ui";
 import { UnlinkButton } from "./unlink";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const VISIT_COLUMNS: DataListColumn[] = [
+  { id: "when", header: "When" },
+  { id: "doctor", header: "Doctor" },
+  { id: "branch", header: "Branch" },
+  { id: "how", header: "Type" },
+  { id: "token", header: "Token", align: "right" },
+  { id: "score", header: "Rated (of 10)", align: "right" },
+  { id: "status", header: "Status" },
+];
 
 type Detail = Awaited<ReturnType<typeof registryPatient>>;
 type Visit = Detail["visits"][number];
@@ -49,30 +61,46 @@ function Fact({ icon: Icon, tone, label, value }: { icon: LucideIcon; tone: stri
   );
 }
 
-function VisitList({ visits }: { visits: Visit[] }) {
+function VisitList({ visits, listId, label }: { visits: Visit[]; listId: string; label: string }) {
   return (
-    <ul className="divide-y divide-border">
-      {visits.map((v) => {
+    <DataList
+      listId={listId}
+      label={label}
+      columns={VISIT_COLUMNS}
+      cardsClassName="divide-y divide-border"
+      rows={visits.map((v) => {
         const look = MODALITY[v.modality] ?? MODALITY.IN_PERSON!;
         const Icon = look.icon;
-        return (
-          <li key={v.id} className="flex flex-wrap items-center gap-3 py-3">
-            <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg ${look.tone}`} title={look.label}>
-              <Icon className="size-4" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1 basis-52">
-              <p className="text-sm font-medium tabular-nums">{when(v.at)}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {v.doctor} · {v.branch ?? look.label}
-                {v.token != null ? ` · Token ${v.token}` : ""}
-                {v.score != null ? ` · Rated ${v.score}/10` : ""}
-              </p>
+        return {
+          id: v.id,
+          cells: {
+            when: { v: when(v.at), sort: v.at },
+            doctor: { v: v.doctor },
+            branch: { v: v.branch },
+            how: { v: look.label },
+            token: { v: v.token },
+            score: { v: v.score },
+            status: { v: getStatusMeta(v.status).label, node: <StatusBadge status={v.status} /> },
+          },
+          card: (
+            <div className="flex flex-wrap items-center gap-3 py-3">
+              <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg ${look.tone}`} title={look.label}>
+                <Icon className="size-4" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1 basis-52">
+                <p className="text-sm font-medium tabular-nums">{when(v.at)}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {v.doctor} · {v.branch ?? look.label}
+                  {v.token != null ? ` · Token ${v.token}` : ""}
+                  {v.score != null ? ` · Rated ${v.score}/10` : ""}
+                </p>
+              </div>
+              <StatusBadge status={v.status} />
             </div>
-            <StatusBadge status={v.status} />
-          </li>
-        );
+          ),
+        };
       })}
-    </ul>
+    />
   );
 }
 
@@ -88,10 +116,10 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
   }
   const clinic = await getMemberClinic(prisma, ctx.me.user.id);
   if (!clinic) redirect("/forbidden");
-  const p = await registryPatient(prisma, ctx.me.user.id, key).catch(() => null);
+  const p = await registryPatient(prisma, ctx.me.user.id, key, 1000).catch(() => null);
   if (!p) notFound();
   const isOwner = ctx.roles.includes("CLINIC_OWNER") || ctx.roles.includes("SUPER_ADMIN");
-  const vitals = await listCareVitals(prisma, ctx.me.user.id, "clinic", p.key).catch(() => []);
+  const vitals = await listCareVitals(prisma, ctx.me.user.id, "clinic", p.key, { limit: 300 }).catch(() => []);
   const seen = p.visits.filter((v) => v.status === "COMPLETED").length;
   const missed = p.visits.filter((v) => v.status === "NO_SHOW").length;
   const upcoming = p.visits.filter((v) => v.upcoming).reverse();
@@ -163,7 +191,7 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
             Upcoming visits <span className="font-normal text-muted-foreground">({upcoming.length})</span>
           </h2>
         </div>
-        {upcoming.length ? <VisitList visits={upcoming} /> : <p className="mt-2 text-sm text-muted-foreground">Nothing booked right now.</p>}
+                {upcoming.length ? <div className="mt-3"><VisitList visits={upcoming} listId="clinic-patient-upcoming" label="Upcoming visits" /></div> : <p className="mt-2 text-sm text-muted-foreground">Nothing booked right now.</p>}
       </section>
 
       <section className="uv-panel flex flex-col p-4 sm:p-5" aria-labelledby="past-h">
@@ -176,7 +204,9 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
           </h2>
         </div>
         {past.length ? (
-          <VisitList visits={past} />
+                    <div className="mt-3">
+            <VisitList visits={past} listId="clinic-patient-visits" label="Visit history" />
+          </div>
         ) : (
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
             <UserX className="size-4" aria-hidden /> No past visits yet.

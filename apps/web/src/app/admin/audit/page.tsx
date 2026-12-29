@@ -15,7 +15,7 @@ async function Content() {
     redirect("/forbidden?reason=admin");
   }
 
-  const logs = await listAuditLogs(prisma, { take: 100 });
+  const logs = await listAuditLogs(prisma, { take: 1000 });
 
   const initial: AuditRow[] = logs.map((log) => ({
     id: log.id,
@@ -33,7 +33,7 @@ async function Content() {
         className="uv-fade-up"
         eyebrow="Super Admin"
         title="Audit logs"
-        description="Sensitive admin and domain actions recorded server-side. Showing the latest 100."
+        description="Sensitive admin and domain actions recorded server-side. Showing the latest 1,000."
       />
       <section className="uv-fade-up-delay">
         <AuditTable initial={initial} />

@@ -19,6 +19,23 @@ import {
 } from "lucide-react";
 import { EntityAvatar } from "@/components/admin/people-ui";
 import { formatDate } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const ASSISTANT_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "email", header: "Email" },
+  { id: "since", header: "Since" },
+  { id: "can", header: "What they can do" },
+  { id: "actions", header: "Actions", actions: true },
+];
+
+const INVITE_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "email", header: "Email" },
+  { id: "can", header: "What they can do" },
+  { id: "until", header: "Until" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Perm = "queue" | "booking" | "schedule" | "patients" | "intake";
 type PermInfo = { key: Perm; label: string; hint: string };
@@ -90,6 +107,31 @@ export function AssistantsClient({
     if (!ok) setError(String(body.message ?? "That did not work. Try again."));
     else refresh();
   }
+
+  const removeButton = (a: Assistant) => (
+    <button
+      type="button"
+      disabled={busy === a.id}
+      onClick={() => {
+        if (window.confirm(`Remove ${a.name}? They will no longer see your practice.`)) {
+          void act(a.id, `/api/v1/doctors/me/assistants/${a.id}`, { method: "DELETE" });
+        }
+      }}
+      className="uv-btn-ghost h-8 gap-1.5 px-2 text-xs text-destructive"
+    >
+      <Trash2 className="size-3.5" aria-hidden /> Remove
+    </button>
+  );
+  const cancelButton = (i: Invite) => (
+    <button
+      type="button"
+      disabled={busy === i.id}
+      onClick={() => void act(i.id, `/api/v1/doctors/me/assistants/invitations/${i.id}/revoke`, { method: "POST" })}
+      className="uv-btn-ghost h-8 px-2 text-xs"
+    >
+      Cancel
+    </button>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -216,59 +258,64 @@ export function AssistantsClient({
           </h2>
         </div>
         {initial.assistants.length ? (
-          <ul className="divide-y divide-border">
-            {initial.assistants.map((a) => (
-              <li key={a.id} className="flex flex-col gap-2 py-3">
-                <div className="flex flex-wrap items-center gap-3">
-                  <EntityAvatar name={a.name} kind="staff" />
-                  <div className="min-w-0 flex-1 basis-48">
-                    <p className="truncate text-sm font-medium">{a.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {a.email} · since {day(a.since)}
-                    </p>
+          <DataList
+            listId="doctor-assistants"
+            label="Your assistants"
+            columns={ASSISTANT_COLUMNS}
+            cardsClassName="divide-y divide-border"
+            rows={initial.assistants.map((a) => ({
+              id: a.id,
+              cells: {
+                name: { v: a.name },
+                email: { v: a.email },
+                since: { v: day(a.since), sort: a.since },
+                can: { v: a.permissions.map((p) => label[p]).join(", ") },
+                actions: { v: null, node: removeButton(a) },
+              },
+              card: (
+                <div className="flex flex-col gap-2 py-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <EntityAvatar name={a.name} kind="staff" />
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="truncate text-sm font-medium">{a.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {a.email} · since {day(a.since)}
+                      </p>
+                    </div>
+                    {removeButton(a)}
                   </div>
-                  <button
-                    type="button"
-                    disabled={busy === a.id}
-                    onClick={() => {
-                      if (window.confirm(`Remove ${a.name}? They will no longer see your practice.`)) {
-                        void act(a.id, `/api/v1/doctors/me/assistants/${a.id}`, { method: "DELETE" });
-                      }
-                    }}
-                    className="uv-btn-ghost h-8 gap-1.5 px-2 text-xs text-destructive"
-                  >
-                    <Trash2 className="size-3.5" aria-hidden /> Remove
-                  </button>
+                  <div className="ml-13 flex flex-wrap gap-1.5" role="group" aria-label={`What ${a.name} can do`}>
+                    {permissions.map((p) => {
+                      const on = a.permissions.includes(p.key);
+                      return (
+                        <button
+                          key={p.key}
+                          type="button"
+                          aria-pressed={on}
+                          disabled={busy === a.id || (on && a.permissions.length === 1)}
+                          onClick={() =>
+                            void act(a.id, `/api/v1/doctors/me/assistants/${a.id}`, {
+                              method: "PATCH",
+                              body: JSON.stringify({ permissions: toggle(a.permissions, p.key) }),
+                            })
+                          }
+                          title={p.hint}
+                          className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors disabled:opacity-60 ${
+                            on
+                              ? `border-transparent ${PERM_LOOK[p.key].tone}`
+                              : "border-border text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {on ? <Check className="size-3" aria-hidden /> : null}
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="ml-13 flex flex-wrap gap-1.5" role="group" aria-label={`What ${a.name} can do`}>
-                  {permissions.map((p) => {
-                    const on = a.permissions.includes(p.key);
-                    return (
-                      <button
-                        key={p.key}
-                        type="button"
-                        aria-pressed={on}
-                        disabled={busy === a.id || (on && a.permissions.length === 1)}
-                        onClick={() =>
-                          void act(a.id, `/api/v1/doctors/me/assistants/${a.id}`, {
-                            method: "PATCH",
-                            body: JSON.stringify({ permissions: toggle(a.permissions, p.key) }),
-                          })
-                        }
-                        title={p.hint}
-                        className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors disabled:opacity-60 ${
-                          on ? `border-transparent ${PERM_LOOK[p.key].tone}` : "border-border text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {on ? <Check className="size-3" aria-hidden /> : null}
-                        {p.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">No assistants yet. Invite one above.</p>
         )}
@@ -284,35 +331,42 @@ export function AssistantsClient({
               Waiting to accept <span className="font-normal text-muted-foreground">({initial.invitations.length})</span>
             </h2>
           </div>
-          <ul className="divide-y divide-border">
-            {initial.invitations.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-3 py-3">
-                <EntityAvatar name={i.name ?? i.email} kind="staff" size="sm" />
-                <div className="min-w-0 flex-1 basis-48">
-                  <p className="truncate text-sm font-medium">{i.name ?? i.email}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {i.name ? `${i.email} · ` : ""}
-                    {i.permissions.map((p) => label[p]).join(", ")}
-                  </p>
+          <DataList
+            listId="doctor-assistant-invitations"
+            label="Waiting to accept"
+            columns={INVITE_COLUMNS}
+            cardsClassName="divide-y divide-border"
+            rows={initial.invitations.map((i) => ({
+              id: i.id,
+              cells: {
+                name: { v: i.name },
+                email: { v: i.email },
+                can: { v: i.permissions.map((p) => label[p]).join(", ") },
+                until: { v: day(i.expiresAt), sort: i.expiresAt, node: i.expired ? "Expired" : undefined },
+                actions: { v: null, node: cancelButton(i) },
+              },
+              card: (
+                <div className="flex flex-wrap items-center gap-3 py-3">
+                  <EntityAvatar name={i.name ?? i.email} kind="staff" size="sm" />
+                  <div className="min-w-0 flex-1 basis-48">
+                    <p className="truncate text-sm font-medium">{i.name ?? i.email}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {i.name ? `${i.email} · ` : ""}
+                      {i.permissions.map((p) => label[p]).join(", ")}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                      i.expired ? "bg-muted text-muted-foreground" : "bg-hue-amber-soft text-hue-amber"
+                    }`}
+                  >
+                    {i.expired ? "Expired" : `Until ${day(i.expiresAt)}`}
+                  </span>
+                  {cancelButton(i)}
                 </div>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    i.expired ? "bg-muted text-muted-foreground" : "bg-hue-amber-soft text-hue-amber"
-                  }`}
-                >
-                  {i.expired ? "Expired" : `Until ${day(i.expiresAt)}`}
-                </span>
-                <button
-                  type="button"
-                  disabled={busy === i.id}
-                  onClick={() => void act(i.id, `/api/v1/doctors/me/assistants/invitations/${i.id}/revoke`, { method: "POST" })}
-                  className="uv-btn-ghost h-8 px-2 text-xs"
-                >
-                  Cancel
-                </button>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         </section>
       ) : null}
     </div>

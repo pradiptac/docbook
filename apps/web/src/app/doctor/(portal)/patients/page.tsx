@@ -24,7 +24,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ q?: string; f
   const filter: FilterKey = FILTERS.some((f) => f.key === sp.filter) ? (sp.filter as FilterKey) : "all";
   const q = (sp.q ?? "").slice(0, 80);
   const tag = sp.tag?.trim().toLowerCase().slice(0, 24) || null;
-  const data = await listMyPatients(prisma, acting.doctorUserId, { q, filter, tag }).catch(() => null);
+  const data = await listMyPatients(prisma, acting.doctorUserId, { q, filter, tag, take: 1000 }).catch(() => null);
   if (!data) redirect("/register/doctor");
 
   const href = (f: FilterKey, t: string | null = tag) => {
@@ -39,18 +39,20 @@ async function Content({ searchParams }: { searchParams: Promise<{ q?: string; f
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <form action="/doctor/patients" className="relative w-full sm:w-72">
-          {filter !== "all" ? <input type="hidden" name="filter" value={filter} /> : null}
-          {tag ? <input type="hidden" name="tag" value={tag} /> : null}
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <input
-            name="q"
-            defaultValue={q}
-            placeholder="Search name or phone"
-            aria-label="Search patients"
-            className="uv-input h-9 w-full pl-9"
-          />
-        </form>
+        {q || (data.counts.all ?? 0) > 1000 ? (
+          <form action="/doctor/patients" className="relative w-full sm:w-72">
+            {filter !== "all" ? <input type="hidden" name="filter" value={filter} /> : null}
+            {tag ? <input type="hidden" name="tag" value={tag} /> : null}
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <input
+              name="q"
+              defaultValue={q}
+              placeholder="Search all by name or phone"
+              aria-label="Search patients"
+              className="uv-input h-9 w-full pl-9"
+            />
+          </form>
+        ) : null}
         <nav className="flex flex-wrap gap-1.5" aria-label="Filter patients">
           {FILTERS.map((f) => (
             <Link

@@ -60,7 +60,7 @@ export async function listAdminDoctors(
       where,
       skip: opts.skip,
       take: opts.take,
-      orderBy,
+      orderBy: [...orderBy, { id: "asc" }],
       select: {
         id: true,
         slug: true,

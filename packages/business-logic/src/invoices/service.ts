@@ -68,12 +68,12 @@ export function toInvoiceDto(row: InvoiceWithRelations) {
   };
 }
 
-export async function listInvoicesForUser(db: PrismaClient, userId: string) {
+export async function listInvoicesForUser(db: PrismaClient, userId: string, opts: { take?: number } = {}) {
   const rows = await db.invoice.findMany({
     where: { payment: { payerUserId: userId } },
     include: invoiceInclude,
     orderBy: { issuedAt: "desc" },
-    take: 50,
+    take: opts.take ?? 50,
   });
   return rows.map(toInvoiceDto);
 }

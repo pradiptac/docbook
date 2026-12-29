@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2, Pencil, Plus } from "lucide-react";
 import type { listReachCampaignsAdmin, listReachPackagesAdmin } from "@docbook/business-logic";
 import { rupees } from "@/components/offers/money";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { formatDate } from "@/lib/format-ist";
 
 type Pkg = Awaited<ReturnType<typeof listReachPackagesAdmin>>[number];
@@ -11,6 +12,27 @@ type Campaign = Awaited<ReturnType<typeof listReachCampaignsAdmin>>[number];
 type Draft = { id: string | null; name: string; views: string; price: string; city: string; specialityId: string; validityDays: string; isActive: boolean; sortOrder: string };
 
 const blank: Draft = { id: null, name: "", views: "1000", price: "", city: "", specialityId: "", validityDays: "90", isActive: true, sortOrder: "0" };
+
+const PACKAGE_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Package" },
+  { id: "views", header: "Views", align: "right" },
+  { id: "price", header: "Price (₹)", align: "right" },
+  { id: "where", header: "Where" },
+  { id: "valid", header: "Valid" },
+  { id: "onSale", header: "On sale" },
+  { id: "actions", header: "Actions", actions: true },
+];
+
+const CAMPAIGN_COLUMNS: DataListColumn[] = [
+  { id: "doctor", header: "Doctor" },
+  { id: "package", header: "Package" },
+  { id: "status", header: "Status" },
+  { id: "delivered", header: "Delivered", align: "right" },
+  { id: "bought", header: "Views bought", align: "right", hiddenByDefault: true },
+  { id: "clicks", header: "Clicks", align: "right" },
+  { id: "paid", header: "Paid (₹)", align: "right" },
+  { id: "ends", header: "Ends" },
+];
 
 export function ReachAdminClient({
   packages: initialPackages,
@@ -141,105 +163,73 @@ export function ReachAdminClient({
             </div>
           </form>
         ) : null}
-        <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">Package</th>
-                <th className="px-3 py-2 text-right font-medium">Views</th>
-                <th className="px-3 py-2 text-right font-medium">Price</th>
-                <th className="px-3 py-2 font-medium">Where</th>
-                <th className="px-3 py-2 font-medium">Valid</th>
-                <th className="px-3 py-2 font-medium">On sale</th>
-                <th className="px-3 py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {packages.map((p) => (
-                <tr key={p.id} className="border-t border-border/70">
-                  <td className="px-3 py-2 font-medium">{p.name}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{p.views.toLocaleString("en-IN")}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{rupees(p.pricePaise)}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{[p.speciality, p.city].filter(Boolean).join(" · ") || "Anywhere"}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{p.validityDays} days</td>
-                  <td className="px-3 py-2">{p.isActive ? "Yes" : "No"}</td>
-                  <td className="px-3 py-2 text-right">
-                    <button
-                      type="button"
-                      aria-label={`Edit ${p.name}`}
-                      onClick={() =>
-                        setDraft({
-                          id: p.id,
-                          name: p.name,
-                          views: String(p.views),
-                          price: String(p.pricePaise / 100),
-                          city: p.city ?? "",
-                          specialityId: p.specialityId ?? "",
-                          validityDays: String(p.validityDays),
-                          isActive: p.isActive,
-                          sortOrder: String(p.sortOrder),
-                        })
-                      }
-                      className="inline-flex size-8 items-center justify-center rounded-full hover:bg-muted"
-                    >
-                      <Pencil className="size-4" aria-hidden />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {packages.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
-                    No packages yet.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+        <DataList
+          listId="admin-reach-packages"
+          label="View packages"
+          columns={PACKAGE_COLUMNS}
+          rows={packages.map((p) => ({
+            id: p.id,
+            cells: {
+              name: { v: p.name, node: <span className="font-medium">{p.name}</span> },
+              views: { v: p.views, node: p.views.toLocaleString("en-IN") },
+              price: { v: p.pricePaise / 100, node: rupees(p.pricePaise) },
+              where: { v: [p.speciality, p.city].filter(Boolean).join(" · ") || "Anywhere" },
+              valid: { v: `${p.validityDays} days`, sort: p.validityDays },
+              onSale: { v: p.isActive ? "Yes" : "No" },
+              actions: {
+                v: null,
+                node: (
+                  <button
+                    type="button"
+                    aria-label={`Edit ${p.name}`}
+                    onClick={() =>
+                      setDraft({
+                        id: p.id,
+                        name: p.name,
+                        views: String(p.views),
+                        price: String(p.pricePaise / 100),
+                        city: p.city ?? "",
+                        specialityId: p.specialityId ?? "",
+                        validityDays: String(p.validityDays),
+                        isActive: p.isActive,
+                        sortOrder: String(p.sortOrder),
+                      })
+                    }
+                    className="inline-flex size-8 items-center justify-center rounded-full hover:bg-muted"
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </button>
+                ),
+              },
+            },
+          }))}
+          empty={<p className="uv-panel px-3 py-6 text-center text-sm text-muted-foreground">No packages yet.</p>}
+        />
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="campaigns">
         <h2 id="campaigns" className="font-heading text-xl font-medium">
           Campaigns
         </h2>
-        <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">Doctor</th>
-                <th className="px-3 py-2 font-medium">Package</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 text-right font-medium">Delivered</th>
-                <th className="px-3 py-2 text-right font-medium">Clicks</th>
-                <th className="px-3 py-2 text-right font-medium">Paid</th>
-                <th className="px-3 py-2 font-medium">Ends</th>
-              </tr>
-            </thead>
-            <tbody>
-              {campaigns.map((c) => (
-                <tr key={c.id} className="border-t border-border/70">
-                  <td className="px-3 py-2 font-medium">{c.doctor}</td>
-                  <td className="px-3 py-2">{c.package}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{c.status.toLowerCase()}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {c.viewsDelivered.toLocaleString("en-IN")} / {c.viewsPurchased.toLocaleString("en-IN")}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">{c.clicks}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{rupees(c.pricePaise)}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{c.endsAt ? formatDate(c.endsAt) : "—"}</td>
-                </tr>
-              ))}
-              {campaigns.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
-                    No campaigns yet.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+        <DataList
+          listId="admin-reach-campaigns"
+          label="Campaigns"
+          columns={CAMPAIGN_COLUMNS}
+          rows={campaigns.map((c) => ({
+            id: c.id,
+            cells: {
+              doctor: { v: c.doctor, node: <span className="font-medium">{c.doctor}</span> },
+              package: { v: c.package },
+              status: { v: c.status.toLowerCase() },
+              delivered: { v: c.viewsDelivered, node: `${c.viewsDelivered.toLocaleString("en-IN")} / ${c.viewsPurchased.toLocaleString("en-IN")}` },
+              bought: { v: c.viewsPurchased },
+              clicks: { v: c.clicks },
+              paid: { v: c.pricePaise / 100, node: rupees(c.pricePaise) },
+              ends: { v: c.endsAt ? formatDate(c.endsAt) : null, sort: c.endsAt },
+            },
+          }))}
+          empty={<p className="uv-panel px-3 py-6 text-center text-sm text-muted-foreground">No campaigns yet.</p>}
+        />
       </section>
     </div>
   );

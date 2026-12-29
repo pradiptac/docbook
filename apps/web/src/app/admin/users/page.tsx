@@ -20,6 +20,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { KpiCard } from "@/components/ui/kpi-card";
+import { exportAllForAdmin } from "@/lib/export-all";
 import { getCurrentUserContext } from "@/lib/session";
 import { AdminUsersTable } from "./users-table";
 import { UserTypeTabs } from "./user-type-tabs";
@@ -54,6 +55,25 @@ const ROLES = new Set([
   "TOURISM_PARTNER",
 ]);
 
+async function toRows(users: Awaited<ReturnType<typeof listAdminUsers>>["users"], withPatientFacts: boolean, now: number) {
+  const facts = withPatientFacts
+    ? await loadPatientRowFacts(
+        users.filter((u) => u.roles.includes("PATIENT")).map((u) => ({ userId: u.id, patientProfileId: u.patientProfileId })),
+        now,
+      )
+    : new Map<string, PatientRowFacts>();
+  return users.map((u) => ({
+              id: u.id,
+              name: u.name,
+              email: u.email,
+              phone: u.phone,
+              createdAt: u.createdAt,
+              roles: u.roles,
+              doctorProfileId: u.doctorProfile?.id ?? null,
+              patient: facts.get(u.id) ?? null,
+            }));
+}
+
 async function Content({
   searchParams,
 }: {
@@ -82,25 +102,17 @@ async function Content({
   const pageSize = [10, 25, 50, 100].includes(pageSizeRaw) ? pageSizeRaw : 25;
 
   const now = await requestNow();
+  const filters = { q, role } satisfies Omit<NonNullable<Parameters<typeof listAdminUsers>[1]>, "take" | "skip">;
   const [{ users, total }, roleCounts, kpis] = await Promise.all([
-    listAdminUsers(prisma, {
-      q,
-      role,
-      take: pageSize,
-      skip: (page - 1) * pageSize,
-    }),
+    listAdminUsers(prisma, { ...filters, take: pageSize, skip: (page - 1) * pageSize }),
     countAdminUsersByRole(prisma, q),
     loadUserKpis(role, now),
   ]);
   const showPatientColumns = !role || role === "PATIENT";
-  const patientFacts = showPatientColumns
-    ? await loadPatientRowFacts(
-        users
-          .filter((u) => u.roles.includes("PATIENT"))
-          .map((u) => ({ userId: u.id, patientProfileId: u.patientProfileId })),
-        now,
-      )
-    : new Map<string, PatientRowFacts>();
+  const exportAll = async () => {
+    "use server";
+    return exportAllForAdmin(async (take, skip) => toRows((await listAdminUsers(prisma, { ...filters, take, skip })).users, showPatientColumns, now));
+  };
 
   return (
     <>
@@ -134,18 +146,10 @@ async function Content({
         <UserTypeTabs counts={roleCounts} />
         <div role="tabpanel" id="admin-users-panel">
           <AdminUsersTable
-            users={users.map((u) => ({
-              id: u.id,
-              name: u.name,
-              email: u.email,
-              phone: u.phone,
-              createdAt: u.createdAt,
-              roles: u.roles,
-              doctorProfileId: u.doctorProfile?.id ?? null,
-              patient: patientFacts.get(u.id) ?? null,
-            }))}
+            users={await toRows(users, showPatientColumns, now)}
             now={now}
             showPatientColumns={showPatientColumns}
+            exportAll={exportAll}
             total={total}
             page={page}
             pageSize={pageSize}

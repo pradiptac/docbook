@@ -14,7 +14,7 @@ async function Content() {
     redirect("/forbidden?reason=admin");
   }
 
-  const rows = await listSupportTickets(prisma);
+  const rows = await listSupportTickets(prisma, { take: 1000 });
   const initial = rows.map((r) => ({
     id: r.id,
     email: r.email,

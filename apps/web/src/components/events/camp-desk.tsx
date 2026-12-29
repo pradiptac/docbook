@@ -19,7 +19,6 @@ import {
   Footprints,
   Info,
   Phone,
-  Search,
   ShieldCheck,
   Stethoscope,
   UserCheck,
@@ -32,6 +31,21 @@ import { HUE_TILE } from "@/lib/hues";
 import { cn } from "@/lib/utils";
 import { CampReadingTiles } from "./camp-reading";
 import { Chip, KindTile } from "./event-bits";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "age", header: "Age", align: "right" },
+  { id: "code", header: "Booking code" },
+  { id: "phone", header: "Mobile" },
+  { id: "kind", header: "Type" },
+  { id: "came", header: "Checked in" },
+  { id: "sessions", header: "Sessions attended", align: "right", hiddenByDefault: true },
+  { id: "bp", header: "BP (mmHg)" },
+  { id: "sugar", header: "Sugar (mg/dL)", align: "right" },
+  { id: "bmi", header: "BMI", align: "right" },
+  { id: "flags", header: "Follow-up" },
+];
 
 const SUGAR_CONTEXTS = [
   { key: "fasting", label: "Fasting" },
@@ -375,7 +389,7 @@ function AttendeeRow({
 }) {
   const came = desk.today ? a.checkedInToday : a.checkedIn;
   return (
-    <li className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
+        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span
           className={cn(
@@ -463,7 +477,7 @@ function AttendeeRow({
           onClose={onToggle}
         />
       ) : null}
-    </li>
+        </div>
   );
 }
 
@@ -490,7 +504,6 @@ export function CampDesk({
     () => false,
   );
   const [open, setOpen] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
   const [walkIn, setWalkIn] = useState(false);
   const [w, setW] = useState({ name: "", phone: "", age: "" });
 
@@ -553,15 +566,6 @@ export function CampDesk({
     }
   };
 
-  const shown = desk.attendees.filter((a) => {
-    const q = query.trim().toLowerCase();
-    return (
-      !q ||
-      a.name.toLowerCase().includes(q) ||
-      a.code.toLowerCase().includes(q) ||
-      (a.phone ?? "").includes(q)
-    );
-  });
 
   const stats = [
     {
@@ -765,25 +769,37 @@ export function CampDesk({
           <h2 id="people" className="font-heading text-lg font-semibold">
             People
           </h2>
-          <div className="relative ml-auto w-full sm:w-64">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <input
-              aria-label="Find a person"
-              className={cn(input, "pl-9")}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Name, code or mobile"
-            />
-          </div>
         </div>
-        {shown.length ? (
-          <ul className="flex flex-col gap-2">
-            {shown.map((a) => (
+        <DataList
+          listId="camp-desk-people"
+          label="People"
+          columns={COLUMNS}
+          cardsClassName="flex flex-col gap-2"
+          empty={
+            <p className="rounded-2xl border border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
+              No one has booked yet.
+            </p>
+          }
+          rows={desk.attendees.map((a) => ({
+            id: a.id,
+            cells: {
+              name: { v: a.name },
+              age: { v: a.age },
+              code: { v: a.code },
+              phone: { v: a.phone },
+              kind: { v: a.walkIn ? "Walk-in" : "Booked" },
+              came: { v: (desk.today ? a.checkedInToday : a.checkedIn) ? "Here" : "Not here yet" },
+              sessions: { v: a.attended },
+              bp: {
+                v: a.reading?.systolic != null ? `${a.reading.systolic}/${a.reading.diastolic}` : null,
+                sort: a.reading?.systolic,
+              },
+              sugar: { v: a.reading?.sugar },
+              bmi: { v: a.reading?.bmi },
+              flags: { v: a.reading?.flags.map((x) => x.label).join(", ") || null },
+            },
+            card: (
               <AttendeeRow
-                key={a.id}
                 a={a}
                 desk={desk}
                 apiBase={apiBase}
@@ -803,15 +819,9 @@ export function CampDesk({
                   void refresh();
                 }}
               />
-            ))}
-          </ul>
-        ) : (
-          <p className="rounded-2xl border border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
-            {desk.attendees.length
-              ? "No one matches."
-              : "No one has booked yet."}
-          </p>
-        )}
+            ),
+          }))}
+        />
       </section>
     </div>
   );

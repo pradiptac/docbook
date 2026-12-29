@@ -96,7 +96,7 @@ function group(visits: Visit[], links: Map<string, string>) {
 export async function clinicRegistry(
   db: PrismaClient,
   userId: string,
-  options: { q?: string; page?: number } = {},
+  options: { q?: string; page?: number; pageSize?: number } = {},
 ) {
   const clinic = await clinicFor(db, userId);
   const [visits, linkRows, ownerRow] = await Promise.all([
@@ -141,7 +141,7 @@ export async function clinicRegistry(
     list = list.filter((p) => p.name.toLowerCase().includes(q) || (digits.length >= 3 && (p.phone ?? "").replace(/\D/g, "").includes(digits)));
   }
   list.sort((x, y) => (y.lastVisit ?? "").localeCompare(x.lastVisit ?? "") || x.name.localeCompare(y.name));
-  const pageSize = 50;
+  const pageSize = options.pageSize ?? 50;
   const page = Math.max(1, Math.round(options.page ?? 1));
   return {
     clinic: { name: clinic.name },
@@ -168,7 +168,7 @@ export async function clinicRegistry(
   };
 }
 
-export async function registryPatient(db: PrismaClient, userId: string, key: string) {
+export async function registryPatient(db: PrismaClient, userId: string, key: string, take = 200) {
   const clinic = await clinicFor(db, userId);
   const links = await db.clinicPatientLink.findMany({ where: { clinicId: clinic.id } });
   const primary = links.find((l) => l.aliasKey === key)?.primaryKey ?? key;
@@ -180,7 +180,7 @@ export async function registryPatient(db: PrismaClient, userId: string, key: str
   const visits = await db.appointment.findMany({
     where: { AND: [scope(clinic.id), { OR: or }] },
     orderBy: { startsAt: "desc" },
-    take: 200,
+    take,
     select: {
       id: true,
       startsAt: true,

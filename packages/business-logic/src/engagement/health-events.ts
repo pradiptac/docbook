@@ -550,6 +550,7 @@ export async function hostEvents(
   userId: string,
   as: EventHostAs,
   now = new Date(),
+  take = 200,
 ) {
   const host = await hostOf(db, userId, as);
   const rows = (await db.healthEvent.findMany({
@@ -558,7 +559,7 @@ export async function hostEvents(
       endsAt: { gte: new Date(now.getTime() - 60 * 24 * HOUR) },
     },
     orderBy: { startsAt: "asc" },
-    take: 200,
+    take,
   })) as EventRow[];
   const count = await counts(
     db,

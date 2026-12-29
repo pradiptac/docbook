@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+import { formatDateTime } from "@/lib/format-ist";
 
 type Overview = {
   enabled: boolean;
@@ -18,6 +20,15 @@ type JobRow = {
   failedReason: string | null;
   timestamp: number;
 };
+
+const COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Job" },
+  { id: "id", header: "ID" },
+  { id: "added", header: "Added" },
+  { id: "attempts", header: "Attempts", align: "right" },
+  { id: "reason", header: "Why it failed" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 export function AdminJobsClient() {
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -152,32 +163,46 @@ export function AdminJobsClient() {
           Clean failed
         </button>
       </div>
-      <ul className="flex flex-col gap-3">
-        {jobs.length === 0 ? (
-          <li className="text-sm text-muted-foreground">No failed jobs.</li>
-        ) : (
-          jobs.map((job) => (
-            <li key={job.id} className="uv-panel flex flex-col gap-2 p-4">
-              <p className="font-medium">
-                {job.name}, {job.id}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                attempts {job.attemptsMade}
-                {job.failedReason ? `, ${job.failedReason}` : ""}
-              </p>
-              {job.id ? (
-                <button
-                  type="button"
-                  className="uv-btn-ghost h-9 w-fit text-sm"
-                  onClick={() => void retry(job.id!)}
-                >
-                  Retry
-                </button>
-              ) : null}
-            </li>
-          ))
-        )}
-      </ul>
+      <DataList
+        listId="admin-failed-jobs"
+        label="Failed jobs"
+        columns={COLUMNS}
+        rows={jobs.map((job, i) => {
+          const retryButton = job.id ? (
+            <button
+              type="button"
+              className="uv-btn-ghost h-9 w-fit text-sm"
+              onClick={() => void retry(job.id!)}
+            >
+              Retry
+            </button>
+          ) : null;
+          return {
+            id: job.id ?? `job-${i}`,
+            cells: {
+              name: { v: job.name },
+              id: { v: job.id },
+              added: { v: formatDateTime(new Date(job.timestamp)), sort: job.timestamp },
+              attempts: { v: job.attemptsMade },
+              reason: { v: job.failedReason, node: job.failedReason ? <span className="break-words">{job.failedReason}</span> : null },
+              actions: { v: null, node: retryButton },
+            },
+            card: (
+              <div className="uv-panel flex flex-col gap-2 p-4">
+                <p className="font-medium">
+                  {job.name}, {job.id}
+                </p>
+                <p className="text-xs break-words text-muted-foreground">
+                  attempts {job.attemptsMade}
+                  {job.failedReason ? `, ${job.failedReason}` : ""}
+                </p>
+                {retryButton}
+              </div>
+            ),
+          };
+        })}
+        empty={<p className="text-sm text-muted-foreground">No failed jobs.</p>}
+      />
     </div>
   );
 }

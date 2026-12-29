@@ -7,6 +7,7 @@ import type { MessageKey } from "@docbook/i18n";
 import type { ReferralSummary } from "@docbook/business-logic";
 import { useT } from "@/components/i18n/locale-provider";
 import { rupees } from "@/components/offers/money";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { formatDate } from "@/lib/format-ist";
 
 const KIND_KEY: Record<string, MessageKey> = {
@@ -175,9 +176,22 @@ export function ReferClient({ data, origin }: { data: ReferralSummary; origin: s
             </span>
           </div>
           {data.invites.length ? (
-            <ul className="flex flex-col divide-y divide-border text-sm">
-              {data.invites.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-3 py-2">
+            <DataList
+              listId="patient-invites"
+              label={t("offers.friends")}
+              cardsClassName="flex flex-col divide-y divide-border text-sm"
+              columns={[
+                { id: "name", header: t("patient.name") },
+                { id: "status", header: t("table.colStatus") },
+              ]}
+              rows={data.invites.map((r) => ({
+                id: r.id,
+                cells: {
+                  name: { v: r.name },
+                  status: { v: t(STATUS_KEY[r.status] ?? "offers.invitePending") },
+                },
+                card: (
+                <div className="flex items-center justify-between gap-3 py-2">
                   <span className="truncate">{r.name}</span>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -186,9 +200,10 @@ export function ReferClient({ data, origin }: { data: ReferralSummary; origin: s
                   >
                     {t(STATUS_KEY[r.status] ?? "offers.invitePending")}
                   </span>
-                </li>
-              ))}
-            </ul>
+                </div>
+                ),
+              }))}
+            />
           ) : (
             <p className="text-sm text-muted-foreground">{t("offers.friendsNone")}</p>
           )}
@@ -213,9 +228,24 @@ export function ReferClient({ data, origin }: { data: ReferralSummary; origin: s
         <p className="text-xs text-muted-foreground">{t("offers.walletHint")}</p>
         <h3 className="text-sm font-semibold">{t("offers.ledgerTitle")}</h3>
         {data.wallet.ledger.length ? (
-          <ul className="flex flex-col divide-y divide-border text-sm">
-            {data.wallet.ledger.map((e) => (
-              <li key={e.id} className="flex items-center justify-between gap-3 py-2">
+          <DataList
+            listId="patient-credits"
+            label={t("offers.ledgerTitle")}
+            cardsClassName="flex flex-col divide-y divide-border text-sm"
+            columns={[
+              { id: "date", header: t("engage.hDate") },
+              { id: "kind", header: t("engage.hKind") },
+              { id: "amount", header: `${t("table.colAmount")} (₹)`, align: "right" },
+            ]}
+            rows={data.wallet.ledger.map((e) => ({
+              id: e.id,
+              cells: {
+                date: { v: fmtDate(e.createdAt), sort: String(e.createdAt) },
+                kind: { v: t(KIND_KEY[e.kind] ?? "offers.ledgerEarn") },
+                amount: { v: e.amountPaise / 100, node: `${e.amountPaise >= 0 ? "+" : "−"}${rupees(Math.abs(e.amountPaise))}` },
+              },
+              card: (
+              <div className="flex items-center justify-between gap-3 py-2">
                 <span className="flex flex-col">
                   <span>{t(KIND_KEY[e.kind] ?? "offers.ledgerEarn")}</span>
                   <span className="text-xs text-muted-foreground">{fmtDate(e.createdAt)}</span>
@@ -224,9 +254,10 @@ export function ReferClient({ data, origin }: { data: ReferralSummary; origin: s
                   {e.amountPaise >= 0 ? "+" : "−"}
                   {rupees(Math.abs(e.amountPaise))}
                 </span>
-              </li>
-            ))}
-          </ul>
+              </div>
+              ),
+            }))}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">{t("offers.ledgerNone")}</p>
         )}

@@ -9,6 +9,14 @@ import {
 } from "lucide-react";
 import type { RxReport } from "@docbook/business-logic";
 import { MiniBars, StatCard } from "@/components/engagement/stat-card";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const DOCTOR_COLUMNS: DataListColumn[] = [
+  { id: "doctor", header: "Doctor" },
+  { id: "total", header: "Prescriptions", align: "right" },
+  { id: "avg", header: "Medicines each", align: "right" },
+  { id: "template", header: "From template (%)", align: "right" },
+];
 
 const pct = (n: number, total: number) =>
   total ? Math.round((n / total) * 100) : 0;
@@ -224,41 +232,20 @@ export function RxReportView({
             <Stethoscope className="size-4 text-hue-teal" aria-hidden />
             By doctor
           </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[26rem] text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">Doctor</th>
-                  <th className="py-2 pr-3 text-right font-medium">
-                    Prescriptions
-                  </th>
-                  <th className="py-2 pr-3 text-right font-medium">
-                    Medicines each
-                  </th>
-                  <th className="py-2 text-right font-medium">From template</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.byDoctor.map((d) => (
-                  <tr
-                    key={d.doctorProfileId}
-                    className="border-b border-border last:border-b-0"
-                  >
-                    <td className="py-2 pr-3 font-medium">{d.name}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {d.total}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {d.avgMedicines}
-                    </td>
-                    <td className="py-2 text-right tabular-nums">
-                      {d.templateShare}%
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataList
+            listId="clinic-prescriptions-by-doctor"
+            label="Prescriptions by doctor"
+            columns={DOCTOR_COLUMNS}
+            rows={r.byDoctor.map((d) => ({
+              id: d.doctorProfileId,
+              cells: {
+                doctor: { v: d.name, node: <span className="font-medium">{d.name}</span> },
+                total: { v: d.total },
+                avg: { v: d.avgMedicines },
+                template: { v: d.templateShare, node: `${d.templateShare}%` },
+              },
+            }))}
+          />
         </section>
       ) : null}
     </div>

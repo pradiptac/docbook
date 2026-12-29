@@ -5,6 +5,16 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { DemoProfileRow } from "@docbook/business-logic";
 import { useDemoFlag } from "@/components/admin/demo-flag";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Profile" },
+  { id: "email", header: "Email", hiddenByDefault: true },
+  { id: "type", header: "Type" },
+  { id: "appointments", header: "Appointments", align: "right" },
+  { id: "purge", header: "Purge" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type PurgeResult = {
   deletedDoctors: number;
@@ -49,71 +59,54 @@ export function DemoDataClient({ rows }: { rows: DemoProfileRow[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="uv-panel overflow-hidden">
-        {rows.length === 0 ? (
-          <p className="p-6 text-sm text-muted-foreground">
-            Nothing is marked as demo data.
-          </p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="border-b border-border text-left text-[13px] text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 font-medium">Profile</th>
-                <th className="px-4 py-3 font-medium">Type</th>
-                <th className="px-4 py-3 font-medium">Appointments</th>
-                <th className="px-4 py-3 font-medium">Purge</th>
-                <th className="px-4 py-3">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={`${r.kind}:${r.id}`} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/admin/${r.kind}/${r.id}`}
-                      className="font-medium hover:underline"
-                    >
-                      {r.name}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {r.email ?? "—"} · /{r.slug}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    {r.kind === "doctors" ? "Doctor" : "Clinic"}
-                  </td>
-                  <td className="px-4 py-3 tabular-nums">{r.appointments}</td>
-                  <td className="px-4 py-3">
-                    {r.purgeable ? (
-                      <span className="text-muted-foreground">Will be deleted</span>
-                    ) : (
-                      <span className="font-medium text-amber-700">
-                        Kept: {r.paidPayments} paid payment(s)
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      className="text-sm font-medium text-brand underline-offset-2 hover:underline"
-                      onClick={() =>
-                        void (r.kind === "doctors" ? doctorsFlag : clinicsFlag).setDemo(
-                          [r.id],
-                          false,
-                        )
-                      }
-                    >
-                      Unmark
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <DataList
+        listId="admin-demo-data"
+        label="Demo profiles"
+        columns={COLUMNS}
+        rows={rows.map((r) => ({
+          id: `${r.kind}:${r.id}`,
+          keywords: r.slug,
+          cells: {
+            name: {
+              v: r.name,
+              node: (
+                <>
+                  <Link href={`/admin/${r.kind}/${r.id}`} className="font-medium hover:underline">
+                    {r.name}
+                  </Link>
+                  <p className="text-xs text-muted-foreground">
+                    {r.email ?? "—"} · /{r.slug}
+                  </p>
+                </>
+              ),
+            },
+            email: { v: r.email },
+            type: { v: r.kind === "doctors" ? "Doctor" : "Clinic" },
+            appointments: { v: r.appointments },
+            purge: {
+              v: r.purgeable ? "Will be deleted" : `Kept: ${r.paidPayments} paid payment(s)`,
+              node: r.purgeable ? (
+                <span className="text-muted-foreground">Will be deleted</span>
+              ) : (
+                <span className="font-medium text-amber-700">Kept: {r.paidPayments} paid payment(s)</span>
+              ),
+            },
+            actions: {
+              v: null,
+              node: (
+                <button
+                  type="button"
+                  className="text-sm font-medium text-brand underline-offset-2 hover:underline"
+                  onClick={() => void (r.kind === "doctors" ? doctorsFlag : clinicsFlag).setDemo([r.id], false)}
+                >
+                  Unmark
+                </button>
+              ),
+            },
+          },
+        }))}
+        empty={<p className="uv-panel p-6 text-sm text-muted-foreground">Nothing is marked as demo data.</p>}
+      />
 
       <div className="uv-panel flex flex-col gap-3 border-destructive/30 p-5">
         <h2 className="text-base font-semibold">Purge demo data</h2>

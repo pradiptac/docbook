@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { getStatusMeta } from "@/lib/status";
 import { formatDateTime } from "@/lib/format-ist";
 
 type Linkable = {
@@ -183,17 +185,18 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
             No completed visits available to link.
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {linkable.map((a) => (
-              <li
-                key={a.id}
-                className="uv-panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
-              >
-                <span>
-                  {a.doctor.displayName ?? a.doctor.slug}
-                  {a.clinic ? `, ${a.clinic.name}` : ""} ·{" "}
-                  {formatDateTime(a.startsAt)}
-                </span>
+          <DataList
+            listId="patient-abha-visits"
+            label="Visits to link"
+            cardsClassName="flex flex-col gap-2"
+            columns={[
+              { id: "date", header: "Date" },
+              { id: "doctor", header: "Doctor" },
+              { id: "clinic", header: "Clinic" },
+              { id: "actions", header: "Actions", actions: true },
+            ]}
+            rows={linkable.map((a) => {
+              const link = (
                 <button
                   type="button"
                   className="uv-btn-secondary h-9 text-sm"
@@ -202,22 +205,62 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
                 >
                   Link to ABHA
                 </button>
-              </li>
-            ))}
-          </ul>
+              );
+              return {
+              id: a.id,
+              cells: {
+                date: { v: formatDateTime(a.startsAt), sort: a.startsAt },
+                doctor: { v: a.doctor.displayName ?? a.doctor.slug },
+                clinic: { v: a.clinic?.name },
+                actions: { v: null, node: link },
+              },
+              card: (
+              <div
+                className="uv-panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+              >
+                <span>
+                  {a.doctor.displayName ?? a.doctor.slug}
+                  {a.clinic ? `, ${a.clinic.name}` : ""} ·{" "}
+                  {formatDateTime(a.startsAt)}
+                </span>
+                {link}
+              </div>
+              ),
+              };
+            })}
+          />
         )}
         {contexts.length > 0 ? (
-          <ul className="flex flex-col gap-2 pt-2">
-            {contexts.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <DataList
+            listId="patient-abha-linked"
+            label="Linked visits"
+            className="pt-2"
+            cardsClassName="flex flex-col gap-2"
+            columns={[
+              { id: "visit", header: "Visit" },
+              { id: "reference", header: "Reference" },
+              { id: "linked", header: "Linked on" },
+              { id: "status", header: "Status" },
+            ]}
+            rows={contexts.map((c) => ({
+              id: c.id,
+              cells: {
+                visit: { v: c.display },
+                reference: { v: c.referenceNumber, node: <span className="font-mono text-xs">{c.referenceNumber}</span> },
+                linked: { v: c.linkedAt ? formatDateTime(c.linkedAt) : null, sort: c.linkedAt },
+                status: { v: getStatusMeta(c.status).label, node: <StatusBadge status={c.status} /> },
+              },
+              card: (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <span className="min-w-0 flex-1">
                   <span className="text-foreground">{c.display}</span>
                   <span className="ml-1.5 font-mono text-xs">{c.referenceNumber}</span>
                 </span>
                 <StatusBadge status={c.status} />
-              </li>
-            ))}
-          </ul>
+              </div>
+              ),
+            }))}
+          />
         ) : null}
       </section>
 
@@ -247,33 +290,53 @@ export function AbdmExtensions({ abhaVerified }: { abhaVerified: boolean }) {
             Grant consent
           </button>
         </form>
-        <ul className="flex flex-col gap-2">
-          {consents.length === 0 ? (
-            <li className="text-sm text-muted-foreground">No consents yet.</li>
-          ) : (
-            consents.map((c) => (
-              <li
-                key={c.id}
+        <DataList
+          listId="patient-abha-consents"
+          label="Consents"
+          cardsClassName="flex flex-col gap-2"
+          empty={<p className="text-sm text-muted-foreground">No consents yet.</p>}
+          columns={[
+            { id: "purpose", header: "Purpose" },
+            { id: "status", header: "Status" },
+            { id: "granted", header: "Granted on" },
+            { id: "revoked", header: "Revoked on" },
+            { id: "actions", header: "Actions", actions: true },
+          ]}
+          rows={consents.map((c) => {
+            const revokeButton =
+              c.status !== "REVOKED" ? (
+                <button
+                  type="button"
+                  className="uv-btn-ghost h-9 text-sm"
+                  disabled={pending}
+                  onClick={() => void revoke(c.id)}
+                >
+                  Revoke
+                </button>
+              ) : null;
+            return {
+              id: c.id,
+              cells: {
+                purpose: { v: c.purpose },
+                status: { v: getStatusMeta(c.status).label, node: <StatusBadge status={c.status} /> },
+                granted: { v: c.grantedAt ? formatDateTime(c.grantedAt) : null, sort: c.grantedAt },
+                revoked: { v: c.revokedAt ? formatDateTime(c.revokedAt) : null, sort: c.revokedAt },
+                actions: { v: null, node: revokeButton },
+              },
+              card: (
+              <div
                 className="uv-panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
               >
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="truncate">{c.purpose}</span>
                   <StatusBadge status={c.status} />
                 </span>
-                {c.status !== "REVOKED" ? (
-                  <button
-                    type="button"
-                    className="uv-btn-ghost h-9 text-sm"
-                    disabled={pending}
-                    onClick={() => void revoke(c.id)}
-                  >
-                    Revoke
-                  </button>
-                ) : null}
-              </li>
-            ))
-          )}
-        </ul>
+                {revokeButton}
+              </div>
+              ),
+            };
+          })}
+        />
       </section>
     </div>
   );

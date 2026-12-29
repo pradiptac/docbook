@@ -21,6 +21,7 @@ import {
   Settings2,
   X,
 } from "lucide-react";
+import { downloadCsv, toCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -29,6 +30,8 @@ export type DataTableColumn<T> = {
   header: string;
   cell: (row: T) => ReactNode;
   sortValue?: (row: T) => string | number | null | undefined;
+  /** What the export holds, when it is not the cell text or `sortValue` (dates, money, badges). */
+  exportValue?: (row: T) => string | number | null | undefined;
   className?: string;
   primary?: boolean;
   /** Hide from Columns menu default (still available to toggle on). */
@@ -58,6 +61,8 @@ type Props<T> = {
   columns: DataTableColumn<T>[];
   rows: T[];
   total: number;
+  /** Every matching row, for the export; `rows` is only this page. A function is called on export. */
+  exportRows: T[] | (() => Promise<T[]>);
   page: number;
   pageSize: number;
   rowKey: (row: T) => string;
@@ -107,20 +112,11 @@ function savePrefs(
   }
 }
 
-function toCsv(rows: Record<string, string>[]) {
-  if (rows.length === 0) return "";
-  const headers = Object.keys(rows[0]!);
-  const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
-  return [
-    headers.map(esc).join(","),
-    ...rows.map((r) => headers.map((h) => esc(r[h] ?? "")).join(",")),
-  ].join("\n");
-}
-
 export function DataTable<T>({
   tableId,
   columns,
   rows,
+  exportRows,
   total,
   page,
   pageSize,
@@ -161,6 +157,8 @@ export function DataTable<T>({
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
   const [density, setDensity] = useState<Density>("comfortable");
   const [hidden, setHidden] = useState<Set<string>>(
     () =>
@@ -339,27 +337,31 @@ export function DataTable<T>({
     });
   }
 
-  function exportCsv() {
-    const data = sortedRows.map((row) => {
-      const out: Record<string, string> = {};
-      for (const col of visibleColumns) {
-        const node = col.cell(row);
-        out[col.header] =
-          typeof node === "string" || typeof node === "number"
-            ? String(node)
-            : col.sortValue
-              ? String(col.sortValue(row) ?? "")
-              : "";
-      }
-      return out;
-    });
-    const blob = new Blob([toCsv(data)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${tableId.replaceAll(".", "-")}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  async function exportCsv() {
+    let all: T[];
+    setExporting(true);
+    setExportFailed(false);
+    try {
+      all = typeof exportRows === "function" ? await exportRows() : exportRows;
+    } catch {
+      setExportFailed(true);
+      return;
+    } finally {
+      setExporting(false);
+    }
+    downloadCsv(
+      tableId.replaceAll(".", "-"),
+      toCsv(
+        visibleColumns.map((c) => c.header),
+        all.map((row) =>
+          visibleColumns.map((c) => {
+            if (c.exportValue) return c.exportValue(row);
+            const node = c.cell(row);
+            return typeof node === "string" || typeof node === "number" ? node : c.sortValue?.(row);
+          }),
+        ),
+      ),
+    );
   }
 
   return (
@@ -516,11 +518,12 @@ export function DataTable<T>({
               variant="secondary"
               size="sm"
               className="h-10 gap-1.5 max-md:min-h-11"
-              onClick={exportCsv}
-              disabled={sortedRows.length === 0}
+              onClick={() => void exportCsv()}
+              disabled={sortedRows.length === 0 || exporting}
+              title={`Exports all ${total} matching rows`}
             >
               <Download className="size-4" aria-hidden />
-              Export
+              {exporting ? "Exporting…" : exportFailed ? "Export failed, try again" : "Export"}
             </Button>
           ) : null}
 
@@ -668,7 +671,7 @@ export function DataTable<T>({
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto md:block">
+            <div className="relative hidden overflow-x-auto md:block">
               <table className="w-full min-w-[640px] border-collapse text-sm">
                 <thead className="sticky top-0 z-10 bg-card">
                   <tr className="border-b border-border text-left">

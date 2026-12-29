@@ -10,22 +10,59 @@ import { paiseToRupeesInput, RupeeInput, rupeesInputToPaise } from "@/components
 import { useT } from "@/components/i18n/locale-provider";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
-import { formatDate, istDateKey } from "@/lib/format-ist";
+import { formatDate, formatDateKey, istDateKey } from "@/lib/format-ist";
+import { rupees } from "@/components/offers/money";
 import { AREA } from "./desk-case";
 import { PartnerHead, PartnerProgressFacts, PartnerStatusPill, PartnerText, QuoteDetails, QuoteTotal } from "./partner-parts";
-import { callTourism } from "./parts";
-import { QuestionList } from "./request-parts";
+import { callTourism, travelWindow } from "./parts";
+import { QuestionList, type T } from "./request-parts";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 type R = TourismPartnerDeskRequestDto;
 
+/** The same words as PartnerStatusPill, for search and export. */
+const partnerStatus = (r: R, t: T) =>
+  r.status === "CHOSEN" && r.progress
+    ? t(`tourism.partner.progress.${r.progress}`)
+    : r.status === "QUOTE"
+      ? t("tourism.partner.quoteSent")
+      : t(r.status === "QUESTION" ? "tourism.req.status.asked" : `tourism.req.status.${r.status}`);
+
 /** The requests a travel partner may answer: what the patient agreed to show, and the partner's own answers. */
 export function PartnerRequests({ requests, maxQuestions, quoteDays }: { requests: R[]; maxQuestions: number; quoteDays: number }) {
+    const t = useT();
   return (
-    <ul className="grid items-start gap-4 lg:grid-cols-2">
-      {requests.map((r) => (
-        <PartnerRequest key={r.id} r={r} maxQuestions={maxQuestions} quoteDays={quoteDays} />
-      ))}
-    </ul>
+    <DataList
+      listId="partner-requests"
+      label={t("tourism.partner.navRequests")}
+      cardsClassName="grid items-start gap-4 lg:grid-cols-2"
+      columns={[
+        { id: "reference", header: t("tourism.req.reference") },
+        { id: "service", header: t("tourism.partner.service") },
+        { id: "city", header: t("tourism.dCity") },
+        { id: "dates", header: t("tourism.dDates") },
+        { id: "message", header: t("tourism.req.message") },
+        { id: "received", header: t("tourism.status.SUBMITTED") },
+        { id: "quote", header: t("tourism.partner.yourQuote") + " (₹)", align: "right" },
+        { id: "booking", header: t("tourism.partner.bookingRef") },
+        { id: "status", header: t("table.colStatus") },
+      ]}
+      rows={requests.map((r) => ({
+        id: r.id,
+        cells: {
+          reference: { v: r.reference },
+          service: { v: t(`tourism.partner.type.${r.service}`) },
+          city: { v: r.city },
+          dates: { v: travelWindow(t, r.dateFrom, r.dateTo), sort: r.dateFrom },
+          message: { v: r.message },
+          received: { v: formatDate(r.receivedAt), sort: r.receivedAt },
+          quote: { v: r.quote ? r.quote.totalPaise / 100 : null, node: r.quote ? rupees(r.quote.totalPaise) : undefined },
+          booking: { v: r.bookingReference },
+          status: { v: partnerStatus(r, t), node: r.status === "SENT" ? undefined : <PartnerStatusPill r={r} t={t} asPartner /> },
+        },
+        card: <PartnerRequest r={r} maxQuestions={maxQuestions} quoteDays={quoteDays} />,
+      }))}
+    />
   );
 }
 
@@ -38,16 +75,43 @@ export function PartnerPast({ past }: { past: TourismPartnerPastDto[] }) {
         {t("tourism.req.past")} ({past.length})
       </summary>
       <p className="pt-1 text-xs text-muted-foreground">{t("tourism.partner.pastHint")}</p>
-      <ul className="flex flex-col divide-y divide-border pt-2">
-        {past.map((p) => (
-          <li key={p.reference} className="flex flex-col gap-3 py-3.5 last:pb-0">
-            <PartnerHead type={p.service} name={p.reference} t={t} />
-            <QuoteTotal quote={p.quote} t={t} />
-            <QuoteDetails quote={p.quote} t={t} />
-            <PartnerProgressFacts r={p} t={t} />
-          </li>
-        ))}
-      </ul>
+      <DataList
+        listId="partner-past-requests"
+        label={t("tourism.req.past")}
+        columns={[
+          { id: "reference", header: t("tourism.req.reference") },
+          { id: "service", header: t("tourism.partner.service") },
+          { id: "total", header: t("tourism.partner.total") + " (₹)", align: "right" },
+          { id: "from", header: t("tourism.partner.from") },
+          { id: "to", header: t("tourism.partner.to") },
+          { id: "booking", header: t("tourism.partner.bookingRef") },
+          { id: "progress", header: t("table.colStatus") },
+          { id: "reason", header: t("tourism.reason") },
+        ]}
+        cardsClassName="flex flex-col divide-y divide-border"
+        rows={past.map((p) => ({
+          id: p.reference,
+          cells: {
+            reference: { v: p.reference },
+            service: { v: t(`tourism.partner.type.${p.service}`) },
+            total: { v: p.quote.totalPaise / 100, node: rupees(p.quote.totalPaise) },
+            from: { v: formatDateKey(p.quote.dateFrom), sort: p.quote.dateFrom },
+            to: { v: formatDateKey(p.quote.dateTo), sort: p.quote.dateTo },
+            booking: { v: p.bookingReference },
+            progress: { v: p.progress ? t(`tourism.partner.progress.${p.progress}`) : null },
+            reason: { v: p.cannotReason },
+          },
+          card: (
+            <div className="flex flex-col gap-3 py-3.5">
+              <PartnerHead type={p.service} name={p.reference} t={t} />
+              <QuoteTotal quote={p.quote} t={t} />
+              <QuoteDetails quote={p.quote} t={t} />
+              <PartnerProgressFacts r={p} t={t} />
+            </div>
+          ),
+        }))}
+        className="pt-3"
+      />
     </details>
   );
 }
@@ -93,7 +157,7 @@ function PartnerRequest({ r, maxQuestions, quoteDays }: { r: R; maxQuestions: nu
   const secondary = "uv-btn-secondary h-9 gap-1.5 px-3.5 text-sm max-md:min-h-11";
   const primary = "uv-btn-primary h-9 gap-1.5 px-3.5 text-sm max-md:min-h-11";
   return (
-    <li className="uv-panel flex min-w-0 flex-col gap-3.5 p-4 sm:p-5">
+        <article className="uv-panel flex min-w-0 flex-col gap-3.5 p-4 sm:p-5">
       {dialog}
       <PartnerHead type={r.service} name={null} city={r.city} t={t}>
         {r.status === "SENT" ? null : <PartnerStatusPill r={r} t={t} asPartner />}
@@ -221,7 +285,7 @@ function PartnerRequest({ r, maxQuestions, quoteDays }: { r: R; maxQuestions: nu
           )}
         </div>
       )}
-    </li>
+        </article>
   );
 }
 

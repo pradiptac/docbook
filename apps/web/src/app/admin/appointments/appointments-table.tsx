@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/format-ist";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -41,6 +42,7 @@ const VIEW_TABS: {
 
 export function AdminAppointmentsTable({
   rows,
+  exportAll,
   total,
   page,
   pageSize,
@@ -48,6 +50,8 @@ export function AdminAppointmentsTable({
   viewCounts,
 }: {
   rows: AdminAppointmentRow[];
+  /** Every matching row, not only this page. */
+  exportAll: () => Promise<AdminAppointmentRow[]>;
   total: number;
   page: number;
   pageSize: number;
@@ -69,6 +73,7 @@ export function AdminAppointmentsTable({
   const columns: DataTableColumn<AdminAppointmentRow>[] = [
     {
       id: "when",
+      exportValue: (r) => formatDateTime(r.startsAt),
       header: "When",
       primary: true,
       sortValue: (r) => new Date(r.startsAt).getTime(),
@@ -175,6 +180,7 @@ export function AdminAppointmentsTable({
           tableId="admin.appointments"
           columns={columns}
           rows={rows}
+          exportRows={exportAll}
           total={total}
           page={page}
           pageSize={pageSize}

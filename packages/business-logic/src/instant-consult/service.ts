@@ -1295,11 +1295,11 @@ async function getConsultSummary(db: PrismaClient, consultId: string) {
 }
 
 /** Patient's consults, newest first, with the open one (if any) flagged. */
-export async function listPatientConsults(db: PrismaClient, patientUserId: string, now = new Date()) {
+export async function listPatientConsults(db: PrismaClient, patientUserId: string, now = new Date(), opts: { take?: number } = {}) {
   const rows = await db.instantConsult.findMany({
     where: { patientUserId, NOT: { status: "PENDING_PAYMENT", createdAt: { lt: new Date(now.getTime() - PENDING_PAYMENT_TTL_MS) } } },
     orderBy: { createdAt: "desc" },
-    take: 50,
+    take: opts.take ?? 50,
     select: {
       id: true,
       status: true,

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { ChildHealth } from "@docbook/business-logic";
 import { DateField } from "@/components/forms/date-field";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { VaccineTracker } from "@/components/engagement/vaccine-tracker";
 import { formatDateKey, istDateKey } from "@/lib/format-ist";
 import { GrowthChart, ordinal } from "./growth-chart";
@@ -510,84 +511,77 @@ export function ChildHealthBoard({
           </div>
 
           {child.measurements.length ? (
-            <div className="uv-panel overflow-x-auto p-0">
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">Date</th>
-                    <th className="px-2 py-2 text-right font-medium">Weight</th>
-                    <th className="px-2 py-2 text-right font-medium">Height</th>
-                    <th className="px-2 py-2 text-right font-medium">Head</th>
-                    <th className="px-2 py-2 font-medium">From</th>
-                    <th className="w-10 px-2 py-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {child.measurements.map((r) => {
-                    const canDelete =
-                      mode === "parent"
-                        ? r.source === "home"
-                        : r.source === "doctor";
-                    return (
-                      <tr key={r.id} className="border-t border-border">
-                        <td className="px-4 py-2 tabular-nums">
-                          {formatDateKey(r.measuredOn)}
-                        </td>
-                        <td className="px-2 py-2 text-right tabular-nums">
-                          {r.weightKg != null ? `${r.weightKg} kg` : "—"}
-                        </td>
-                        <td className="px-2 py-2 text-right tabular-nums">
-                          {r.heightCm != null ? `${r.heightCm} cm` : "—"}
-                        </td>
-                        <td className="px-2 py-2 text-right tabular-nums">
-                          {r.headCm != null ? `${r.headCm} cm` : "—"}
-                        </td>
-                        <td className="px-2 py-2">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${
-                              r.source === "doctor"
-                                ? "bg-hue-lavender-soft text-hue-lavender"
-                                : "bg-hue-peach-soft text-hue-peach"
-                            }`}
-                          >
-                            {r.source === "doctor" ? (
-                              <Stethoscope className="size-3" aria-hidden />
-                            ) : (
-                              <Baby className="size-3" aria-hidden />
-                            )}
-                            {r.source === "doctor" ? "Doctor" : "Home"}
-                          </span>
-                        </td>
-                        <td className="px-2 py-2">
-                          {canDelete ? (
-                            <button
-                              type="button"
-                              aria-label={`Remove reading from ${formatDateKey(r.measuredOn)}`}
-                              disabled={busy !== null}
-                              onClick={() => {
-                                if (!window.confirm("Remove this reading?"))
-                                  return;
-                                void run(`del-${r.id}`, () =>
-                                  send<ChildHealth>(
-                                    mode === "parent"
-                                      ? `${growthUrl}/${r.id}`
-                                      : `${base}/${r.id}`,
-                                    "DELETE",
-                                  ),
-                                );
-                              }}
-                              className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-hue-rose-soft hover:text-hue-rose"
-                            >
-                              <Trash2 className="size-4" aria-hidden />
-                            </button>
-                          ) : null}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <DataList
+              listId={mode === "parent" ? "patient-child-growth" : "doctor-child-growth"}
+              label="Growth readings"
+              columns={[
+                { id: "date", header: "Date" },
+                { id: "weight", header: "Weight (kg)", align: "right" },
+                { id: "height", header: "Height (cm)", align: "right" },
+                { id: "head", header: "Head (cm)", align: "right" },
+                { id: "from", header: "From" },
+                { id: "actions", header: "Actions", actions: true },
+              ]}
+              rows={child.measurements.map((r) => {
+                const canDelete =
+                  mode === "parent"
+                    ? r.source === "home"
+                    : r.source === "doctor";
+                return {
+                  id: r.id,
+                  cells: {
+                    date: { v: formatDateKey(r.measuredOn), sort: r.measuredOn },
+                    weight: { v: r.weightKg },
+                    height: { v: r.heightCm },
+                    head: { v: r.headCm },
+                    from: {
+                      v: r.source === "doctor" ? "Doctor" : "Home",
+                      node: (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${
+                            r.source === "doctor"
+                              ? "bg-hue-lavender-soft text-hue-lavender"
+                              : "bg-hue-peach-soft text-hue-peach"
+                          }`}
+                        >
+                          {r.source === "doctor" ? (
+                            <Stethoscope className="size-3" aria-hidden />
+                          ) : (
+                            <Baby className="size-3" aria-hidden />
+                          )}
+                          {r.source === "doctor" ? "Doctor" : "Home"}
+                        </span>
+                      ),
+                    },
+                    actions: {
+                      v: null,
+                      node: canDelete ? (
+                        <button
+                          type="button"
+                          aria-label={`Remove reading from ${formatDateKey(r.measuredOn)}`}
+                          disabled={busy !== null}
+                          onClick={() => {
+                            if (!window.confirm("Remove this reading?"))
+                              return;
+                            void run(`del-${r.id}`, () =>
+                              send<ChildHealth>(
+                                mode === "parent"
+                                  ? `${growthUrl}/${r.id}`
+                                  : `${base}/${r.id}`,
+                                "DELETE",
+                              ),
+                            );
+                          }}
+                          className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-hue-rose-soft hover:text-hue-rose"
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                        </button>
+                      ) : null,
+                    },
+                  },
+                };
+              })}
+            />
           ) : null}
         </div>
       ) : null}

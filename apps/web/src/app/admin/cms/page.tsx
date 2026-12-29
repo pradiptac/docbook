@@ -106,7 +106,7 @@ async function Content({
     );
   } else if (category === "leads") {
     const status = typeof sp.status === "string" && ["new", "contacted", "closed"].includes(sp.status) ? sp.status : null;
-    const leads = await listCmsLeads(prisma, { status, take: 200 });
+    const leads = await listCmsLeads(prisma, { status, take: 500 });
     body = (
       <LeadsManager
         key={status ?? "all"}

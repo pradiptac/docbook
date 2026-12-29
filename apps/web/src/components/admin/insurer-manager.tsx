@@ -117,6 +117,7 @@ export function InsurerManager({ initial }: { initial: InsurerAdminRow[] }) {
     },
     {
       id: "status",
+      exportValue: (r) => (r.isActive ? "Active" : "Hidden"),
       header: "Status",
       sortValue: (r) => (r.isActive ? 1 : 0),
       cell: (r) => (
@@ -151,6 +152,7 @@ export function InsurerManager({ initial }: { initial: InsurerAdminRow[] }) {
         tableId="admin.catalog.insurers"
         columns={columns}
         rows={pageRows}
+        exportRows={filtered}
         total={filtered.length}
         page={page}
         pageSize={pageSize}

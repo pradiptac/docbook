@@ -382,7 +382,7 @@ export async function eventResults(
       ...feedbackSummary(feedback),
       comments: feedback
         .filter((f) => f.comment)
-        .slice(0, 50)
+        .slice(0, 500)
         .map((f) => ({
           rating: f.rating,
           recommend: f.recommend,

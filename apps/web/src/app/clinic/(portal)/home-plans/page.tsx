@@ -33,7 +33,7 @@ async function Content() {
     }),
   );
   if (!clinic) redirect("/forbidden");
-  const data = await clinicHomePlans(prisma, clinic.id);
+  const data = await clinicHomePlans(prisma, clinic.id, undefined, 1000);
   return <ClinicHomePlans data={data} />;
 }
 

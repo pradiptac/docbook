@@ -1,11 +1,14 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookOpenText } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listPatientHandouts } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
-import { HandoutList } from "@/components/handouts/handout-list";
+import { HandoutRow } from "@/components/handouts/handout-list";
+import { DataList } from "@/components/ui/data-list/data-list";
+import { formatDateKey } from "@/lib/format-ist";
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -28,7 +31,39 @@ async function Content() {
         </div>
       </div>
       {handouts.length ? (
-        <HandoutList items={handouts} />
+        <DataList
+          listId="patient-handouts"
+          label="Leaflets from your doctors"
+          cardsClassName="flex flex-col gap-2"
+          columns={[
+            { id: "date", header: "Visit date" },
+            { id: "title", header: "Leaflet" },
+            { id: "doctor", header: "Doctor" },
+            { id: "for", header: "For" },
+            { id: "language", header: "Language" },
+            { id: "read", header: "Opened" },
+          ]}
+          rows={handouts.map((h, i) => ({
+            id: h.id,
+            keywords: h.titleHi ?? undefined,
+            cells: {
+              date: { v: formatDateKey(h.visitOn.slice(0, 10)), sort: h.visitOn },
+              title: {
+                v: h.title,
+                node: (
+                  <Link href={`/patient/handouts/${h.id}`} className="font-medium hover:text-brand">
+                    {h.title}
+                  </Link>
+                ),
+              },
+              doctor: { v: h.doctorName },
+              for: { v: h.forName ?? "Me" },
+              language: { v: h.hasHindi ? "English and Hindi" : "English" },
+              read: { v: h.readAt ? "Yes" : "New" },
+            },
+            card: <HandoutRow h={h} index={i} />,
+          }))}
+        />
       ) : (
         <p className="uv-panel p-4 text-sm text-muted-foreground">
           No leaflets yet. When a doctor gives you one at a visit, it shows up

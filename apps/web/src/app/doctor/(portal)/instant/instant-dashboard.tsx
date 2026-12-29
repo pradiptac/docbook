@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, Clock, Loader2, MessageCircle, Power, Users, Zap } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 import { inr, istDateTime, istTime } from "@/components/consult/format";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 type Item = {
   id: string;
@@ -279,15 +280,16 @@ export function InstantDashboard({ initial }: { initial: QueueData }) {
         </section>
 
         <div className="flex flex-col gap-4">
-          <ChatList title={t("consult.dActive")} items={data.active} />
-          <ChatList title={t("consult.dFollowUps")} items={data.followUps} />
+                    <ChatList listId="doctor-instant-active" title={t("consult.dActive")} items={data.active} />
+          <ChatList listId="doctor-instant-follow-ups" title={t("consult.dFollowUps")} items={data.followUps} />
         </div>
       </div>
     </div>
   );
 }
 
-function ChatList({ title, items }: { title: string; items: Item[] }) {
+function ChatList({ listId, title, items }: { listId: string; title: string; items: Item[] }) {
+  const t = useT();
   return (
     <section className="uv-panel flex flex-col gap-1 p-4">
       <h2 className="inline-flex items-center gap-2 text-base font-semibold">
@@ -297,24 +299,58 @@ function ChatList({ title, items }: { title: string; items: Item[] }) {
       {items.length === 0 ? (
         <p className="py-3 text-sm text-muted-foreground">—</p>
       ) : (
-        <ul className="-mx-2 flex flex-col">
-          {items.map((c) => (
-            <li key={c.id}>
-              <Link href={`/doctor/instant/${c.id}`} className="flex items-center gap-2 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-muted">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">
-                    {c.patientName} <span className="font-normal text-muted-foreground">· {c.topic}</span>
+        <DataList
+          listId={listId}
+          label={title}
+          columns={[
+            { id: "patient", header: t("table.colPatient") },
+            { id: "topic", header: t("consult.topic") },
+            { id: "last", header: t("tourism.req.message") },
+            { id: "when", header: t("engage.vWhen") },
+            { id: "unread", header: t("engage.vmNew"), align: "right" },
+          ]}
+          cardsClassName="flex flex-col"
+          rows={items.map((c) => ({
+            id: c.id,
+            cells: {
+              patient: {
+                v: c.patientName,
+                node: (
+                  <Link href={`/doctor/instant/${c.id}`} className="font-medium hover:text-brand">
+                    {c.patientName}
+                  </Link>
+                ),
+              },
+              topic: { v: c.topic },
+              last: { v: c.lastMessage ? `${c.lastMessage.fromDoctor ? "You: " : ""}${c.lastMessage.body}` : null },
+              when: { v: c.lastMessage ? istDateTime(c.lastMessage.at) : null, sort: c.lastMessage?.at },
+              unread: { v: c.unread },
+            },
+            card: (
+              <div>
+                <Link
+                  href={`/doctor/instant/${c.id}`}
+                  className="flex items-center gap-2 rounded-xl py-2 text-sm transition-colors hover:bg-muted"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate font-medium">
+                      {c.patientName} <span className="font-normal text-muted-foreground">· {c.topic}</span>
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {c.lastMessage
+                        ? `${c.lastMessage.fromDoctor ? "You: " : ""}${c.lastMessage.body} · ${istDateTime(c.lastMessage.at)}`
+                        : "—"}
+                    </span>
                   </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {c.lastMessage ? `${c.lastMessage.fromDoctor ? "You: " : ""}${c.lastMessage.body} · ${istDateTime(c.lastMessage.at)}` : "—"}
-                  </span>
-                </span>
-                {c.unread ? <span className="rounded-full bg-brand px-1.5 text-[10px] font-semibold text-on-brand">{c.unread}</span> : null}
-                <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  {c.unread ? (
+                    <span className="rounded-full bg-brand px-1.5 text-[10px] font-semibold text-on-brand">{c.unread}</span>
+                  ) : null}
+                  <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+                </Link>
+              </div>
+            ),
+          }))}
+        />
       )}
     </section>
   );

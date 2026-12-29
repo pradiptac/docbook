@@ -20,6 +20,7 @@ import { patientRxInstruction } from "@docbook/validation";
 import { patientRxLocale } from "@/lib/rx-language";
 import { RxLanguagePicker } from "@/components/prescriptions/rx-language-picker";
 import { ArrowLeft, CalendarCheck2, FileText, Pill, Stethoscope } from "lucide-react";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -43,6 +44,33 @@ async function Content({ searchParams }: { searchParams: SP }) {
   const itemIds = new Set(reminded.map((r) => r.prescriptionItemId));
   const codes = await currentVerifyCodes(prisma, rows.map((p) => p.id));
   const withReminders = new Set(rows.filter((p) => p.items.some((i) => itemIds.has(i.id))).map((p) => p.id));
+
+  const actions = (p: (typeof rows)[number]) => (
+    <div className="flex flex-wrap gap-2">
+      <RemindMeButton prescriptionId={p.id} initiallyOn={withReminders.has(p.id)} />
+      <a href={`/api/v1/prescriptions/${p.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-secondary h-9 text-sm">
+        <FileText className="size-4" aria-hidden />
+        {p.rxNumber ? "Prescription PDF" : "Printable copy"}
+      </a>
+      <Link href={`/dose-chart/${p.id}`} className="uv-btn-secondary h-9 text-sm">
+        <CalendarCheck2 className="size-4 text-hue-peach" aria-hidden />
+        Dose chart
+      </Link>
+      {codes.get(p.id) ? (
+        <ShareRxButton
+          prescriptionId={p.id}
+          rxNumber={p.rxNumber ?? null}
+          verifyUrl={rxVerifyUrl(codes.get(p.id)!)}
+          doctorName={p.doctor.displayName ?? p.doctor.slug}
+        />
+      ) : null}
+      {p.appointmentId ? (
+        <Link href={`/patient/visit/${p.appointmentId}`} className="uv-btn-ghost h-9 text-sm">
+          Visit summary
+        </Link>
+      ) : null}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -71,12 +99,36 @@ async function Content({ searchParams }: { searchParams: SP }) {
           }
         />
       ) : (
-        <ul className="uv-fade-up-delay flex flex-col gap-3">
-          <li className="flex justify-end">
-            <RxLanguagePicker value={rxLang} />
-          </li>
-          {rows.map((p) => (
-            <li key={p.id} className="uv-panel flex flex-col gap-3 p-4 text-sm">
+        <DataList
+          listId="patient-prescriptions"
+          label="Prescriptions"
+          className="uv-fade-up-delay"
+          toolbarEnd={<RxLanguagePicker value={rxLang} />}
+          columns={[
+            { id: "date", header: "Date" },
+            { id: "doctor", header: "Doctor" },
+            { id: "number", header: "Rx number" },
+            { id: "medicines", header: "Medicines" },
+            { id: "notes", header: "Notes" },
+            { id: "actions", header: "Actions", actions: true },
+          ]}
+          rows={rows.map((p) => ({
+            id: p.id,
+            cells: {
+              date: { v: fmtDateTime(p.createdAt), sort: new Date(p.createdAt).getTime() },
+              doctor: { v: p.doctor.displayName ?? p.doctor.slug },
+              number: { v: p.rxNumber },
+              medicines: {
+                v:
+                  p.items
+                    .map((i) => [i.medicineName, i.dosage, i.frequency, i.timing, i.duration, i.instructions].filter(Boolean).join(" · "))
+                    .join("; ") || null,
+              },
+              notes: { v: p.notes },
+              actions: { v: null, node: actions(p) },
+            },
+            card: (
+            <div className="uv-panel flex flex-col gap-3 p-4 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                 <div className="flex min-w-0 items-center gap-3">
                   <span
@@ -121,33 +173,11 @@ async function Content({ searchParams }: { searchParams: SP }) {
               {p.notes ? (
                 <p className="rounded-lg bg-muted px-3 py-2 text-muted-foreground">{p.notes}</p>
               ) : null}
-              <div className="flex flex-wrap gap-2">
-                <RemindMeButton prescriptionId={p.id} initiallyOn={withReminders.has(p.id)} />
-                <a href={`/api/v1/prescriptions/${p.id}/pdf`} target="_blank" rel="noreferrer" className="uv-btn-secondary h-9 text-sm">
-                  <FileText className="size-4" aria-hidden />
-                  {p.rxNumber ? "Prescription PDF" : "Printable copy"}
-                </a>
-                <Link href={`/dose-chart/${p.id}`} className="uv-btn-secondary h-9 text-sm">
-                  <CalendarCheck2 className="size-4 text-hue-peach" aria-hidden />
-                  Dose chart
-                </Link>
-                {codes.get(p.id) ? (
-                  <ShareRxButton
-                    prescriptionId={p.id}
-                    rxNumber={p.rxNumber ?? null}
-                    verifyUrl={rxVerifyUrl(codes.get(p.id)!)}
-                    doctorName={p.doctor.displayName ?? p.doctor.slug}
-                  />
-                ) : null}
-                {p.appointmentId ? (
-                  <Link href={`/patient/visit/${p.appointmentId}`} className="uv-btn-ghost h-9 text-sm">
-                    Visit summary
-                  </Link>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
+              {actions(p)}
+            </div>
+            ),
+          }))}
+        />
       )}
     </div>
   );

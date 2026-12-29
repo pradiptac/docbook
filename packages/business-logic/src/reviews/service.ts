@@ -297,13 +297,13 @@ export async function listAdminReviews(
       where,
       include: doctorReviewInclude,
       orderBy: [{ flagged: "desc" }, { createdAt: "desc" }],
-      take: 100,
+      take: 1000,
     }),
     db.clinicReview.findMany({
       where,
       include: clinicReviewInclude,
       orderBy: [{ flagged: "desc" }, { createdAt: "desc" }],
-      take: 100,
+      take: 1000,
     }),
   ]);
   return [

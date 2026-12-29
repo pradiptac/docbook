@@ -92,12 +92,12 @@ async function dropOptOuts(db: PrismaClient, ids: string[]): Promise<string[]> {
   return ids.filter((id) => !skip.has(id)).slice(0, MAX_RECIPIENTS);
 }
 
-export async function announcementOverview(db: PrismaClient, userId: string, scope: Scope, now = new Date()) {
+export async function announcementOverview(db: PrismaClient, userId: string, scope: Scope, now = new Date(), take = 30) {
   const s = await sender(db, userId, scope);
   const since = new Date(now.getTime() - 30 * DAY);
   const where = s.clinicId ? { clinicId: s.clinicId } : { doctorProfileId: s.doctorProfileId! };
   const [history, usedThisMonth, all, recent6, recent12] = await Promise.all([
-    db.announcement.findMany({ where, orderBy: { createdAt: "desc" }, take: 30 }),
+    db.announcement.findMany({ where, orderBy: { createdAt: "desc" }, take }),
     db.announcement.count({ where: { ...where, createdAt: { gte: since } } }),
     recipients(db, s, { audience: "all" }, now),
     recipients(db, s, { audience: "recent", months: 6 }, now),

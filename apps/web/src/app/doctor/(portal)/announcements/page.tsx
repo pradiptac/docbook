@@ -10,7 +10,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ tag?: string 
   const tag = (await searchParams).tag?.slice(0, 40) ?? null;
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/doctor/announcements");
-  const data = await announcementOverview(prisma, ctx.me.user.id, "doctor").catch(() => null);
+  const data = await announcementOverview(prisma, ctx.me.user.id, "doctor", undefined, 500).catch(() => null);
   if (!data) redirect("/register/doctor");
   return <AnnouncementComposer scope="doctor" data={data} initialAudience={tag ? `tag:${tag}` : undefined} />;
 }

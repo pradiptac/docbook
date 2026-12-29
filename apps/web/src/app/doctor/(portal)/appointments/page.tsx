@@ -79,7 +79,7 @@ async function Content({
     label: loc.name,
   }));
 
-  const unmarked = canQueue ? await loadUnmarkedVisits(prisma, { doctorProfileId: doctor.id }) : { rows: [], total: 0 };
+  const unmarked = canQueue ? await loadUnmarkedVisits(prisma, { doctorProfileId: doctor.id }, { take: 200 }) : { rows: [], total: 0 };
 
   const affected = await listAffectedVisits(prisma, doctor.userId);
 

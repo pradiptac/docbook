@@ -15,6 +15,17 @@ import {
 } from "lucide-react";
 import type { RecallReason, RecallRow } from "@docbook/business-logic";
 import { formatDate } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "reasons", header: "Reason" },
+  { id: "detail", header: "Details" },
+  { id: "doctor", header: "Doctor" },
+  { id: "last", header: "Last visit" },
+  { id: "reminded", header: "Reminded" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 const REASON: Record<
   RecallReason,
@@ -81,111 +92,109 @@ export function RecallList({
     }
   }
 
+  const buttons = (r: RecallRow, recent: boolean) => (
+    <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+      {recent ? (
+        <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-hue-mint-soft px-3 text-sm font-medium text-hue-mint">
+          <Check className="size-4" aria-hidden />
+          Reminded
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => remind(r.appointmentId)}
+          disabled={busy === r.appointmentId}
+          className="uv-btn-primary h-9 text-sm"
+        >
+          <BellRing className="size-4" aria-hidden />
+          {busy === r.appointmentId ? "Sending…" : "Send reminder"}
+        </button>
+      )}
+      {r.phone ? (
+        <a
+          href={`tel:${r.phone}`}
+          className="uv-btn-secondary h-9 text-sm"
+          aria-label={`Call ${r.patientName}`}
+        >
+          <Phone className="size-4 text-hue-teal" aria-hidden />
+          Call
+        </a>
+      ) : null}
+      {openVisitBase ? (
+        <Link
+          href={`${openVisitBase}${r.appointmentId}`}
+          className="uv-btn-ghost h-9 text-sm"
+        >
+          <FileText className="size-4" aria-hidden />
+          Visit
+        </Link>
+      ) : null}
+    </div>
+  );
+
   return (
-    <ul className="flex flex-col gap-2.5">
-      {rows.map((r) => {
+    <DataList
+      listId={showDoctor ? "clinic-recall" : "doctor-recall"}
+      label="Patients to bring back"
+      columns={COLUMNS.filter((c) => showDoctor || c.id !== "doctor")}
+      cardsClassName="flex flex-col gap-2.5"
+      rows={rows.map((r) => {
         const top = REASON[r.reasons[0]!.reason];
         const Icon = top.icon;
         const remindedAt = sent[r.appointmentId] ?? r.remindedAt;
-        const recent = remindedAt
-          ? Date.now() - new Date(remindedAt).getTime() < WEEK
-          : false;
-        return (
-          <li
-            key={r.appointmentId}
-            className="uv-panel flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex min-w-0 items-start gap-3">
-              <span
-                className={`grid size-10 shrink-0 place-items-center rounded-xl ${top.tile}`}
-              >
-                <Icon className="size-[18px]" aria-hidden />
-              </span>
-              <div className="flex min-w-0 flex-col gap-1">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
-                  <UserRound
-                    className="size-3.5 text-muted-foreground"
-                    aria-hidden
-                  />
-                  {r.patientName}
+        const recent = remindedAt ? Date.now() - new Date(remindedAt).getTime() < WEEK : false;
+        return {
+          id: r.appointmentId,
+          cells: {
+            patient: { v: r.patientName },
+            reasons: { v: r.reasons.map((x) => REASON[x.reason].label).join(", ") },
+            detail: { v: r.reasons.map((x) => x.detail).join(". ") },
+            doctor: { v: r.doctorName },
+            last: { v: formatDate(r.lastVisitAt), sort: new Date(r.lastVisitAt).getTime() },
+            reminded: { v: remindedAt ? formatDate(remindedAt) : null, sort: remindedAt ? new Date(remindedAt).getTime() : null },
+            actions: { v: null, node: buttons(r, recent) },
+          },
+          card: (
+            <div className="uv-panel flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${top.tile}`}>
+                  <Icon className="size-[18px]" aria-hidden />
+                </span>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+                    <UserRound className="size-3.5 text-muted-foreground" aria-hidden />
+                    {r.patientName}
+                    {r.reasons.map((x) => (
+                      <span key={x.reason} className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${REASON[x.reason].chip}`}>
+                        {REASON[x.reason].label}
+                      </span>
+                    ))}
+                  </span>
                   {r.reasons.map((x) => (
-                    <span
-                      key={x.reason}
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${REASON[x.reason].chip}`}
-                    >
-                      {REASON[x.reason].label}
+                    <span key={x.reason} className="text-xs text-muted-foreground">
+                      {x.detail}
                     </span>
                   ))}
-                </span>
-                {r.reasons.map((x) => (
-                  <span
-                    key={x.reason}
-                    className="text-xs text-muted-foreground"
-                  >
-                    {x.detail}
+                  <span className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                    <Stethoscope className="mt-px size-3.5 shrink-0" aria-hidden />
+                    <span>
+                      {showDoctor ? `${r.doctorName} · ` : ""}Last visit {formatDate(r.lastVisitAt)}
+                      {remindedAt ? <> · Reminded {formatDate(remindedAt)}</> : null}
+                    </span>
                   </span>
-                ))}
-                <span className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                  <Stethoscope
-                    className="mt-px size-3.5 shrink-0"
-                    aria-hidden
-                  />
-                  <span>
-                    {showDoctor ? `${r.doctorName} · ` : ""}Last visit{" "}
-                    {formatDate(r.lastVisitAt)}
-                    {remindedAt ? (
-                      <> · Reminded {formatDate(remindedAt)}</>
-                    ) : null}
-                  </span>
-                </span>
-                {error[r.appointmentId] ? (
-                  <span role="alert" className="text-xs text-destructive">
-                    {error[r.appointmentId]}
-                  </span>
-                ) : null}
+                  {error[r.appointmentId] ? (
+                    <span role="alert" className="text-xs text-destructive">
+                      {error[r.appointmentId]}
+                    </span>
+                  ) : null}
+                </div>
               </div>
+              {buttons(r, recent)}
             </div>
-            <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
-              {recent ? (
-                <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-hue-mint-soft px-3 text-sm font-medium text-hue-mint">
-                  <Check className="size-4" aria-hidden />
-                  Reminded
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => remind(r.appointmentId)}
-                  disabled={busy === r.appointmentId}
-                  className="uv-btn-primary h-9 text-sm"
-                >
-                  <BellRing className="size-4" aria-hidden />
-                  {busy === r.appointmentId ? "Sending…" : "Send reminder"}
-                </button>
-              )}
-              {r.phone ? (
-                <a
-                  href={`tel:${r.phone}`}
-                  className="uv-btn-secondary h-9 text-sm"
-                  aria-label={`Call ${r.patientName}`}
-                >
-                  <Phone className="size-4 text-hue-teal" aria-hidden />
-                  Call
-                </a>
-              ) : null}
-              {openVisitBase ? (
-                <Link
-                  href={`${openVisitBase}${r.appointmentId}`}
-                  className="uv-btn-ghost h-9 text-sm"
-                >
-                  <FileText className="size-4" aria-hidden />
-                  Visit
-                </Link>
-              ) : null}
-            </div>
-          </li>
-        );
+          ),
+        };
       })}
-    </ul>
+    />
   );
 }
 

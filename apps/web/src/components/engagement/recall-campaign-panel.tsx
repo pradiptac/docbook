@@ -6,6 +6,17 @@ import { CalendarCheck, Megaphone, Send } from "lucide-react";
 import type { RecallCampaignDto, RecallReason } from "@docbook/business-logic";
 import { formatDate } from "@/lib/format-ist";
 import { templatesForMonth } from "@/lib/seasonal-templates";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "date", header: "Sent on" },
+  { id: "who", header: "Who" },
+  { id: "doctor", header: "Doctor" },
+  { id: "message", header: "Message" },
+  { id: "sent", header: "Sent", align: "right" },
+  { id: "booked", header: "Booked", align: "right" },
+  { id: "pct", header: "Booked (%)", align: "right" },
+];
 
 // IST month, so a late-evening visit on the 31st still sees the right season.
 const TEMPLATES = templatesForMonth(new Date(Date.now() + 5.5 * 3_600_000).getUTCMonth() + 1);
@@ -205,37 +216,43 @@ export function RecallCampaignPanel({
           <h3 className="text-xs font-medium text-muted-foreground">
             Past campaigns
           </h3>
-          <ul className="flex flex-col gap-1.5">
-            {past.map((c) => (
-              <li
-                key={c.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm"
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="font-medium">
-                    {formatDate(c.createdAt)} ·{" "}
-                    {c.reason ? REASON_LABEL[c.reason] : "Everyone"}
-                    {c.doctorName ? ` · ${c.doctorName}` : ""}
-                  </span>
-                  {c.message ? (
-                    <span className="truncate text-xs text-muted-foreground">
-                      “{c.message}”
+          <DataList
+            listId={doctors ? "clinic-recall-campaigns" : "doctor-recall-campaigns"}
+            label="Past campaigns"
+            columns={COLUMNS.filter((c) => doctors || c.id !== "doctor")}
+            cardsClassName="flex flex-col gap-1.5"
+            rows={past.map((c) => ({
+              id: c.id,
+              cells: {
+                date: { v: formatDate(c.createdAt), sort: c.createdAt },
+                who: { v: c.reason ? REASON_LABEL[c.reason] : "Everyone" },
+                doctor: { v: c.doctorName },
+                message: { v: c.message },
+                sent: { v: c.sent },
+                booked: { v: c.booked },
+                pct: { v: c.bookedPct },
+              },
+              card: (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-medium">
+                      {formatDate(c.createdAt)} · {c.reason ? REASON_LABEL[c.reason] : "Everyone"}
+                      {c.doctorName ? ` · ${c.doctorName}` : ""}
                     </span>
-                  ) : null}
-                </span>
-                <span className="flex items-center gap-2 text-xs">
-                  <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 font-medium tabular-nums text-hue-sky">
-                    {c.sent} sent
+                    {c.message ? <span className="truncate text-xs text-muted-foreground">“{c.message}”</span> : null}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-hue-mint-soft px-2 py-0.5 font-medium tabular-nums text-hue-mint">
-                    <CalendarCheck className="size-3" aria-hidden />
-                    {c.booked} booked
-                    {c.bookedPct != null ? ` (${c.bookedPct}%)` : ""}
+                  <span className="flex items-center gap-2 text-xs">
+                    <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 font-medium tabular-nums text-hue-sky">{c.sent} sent</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-hue-mint-soft px-2 py-0.5 font-medium tabular-nums text-hue-mint">
+                      <CalendarCheck className="size-3" aria-hidden />
+                      {c.booked} booked
+                      {c.bookedPct != null ? ` (${c.bookedPct}%)` : ""}
+                    </span>
                   </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+                </div>
+              ),
+            }))}
+          />
         </div>
       ) : null}
     </section>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowUpRight, Check, Eye, EyeOff, Loader2, Pencil, RotateCcw, X } from "lucide-react";
 import { StatusChip } from "@/components/community/status-chip";
 import { shortDate } from "@/components/community/format";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 
 type Answer = { id: string; body: string; status: string; createdAt: string; doctorName: string; doctorSlug: string };
 type Item = {
@@ -41,6 +42,21 @@ const REASONS = [
 
 const STATUS_LABEL: Record<string, string> = { PENDING: "Waiting", APPROVED: "With doctors", ANSWERED: "Answered", REJECTED: "Rejected" };
 
+const COLUMNS: DataListColumn[] = [
+  { id: "date", header: "Asked" },
+  { id: "title", header: "Question" },
+  { id: "details", header: "Details", hiddenByDefault: true },
+  { id: "speciality", header: "Speciality" },
+  { id: "problem", header: "Problem" },
+  { id: "asker", header: "Asked by" },
+  { id: "email", header: "Email" },
+  { id: "emergency", header: "Emergency words" },
+  { id: "answers", header: "Answers", align: "right" },
+  { id: "status", header: "Status" },
+  { id: "reason", header: "Why rejected", hiddenByDefault: true },
+  { id: "actions", header: "Actions", actions: true },
+];
+
 export function ModerationQueue({
   items,
   specialities,
@@ -50,17 +66,45 @@ export function ModerationQueue({
   specialities: Array<{ id: string; name: string }>;
   concerns: Array<{ id: string; name: string; specialityId: string }>;
 }) {
-  if (!items.length) {
-    return <p className="rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">Nothing here. Good work.</p>;
-  }
+  const [openId, setOpenId] = useState<string | null>(null);
   return (
-    <ul className="flex flex-col gap-3">
-      {items.map((q) => (
-        <li key={q.id}>
-          <Row q={q} specialities={specialities} concerns={concerns} />
-        </li>
-      ))}
-    </ul>
+    <DataList
+      listId="admin-questions"
+      label="Health questions"
+      columns={COLUMNS}
+      rows={items.map((q) => {
+        const row = <Row q={q} specialities={specialities} concerns={concerns} />;
+        const open = openId === q.id;
+        return {
+          id: q.id,
+          keywords: q.answers.map((a) => `${a.doctorName} ${a.body}`).join(" "),
+          cells: {
+            date: { v: shortDate(q.createdAt), sort: q.createdAt },
+            title: { v: q.title, node: <span className="font-medium">{q.title}</span> },
+            details: { v: q.details, node: <span className="line-clamp-3 min-w-56">{q.details}</span> },
+            speciality: { v: q.speciality },
+            problem: { v: q.concern },
+            asker: { v: q.anonymous ? "Anonymous" : (q.askerFirstName ?? "No first name") },
+            email: { v: q.askerEmail },
+            emergency: { v: q.emergencyFlag ? "Yes" : "No" },
+            answers: { v: q.answers.length },
+            status: { v: STATUS_LABEL[q.status] ?? q.status, node: <StatusChip status={q.status} label={STATUS_LABEL[q.status] ?? q.status} /> },
+            reason: { v: q.rejectionReason },
+            actions: {
+              v: null,
+              node: (
+                <button type="button" className="uv-btn-secondary h-8 px-3 text-xs" aria-expanded={open} onClick={() => setOpenId(open ? null : q.id)}>
+                  {open ? "Close" : "Open"}
+                </button>
+              ),
+            },
+          },
+          card: row,
+          detail: open ? row : undefined,
+        };
+      })}
+      empty={<p className="rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">Nothing here. Good work.</p>}
+    />
   );
 }
 

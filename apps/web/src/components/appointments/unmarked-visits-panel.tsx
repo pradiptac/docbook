@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation";
 import { CalendarSearch, Check, UserX } from "lucide-react";
 import { formatIstDateTime } from "@/lib/format-ist";
 import type { UnmarkedVisit } from "@/lib/unmarked-visits";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "when", header: "Visit" },
+  { id: "doctor", header: "Doctor" },
+  { id: "actions", header: "Did they come?", actions: true },
+];
 
 /** Staff say whether the patient came, for visits whose time is over. */
 export function UnmarkedVisitsPanel({ rows, total, showDoctor = false }: { rows: UnmarkedVisit[]; total: number; showDoctor?: boolean }) {
@@ -29,6 +37,29 @@ export function UnmarkedVisitsPanel({ rows, total, showDoctor = false }: { rows:
     setBusy(null);
   }
 
+  const buttons = (r: UnmarkedVisit) => (
+    <div className="flex gap-2">
+      <button
+        type="button"
+        disabled={busy !== null}
+        onClick={() => mark(r.id, "complete")}
+        aria-label={`Attended: ${r.patientName}`}
+        className="uv-btn-secondary h-9 gap-1.5 text-sm"
+      >
+        <Check className="size-4 text-hue-mint" aria-hidden /> Attended
+      </button>
+      <button
+        type="button"
+        disabled={busy !== null}
+        onClick={() => mark(r.id, "no_show")}
+        aria-label={`Missed: ${r.patientName}`}
+        className="uv-btn-secondary h-9 gap-1.5 text-sm"
+      >
+        <UserX className="size-4 text-hue-peach" aria-hidden /> Missed
+      </button>
+    </div>
+  );
+
   return (
     <section className="uv-panel flex flex-col gap-3 p-4 sm:p-5" aria-labelledby="unmarked-heading">
       <div className="flex items-center gap-3">
@@ -49,39 +80,33 @@ export function UnmarkedVisitsPanel({ rows, total, showDoctor = false }: { rows:
           {error}
         </p>
       ) : null}
-      <ul className="flex flex-col divide-y divide-border">
-        {rows.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{r.patientName}</p>
-              <p className="text-[13px] text-muted-foreground">
-                {formatIstDateTime(r.startsAt)}
-                {showDoctor ? ` · ${r.doctorName}` : ""}
-              </p>
+      <DataList
+        listId={showDoctor ? "clinic-unmarked-visits" : "doctor-unmarked-visits"}
+        label="Visits not marked"
+        columns={COLUMNS.filter((c) => showDoctor || c.id !== "doctor")}
+        cardsClassName="flex flex-col divide-y divide-border"
+        rows={rows.map((r) => ({
+          id: r.id,
+          cells: {
+            patient: { v: r.patientName },
+            when: { v: formatIstDateTime(r.startsAt), sort: new Date(r.startsAt).getTime() },
+            doctor: { v: r.doctorName },
+            actions: { v: null, node: buttons(r) },
+          },
+          card: (
+            <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{r.patientName}</p>
+                <p className="text-[13px] text-muted-foreground">
+                  {formatIstDateTime(r.startsAt)}
+                  {showDoctor ? ` · ${r.doctorName}` : ""}
+                </p>
+              </div>
+              {buttons(r)}
             </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => mark(r.id, "complete")}
-                aria-label={`Attended: ${r.patientName}`}
-                className="uv-btn-secondary h-9 gap-1.5 text-sm"
-              >
-                <Check className="size-4 text-hue-mint" aria-hidden /> Attended
-              </button>
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => mark(r.id, "no_show")}
-                aria-label={`Missed: ${r.patientName}`}
-                className="uv-btn-secondary h-9 gap-1.5 text-sm"
-              >
-                <UserX className="size-4 text-hue-peach" aria-hidden /> Missed
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+          ),
+        }))}
+      />
       {total > rows.length ? (
         <p className="text-[13px] text-muted-foreground">Showing the latest {rows.length}. More appear as you mark these.</p>
       ) : null}

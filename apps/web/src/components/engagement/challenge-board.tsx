@@ -26,6 +26,7 @@ import { useLocale } from "@/components/i18n/locale-provider";
 import { TOPIC_ART } from "@/components/engagement/daily-tip-card";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { formatDateKey } from "@/lib/format-ist";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { cn } from "@/lib/utils";
 
 const BADGES: Record<
@@ -349,11 +350,30 @@ export function ChallengeBoard({
       {d.past.length || d.active.some((c) => c.ended) ? (
         <section className="flex flex-col gap-2">
           <h2 className="text-base font-semibold">{t("engage.chPast")}</h2>
-          <ul className="flex flex-col gap-2">
-            {[...d.active.filter((c) => c.ended), ...d.past].map((c) => {
+          <DataList
+            listId="patient-challenges-past"
+            label={t("engage.chPast")}
+            cardsClassName="flex flex-col gap-2"
+            columns={[
+              { id: "title", header: t("engage.hTitle") },
+              { id: "from", header: t("tourism.plan.start") },
+              { id: "to", header: t("tourism.plan.end") },
+              { id: "progress", header: t("tourism.progress") },
+              { id: "status", header: t("table.colStatus") },
+            ]}
+            rows={[...d.active.filter((c) => c.ended), ...d.past].map((c) => {
               const art = TOPIC_ART[c.topic];
-              return (
-                <li key={c.id} className="uv-panel flex items-center gap-3 p-3">
+              return {
+                id: c.id,
+                cells: {
+                  title: { v: c.title, node: <span className="font-medium">{c.title}</span> },
+                  from: { v: formatDateKey(c.startDate), sort: c.startDate },
+                  to: { v: formatDateKey(c.endDate), sort: c.endDate },
+                  progress: { v: t("engage.chProgress", { done: c.me.done, need: c.me.need }), sort: c.me.done },
+                  status: { v: c.me.finished ? t("engage.chFinished") : null },
+                },
+                card: (
+                <div className="uv-panel flex items-center gap-3 p-3">
                   <span
                     className={cn(
                       "grid size-9 shrink-0 place-items-center rounded-xl",
@@ -384,10 +404,11 @@ export function ChallengeBoard({
                       {t("engage.chFinished")}
                     </span>
                   ) : null}
-                </li>
-              );
+                </div>
+                ),
+              };
             })}
-          </ul>
+          />
         </section>
       ) : null}
     </div>

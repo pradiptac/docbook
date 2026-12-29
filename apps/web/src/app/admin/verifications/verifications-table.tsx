@@ -146,6 +146,7 @@ export function VerificationsTable({ rows }: { rows: VerificationRow[] }) {
     },
     {
       id: "meta",
+      exportValue: (r) => r.meta,
       header: "Details",
       cell: (r) => (
         <span className="text-muted-foreground">{r.meta}</span>
@@ -165,6 +166,7 @@ export function VerificationsTable({ rows }: { rows: VerificationRow[] }) {
       tableId="admin.verifications"
       columns={columns}
       rows={pageRows}
+      exportRows={filtered}
       total={total}
       page={page}
       pageSize={pageSize}

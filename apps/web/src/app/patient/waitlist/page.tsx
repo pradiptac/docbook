@@ -12,6 +12,8 @@ import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { requireAuthedUser } from "@/lib/api-auth";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { todayIstDateString } from "@docbook/business-logic";
+import { DataList } from "@/components/ui/data-list/data-list";
+import { formatDateKey } from "@/lib/format-ist";
 import { WaitlistForm } from "./waitlist-form";
 
 export default function PatientWaitlistPage() {
@@ -33,7 +35,7 @@ async function WaitlistContent() {
   const authed = await requireAuthedUser();
   if (authed instanceof Response) redirect("/login?next=/patient/waitlist");
 
-  const raw = await listMyWaitlist(prisma, authed.userId);
+  const raw = await listMyWaitlist(prisma, authed.userId, { take: 500 });
   const today = todayIstDateString();
   const active = raw
     .map((row, i) => ({ row, dto: toWaitlistDto(row), i }))
@@ -66,13 +68,21 @@ async function WaitlistContent() {
         >
           <WaitlistForm />
         </section>
-        <ul className="flex flex-col gap-3">
-          {entries.length === 0 ? (
-            <li className="text-sm text-muted-foreground">
+        <DataList
+          listId="patient-waitlist"
+          label="Waitlist"
+          empty={
+            <p className="text-sm text-muted-foreground">
               No active waitlist entries.
-            </li>
-          ) : (
-            entries.map(({ row: source, dto: r }) => {
+            </p>
+          }
+          columns={[
+            { id: "doctor", header: "Doctor" },
+            { id: "date", header: "Date" },
+            { id: "status", header: "Status" },
+            { id: "actions", header: "Actions", actions: true },
+          ]}
+          rows={entries.map(({ row: source, dto: r }) => {
               const bookHref =
                 r.notifiedAt && source.startsAtPref
                   ? buildWaitlistBookPath({
@@ -89,37 +99,48 @@ async function WaitlistContent() {
                           ? `?locationId=${encodeURIComponent(r.practiceLocationId)}&date=${encodeURIComponent(r.preferredDate)}`
                           : `?date=${encodeURIComponent(r.preferredDate)}`
                     }`;
-              return (
-                <li
-                  key={r.id}
+              const status = (
+                <StatusBadge
+                  status={r.notifiedAt ? "RESOLVED" : "PENDING"}
+                  label={r.notifiedAt ? "Notified" : "Waiting"}
+                />
+              );
+              const book = (
+                <Link
+                  href={bookHref}
+                  className={
+                    r.notifiedAt
+                      ? "uv-btn-primary h-10 text-sm max-md:min-h-11"
+                      : "uv-btn-ghost h-10 text-sm max-md:min-h-11"
+                  }
+                >
+                  {r.notifiedAt ? "Book now" : "View availability"}
+                </Link>
+              );
+              return {
+                id: r.id,
+                cells: {
+                  doctor: { v: r.doctor.displayName ?? r.doctor.slug },
+                  date: { v: formatDateKey(r.preferredDate), sort: r.preferredDate },
+                  status: { v: r.notifiedAt ? "Notified" : "Waiting", node: status },
+                  actions: { v: null, node: book },
+                },
+                card: (
+                <div
                   className="uv-panel flex flex-col gap-2 p-4 text-sm"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <p className="font-medium">
-                      {r.doctor.displayName ?? r.doctor.slug}, {r.preferredDate}
+                      {r.doctor.displayName ?? r.doctor.slug}, {formatDateKey(r.preferredDate)}
                     </p>
-                    <StatusBadge
-                      status={r.notifiedAt ? "RESOLVED" : "PENDING"}
-                      label={r.notifiedAt ? "Notified" : "Waiting"}
-                    />
+                    {status}
                   </div>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Link
-                      href={bookHref}
-                      className={
-                        r.notifiedAt
-                          ? "uv-btn-primary h-10 text-sm max-md:min-h-11"
-                          : "uv-btn-ghost h-10 text-sm max-md:min-h-11"
-                      }
-                    >
-                      {r.notifiedAt ? "Book now" : "View availability"}
-                    </Link>
-                  </div>
-                </li>
-              );
-            })
-          )}
-        </ul>
+                  <div className="flex flex-wrap gap-2 pt-1">{book}</div>
+                </div>
+                ),
+              };
+            })}
+        />
       </div>
     </PageShell>
   );

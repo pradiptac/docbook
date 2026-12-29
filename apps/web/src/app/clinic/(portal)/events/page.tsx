@@ -38,7 +38,7 @@ async function Content({ template }: { template?: string }) {
     }),
   );
   if (!clinic) redirect("/forbidden");
-  const data = await hostEvents(prisma, ctx.me.user.id, "clinic");
+  const data = await hostEvents(prisma, ctx.me.user.id, "clinic", undefined, 1000);
   return (
     <EventsManager
       apiBase="/api/v1/clinics/me/events"

@@ -474,12 +474,12 @@ export async function markLabBookingPaid(
 
 /* ---------------- Patient ---------------- */
 
-export async function listMyLabBookings(db: PrismaClient, userId: string, now = new Date()) {
+export async function listMyLabBookings(db: PrismaClient, userId: string, now = new Date(), opts: { take?: number } = {}) {
   const rows = await db.labBooking.findMany({
     where: { patientUserId: userId, NOT: { status: "PENDING_PAYMENT", createdAt: { lt: new Date(now.getTime() - LAB_PENDING_PAYMENT_TTL_MS) } } },
     include: bookingInclude,
     orderBy: { slotStart: "desc" },
-    take: 100,
+    take: opts.take ?? 100,
   });
   return rows.map((r) => toLabBookingDto(r, now));
 }
@@ -670,7 +670,7 @@ export async function listLabBookingsForLab(db: PrismaClient, userId: string, op
     where: { clinicId: lab.id, ...(status ? { status } : { status: { not: "PENDING_PAYMENT" } }) },
     include: bookingInclude,
     orderBy: [{ slotStart: "asc" }],
-    take: 200,
+    take: 1000,
   });
   const counts = await db.labBooking.groupBy({ by: ["status"], where: { clinicId: lab.id, status: { not: "PENDING_PAYMENT" } }, _count: { _all: true } });
   return {

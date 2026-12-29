@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { LabFlag, LabTestSpec, LabTrend } from "@docbook/business-logic";
 import { formatDateKey } from "@/lib/format-ist";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { DateField } from "@/components/forms/date-field";
 import { TrendLine } from "@/components/engagement/trend-line";
 
@@ -183,6 +184,7 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
       ) : null}
 
       {data && data.trends.length ? (
+        <>
         <ul className="grid gap-3 sm:grid-cols-2">
           {data.trends.map((t) => {
             const f = FLAG[t.latest.flag];
@@ -226,35 +228,61 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
                   className={f.stroke}
                   label={`${t.label} trend`}
                 />
-                <details className="text-xs">
-                  <summary className="cursor-pointer text-muted-foreground">
-                    All results ({t.points.length})
-                  </summary>
-                  <ul className="mt-1.5 flex flex-col gap-1">
-                    {[...t.points].reverse().map((p) => (
-                      <li
-                        key={p.id}
-                        className="flex items-center justify-between gap-2"
-                      >
-                        <span className="tabular-nums">
-                          {formatDateKey(p.date)} · {p.value} {t.unit}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void remove(p.id)}
-                          className="text-muted-foreground hover:text-destructive"
-                          aria-label={`Remove result from ${formatDateKey(p.date)}`}
-                        >
-                          <Trash2 className="size-3.5" aria-hidden />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
               </li>
             );
           })}
         </ul>
+        <h3 className="text-sm font-semibold">All results</h3>
+        <DataList
+          listId="patient-lab-values"
+          label="All results"
+          columns={[
+            { id: "date", header: "Date" },
+            { id: "test", header: "Test" },
+            { id: "value", header: "Result", align: "right" },
+            { id: "unit", header: "Unit" },
+            { id: "range", header: "Usual range" },
+            { id: "flag", header: "Status" },
+            { id: "actions", header: "Actions", actions: true },
+          ]}
+          rows={data.trends
+            .flatMap((t) => t.points.map((p) => ({ t, p })))
+            .sort((a, b) => b.p.date.localeCompare(a.p.date))
+            .map(({ t, p }) => ({
+              id: p.id,
+              cells: {
+                date: { v: formatDateKey(p.date), sort: p.date },
+                test: { v: t.label },
+                value: { v: p.value },
+                unit: { v: t.unit },
+                range: { v: t.range },
+                flag: {
+                  v: FLAG[p.flag].label,
+                  node: (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${FLAG[p.flag].chip}`}
+                    >
+                      {FLAG[p.flag].label}
+                    </span>
+                  ),
+                },
+                actions: {
+                  v: null,
+                  node: (
+                    <button
+                      type="button"
+                      onClick={() => void remove(p.id)}
+                      className="text-muted-foreground hover:text-destructive"
+                      aria-label={`Remove ${t.label} result from ${formatDateKey(p.date)}`}
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  ),
+                },
+              },
+            }))}
+        />
+        </>
       ) : data ? (
         <p className="text-sm text-muted-foreground">
           No results yet. Add HbA1c, TSH, haemoglobin or cholesterol from your

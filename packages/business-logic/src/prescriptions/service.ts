@@ -177,6 +177,7 @@ export async function listPatientPrescriptions(
 export async function listDoctorPrescriptions(
   db: PrismaClient,
   doctorUserId: string,
+  take = 50,
 ) {
   const doctor = await db.doctorProfile.findUnique({
     where: { userId: doctorUserId },
@@ -192,7 +193,7 @@ export async function listDoctorPrescriptions(
     where: { doctorProfileId: doctor.id },
     include: prescriptionInclude,
     orderBy: { createdAt: "desc" },
-    take: 50,
+    take,
   });
 }
 

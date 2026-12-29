@@ -33,7 +33,7 @@ async function Content() {
     }),
   );
   if (!clinic) redirect("/forbidden");
-  const data = await listRunChallenges(prisma, ctx.me.user.id, "clinic");
+  const data = await listRunChallenges(prisma, ctx.me.user.id, "clinic", undefined, 300);
   return <RunChallengesBoard scope="clinic" initial={data} />;
 }
 

@@ -375,6 +375,7 @@ export async function carePointsView(
   db: PrismaClient,
   userId: string,
   now = new Date(),
+  opts: { take?: number } = {},
 ): Promise<CarePointsView> {
   const cfg = await getPointsConfig(db);
   if (cfg.enabled) await syncCarePoints(db, userId, now);
@@ -390,12 +391,12 @@ export async function carePointsView(
     db.carePointEntry.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
-      take: 50,
+      take: opts.take ?? 50,
     }),
     db.coupon.findMany({
       where: { ownerUserId: userId },
       orderBy: { createdAt: "desc" },
-      take: 20,
+      take: opts.take ?? 20,
       select: {
         code: true,
         value: true,

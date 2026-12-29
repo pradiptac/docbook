@@ -7,50 +7,117 @@ import type { AdminPrivacyRequestDto } from "@docbook/business-logic";
 import { PRIVACY_REASON_MAX } from "@docbook/validation";
 import { ErasureLists } from "@/components/privacy/erasure-lists";
 import { Badge } from "@/components/ui/badge";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/format-ist";
 import { HUE_TILE } from "@/lib/hues";
+import { humanizeEnum } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
 const age = (days: number) => (days === 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`);
 
+const TYPE_LABEL = { EXPORT: "Data copy", ERASURE: "Erasure" };
+
+const OPEN_COLUMNS: DataListColumn[] = [
+  { id: "asked", header: "Asked" },
+  { id: "type", header: "Request" },
+  { id: "name", header: "Name" },
+  { id: "email", header: "Email" },
+  { id: "phone", header: "Phone" },
+  { id: "late", header: "More than 7 days" },
+  { id: "blockers", header: "Cannot be erased yet", hiddenByDefault: true },
+  { id: "actions", header: "Actions", actions: true },
+];
+
+const RECENT_COLUMNS: DataListColumn[] = [
+  { id: "name", header: "Name" },
+  { id: "type", header: "Request" },
+  { id: "asked", header: "Asked" },
+  { id: "closed", header: "Closed" },
+  { id: "reason", header: "Why declined" },
+  { id: "status", header: "Status" },
+];
+
 export function PrivacyRequests({ data }: { data: { open: AdminPrivacyRequestDto[]; recent: AdminPrivacyRequestDto[] } }) {
+  const [openId, setOpenId] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">Open ({data.open.length})</h2>
-        {data.open.length ? (
-          <ul className="grid items-start gap-4 xl:grid-cols-2">
-            {data.open.map((r) => (
-              <OpenRequest key={r.id} r={r} />
-            ))}
-          </ul>
-        ) : (
-          <p className="uv-panel flex items-center gap-3 p-4 text-sm text-muted-foreground">
-            <Inbox className="size-5 shrink-0 text-hue-teal" aria-hidden />
-            No request is waiting.
-          </p>
-        )}
+        <DataList
+          listId="admin-privacy-open"
+          label="Open requests"
+          columns={OPEN_COLUMNS}
+          cardsClassName="grid items-start gap-4 xl:grid-cols-2"
+          rows={data.open.map((r) => ({
+            id: r.id,
+            cells: {
+              asked: { v: formatDate(r.createdAt), sort: r.createdAt },
+              type: { v: TYPE_LABEL[r.type] },
+              name: { v: r.person?.name ?? "Deleted account" },
+              email: { v: r.person?.email },
+              phone: { v: r.person?.phone },
+              late: { v: r.late ? "Yes" : "No" },
+              blockers: { v: r.blockers.join("; ") || null },
+              actions: {
+                v: null,
+                node: (
+                  <button
+                    type="button"
+                    className="uv-btn-secondary h-9 px-3 text-sm"
+                    aria-expanded={openId === r.id}
+                    onClick={() => setOpenId(openId === r.id ? null : r.id)}
+                  >
+                    {openId === r.id ? "Close" : "Open"}
+                  </button>
+                ),
+              },
+            },
+            card: <OpenRequest r={r} />,
+            detail: openId === r.id ? <OpenRequest r={r} /> : undefined,
+          }))}
+          empty={
+            <p className="uv-panel flex items-center gap-3 p-4 text-sm text-muted-foreground">
+              <Inbox className="size-5 shrink-0 text-hue-teal" aria-hidden />
+              No request is waiting.
+            </p>
+          }
+        />
       </section>
       {data.recent.length ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-semibold">Recently closed</h2>
-          <ul className="uv-panel flex flex-col divide-y divide-border px-4">
-            {data.recent.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 py-3 text-sm">
-                <TypeIcon type={r.type} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium break-words">{r.person?.name ?? "Deleted account"}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {r.type === "EXPORT" ? "Data copy" : "Erasure"} · asked {formatDate(r.createdAt)}
-                    {r.completedAt ? ` · closed ${formatDate(r.completedAt)}` : ""}
-                  </p>
-                  {r.declineReason ? <p className="break-words whitespace-pre-line text-muted-foreground">{r.declineReason}</p> : null}
+          <DataList
+            listId="admin-privacy-closed"
+            label="Recently closed"
+            columns={RECENT_COLUMNS}
+            cardsClassName="uv-panel flex flex-col divide-y divide-border px-4"
+            rows={data.recent.map((r) => ({
+              id: r.id,
+              cells: {
+                name: { v: r.person?.name ?? "Deleted account" },
+                type: { v: TYPE_LABEL[r.type] },
+                asked: { v: formatDate(r.createdAt), sort: r.createdAt },
+                closed: { v: r.completedAt ? formatDate(r.completedAt) : null, sort: r.completedAt },
+                reason: { v: r.declineReason },
+                status: { v: humanizeEnum(r.status), node: <StatusBadge status={r.status} /> },
+              },
+              card: (
+                <div className="flex items-center gap-3 py-3 text-sm">
+                  <TypeIcon type={r.type} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium break-words">{r.person?.name ?? "Deleted account"}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {r.type === "EXPORT" ? "Data copy" : "Erasure"} · asked {formatDate(r.createdAt)}
+                      {r.completedAt ? ` · closed ${formatDate(r.completedAt)}` : ""}
+                    </p>
+                    {r.declineReason ? <p className="break-words whitespace-pre-line text-muted-foreground">{r.declineReason}</p> : null}
+                  </div>
+                  <StatusBadge status={r.status} />
                 </div>
-                <StatusBadge status={r.status} />
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         </section>
       ) : null}
     </div>
@@ -95,7 +162,7 @@ function OpenRequest({ r }: { r: AdminPrivacyRequestDto }) {
   }
 
   return (
-    <li className={cn("uv-panel flex min-w-0 flex-col gap-3 p-4 sm:p-5", r.late && "ring-2 ring-hue-amber")}>
+    <article className={cn("uv-panel flex min-w-0 flex-col gap-3 p-4 sm:p-5", r.late && "ring-2 ring-hue-amber")}>
       <div className="flex items-start gap-3">
         <TypeIcon type={r.type} />
         <div className="min-w-0 flex-1">
@@ -242,6 +309,6 @@ function OpenRequest({ r }: { r: AdminPrivacyRequestDto }) {
           {error}
         </p>
       ) : null}
-    </li>
+    </article>
   );
 }

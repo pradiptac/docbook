@@ -4,8 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
+import { DataList } from "@/components/ui/data-list/data-list";
+import { formatDateTime } from "@/lib/format-ist";
 import { cn } from "@/lib/utils";
 import { InboxIcon, TimeAgo, type InboxItem } from "./notification-bell";
+
+/** As many as the API gives at once. */
+const PAGE = 100;
 
 export function InboxList({
   initial,
@@ -17,7 +22,7 @@ export function InboxList({
   const t = useT();
   const [items, setItems] = useState(initial);
   const [unread, setUnread] = useState(initialUnread);
-  const [more, setMore] = useState(initial.length >= 30);
+  const [more, setMore] = useState(initial.length >= PAGE);
   const [loading, setLoading] = useState(false);
 
   async function markAll() {
@@ -46,18 +51,18 @@ export function InboxList({
     if (!last) return;
     setLoading(true);
     const res = await fetch(
-      `/api/v1/me/notifications?limit=30&before=${encodeURIComponent(last.createdAt)}`,
+      `/api/v1/me/notifications?limit=${PAGE}&before=${encodeURIComponent(last.createdAt)}`,
       { cache: "no-store" },
     ).catch(() => null);
     setLoading(false);
     if (!res?.ok) return;
     const body = (await res.json()) as { items: InboxItem[] };
     setItems((prev) => [...prev, ...body.items]);
-    setMore(body.items.length >= 30);
+    setMore(body.items.length >= PAGE);
   }
 
   return (
-    <section className="uv-panel overflow-hidden p-0">
+    <section className="uv-panel p-0">
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
         <p className="text-sm text-muted-foreground">
           {unread > 0 ? (
@@ -87,8 +92,18 @@ export function InboxList({
           </div>
         </div>
       ) : (
-        <ul>
-          {items.map((item) => {
+        <DataList
+          listId="patient-notifications"
+          label={t("engage.notifications")}
+          className="p-4"
+          cardsClassName="-mx-4 divide-y divide-border/60 border-y border-border/60"
+          columns={[
+            { id: "date", header: t("engage.hDate") },
+            { id: "title", header: t("engage.hTitle") },
+            { id: "details", header: t("tourism.details") },
+            { id: "new", header: t("engage.vmNew") },
+          ]}
+          rows={items.map((item) => {
             const inner = (
               <>
                 <InboxIcon kind={item.kind} className="size-9" />
@@ -106,9 +121,30 @@ export function InboxList({
               "flex w-full gap-3.5 px-5 py-4 text-left transition-colors hover:bg-foreground/[.025]",
               !item.read && "bg-brand-soft/40",
             );
-            return (
-              <li key={item.id} className="border-b border-border/60 last:border-0">
-                {item.href ? (
+            const titleCls = cn("text-left hover:text-brand", !item.read && "font-semibold");
+            return {
+              id: item.id,
+              cells: {
+                date: { v: formatDateTime(item.createdAt), sort: item.createdAt },
+                title: {
+                  v: item.title,
+                  node: item.href ? (
+                    <Link href={item.href} className={titleCls} onClick={() => markOne(item)}>
+                      {item.title}
+                    </Link>
+                  ) : (
+                    <button type="button" className={titleCls} onClick={() => markOne(item)}>
+                      {item.title}
+                    </button>
+                  ),
+                },
+                details: { v: item.body },
+                new: {
+                  v: item.read ? null : t("engage.vmNew"),
+                  node: item.read ? undefined : <span className="block size-2 rounded-full bg-brand" role="img" aria-label={t("engage.vmNew")} />,
+                },
+              },
+              card: item.href ? (
                   <Link href={item.href} className={cls} onClick={() => markOne(item)}>
                     {inner}
                   </Link>
@@ -116,11 +152,10 @@ export function InboxList({
                   <button type="button" className={cls} onClick={() => markOne(item)}>
                     {inner}
                   </button>
-                )}
-              </li>
-            );
+                ),
+            };
           })}
-        </ul>
+        />
       )}
       {more ? (
         <div className="border-t border-border p-3 text-center">

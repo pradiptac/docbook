@@ -26,6 +26,19 @@ import { PageHeader } from "@/components/ui/page-header";
 import { KpiTiles } from "@/components/older-care/kpi-tiles";
 import { SUGAR_OUTCOME_STYLE } from "@/components/sugar/sugar-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const DOCTOR_COLUMNS: DataListColumn[] = [
+  { id: "doctor", header: "Doctor" },
+  { id: "active", header: "Using", align: "right" },
+  { id: "started", header: "Started at a visit", align: "right" },
+  { id: "lows", header: "With lows", align: "right" },
+  { id: "due", header: "HbA1c due", align: "right" },
+  { id: "calls", header: "Calls", align: "right" },
+  { id: "sugar", header: "Sugar in range (%)", align: "right" },
+  { id: "bp", header: "BP in range (%)", align: "right" },
+  { id: "a1c", header: "HbA1c average (%)", align: "right" },
+];
 
 const rate = (p: number | null, n: number) =>
   p == null ? "None yet" : `${p}%${n ? ` of ${n}` : ""}`;
@@ -111,70 +124,56 @@ async function Content() {
             By doctor
           </h2>
           {d.perDoctor.length ? (
-            <ul className="flex flex-col gap-3" data-testid="scc-docs">
-              {d.perDoctor.map((p) => (
-                <li
-                  key={p.doctor}
-                  className="flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
-                >
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 font-semibold">{p.doctor}</span>
-                    <Chip tone="bg-hue-rose-soft text-hue-rose">
-                      {p.active} using
-                    </Chip>
-                    {p.started ? (
-                      <Chip tone="bg-hue-teal-soft text-hue-teal">
-                        {p.started} started at a visit
+            <DataList
+              listId="clinic-sugar-by-doctor"
+              label="By doctor"
+              columns={DOCTOR_COLUMNS}
+              cardsClassName="flex flex-col divide-y divide-border"
+              rows={d.perDoctor.map((p) => ({
+                id: p.doctor,
+                cells: {
+                  doctor: { v: p.doctor },
+                  active: { v: p.active },
+                  started: { v: p.started },
+                  lows: { v: p.lows },
+                  due: { v: p.a1cDue },
+                  calls: { v: p.calls },
+                  sugar: { v: p.sugarControlled },
+                  bp: { v: p.bpControlled },
+                  a1c: { v: p.a1cAvg },
+                },
+                card: (
+                  <div className="flex flex-col gap-2 py-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 font-semibold">{p.doctor}</span>
+                      <Chip tone="bg-hue-rose-soft text-hue-rose">{p.active} using</Chip>
+                      {p.started ? <Chip tone="bg-hue-teal-soft text-hue-teal">{p.started} started at a visit</Chip> : null}
+                      {p.lows ? <Chip tone="bg-hue-sky-soft text-hue-sky">{p.lows} with lows</Chip> : null}
+                      {p.a1cDue ? <Chip tone="bg-hue-amber-soft text-hue-amber">{p.a1cDue} HbA1c due</Chip> : null}
+                      <Chip tone="bg-hue-peach-soft text-hue-peach">
+                        {p.calls} call{p.calls === 1 ? "" : "s"}
                       </Chip>
-                    ) : null}
-                    {p.lows ? (
-                      <Chip tone="bg-hue-sky-soft text-hue-sky">
-                        {p.lows} with lows
-                      </Chip>
-                    ) : null}
-                    {p.a1cDue ? (
-                      <Chip tone="bg-hue-amber-soft text-hue-amber">
-                        {p.a1cDue} HbA1c due
-                      </Chip>
-                    ) : null}
-                    <Chip tone="bg-hue-peach-soft text-hue-peach">
-                      {p.calls} call{p.calls === 1 ? "" : "s"}
-                    </Chip>
-                  </div>
-                  <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Droplet className="size-3.5 text-hue-rose" aria-hidden />
-                      Sugar in range{" "}
-                      <span className="font-semibold tabular-nums">
-                        {rate(p.sugarControlled, p.sugarJudged)}
-                      </span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <HeartPulse
-                        className="size-3.5 text-hue-sky"
-                        aria-hidden
-                      />
-                      BP in range{" "}
-                      <span className="font-semibold tabular-nums">
-                        {rate(p.bpControlled, p.bpJudged)}
-                      </span>
-                    </span>
-                    {p.a1cAvg != null ? (
+                    </div>
+                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                       <span className="inline-flex items-center gap-1.5">
-                        <TestTube
-                          className="size-3.5 text-hue-amber"
-                          aria-hidden
-                        />
-                        HbA1c average{" "}
-                        <span className="font-semibold tabular-nums">
-                          {p.a1cAvg}%
-                        </span>
+                        <Droplet className="size-3.5 text-hue-rose" aria-hidden />
+                        Sugar in range <span className="font-semibold tabular-nums">{rate(p.sugarControlled, p.sugarJudged)}</span>
                       </span>
-                    ) : null}
-                  </p>
-                </li>
-              ))}
-            </ul>
+                      <span className="inline-flex items-center gap-1.5">
+                        <HeartPulse className="size-3.5 text-hue-sky" aria-hidden />
+                        BP in range <span className="font-semibold tabular-nums">{rate(p.bpControlled, p.bpJudged)}</span>
+                      </span>
+                      {p.a1cAvg != null ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <TestTube className="size-3.5 text-hue-amber" aria-hidden />
+                          HbA1c average <span className="font-semibold tabular-nums">{p.a1cAvg}%</span>
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+                ),
+              }))}
+            />
           ) : (
             <p className="text-sm text-muted-foreground">
               Nobody is using Steady sugar yet.

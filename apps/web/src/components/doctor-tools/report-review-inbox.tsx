@@ -12,6 +12,24 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { formatDate, formatDateTime } from "@/lib/format-ist";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const WAITING_COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "report", header: "Report" },
+  { id: "kind", header: "Kind" },
+  { id: "dated", header: "Dated" },
+  { id: "asked", header: "Sent" },
+  { id: "question", header: "Question" },
+];
+
+const ANSWERED_COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "report", header: "Report" },
+  { id: "verdict", header: "Verdict" },
+  { id: "reply", header: "Reply" },
+  { id: "answered", header: "Answered" },
+];
 
 /** Plan E1: the doctor's inbox of reports patients sent for a look. */
 
@@ -93,16 +111,31 @@ export function ReportReviewInbox({ initial }: { initial: Data }) {
             health record.
           </div>
         ) : (
-          <ul className="grid gap-3 lg:grid-cols-2">
-            {data.waiting.map((r) => (
-              <WaitingCard
-                key={r.id}
-                item={r}
-                verdicts={data.verdicts}
-                onDone={setData}
-              />
-            ))}
-          </ul>
+          <DataList
+            listId="doctor-reports-waiting"
+            label="Reports waiting for you"
+            columns={WAITING_COLUMNS}
+            cardsClassName="grid gap-3 lg:grid-cols-2"
+            rows={data.waiting.map((r) => ({
+              id: r.id,
+              cells: {
+                patient: { v: r.patient },
+                report: {
+                  v: r.recordTitle,
+                  node: (
+                    <a href={r.recordUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">
+                      {r.recordTitle}
+                    </a>
+                  ),
+                },
+                kind: { v: KIND[r.recordKind] ?? "File" },
+                dated: { v: formatDate(r.recordDate), sort: r.recordDate },
+                asked: { v: formatDateTime(r.askedAt), sort: r.askedAt },
+                question: { v: r.question },
+              },
+              card: <WaitingCard item={r} verdicts={data.verdicts} onDone={setData} />,
+            }))}
+          />
         )}
       </section>
 
@@ -112,36 +145,53 @@ export function ReportReviewInbox({ initial }: { initial: Data }) {
             <CheckCircle2 className="size-4 text-hue-mint" aria-hidden />
             Answered recently
           </h2>
-          <ul className="uv-panel divide-y divide-border">
-            {data.answered.map((r) => {
+          <DataList
+            listId="doctor-reports-answered"
+            label="Answered recently"
+            columns={ANSWERED_COLUMNS}
+            cardsClassName="flex flex-col divide-y divide-border"
+            rows={data.answered.map((r) => {
               const v = r.verdict ? STYLE[r.verdict] : null;
-              return (
-                <li key={r.id} className="flex items-start gap-3 p-3">
-                  <FileLink item={r} />
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="text-sm font-medium">
-                      {r.patient} ·{" "}
-                      <span className="font-normal">{r.recordTitle}</span>
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Answered {r.answeredAt ? formatDate(r.answeredAt) : ""}
-                    </span>
-                    {r.reply ? (
-                      <p className="text-sm text-muted-foreground">{r.reply}</p>
+              return {
+                id: r.id,
+                cells: {
+                  patient: { v: r.patient },
+                  report: {
+                    v: r.recordTitle,
+                    node: (
+                      <a href={r.recordUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">
+                        {r.recordTitle}
+                      </a>
+                    ),
+                  },
+                  verdict: { v: r.verdictLabel },
+                  reply: { v: r.reply },
+                  answered: { v: r.answeredAt ? formatDate(r.answeredAt) : null, sort: r.answeredAt },
+                },
+                card: (
+                  <div className="flex items-start gap-3 p-3">
+                    <FileLink item={r} />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="text-sm font-medium">
+                        {r.patient} · <span className="font-normal">{r.recordTitle}</span>
+                      </span>
+                      <span className="text-xs text-muted-foreground">Answered {r.answeredAt ? formatDate(r.answeredAt) : ""}</span>
+                      {r.reply ? <p className="text-sm text-muted-foreground">{r.reply}</p> : null}
+                    </div>
+                    {v && r.verdictLabel ? (
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${v.off}`}
+                      >
+                        <v.Icon className="size-3.5" aria-hidden />
+                        {r.verdictLabel}
+                      </span>
                     ) : null}
                   </div>
-                  {v && r.verdictLabel ? (
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${v.off}`}
-                    >
-                      <v.Icon className="size-3.5" aria-hidden />
-                      {r.verdictLabel}
-                    </span>
-                  ) : null}
-                </li>
-              );
+                ),
+              };
             })}
-          </ul>
+            className="uv-panel p-3"
+          />
         </section>
       ) : null}
     </div>
@@ -197,7 +247,7 @@ function WaitingCard({
   }
 
   return (
-    <li className="uv-panel flex flex-col gap-3 p-4">
+        <div className="uv-panel flex flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
         <FileLink item={item} />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -276,6 +326,6 @@ function WaitingCard({
       >
         {busy ? "Sending…" : "Send answer"}
       </button>
-    </li>
+        </div>
   );
 }

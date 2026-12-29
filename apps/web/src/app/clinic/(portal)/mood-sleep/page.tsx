@@ -29,6 +29,19 @@ import { PageHeader } from "@/components/ui/page-header";
 import { KpiTiles } from "@/components/older-care/kpi-tiles";
 import { MIND_OUTCOME_STYLE, hoursLabel } from "@/components/mind/mind-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const DOCTOR_COLUMNS: DataListColumn[] = [
+  { id: "doctor", header: "Doctor" },
+  { id: "sharing", header: "Sharing", align: "right" },
+  { id: "started", header: "Suggested at a visit", align: "right" },
+  { id: "high", header: "High check", align: "right" },
+  { id: "low", header: "Low days", align: "right" },
+  { id: "sleep", header: "Poor sleep", align: "right" },
+  { id: "calls", header: "Calls", align: "right" },
+  { id: "score", header: "Check score", align: "right" },
+  { id: "before", header: "Check score last month", align: "right" },
+];
 
 /** Average check score (PHQ-2 + GAD-2, 0 to 12) this month against last month; lower is better. */
 function Trend({ now, before }: { now: number | null; before: number | null }) {
@@ -136,45 +149,60 @@ async function Content() {
             By doctor
           </h2>
           {d.perDoctor.length ? (
-            <ul className="flex flex-col gap-3">
-              {d.perDoctor.map((p) => (
-                <li
-                  key={p.doctor}
-                  className="flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
-                >
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 font-semibold">{p.doctor}</span>
-                    <span className="rounded-full bg-hue-mint-soft px-2 py-0.5 text-xs font-medium text-hue-mint">
-                      {p.sharing} sharing
-                    </span>
-                    {p.started ? (
-                      <span className="rounded-full bg-hue-teal-soft px-2 py-0.5 text-xs font-medium text-hue-teal">
-                        {p.started} suggested at a visit
+            <DataList
+              listId="clinic-mood-sleep-by-doctor"
+              label="By doctor"
+              columns={DOCTOR_COLUMNS}
+              cardsClassName="flex flex-col divide-y divide-border"
+              rows={d.perDoctor.map((p) => ({
+                id: p.doctor,
+                cells: {
+                  doctor: { v: p.doctor },
+                  sharing: { v: p.sharing },
+                  started: { v: p.started },
+                  high: { v: p.checkHigh },
+                  low: { v: p.lowRun },
+                  sleep: { v: p.poorSleep },
+                  calls: { v: p.calls },
+                  score: { v: p.checkAvgMonth },
+                  before: { v: p.checkAvgLastMonth },
+                },
+                card: (
+                  <div className="flex flex-col gap-2 py-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 font-semibold">{p.doctor}</span>
+                      <span className="rounded-full bg-hue-mint-soft px-2 py-0.5 text-xs font-medium text-hue-mint">
+                        {p.sharing} sharing
                       </span>
-                    ) : null}
-                    {p.checkHigh ? (
-                      <span className="rounded-full bg-hue-lavender-soft px-2 py-0.5 text-xs font-medium text-hue-lavender">
-                        {p.checkHigh} high check
+                      {p.started ? (
+                        <span className="rounded-full bg-hue-teal-soft px-2 py-0.5 text-xs font-medium text-hue-teal">
+                          {p.started} suggested at a visit
+                        </span>
+                      ) : null}
+                      {p.checkHigh ? (
+                        <span className="rounded-full bg-hue-lavender-soft px-2 py-0.5 text-xs font-medium text-hue-lavender">
+                          {p.checkHigh} high check
+                        </span>
+                      ) : null}
+                      {p.lowRun ? (
+                        <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 text-xs font-medium text-hue-sky">
+                          {p.lowRun} low days
+                        </span>
+                      ) : null}
+                      {p.poorSleep ? (
+                        <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 text-xs font-medium text-hue-amber">
+                          {p.poorSleep} poor sleep
+                        </span>
+                      ) : null}
+                      <span className="rounded-full bg-hue-peach-soft px-2 py-0.5 text-xs font-medium text-hue-peach">
+                        {p.calls} call{p.calls === 1 ? "" : "s"}
                       </span>
-                    ) : null}
-                    {p.lowRun ? (
-                      <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 text-xs font-medium text-hue-sky">
-                        {p.lowRun} low days
-                      </span>
-                    ) : null}
-                    {p.poorSleep ? (
-                      <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 text-xs font-medium text-hue-amber">
-                        {p.poorSleep} poor sleep
-                      </span>
-                    ) : null}
-                    <span className="rounded-full bg-hue-peach-soft px-2 py-0.5 text-xs font-medium text-hue-peach">
-                      {p.calls} call{p.calls === 1 ? "" : "s"}
-                    </span>
+                    </div>
+                    <Trend now={p.checkAvgMonth} before={p.checkAvgLastMonth} />
                   </div>
-                  <Trend now={p.checkAvgMonth} before={p.checkAvgLastMonth} />
-                </li>
-              ))}
-            </ul>
+                ),
+              }))}
+            />
           ) : (
             <p className="text-sm text-muted-foreground">
               Nobody is using Calm mind yet.

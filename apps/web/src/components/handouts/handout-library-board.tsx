@@ -13,6 +13,21 @@ import type { DoctorHandoutLibrary } from "@docbook/business-logic";
 import { parseHandout } from "@docbook/business-logic/handout-library";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { HandoutBlocks } from "./handout-blocks";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const MINE_COLUMNS: DataListColumn[] = [
+  { id: "title", header: "Title" },
+  { id: "langs", header: "Languages" },
+  { id: "tags", header: "Suggested for" },
+  { id: "uses", header: "Times given", align: "right" },
+  { id: "actions", header: "Actions", actions: true },
+];
+
+const BUILTIN_COLUMNS: DataListColumn[] = [
+  { id: "title", header: "Title" },
+  { id: "hindi", header: "Hindi title" },
+  { id: "tags", header: "Suggested for" },
+];
 
 type Mine = DoctorHandoutLibrary["mine"][number];
 type Form = {
@@ -120,6 +135,43 @@ export function HandoutLibraryBoard({
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
+  const controls = (h: Mine) => (
+    <>
+      <button
+        type="button"
+        aria-label={`Edit ${h.title}`}
+        onClick={() => edit(h)}
+        className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+      >
+        <Pencil className="size-4" aria-hidden />
+      </button>
+      <button
+        type="button"
+        aria-label={`Delete ${h.title}`}
+        disabled={busy}
+        onClick={async () => {
+          if (
+            !(await confirm({
+              title: "Delete this leaflet?",
+              description:
+                "Patients who already have it keep their copy.",
+              confirmLabel: "Delete",
+              destructive: true,
+            }))
+          )
+            return;
+          void send(
+            `/api/v1/doctors/me/handouts/${h.id}`,
+            "DELETE",
+          );
+        }}
+        className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-hue-rose-soft hover:text-hue-rose"
+      >
+        <Trash2 className="size-4" aria-hidden />
+      </button>
+    </>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -266,72 +318,58 @@ export function HandoutLibraryBoard({
           Your leaflets
         </h2>
         {data.mine.length ? (
-          <ul className="flex flex-col gap-2">
-            {data.mine.map((h) => (
-              <li key={h.id} className="uv-panel flex flex-col gap-3 p-3">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-hue-lavender-soft text-hue-lavender">
-                    <BookOpenText className="size-4" aria-hidden />
-                  </span>
-                  <button
-                    type="button"
-                    className="flex min-w-0 flex-1 flex-col text-left"
-                    onClick={() => setOpen(open === h.key ? null : h.key)}
-                    aria-expanded={open === h.key}
-                  >
-                    <span className="truncate text-sm font-medium">
+          <DataList
+            listId="doctor-handouts"
+            label="Your leaflets"
+            columns={MINE_COLUMNS}
+            cardsClassName="flex flex-col gap-2"
+            rows={data.mine.map((h) => ({
+              id: h.id,
+              cells: {
+                title: {
+                  v: h.title,
+                  node: (
+                    <button
+                      type="button"
+                      className="text-left font-medium hover:text-brand"
+                      onClick={() => setOpen(open === h.key ? null : h.key)}
+                      aria-expanded={open === h.key}
+                    >
                       {h.title}
+                    </button>
+                  ),
+                },
+                langs: { v: h.bodyHi ? "English and Hindi" : "English" },
+                tags: { v: h.tags.join(", ") || null },
+                uses: { v: h.uses },
+                actions: { v: null, node: <span className="flex gap-1">{controls(h)}</span> },
+              },
+              detail: open === h.key ? <Preview title={h.title} titleHi={h.titleHi} en={h.bodyEn} hi={h.bodyHi} /> : undefined,
+              card: (
+                <div className="uv-panel flex flex-col gap-3 p-3">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-hue-lavender-soft text-hue-lavender">
+                      <BookOpenText className="size-4" aria-hidden />
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {h.bodyHi ? "English and Hindi" : "English"} · given{" "}
-                      {h.uses} {h.uses === 1 ? "time" : "times"}
-                      {h.tags.length ? ` · ${h.tags.join(", ")}` : ""}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Edit ${h.title}`}
-                    onClick={() => edit(h)}
-                    className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
-                  >
-                    <Pencil className="size-4" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Delete ${h.title}`}
-                    disabled={busy}
-                    onClick={async () => {
-                      if (
-                        !(await confirm({
-                          title: "Delete this leaflet?",
-                          description:
-                            "Patients who already have it keep their copy.",
-                          confirmLabel: "Delete",
-                          destructive: true,
-                        }))
-                      )
-                        return;
-                      void send(
-                        `/api/v1/doctors/me/handouts/${h.id}`,
-                        "DELETE",
-                      );
-                    }}
-                    className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-hue-rose-soft hover:text-hue-rose"
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 flex-col text-left"
+                      onClick={() => setOpen(open === h.key ? null : h.key)}
+                      aria-expanded={open === h.key}
+                    >
+                      <span className="truncate text-sm font-medium">{h.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {h.bodyHi ? "English and Hindi" : "English"} · given {h.uses} {h.uses === 1 ? "time" : "times"}
+                        {h.tags.length ? ` · ${h.tags.join(", ")}` : ""}
+                      </span>
+                    </button>
+                    {controls(h)}
+                  </div>
+                  {open === h.key ? <Preview title={h.title} titleHi={h.titleHi} en={h.bodyEn} hi={h.bodyHi} /> : null}
                 </div>
-                {open === h.key ? (
-                  <Preview
-                    title={h.title}
-                    titleHi={h.titleHi}
-                    en={h.bodyEn}
-                    hi={h.bodyHi}
-                  />
-                ) : null}
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">
             None yet. Write advice you give often, in your own words, and give
@@ -348,48 +386,58 @@ export function HandoutLibraryBoard({
           <Languages className="size-4 text-hue-teal" aria-hidden /> Built-in,
           in English and Hindi
         </h2>
-        <ul className="grid gap-2 md:grid-cols-2">
-          {data.builtins.map((h) => (
-            <li
-              key={h.key}
-              className={`uv-panel flex flex-col gap-3 p-3 ${open === h.key ? "md:col-span-2" : ""}`}
-            >
-              <button
-                type="button"
-                className="flex items-center gap-3 text-left"
-                onClick={() => setOpen(open === h.key ? null : h.key)}
-                aria-expanded={open === h.key}
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-hue-teal-soft text-hue-teal">
-                  <BookOpenText className="size-4" aria-hidden />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium">
-                    {h.title}
-                  </span>
-                  <span
-                    className="truncate text-xs text-muted-foreground"
-                    lang="hi"
+        <DataList
+          listId="doctor-handouts-built-in"
+          label="Built-in leaflets"
+          columns={BUILTIN_COLUMNS}
+          cardsClassName="grid items-start gap-2 md:grid-cols-2"
+          rows={data.builtins.map((h) => ({
+            id: h.key,
+            cells: {
+              title: {
+                v: h.title,
+                node: (
+                  <button
+                    type="button"
+                    className="text-left font-medium hover:text-brand"
+                    onClick={() => setOpen(open === h.key ? null : h.key)}
+                    aria-expanded={open === h.key}
                   >
-                    {h.titleHi}
+                    {h.title}
+                  </button>
+                ),
+              },
+              hindi: { v: h.titleHi, node: <span lang="hi">{h.titleHi}</span> },
+              tags: { v: h.tags.join(", ") || null },
+            },
+            detail: open === h.key ? <Preview title={h.title} titleHi={h.titleHi} en={h.bodyEn} hi={h.bodyHi} /> : undefined,
+            card: (
+              <div className="uv-panel flex flex-col gap-3 p-3">
+                <button
+                  type="button"
+                  className="flex items-center gap-3 text-left"
+                  onClick={() => setOpen(open === h.key ? null : h.key)}
+                  aria-expanded={open === h.key}
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-hue-teal-soft text-hue-teal">
+                    <BookOpenText className="size-4" aria-hidden />
                   </span>
-                </span>
-                <ChevronDown
-                  className={`size-4 shrink-0 text-muted-foreground transition-transform ${open === h.key ? "rotate-180" : ""}`}
-                  aria-hidden
-                />
-              </button>
-              {open === h.key ? (
-                <Preview
-                  title={h.title}
-                  titleHi={h.titleHi}
-                  en={h.bodyEn}
-                  hi={h.bodyHi}
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-medium">{h.title}</span>
+                    <span className="truncate text-xs text-muted-foreground" lang="hi">
+                      {h.titleHi}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`size-4 shrink-0 text-muted-foreground transition-transform ${open === h.key ? "rotate-180" : ""}`}
+                    aria-hidden
+                  />
+                </button>
+                {open === h.key ? <Preview title={h.title} titleHi={h.titleHi} en={h.bodyEn} hi={h.bodyHi} /> : null}
+              </div>
+            ),
+          }))}
+        />
       </section>
     </div>
   );

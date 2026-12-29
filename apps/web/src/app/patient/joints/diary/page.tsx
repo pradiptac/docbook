@@ -23,6 +23,7 @@ import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { PrintButton } from "@/components/print/print-button";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { cn } from "@/lib/utils";
 
 const BAND_TONE = {
@@ -253,7 +254,68 @@ async function Content() {
         </section>
 
         {diary.days.length ? (
-          <div className="overflow-x-auto">
+          <>
+          <DataList
+            listId="patient-joint-diary"
+            label={t("engage.jtDiaryTitle")}
+            className="print:hidden"
+            columns={[
+              { id: "date", header: t("engage.hDate") },
+              { id: "pain", header: t("engage.jtDiaryPain") },
+              { id: "stiffness", header: t("engage.jtDiaryStiff") },
+              { id: "walk", header: t("engage.jtDiaryWalk") },
+              { id: "exercises", header: t("engage.jtDiaryEx") },
+              { id: "notes", header: t("engage.jtDiaryNotes") },
+            ]}
+            rows={diary.days.map((d) => {
+              const n = notes(d);
+              const band = d.band ? t(`engage.jtBand${d.band}` as MessageKey) : null;
+              return {
+                id: d.day,
+                cells: {
+                  date: { v: d.label, sort: d.day },
+                  pain: {
+                    v: d.pain == null ? null : [d.pain, band].filter((x) => x != null).join(" · "),
+                    sort: d.pain,
+                    node:
+                      d.pain == null ? undefined : (
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold tabular-nums">{d.pain}</span>
+                          {d.band ? (
+                            <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", BAND_TONE[d.band])}>{band}</span>
+                          ) : null}
+                        </span>
+                      ),
+                  },
+                  stiffness: { v: d.stiffness ? t(`engage.jtStiff${d.stiffness}` as MessageKey) : null },
+                  walk: { v: d.walk ? t(`engage.jtWalk${d.walk}` as MessageKey) : null },
+                  exercises: {
+                    v: t(d.exercised ? "engage.jtDiaryExYes" : "engage.jtDiaryExNo"),
+                    node: d.exercised ? (
+                      <span className="inline-flex items-center gap-1 text-hue-mint">
+                        <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
+                        {t("engage.jtDiaryExYes")}
+                      </span>
+                    ) : undefined,
+                  },
+                  notes: {
+                    v: n.map((x) => x.text).join("; ") || null,
+                    node: n.length ? (
+                      <span className="flex flex-wrap gap-1">
+                        {n.map((x) => (
+                          <span key={x.key} className={cn("rounded-full px-2 py-0.5 text-xs font-medium", x.tone)}>
+                            {x.text}
+                          </span>
+                        ))}
+                      </span>
+                    ) : undefined,
+                  },
+                },
+              };
+            })}
+          />
+          {/* On paper: every day at once. */}
+          <div className="hidden print:block">
             <table className="w-full table-fixed border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -372,6 +434,7 @@ async function Content() {
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">
             {t("engage.jtDiaryEmpty")}

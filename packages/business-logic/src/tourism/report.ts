@@ -23,7 +23,7 @@ export const TOURISM_MIN_SAMPLE = 5;
 export const TOURISM_NO_ANSWER_DAYS = 4;
 /** Nothing at all happened on the case for this long. */
 export const TOURISM_QUIET_DAYS = 14;
-const LIST_MAX = 50;
+const LIST_MAX = 500;
 
 const DAY = 86_400_000;
 

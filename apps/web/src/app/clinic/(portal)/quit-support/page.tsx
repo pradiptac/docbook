@@ -26,6 +26,17 @@ import { PageHeader } from "@/components/ui/page-header";
 import { KpiTiles } from "@/components/older-care/kpi-tiles";
 import { QUIT_OUTCOME_STYLE } from "@/components/quit/quit-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const DOCTOR_COLUMNS: DataListColumn[] = [
+  { id: "doctor", header: "Doctor" },
+  { id: "trying", header: "Trying", align: "right" },
+  { id: "started", header: "Started at a visit", align: "right" },
+  { id: "help", header: "Need help", align: "right" },
+  { id: "calls", header: "Calls", align: "right" },
+  { id: "rate30", header: "Quit at 30 days (%)", align: "right" },
+  { id: "rate90", header: "Quit at 90 days (%)", align: "right" },
+];
 
 const rateValue = (rate: number | null) =>
   rate == null ? "None yet" : `${rate}%`;
@@ -164,36 +175,49 @@ async function Content() {
             By doctor
           </h2>
           {d.perDoctor.length ? (
-            <ul className="flex flex-col gap-3">
-              {d.perDoctor.map((p) => (
-                <li
-                  key={p.doctor}
-                  className="flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0"
-                >
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 font-semibold">{p.doctor}</span>
-                    <span className="rounded-full bg-hue-mint-soft px-2 py-0.5 text-xs font-medium text-hue-mint">
-                      {p.trying} trying
-                    </span>
-                    {p.started ? (
-                      <span className="rounded-full bg-hue-lavender-soft px-2 py-0.5 text-xs font-medium text-hue-lavender">
-                        {p.started} started at a visit
+            <DataList
+              listId="clinic-quit-by-doctor"
+              label="By doctor"
+              columns={DOCTOR_COLUMNS}
+              cardsClassName="flex flex-col divide-y divide-border"
+              rows={d.perDoctor.map((p) => ({
+                id: p.doctor,
+                cells: {
+                  doctor: { v: p.doctor },
+                  trying: { v: p.trying },
+                  started: { v: p.started },
+                  help: { v: p.needHelp },
+                  calls: { v: p.calls },
+                  rate30: { v: p.rate30 },
+                  rate90: { v: p.rate90 },
+                },
+                card: (
+                  <div className="flex flex-col gap-2 py-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 font-semibold">{p.doctor}</span>
+                      <span className="rounded-full bg-hue-mint-soft px-2 py-0.5 text-xs font-medium text-hue-mint">
+                        {p.trying} trying
                       </span>
-                    ) : null}
-                    {p.needHelp ? (
-                      <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 text-xs font-medium text-hue-amber">
-                        {p.needHelp} need help
+                      {p.started ? (
+                        <span className="rounded-full bg-hue-lavender-soft px-2 py-0.5 text-xs font-medium text-hue-lavender">
+                          {p.started} started at a visit
+                        </span>
+                      ) : null}
+                      {p.needHelp ? (
+                        <span className="rounded-full bg-hue-amber-soft px-2 py-0.5 text-xs font-medium text-hue-amber">
+                          {p.needHelp} need help
+                        </span>
+                      ) : null}
+                      <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 text-xs font-medium text-hue-sky">
+                        {p.calls} call{p.calls === 1 ? "" : "s"}
                       </span>
-                    ) : null}
-                    <span className="rounded-full bg-hue-sky-soft px-2 py-0.5 text-xs font-medium text-hue-sky">
-                      {p.calls} call{p.calls === 1 ? "" : "s"}
-                    </span>
+                    </div>
+                    <RateBar label="30 days" rate={p.rate30} tone="bg-hue-sky" />
+                    <RateBar label="90 days" rate={p.rate90} tone="bg-hue-teal" />
                   </div>
-                  <RateBar label="30 days" rate={p.rate30} tone="bg-hue-sky" />
-                  <RateBar label="90 days" rate={p.rate90} tone="bg-hue-teal" />
-                </li>
-              ))}
-            </ul>
+                ),
+              }))}
+            />
           ) : (
             <p className="text-sm text-muted-foreground">
               Nobody is using a quit plan yet.

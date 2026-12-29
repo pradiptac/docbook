@@ -138,6 +138,7 @@ export function CatalogManager({ kind, title, placeholder, initial }: Props) {
     },
     {
       id: "status",
+      exportValue: (r) => (r.isActive === false ? "Hidden" : "Active"),
       header: "Status",
       sortValue: (r) => (r.isActive === false ? 0 : 1),
       cell: (r) => (
@@ -164,6 +165,7 @@ export function CatalogManager({ kind, title, placeholder, initial }: Props) {
         tableId={`admin.catalog.${kind}`}
         columns={columns}
         rows={pageRows}
+        exportRows={filtered}
         total={total}
         page={page}
         pageSize={pageSize}

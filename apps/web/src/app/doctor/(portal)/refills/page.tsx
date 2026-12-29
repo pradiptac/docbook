@@ -14,7 +14,7 @@ async function Content() {
   } catch {
     redirect("/register/doctor");
   }
-  const rows = await listDoctorRefills(prisma, ctx.me.user.id).catch(() => null);
+  const rows = await listDoctorRefills(prisma, ctx.me.user.id, 1000).catch(() => null);
   if (!rows) redirect("/register/doctor");
   return <RefillInbox rows={rows} />;
 }

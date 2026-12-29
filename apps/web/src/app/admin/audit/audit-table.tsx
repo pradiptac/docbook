@@ -100,6 +100,7 @@ export function AuditTable({ initial }: { initial: AuditRow[] }) {
       tableId="admin.audit"
       columns={columns}
       rows={filtered.slice((page - 1) * pageSize, page * pageSize)}
+      exportRows={filtered}
       total={filtered.length}
       page={page}
       pageSize={pageSize}

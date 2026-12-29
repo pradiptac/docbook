@@ -11,7 +11,7 @@ import { CarePointsBoard } from "@/components/engagement/care-points-board";
 async function Content() {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/patient/points");
-  const view = await carePointsView(prisma, ctx.me.user.id);
+  const view = await carePointsView(prisma, ctx.me.user.id, undefined, { take: 1000 });
   return (
     <div className="flex flex-col gap-4">
       <div className="uv-fade-up flex items-start gap-3">

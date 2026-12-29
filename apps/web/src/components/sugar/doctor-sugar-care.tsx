@@ -27,6 +27,22 @@ import {
   SUGAR_STATE_STYLE,
 } from "@/components/sugar/sugar-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "state", header: "Status" },
+  { id: "conditions", header: "Conditions" },
+  { id: "sugar", header: "Sugar in range (%)", align: "right" },
+  { id: "bp", header: "BP in range (%)", align: "right" },
+  { id: "lows", header: "Lows (14 days)", align: "right" },
+  { id: "a1c", header: "HbA1c (%)", align: "right" },
+  { id: "a1cOn", header: "HbA1c date" },
+  { id: "foot", header: "Foot concern", hiddenByDefault: true },
+  { id: "call", header: "Last call" },
+  { id: "outcome", header: "Call result" },
+  { id: "note", header: "Call note", hiddenByDefault: true },
+];
 
 type Row = Data["needCall"][number];
 type Outcome = Data["outcomes"][number]["key"];
@@ -165,6 +181,20 @@ export function DoctorSugarCare({ initial }: { initial: Data }) {
       Object.entries(targets).map(([k, x]) => [k, x === "" ? null : Number(x)]),
     );
 
+  const cells = (r: Row) => ({
+ patient: { v: r.name },
+state: { v: r.stateLabel },
+conditions: { v: r.conditionLabels.join(", ") },
+sugar: { v: r.sugar14.pct },
+bp: { v: r.bp14.pct },
+lows: { v: r.lows14 },
+a1c: { v: r.hba1c?.value },
+a1cOn: { v: r.hba1c?.dayLabel, sort: r.hba1c?.dayLabel.split("/").reverse().join("-") },
+foot: { v: r.footConcern },
+ call: { v: r.lastCall?.dayLabel, sort: r.lastCall?.dayLabel.split("/").reverse().join("-") },
+ outcome: { v: r.lastCall?.outcomeLabel },
+ note: { v: r.lastCall?.note },
+  });
   const row = (r: Row) => {
     const S = SUGAR_STATE_STYLE[r.state];
     const openCall = panel?.id === r.patientUserId && panel.kind === "call";
@@ -173,7 +203,7 @@ export function DoctorSugarCare({ initial }: { initial: Data }) {
     const hasSugar = r.conditions.includes("diabetes");
     const hasBp = r.conditions.includes("bp");
     return (
-      <li
+            <div
         key={r.patientUserId}
         className="uv-panel flex flex-col gap-3 p-4"
         data-testid="sc-row"
@@ -476,7 +506,7 @@ export function DoctorSugarCare({ initial }: { initial: Data }) {
             </button>
           </div>
         ) : null}
-      </li>
+            </div>
     );
   };
 
@@ -692,7 +722,13 @@ export function DoctorSugarCare({ initial }: { initial: Data }) {
           May need a call ({v.needCall.length})
         </h2>
         {v.needCall.length ? (
-          <ul className="flex flex-col gap-3">{v.needCall.map(row)}</ul>
+          <DataList
+            listId="doctor-sugar-need-call"
+            label="May need a call"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.needCall.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         ) : (
           <p className="flex items-center gap-2 rounded-xl bg-hue-mint-soft px-4 py-3 text-sm font-medium text-hue-mint">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
@@ -705,7 +741,13 @@ export function DoctorSugarCare({ initial }: { initial: Data }) {
           <h2 id="sc-others" className="text-lg font-semibold">
             Other patients using Steady sugar ({v.others.length})
           </h2>
-          <ul className="flex flex-col gap-3">{v.others.map(row)}</ul>
+          <DataList
+            listId="doctor-sugar-others"
+            label="Other patients"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.others.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         </section>
       ) : null}
     </div>

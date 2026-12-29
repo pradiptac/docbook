@@ -45,6 +45,8 @@ const STATUS: Record<
   },
 };
 
+export const opinionStatusLabel = (status: string) => (STATUS[status] ?? STATUS.CANCELLED!).label;
+
 export function OpinionStatus({ status }: { status: string }) {
   const s = STATUS[status] ?? STATUS.CANCELLED!;
   return (

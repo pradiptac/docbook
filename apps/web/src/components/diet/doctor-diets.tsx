@@ -8,7 +8,19 @@ import type {
 } from "@docbook/business-logic";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
-import { DietEditor, DietPlanRow, useDietStatus } from "./diet-editor";
+import { DietEditor, DietPlanRow, statusOf, useDietStatus } from "./diet-editor";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "plan", header: "Plan" },
+  { id: "status", header: "Status" },
+  { id: "starts", header: "Starts" },
+  { id: "ends", header: "Ends" },
+  { id: "logged", header: "Logged" },
+  { id: "alert", header: "Needs a look" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 /** Plan L2: all the doctor's diet plans, quiet ones first. */
 export function DoctorDiets({
@@ -74,6 +86,29 @@ export function DoctorDiets({
       />
     );
 
+  const planRow = (p: DietPlanDoctorView) => ({
+    id: p.id,
+    cells: {
+      patient: { v: p.forName ? `${p.forName} (account of ${p.patientName})` : p.patientName },
+      plan: { v: p.title },
+      status: { v: statusOf(p)[0] },
+      starts: { v: p.startsLabel, sort: p.startsOn },
+      ends: { v: p.endsLabel, sort: p.endsOn },
+      logged: { v: p.sentAt && p.progress.elapsed > 0 ? `${p.progress.logged} of ${p.progress.elapsed} days` : null, sort: p.progress.elapsed },
+      alert: { v: p.quiet ? "Quiet for 3 days" : null },
+      actions: {
+        v: null,
+        node: p.status === "active" ? (
+          <button type="button" className="uv-btn-ghost h-8 px-2.5 text-xs" onClick={() => setEditing(p.id)}>
+            Edit
+          </button>
+        ) : undefined,
+      },
+    },
+    card: row(p),
+    detail: editing === p.id ? row(p) : undefined,
+  });
+
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -102,7 +137,7 @@ export function DoctorDiets({
       <section className="uv-panel flex flex-col gap-3 p-4">
         <h2 className="text-sm font-semibold">Running now</h2>
         {running.length ? (
-          running.map(row)
+          <DataList listId="doctor-diets-running" label="Running now" columns={COLUMNS} rows={running.map(planRow)} />
         ) : (
           <p className="text-sm text-muted-foreground">
             No plans running. Set a diet plan from a patient&apos;s visit, on
@@ -113,7 +148,7 @@ export function DoctorDiets({
       {ended.length ? (
         <section className="uv-panel flex flex-col gap-3 p-4">
           <h2 className="text-sm font-semibold">Ended or due to close</h2>
-          {ended.map(row)}
+          <DataList listId="doctor-diets-ended" label="Ended or due to close" columns={COLUMNS} rows={ended.map(planRow)} />
         </section>
       ) : null}
     </div>

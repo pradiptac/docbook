@@ -673,7 +673,7 @@ export async function getTourismFeeFinance(
       where: { state: "REFUND_FAILED" },
       include: { ...WITH_REFUNDS, case: { select: { reference: true } } },
       orderBy: { refundStateAt: "asc" },
-      take: 50,
+      take: 500,
     }),
   ]);
   const collectedPaise = paid._sum.totalPaise ?? 0;

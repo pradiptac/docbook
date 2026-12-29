@@ -8,6 +8,7 @@ import { requireAuthedUser } from "@/lib/api-auth";
 import { ReceiptText } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fmtDate, humanizeEnum } from "@/lib/status";
+import { DataList } from "@/components/ui/data-list/data-list";
 
 function formatInr(paise: number) {
   return `₹${(paise / 100).toFixed(2)}`;
@@ -32,7 +33,7 @@ async function InvoicesContent() {
   const authed = await requireAuthedUser();
   if (authed instanceof Response) redirect("/login?next=/patient/invoices");
 
-  const invoices = await listInvoicesForUser(prisma, authed.userId);
+  const invoices = await listInvoicesForUser(prisma, authed.userId, { take: 500 });
 
   return (
     <PageShell>
@@ -53,9 +54,38 @@ async function InvoicesContent() {
             description="Tax invoices appear here after you pay for a visit or a plan."
           />
         ) : (
-          <ul className="flex flex-col gap-3">
-            {invoices.map((inv) => (
-              <li key={inv.id} className="uv-panel flex flex-col gap-2 p-4">
+          <DataList
+            listId="patient-invoices"
+            label="Invoices"
+            columns={[
+              { id: "number", header: "Invoice" },
+              { id: "date", header: "Date" },
+              { id: "for", header: "For" },
+              { id: "items", header: "Details" },
+              { id: "tax", header: "Tax (₹)", align: "right" },
+              { id: "amount", header: "Amount (₹)", align: "right" },
+              { id: "actions", header: "Actions", actions: true },
+            ]}
+            rows={invoices.map((inv) => ({
+              id: inv.id,
+              cells: {
+                number: { v: inv.invoiceNumber, node: <span className="font-medium">{inv.invoiceNumber}</span> },
+                date: { v: fmtDate(inv.issuedAt), sort: new Date(inv.issuedAt).getTime() },
+                for: { v: humanizeEnum(inv.payment.purpose) },
+                items: { v: inv.lines.map((l) => `${humanizeEnum(l.kind)}: ${l.description}`).join("; ") || null },
+                tax: { v: inv.taxPaise / 100, node: formatInr(inv.taxPaise) },
+                amount: { v: inv.amountPaise / 100, node: formatInr(inv.amountPaise) },
+                actions: {
+                  v: null,
+                  node: (
+                    <a href={`/api/v1/invoices/${inv.id}/pdf`} className="uv-btn-ghost h-9 w-fit text-sm">
+                      Download PDF
+                    </a>
+                  ),
+                },
+              },
+              card: (
+              <div className="uv-panel flex flex-col gap-2 p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="font-medium">{inv.invoiceNumber}</p>
                   <p className="text-sm text-muted-foreground">
@@ -81,9 +111,10 @@ async function InvoicesContent() {
                 >
                   Download PDF
                 </a>
-              </li>
-            ))}
-          </ul>
+              </div>
+              ),
+            }))}
+          />
         )}
       </div>
     </PageShell>

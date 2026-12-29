@@ -28,6 +28,21 @@ import {
   JOINT_STATE_STYLE,
 } from "@/components/joints/joint-styles";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "state", header: "Status" },
+  { id: "joints", header: "Joints" },
+  { id: "pain", header: "Average pain (0–10)", align: "right" },
+  { id: "days", header: "Exercise days", align: "right" },
+  { id: "flares", header: "Flare days", align: "right" },
+  { id: "warnings", header: "Warning signs" },
+  { id: "review", header: "Review" },
+  { id: "call", header: "Last call" },
+  { id: "outcome", header: "Call result" },
+  { id: "note", header: "Call note", hiddenByDefault: true },
+];
 
 type Row = Data["needCall"][number];
 type Outcome = Data["outcomes"][number]["key"];
@@ -129,13 +144,26 @@ export function DoctorJointCare({ initial }: { initial: Data }) {
       ) % 6
     ]!;
 
+  const cells = (r: Row) => ({
+ patient: { v: r.name },
+state: { v: r.stateLabel },
+joints: { v: r.areaLabels.join(", ") },
+pain: { v: r.avgPain },
+days: { v: r.exerciseDays },
+flares: { v: r.flareDays },
+warnings: { v: r.warnings.map((w) => w.label).join(", ") || null },
+review: { v: r.reviewLabel, sort: r.reviewDay },
+ call: { v: r.lastCall?.dayLabel, sort: r.lastCall?.dayLabel.split("/").reverse().join("-") },
+ outcome: { v: r.lastCall?.outcomeLabel },
+ note: { v: r.lastCall?.note },
+  });
   const row = (r: Row) => {
     const S = JOINT_STATE_STYLE[r.state];
     const B = r.avgBand ? JC_BAND[r.avgBand] : null;
     const openCall = panel?.id === r.patientUserId && panel.kind === "call";
     const openReview = panel?.id === r.patientUserId && panel.kind === "review";
     return (
-      <li
+            <div
         key={r.patientUserId}
         className="uv-panel flex flex-col gap-3 p-4"
         data-testid="jc-row"
@@ -465,7 +493,7 @@ export function DoctorJointCare({ initial }: { initial: Data }) {
             </button>
           </div>
         ) : null}
-      </li>
+            </div>
     );
   };
 
@@ -692,9 +720,13 @@ export function DoctorJointCare({ initial }: { initial: Data }) {
           May need a call ({v.needCall.length})
         </h2>
         {v.needCall.length ? (
-          <ul className="flex flex-col gap-3" data-testid="jc-need">
-            {v.needCall.map(row)}
-          </ul>
+          <DataList
+            listId="doctor-joints-need-call"
+            label="May need a call"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.needCall.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         ) : (
           <p className="flex items-center gap-2 rounded-xl bg-hue-mint-soft px-4 py-3 text-sm font-medium text-hue-mint">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
@@ -707,9 +739,13 @@ export function DoctorJointCare({ initial }: { initial: Data }) {
           <h2 id="jc-others" className="text-lg font-semibold">
             Other patients using Easy joints ({v.others.length})
           </h2>
-          <ul className="flex flex-col gap-3" data-testid="jc-others">
-            {v.others.map(row)}
-          </ul>
+          <DataList
+            listId="doctor-joints-others"
+            label="Other patients"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.others.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r) }))}
+          />
         </section>
       ) : null}
     </div>

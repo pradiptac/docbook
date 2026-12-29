@@ -11,6 +11,7 @@ import {
 import type { FacilityType, VerificationStatus } from "@docbook/database";
 import { prisma } from "@docbook/database";
 import { listAdminClinics, requireRoles } from "@docbook/business-logic";
+import { exportAllForAdmin } from "@/lib/export-all";
 import { getCurrentUserContext } from "@/lib/session";
 import { FilterPills } from "@/components/admin/people-ui";
 import { KpiCard } from "@/components/ui/kpi-card";
@@ -125,19 +126,9 @@ async function Content({
   const page = Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1;
   const pageSize = [10, 25, 50, 100].includes(pageSizeRaw) ? pageSizeRaw : 25;
 
+  const filters = { q, status, facilityType, state, city, showSandbox, sort, dir } satisfies Omit<NonNullable<Parameters<typeof listAdminClinics>[1]>, "take" | "skip">;
   const [{ clinics, total }, stats] = await Promise.all([
-    listAdminClinics(prisma, {
-    q,
-    status,
-    facilityType,
-    state,
-    city,
-    showSandbox,
-    sort,
-    dir,
-    take: pageSize,
-    skip: (page - 1) * pageSize,
-    }),
+    listAdminClinics(prisma, { ...filters, take: pageSize, skip: (page - 1) * pageSize }),
     clinicStats(showSandbox),
   ]);
   await connection();
@@ -151,6 +142,11 @@ async function Content({
     if (value !== "all") next.set("status", value);
     const qs = next.toString();
     return qs ? `/admin/clinics?${qs}` : "/admin/clinics";
+  };
+
+  const exportAll = async () => {
+    "use server";
+    return exportAllForAdmin(async (take, skip) => (await listAdminClinics(prisma, { ...filters, take, skip })).clinics);
   };
 
   return (
@@ -220,6 +216,7 @@ async function Content({
         <AdminClinicsTable
           now={now}
           clinics={clinics}
+          exportAll={exportAll}
           total={total}
           page={page}
           pageSize={pageSize}

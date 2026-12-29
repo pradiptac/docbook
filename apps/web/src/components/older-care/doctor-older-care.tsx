@@ -21,6 +21,15 @@ import { KpiTiles } from "./kpi-tiles";
 import type { LucideIcon } from "lucide-react";
 import type { DoctorOlderCare, OlderFlag } from "@docbook/business-logic";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "patient", header: "Patient" },
+  { id: "flags", header: "What to look at" },
+  { id: "call", header: "Last call" },
+  { id: "outcome", header: "Call result" },
+  { id: "note", header: "Call note", hiddenByDefault: true },
+];
 
 type Row = DoctorOlderCare["flagged"][number];
 type Outcome = DoctorOlderCare["outcomes"][number]["key"];
@@ -109,8 +118,15 @@ export function DoctorOlderCareList({ initial }: { initial: DoctorOlderCare }) {
     }
   }
 
+  const cells = (r: Row) => ({
+ patient: { v: r.name },
+flags: { v: r.flags.map((f) => f.text).join(", ") || null },
+ call: { v: r.lastCall?.dayLabel, sort: r.lastCall?.dayLabel.split("/").reverse().join("-") },
+ outcome: { v: r.lastCall?.outcomeLabel },
+ note: { v: r.lastCall?.note },
+  });
   const row = (r: Row, quiet: boolean) => (
-    <li key={r.patientUserId} className="uv-panel flex flex-col gap-3 p-4">
+        <div key={r.patientUserId} className="uv-panel flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-start gap-3">
         <span
           className={cn(
@@ -239,7 +255,7 @@ export function DoctorOlderCareList({ initial }: { initial: DoctorOlderCare }) {
           </button>
         </div>
       ) : null}
-    </li>
+        </div>
   );
 
   return (
@@ -298,9 +314,13 @@ export function DoctorOlderCareList({ initial }: { initial: DoctorOlderCare }) {
           To look at ({v.flagged.length})
         </h2>
         {v.flagged.length ? (
-          <ul className="flex flex-col gap-3">
-            {v.flagged.map((r) => row(r, false))}
-          </ul>
+          <DataList
+            listId="doctor-older-to-look-at"
+            label="Older patients to look at"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.flagged.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r, false) }))}
+          />
         ) : (
           <p className="flex items-center gap-2 rounded-xl bg-hue-mint-soft px-4 py-3 text-sm font-medium text-hue-mint">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden />
@@ -313,9 +333,13 @@ export function DoctorOlderCareList({ initial }: { initial: DoctorOlderCare }) {
           <h2 id="older-called" className="text-lg font-semibold">
             Called in the last 7 days ({v.called.length})
           </h2>
-          <ul className="flex flex-col gap-3">
-            {v.called.map((r) => row(r, true))}
-          </ul>
+          <DataList
+            listId="doctor-older-called"
+            label="Called in the last 7 days"
+            columns={COLUMNS}
+            cardsClassName="flex flex-col gap-3"
+            rows={v.called.map((r) => ({ id: r.patientUserId, cells: cells(r), card: row(r, true) }))}
+          />
         </section>
       ) : null}
     </div>

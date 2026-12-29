@@ -20,6 +20,7 @@ import {
   Thermometer,
 } from "lucide-react";
 import type { DiaryEntryDto, DiaryView } from "@docbook/business-logic";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { formatDate } from "@/lib/format-ist";
 
 const MOODS = [
@@ -396,12 +397,34 @@ export function DiaryBoard({ view }: { view: DiaryView }) {
       <section className="uv-panel flex flex-col gap-2 p-4">
         <h2 className="text-sm font-semibold">Recent days</h2>
         {view.entries.length ? (
-          <ul className="flex flex-col divide-y divide-border">
-            {view.entries.slice(0, 14).map((e) => {
+          <DataList
+            listId="patient-diary"
+            label="Recent days"
+            cardsClassName="flex flex-col divide-y divide-border"
+            columns={[
+              { id: "date", header: "Date" },
+              { id: "mood", header: "Mood" },
+              { id: "energy", header: "Energy (of 5)", align: "right" },
+              { id: "sleep", header: "Sleep (hours)", align: "right" },
+              { id: "pain", header: "Pain (of 10)", align: "right" },
+              { id: "symptoms", header: "Symptoms" },
+              { id: "note", header: "Note" },
+            ]}
+            rows={view.entries.map((e) => {
               const m = MOODS[e.mood - 1]!;
-              return (
-                <li
-                  key={e.date}
+              return {
+                id: e.date,
+                cells: {
+                  date: { v: formatDate(e.date), sort: e.date },
+                  mood: { v: m.label, sort: e.mood },
+                  energy: { v: e.energy },
+                  sleep: { v: e.sleepHours },
+                  pain: { v: e.pain },
+                  symptoms: { v: e.symptoms.map((s) => labelOf.get(s) ?? s).join(", ") || null },
+                  note: { v: e.note },
+                },
+                card: (
+                <div
                   className="flex items-center gap-3 py-2 text-sm"
                 >
                   <span
@@ -436,10 +459,11 @@ export function DiaryBoard({ view }: { view: DiaryView }) {
                       </p>
                     ) : null}
                   </div>
-                </li>
-              );
+                </div>
+                ),
+              };
             })}
-          </ul>
+          />
         ) : (
           <p className="text-sm text-muted-foreground">
             Your entries will show here.

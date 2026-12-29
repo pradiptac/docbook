@@ -156,12 +156,12 @@ export async function listClinicRecentPatients(db: PrismaClient, actorUserId: st
 }
 
 /** Orders with patient names and result links for the lab board. */
-export async function listLabBoard(db: PrismaClient, actorUserId: string) {
+export async function listLabBoard(db: PrismaClient, actorUserId: string, take = 200) {
   const clinic = await requireOwnedClinic(db, actorUserId);
   const rows = await db.labOrder.findMany({
     where: { clinicId: clinic.id },
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take,
   });
   const users = await db.user.findMany({
     where: { id: { in: [...new Set(rows.map((r) => r.patientUserId))] } },

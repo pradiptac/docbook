@@ -9,6 +9,19 @@ import { TOPIC_ART } from "@/components/engagement/daily-tip-card";
 import { HUE_TILE } from "@/lib/hues";
 import { formatDateKey } from "@/lib/format-ist";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "title", header: "Title" },
+  { id: "body", header: "Tip" },
+  { id: "topic", header: "Topic" },
+  { id: "from", header: "Show from" },
+  { id: "until", header: "Show until" },
+  { id: "shown", header: "Shown", align: "right" },
+  { id: "helpful", header: "Helpful", align: "right" },
+  { id: "on", header: "Status" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Data = {
   name: string;
@@ -96,6 +109,40 @@ export function OwnTipsBoard({
       setOpen(false);
     }
   }
+
+  const controls = (t: OwnTipRow) => (
+    <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={t.active}
+          disabled={busy}
+          onChange={(e) =>
+            void send(`/api/v1/me/tips/${t.id}`, "PATCH", {
+              scope,
+              active: e.target.checked,
+            })
+          }
+        />
+        On
+      </label>
+      <button
+        type="button"
+        disabled={busy}
+        aria-label={`Remove ${t.title}`}
+        onClick={() => {
+          if (window.confirm("Remove this tip?"))
+            void send(
+              `/api/v1/me/tips/${t.id}?scope=${scope}`,
+              "DELETE",
+            );
+        }}
+        className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+      >
+        <Trash2 className="size-4" aria-hidden />
+      </button>
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -247,82 +294,57 @@ export function OwnTipsBoard({
       ) : null}
 
       {initial.tips.length ? (
-        <ul className="flex flex-col gap-3">
-          {initial.tips.map((t) => {
+        <DataList
+          listId={`${scope}-tips`}
+          label="Your tips"
+          columns={COLUMNS}
+          cardsClassName="flex flex-col gap-3"
+          rows={initial.tips.map((t) => {
             const art = TOPIC_ART[t.topic];
-            return (
-              <li
-                key={t.id}
-                className={cn(
-                  "uv-panel flex items-start gap-3 p-4",
-                  !t.active && "opacity-70",
-                )}
-              >
-                <span
-                  className={cn(
-                    "grid size-10 shrink-0 place-items-center rounded-2xl",
-                    HUE_TILE[art.hue],
-                  )}
-                >
-                  <art.icon className="size-5" aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{t.title}</p>
-                  <p className="text-sm text-muted-foreground">{t.body}</p>
-                  {t.titleHi ? (
-                    <p lang="hi" className="mt-1 text-sm text-muted-foreground">
-                      {t.titleHi}
+            return {
+              id: t.id,
+              cells: {
+                title: { v: t.title, node: <span className="font-medium">{t.title}</span> },
+                body: { v: t.body, node: <span className="line-clamp-2 min-w-48">{t.body}</span> },
+                topic: { v: TOPIC_LABEL[t.topic] },
+                from: { v: t.pinFrom ? formatDateKey(t.pinFrom) : null, sort: t.pinFrom },
+                until: { v: t.pinUntil ? formatDateKey(t.pinUntil) : null, sort: t.pinUntil },
+                shown: { v: t.shown },
+                helpful: { v: t.helpful },
+                on: { v: t.active ? "On" : "Off" },
+                actions: { v: null, node: controls(t) },
+              },
+              card: (
+                <div className={cn("uv-panel flex items-start gap-3 p-4", !t.active && "opacity-70")}>
+                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-2xl", HUE_TILE[art.hue])}>
+                    <art.icon className="size-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{t.title}</p>
+                    <p className="text-sm text-muted-foreground">{t.body}</p>
+                    {t.titleHi ? (
+                      <p lang="hi" className="mt-1 text-sm text-muted-foreground">
+                        {t.titleHi}
+                      </p>
+                    ) : null}
+                    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <span>
+                        {t.pinFrom ? formatDateKey(t.pinFrom) : "…"} to {t.pinUntil ? formatDateKey(t.pinUntil) : "…"}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Eye className="size-3.5" aria-hidden /> Shown {t.shown}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <ThumbsUp className="size-3.5" aria-hidden /> Helpful {t.helpful}
+                      </span>
                     </p>
-                  ) : null}
-                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    <span>
-                      {t.pinFrom ? formatDateKey(t.pinFrom) : "…"} to{" "}
-                      {t.pinUntil ? formatDateKey(t.pinUntil) : "…"}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="size-3.5" aria-hidden /> Shown {t.shown}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <ThumbsUp className="size-3.5" aria-hidden /> Helpful{" "}
-                      {t.helpful}
-                    </span>
-                  </p>
+                  </div>
+                  {controls(t)}
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={t.active}
-                      disabled={busy}
-                      onChange={(e) =>
-                        void send(`/api/v1/me/tips/${t.id}`, "PATCH", {
-                          scope,
-                          active: e.target.checked,
-                        })
-                      }
-                    />
-                    On
-                  </label>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-label={`Remove ${t.title}`}
-                    onClick={() => {
-                      if (window.confirm("Remove this tip?"))
-                        void send(
-                          `/api/v1/me/tips/${t.id}?scope=${scope}`,
-                          "DELETE",
-                        );
-                    }}
-                    className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                </div>
-              </li>
-            );
+              ),
+            };
           })}
-        </ul>
+        />
       ) : null}
     </div>
   );

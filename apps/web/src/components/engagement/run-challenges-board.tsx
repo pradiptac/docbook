@@ -9,6 +9,19 @@ import { TOPIC_ART } from "@/components/engagement/daily-tip-card";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { formatDateKey } from "@/lib/format-ist";
 import { cn } from "@/lib/utils";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+
+const COLUMNS: DataListColumn[] = [
+  { id: "title", header: "Challenge" },
+  { id: "days", header: "Days", align: "right" },
+  { id: "from", header: "Starts" },
+  { id: "to", header: "Ends" },
+  { id: "status", header: "Status" },
+  { id: "joined", header: "Joined", align: "right" },
+  { id: "ticked", header: "Days ticked", align: "right" },
+  { id: "finished", header: "Finished", align: "right" },
+  { id: "actions", header: "Actions", actions: true },
+];
 
 type Data = Awaited<ReturnType<typeof listRunChallenges>>;
 
@@ -82,6 +95,19 @@ export function RunChallengesBoard({
       setBusy(false);
     }
   }
+
+  const stopButton = (c: Data["challenges"][number]) => (
+    c.status === "running" || c.status === "upcoming" ? (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void stop(c.id)}
+        className="self-start text-xs text-muted-foreground hover:underline"
+      >
+        Stop challenge
+      </button>
+    ) : null
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -170,106 +196,72 @@ export function RunChallengesBoard({
           No challenges yet.
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {initial.challenges.map((c) => {
-            const art =
-              TOPIC_ART[c.topic as keyof typeof TOPIC_ART] ?? TOPIC_ART.general;
+        <DataList
+          listId={`${scope}-challenges`}
+          label="Challenges"
+          columns={COLUMNS}
+          cardsClassName="flex flex-col gap-3"
+          rows={initial.challenges.map((c) => {
+            const art = TOPIC_ART[c.topic as keyof typeof TOPIC_ART] ?? TOPIC_ART.general;
             const st = STATUS[c.status];
-            return (
-              <li key={c.id} className="uv-panel flex flex-col gap-3 p-4">
-                <div className="flex items-start gap-3">
-                  <span
-                    className={cn(
-                      "grid size-11 shrink-0 place-items-center rounded-2xl",
-                      HUE_TILE[art.hue],
-                    )}
-                  >
-                    <art.icon className="size-5" aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{c.title}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {c.days} days · {formatDateKey(c.startDate)} to{" "}
-                      {formatDateKey(c.endDate)}
-                    </p>
+            return {
+              id: c.id,
+              cells: {
+                title: { v: c.title, node: <span className="font-medium">{c.title}</span> },
+                days: { v: c.days },
+                from: { v: formatDateKey(c.startDate), sort: c.startDate },
+                to: { v: formatDateKey(c.endDate), sort: c.endDate },
+                status: { v: st.label },
+                joined: { v: c.members },
+                ticked: { v: c.checkins },
+                finished: { v: c.finished },
+                actions: { v: null, node: stopButton(c) },
+              },
+              card: (
+                <div className="uv-panel flex flex-col gap-3 p-4">
+                  <div className="flex items-start gap-3">
+                    <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl", HUE_TILE[art.hue])}>
+                      <art.icon className="size-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{c.title}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {c.days} days · {formatDateKey(c.startDate)} to {formatDateKey(c.endDate)}
+                      </p>
+                    </div>
+                    <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", HUE_TILE[st.hue])}>{st.label}</span>
                   </div>
-                  <span
-                    className={cn(
-                      "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium",
-                      HUE_TILE[st.hue],
-                    )}
-                  >
-                    {st.label}
-                  </span>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1", HUE_TILE.sky)}>
+                      <Users className="size-3.5" aria-hidden /> {c.members} joined
+                    </span>
+                    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1", HUE_TILE.teal)}>
+                      {c.checkins} {c.checkins === 1 ? "day" : "days"} ticked
+                    </span>
+                    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1", HUE_TILE.amber)}>
+                      <Trophy className="size-3.5" aria-hidden /> {c.finished} finished
+                    </span>
+                  </div>
+                  {c.board.length ? (
+                    <ol className="grid gap-1 text-sm sm:grid-cols-2">
+                      {c.board.map((b, i) => (
+                        <li key={`${b.name}-${i}`} className="flex items-center gap-2">
+                          <span className="w-5 text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+                          <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {b.done} {b.done === 1 ? "day" : "days"}
+                          </span>
+                          {b.finished ? <Trophy className="size-3.5 text-hue-amber" aria-label="Finished" /> : null}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : null}
+                  {stopButton(c)}
                 </div>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
-                      HUE_TILE.sky,
-                    )}
-                  >
-                    <Users className="size-3.5" aria-hidden /> {c.members}{" "}
-                    joined
-                  </span>
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
-                      HUE_TILE.teal,
-                    )}
-                  >
-                    {c.checkins} {c.checkins === 1 ? "day" : "days"} ticked
-                  </span>
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
-                      HUE_TILE.amber,
-                    )}
-                  >
-                    <Trophy className="size-3.5" aria-hidden /> {c.finished}{" "}
-                    finished
-                  </span>
-                </div>
-                {c.board.length ? (
-                  <ol className="grid gap-1 text-sm sm:grid-cols-2">
-                    {c.board.map((b, i) => (
-                      <li
-                        key={`${b.name}-${i}`}
-                        className="flex items-center gap-2"
-                      >
-                        <span className="w-5 text-right text-xs tabular-nums text-muted-foreground">
-                          {i + 1}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate">
-                          {b.name}
-                        </span>
-                        <span className="text-xs tabular-nums text-muted-foreground">
-                          {b.done} {b.done === 1 ? "day" : "days"}
-                        </span>
-                        {b.finished ? (
-                          <Trophy
-                            className="size-3.5 text-hue-amber"
-                            aria-label="Finished"
-                          />
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                ) : null}
-                {c.status === "running" || c.status === "upcoming" ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void stop(c.id)}
-                    className="self-start text-xs text-muted-foreground hover:underline"
-                  >
-                    Stop challenge
-                  </button>
-                ) : null}
-              </li>
-            );
+              ),
+            };
           })}
-        </ul>
+        />
       )}
     </div>
   );

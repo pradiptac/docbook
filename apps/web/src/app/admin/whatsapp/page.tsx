@@ -4,10 +4,26 @@ import { CheckCircle2, CircleSlash, MessageCircle } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listOutboundMessages, requireRoles, whatsAppStatus } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
+import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDateTime } from "@/lib/format-ist";
 
 const when = (iso: string) => formatDateTime(iso);
+
+const TEMPLATE_COLUMNS: DataListColumn[] = [
+  { id: "use", header: "Used for" },
+  { id: "template", header: "Template" },
+  { id: "variables", header: "Variables" },
+  { id: "env", header: "Env override" },
+];
+
+const MESSAGE_COLUMNS: DataListColumn[] = [
+  { id: "when", header: "When" },
+  { id: "to", header: "To" },
+  { id: "template", header: "Template" },
+  { id: "status", header: "Status" },
+  { id: "note", header: "Note" },
+];
 
 async function Content() {
   const ctx = await getCurrentUserContext();
@@ -18,7 +34,7 @@ async function Content() {
     redirect("/forbidden?reason=admin");
   }
   const status = whatsAppStatus();
-  const log = await listOutboundMessages(prisma, 50);
+  const log = await listOutboundMessages(prisma, 200);
 
   return (
     <div className="flex flex-col gap-5">
@@ -51,67 +67,52 @@ async function Content() {
           Create these in your WhatsApp Business account (Meta: template name; Twilio: Content SID via WHATSAPP_TEMPLATE_&lt;KEY&gt;). Body
           variables are filled in this order.
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2 font-medium">Used for</th>
-                <th className="px-4 py-2 font-medium">Template</th>
-                <th className="px-4 py-2 font-medium">Variables</th>
-                <th className="px-4 py-2 font-medium">Env override</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {status.templates.map((t) => (
-                <tr key={t.key}>
-                  <td className="px-4 py-2">{t.about}</td>
-                  <td className="px-4 py-2 font-mono text-xs">{t.template}</td>
-                  <td className="px-4 py-2 text-xs text-muted-foreground">
-                    {t.params.map((p, i) => `{{${i + 1}}} ${p}`).join(" · ")}
-                  </td>
-                  <td className="px-4 py-2 font-mono text-[11px] text-muted-foreground">
-                    WHATSAPP_TEMPLATE_{t.key.toUpperCase()}
-                    {t.overridden ? " ✓" : ""}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="p-4">
+          <DataList
+            listId="admin-whatsapp-templates"
+            label="Approved templates needed"
+            columns={TEMPLATE_COLUMNS}
+            rows={status.templates.map((t) => {
+              const variables = t.params.map((p, i) => `{{${i + 1}}} ${p}`).join(" · ");
+              const env = `WHATSAPP_TEMPLATE_${t.key.toUpperCase()}${t.overridden ? " ✓" : ""}`;
+              return {
+                id: t.key,
+                cells: {
+                  use: { v: t.about },
+                  template: { v: t.template, node: <span className="font-mono text-xs">{t.template}</span> },
+                  variables: { v: variables, node: <span className="text-xs text-muted-foreground">{variables}</span> },
+                  env: { v: env, node: <span className="font-mono text-[11px] text-muted-foreground">{env}</span> },
+                },
+              };
+            })}
+          />
         </div>
       </section>
 
       <section className="uv-panel overflow-hidden">
         <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Recent messages</h2>
-        {log.items.length === 0 ? (
-          <p className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
-            <MessageCircle className="size-4" aria-hidden /> No messages yet.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2 font-medium">When</th>
-                  <th className="px-4 py-2 font-medium">To</th>
-                  <th className="px-4 py-2 font-medium">Template</th>
-                  <th className="px-4 py-2 font-medium">Status</th>
-                  <th className="px-4 py-2 font-medium">Note</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {log.items.map((m) => (
-                  <tr key={m.id}>
-                    <td className="whitespace-nowrap px-4 py-2">{when(m.at)}</td>
-                    <td className="px-4 py-2 font-mono text-xs">{m.to || "—"}</td>
-                    <td className="px-4 py-2 font-mono text-xs">{m.template}</td>
-                    <td className="px-4 py-2 text-xs">{m.status.toLowerCase()}</td>
-                    <td className="px-4 py-2 text-xs text-muted-foreground">{m.error ?? ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div className="p-4">
+          <DataList
+            listId="admin-whatsapp-messages"
+            label="Recent messages"
+            columns={MESSAGE_COLUMNS}
+            rows={log.items.map((m) => ({
+              id: m.id,
+              cells: {
+                when: { v: when(m.at), sort: m.at, node: <span className="whitespace-nowrap">{when(m.at)}</span> },
+                to: { v: m.to || null, node: m.to ? <span className="font-mono text-xs">{m.to}</span> : null },
+                template: { v: m.template, node: <span className="font-mono text-xs">{m.template}</span> },
+                status: { v: m.status.toLowerCase() },
+                note: { v: m.error, node: <span className="text-xs text-muted-foreground">{m.error ?? ""}</span> },
+              },
+            }))}
+            empty={
+              <p className="flex items-center justify-center gap-2 p-2 text-sm text-muted-foreground">
+                <MessageCircle className="size-4" aria-hidden /> No messages yet.
+              </p>
+            }
+          />
+        </div>
       </section>
     </div>
   );

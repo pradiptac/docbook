@@ -16,7 +16,7 @@ async function Content() {
     redirect("/forbidden?reason=admin");
   }
 
-  const [payments, fees] = await Promise.all([listAdminPayments(prisma), getTourismFeeFinance(prisma, ctx.me.user.id)]);
+  const [payments, fees] = await Promise.all([listAdminPayments(prisma, { take: 1000 }), getTourismFeeFinance(prisma, ctx.me.user.id)]);
 
   const initial: PaymentRow[] = payments.map((p) => ({
     id: p.id,

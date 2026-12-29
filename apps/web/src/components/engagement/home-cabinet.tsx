@@ -10,6 +10,7 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
+import { DataList } from "@/components/ui/data-list/data-list";
 import { formatDateKey } from "@/lib/format-ist";
 
 /** Plan E3: medicines the household keeps at home, with expiry dates. */
@@ -273,12 +274,54 @@ export function HomeCabinet() {
       {data === null ? (
         <div className="h-16 animate-pulse rounded-xl bg-muted" />
       ) : data.items.length ? (
-        <ul className="flex flex-col gap-1.5">
-          {data.items.map((i) => {
+        <DataList
+          listId="patient-medicine-cabinet"
+          label="Medicine cabinet at home"
+          cardsClassName="flex flex-col gap-1.5"
+          columns={[
+            { id: "name", header: "Medicine" },
+            { id: "strength", header: "Strength" },
+            { id: "form", header: "Form" },
+            { id: "quantity", header: "How many" },
+            { id: "expiry", header: "Expiry" },
+            { id: "status", header: "Status" },
+            { id: "note", header: "Note" },
+            { id: "actions", header: "Actions", actions: true },
+          ]}
+          rows={data.items.map((i) => {
             const look = LOOK[i.status];
-            return (
-              <li
-                key={i.id}
+            const remove = (
+              <button
+                type="button"
+                className="uv-btn-ghost h-8 px-2 text-muted-foreground hover:text-destructive"
+                disabled={busy}
+                onClick={() =>
+                  void call(`/api/v1/me/medicine-cabinet/${i.id}`, {
+                    method: "DELETE",
+                  })
+                }
+                aria-label={`Remove ${i.name}`}
+              >
+                <Trash2 className="size-4" aria-hidden />
+              </button>
+            );
+            return {
+              id: i.id,
+              cells: {
+                name: { v: i.name, node: <span className="font-medium">{i.name}</span> },
+                strength: { v: i.strength },
+                form: { v: i.form ? i.form[0]!.toUpperCase() + i.form.slice(1) : null },
+                quantity: { v: i.quantity },
+                expiry: { v: i.usableUntil ? formatDateKey(i.usableUntil) : null, sort: i.usableUntil },
+                status: {
+                  v: { expired: "Expired", soon: "Expiring soon", ok: "In date", unknown: "No expiry added" }[i.status],
+                  node: <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${look.pill}`}>{look.label(i)}</span>,
+                },
+                note: { v: i.note },
+                actions: { v: null, node: remove },
+              },
+              card: (
+              <div
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-3 py-2"
               >
                 <span
@@ -318,28 +361,17 @@ export function HomeCabinet() {
                   <CalendarClock className="size-3" aria-hidden />
                   {look.label(i)}
                 </span>
-                <button
-                  type="button"
-                  className="uv-btn-ghost h-8 px-2 text-muted-foreground hover:text-destructive"
-                  disabled={busy}
-                  onClick={() =>
-                    void call(`/api/v1/me/medicine-cabinet/${i.id}`, {
-                      method: "DELETE",
-                    })
-                  }
-                  aria-label={`Remove ${i.name}`}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </button>
+                {remove}
                 <span
                   className={`basis-full rounded-full px-2 py-0.5 text-[11px] font-medium sm:hidden ${look.pill}`}
                 >
                   {look.label(i)}
                 </span>
-              </li>
-            );
+              </div>
+              ),
+            };
           })}
-        </ul>
+        />
       ) : !adding ? (
         <p className="rounded-xl bg-muted/50 px-3 py-4 text-center text-sm text-muted-foreground">
           Nothing here yet. Add the medicines you keep at home, like paracetamol

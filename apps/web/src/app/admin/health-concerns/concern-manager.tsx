@@ -205,6 +205,7 @@ export function ConcernManager({ initial, specialities }: { initial: ConcernRow[
     },
     {
       id: "keywords",
+      exportValue: (r) => r.keywords.join(", "),
       header: "Keywords",
       cell: (r) => (
         <span className="line-clamp-2 max-w-[22rem] text-xs text-muted-foreground" title={r.keywords.join(", ")}>
@@ -221,6 +222,7 @@ export function ConcernManager({ initial, specialities }: { initial: ConcernRow[
     },
     {
       id: "status",
+      exportValue: (r) => (r.isActive ? "Active" : "Hidden"),
       header: "Status",
       sortValue: (r) => (r.isActive ? 1 : 0),
       cell: (r) => (
@@ -243,6 +245,7 @@ export function ConcernManager({ initial, specialities }: { initial: ConcernRow[
         tableId="admin.health-concerns"
         columns={columns}
         rows={pageRows}
+        exportRows={filtered}
         total={filtered.length}
         page={page}
         pageSize={pageSize}

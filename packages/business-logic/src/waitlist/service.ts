@@ -104,14 +104,14 @@ export async function joinWaitlist(
   return row;
 }
 
-export async function listMyWaitlist(db: PrismaClient, patientUserId: string) {
+export async function listMyWaitlist(db: PrismaClient, patientUserId: string, opts: { take?: number } = {}) {
   return db.appointmentWaitlist.findMany({
     where: { patientUserId },
     include: {
       doctor: { select: { id: true, slug: true, displayName: true } },
     },
     orderBy: { createdAt: "desc" },
-    take: 50,
+    take: opts.take ?? 50,
   });
 }
 

@@ -33,7 +33,7 @@ async function Content() {
     }),
   );
   if (!clinic) redirect("/forbidden");
-  const data = await listOwnTips(prisma, ctx.me.user.id, "clinic");
+  const data = await listOwnTips(prisma, ctx.me.user.id, "clinic", 500);
   return <OwnTipsBoard scope="clinic" initial={data} />;
 }
 
