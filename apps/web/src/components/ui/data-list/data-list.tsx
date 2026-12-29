@@ -53,6 +53,9 @@ function readPrefs(id: string): Prefs | null {
 const TOOL =
   "inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-medium transition-colors hover:border-brand/50 hover:text-brand disabled:opacity-50";
 
+/** Button words give way to the icon alone where the list is narrow; screen readers still get them. */
+const LABEL = "sr-only @min-[23rem]:not-sr-only";
+
 /**
  * A table or card list with search, export, pages and a choice of columns.
  * All rows are given at once, from a server page or a client component.
@@ -156,75 +159,79 @@ export function DataList({
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-3", className)} data-slot="data-list">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-0 flex-1 basis-56 sm:max-w-xs">
-          <span className="sr-only">
-            {t("table.search")} {label}
-          </span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-brand" aria-hidden />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-            placeholder={t("table.search")}
-            className="uv-field h-10 w-full pl-9 text-sm"
-          />
-        </label>
-        {hasCards ? (
-          <div role="group" className="inline-flex h-10 rounded-xl border border-border bg-card p-1">
-            {(["cards", "table"] as const).map((v) => {
-              const Icon = v === "cards" ? LayoutGrid : Table2;
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={view === v}
-                  onClick={() => {
-                    setView(v);
-                    save({ view: v });
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium",
-                    view === v ? "bg-brand-soft text-brand-ink" : "text-muted-foreground",
-                  )}
-                >
-                  <Icon className="size-4" aria-hidden /> {t(v === "cards" ? "table.cardsView" : "table.tableView")}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-        <div className="relative" ref={menuRef}>
-          <button type="button" className={TOOL} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen((o) => !o)}>
-            <Columns3 className="size-4 text-hue-lavender" aria-hidden /> {t("table.columns")}
-          </button>
-          {menuOpen ? (
-            <div
-              id={menuId}
-              className="absolute left-0 z-30 mt-1 max-h-80 w-56 overflow-y-auto rounded-xl border border-border bg-popover p-2 shadow-med"
-            >
-              {dataColumns.map((c) => (
-                <label key={c.id} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm hover:bg-muted">
-                  <input type="checkbox" checked={!hidden.has(c.id)} onChange={() => toggleColumn(c.id)} />
-                  {c.header}
-                </label>
-              ))}
+      <div className="@container relative z-20">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative w-full min-w-0 @min-[36rem]:w-auto @min-[36rem]:max-w-xs @min-[36rem]:flex-1">
+            <span className="sr-only">
+              {t("table.search")} {label}
+            </span>
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-brand" aria-hidden />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder={t("table.search")}
+              className="uv-field h-10 w-full pl-9 text-sm"
+            />
+          </label>
+          {hasCards ? (
+            <div role="group" className="inline-flex h-10 rounded-xl border border-border bg-card p-1">
+              {(["cards", "table"] as const).map((v) => {
+                const Icon = v === "cards" ? LayoutGrid : Table2;
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={view === v}
+                    onClick={() => {
+                      setView(v);
+                      save({ view: v });
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium",
+                      view === v ? "bg-brand-soft text-brand-ink" : "text-muted-foreground",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden /> {t(v === "cards" ? "table.cardsView" : "table.tableView")}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
+          <div className="relative" ref={menuRef}>
+            <button type="button" className={TOOL} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen((o) => !o)}>
+              <Columns3 className="size-4 text-hue-lavender" aria-hidden />
+              <span className={LABEL}>{t("table.columns")}</span>
+            </button>
+            {menuOpen ? (
+              <div
+                id={menuId}
+                className="absolute left-0 z-30 mt-1 max-h-80 w-56 overflow-y-auto rounded-xl border border-border bg-popover p-2 shadow-med"
+              >
+                {dataColumns.map((c) => (
+                  <label key={c.id} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm hover:bg-muted">
+                    <input type="checkbox" checked={!hidden.has(c.id)} onChange={() => toggleColumn(c.id)} />
+                    {c.header}
+                  </label>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className={TOOL}
+            onClick={exportRows}
+            disabled={found.length === 0}
+            title={t("table.exportNote", { count: found.length })}
+          >
+            <Download className="size-4 text-hue-sky" aria-hidden />
+            <span className={LABEL}>{t("table.export")}</span>
+          </button>
+          {toolbarEnd ? <div className="ml-auto flex items-center gap-2">{toolbarEnd}</div> : null}
         </div>
-        <button
-          type="button"
-          className={TOOL}
-          onClick={exportRows}
-          disabled={found.length === 0}
-          title={t("table.exportNote", { count: found.length })}
-        >
-          <Download className="size-4 text-hue-sky" aria-hidden /> {t("table.export")}
-        </button>
-        {toolbarEnd ? <div className="ml-auto flex items-center gap-2">{toolbarEnd}</div> : null}
       </div>
 
       {found.length === 0 ? (

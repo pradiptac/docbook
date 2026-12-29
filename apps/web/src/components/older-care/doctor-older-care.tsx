@@ -145,7 +145,7 @@ flags: { v: r.flags.map((f) => f.text).join(", ") || null },
             })()
           )}
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-[70%]">
           <Link
             href={`/doctor/patients/${encodeURIComponent(r.patientKey)}`}
             className="inline-flex items-center gap-1 text-base font-semibold hover:underline"

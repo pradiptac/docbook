@@ -47,7 +47,12 @@ export function PartnerList({ partners }: { partners: TourismPartnerReviewDto[] 
             actions: {
               v: null,
               node: (
-                <button type="button" className="uv-btn-secondary h-9 px-3 text-sm" aria-expanded={open} onClick={() => setOpenId(open ? null : p.id)}>
+                <button
+                  type="button"
+                  className="uv-btn-secondary h-9 px-3 text-sm"
+                  aria-expanded={open}
+                  onClick={() => setOpenId(open ? null : p.id)}
+                >
                   {open ? "Close" : "Open"}
                 </button>
               ),

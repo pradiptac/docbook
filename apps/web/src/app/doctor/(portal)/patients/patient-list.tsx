@@ -111,7 +111,7 @@ export function PatientList({ patients, canRemind = true }: { patients: MyPatien
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
               <Link
                 href={patientHref(p.key)}
-                className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="group flex min-w-0 flex-1 items-center gap-3 max-sm:basis-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <EntityAvatar name={p.name} kind="patient" />
                 <span className="flex min-w-0 flex-col">
