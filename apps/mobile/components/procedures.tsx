@@ -368,7 +368,7 @@ export function ProcedureOutcomes({
 /** Plan J3 (clinic): one patient in recovery, summary only. */
 export function RecoveringRow({ r }: { r: ProcedureRecoveringItem }) {
   return (
-    <Panel style={{ gap: 6, ...(r.warnings ? { borderColor: hues.rose.ink, borderLeftWidth: 4 } : null) }}>
+    <Panel style={{ gap: 6, ...(r.warnings ? { borderColor: hues.rose.ink, borderWidth: 1 } : null) }}>
       <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" }}>
         <IconTile icon="pulse-outline" hue="rose" size={32} />
         <View style={{ flex: 1, gap: 2 }}>

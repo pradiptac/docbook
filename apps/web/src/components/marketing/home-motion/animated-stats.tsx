@@ -94,7 +94,7 @@ export function AnimatedStats({ items }: { items: StatItem[] }) {
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
       {items.map((s) => (
-        <div key={s.key} className="border-l-2 border-[var(--cms-accent,#1F4FB8)]/25 pl-4">
+        <div key={s.key} className="rounded-2xl bg-[var(--cms-accent,#1F4FB8)]/[0.07] px-4 py-3">
           <dt className="sr-only">{labelOf(s)}</dt>
           <dd>
             <Counter value={s.value} label={labelOf(s)} exact={s.exact} suffix={s.suffix} />

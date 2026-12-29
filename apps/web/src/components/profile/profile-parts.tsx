@@ -175,7 +175,7 @@ export function ReviewList({
             <p className="mt-1.5 text-sm leading-relaxed text-foreground/75">{r.comment}</p>
           ) : null}
           {r.replyText ? (
-            <div className="mt-3 rounded-xl border-l-2 border-brand bg-brand-soft/60 px-3.5 py-2.5">
+            <div className="mt-3 rounded-xl bg-brand-soft/60 px-3.5 py-2.5">
               <p className="text-xs font-semibold text-brand-ink">
                 {r.replyFrom ? `Reply from ${r.replyFrom}` : "Reply"}
               </p>
