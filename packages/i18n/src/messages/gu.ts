@@ -93,6 +93,8 @@ export const gu: MessageTree = {
     searchTry: "અજમાવો “{term}”",
     moreSpecialities: "વધુ વિશેષતાઓ",
     pauseTicker: "સ્ક્રોલ રોકો",
+    pauseScene: "ચિત્રની ગતિ રોકો",
+    playScene: "ચિત્રની ગતિ ચાલુ કરો",
     pauseSlides: "સ્લાઇડ રોકો",
     playSlides: "સ્લાઇડ ચલાવો",
     goToSlide: "સ્લાઇડ {n} પર જાઓ",

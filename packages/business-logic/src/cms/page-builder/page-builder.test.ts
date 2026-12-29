@@ -168,7 +168,7 @@ describe("section analytics", () => {
   });
 });
 
-import { addMissingHomeSections, defaultHomeDoc as homeDoc, missingHomeSections } from "./templates";
+import { addMissingHomeSections, applyHomePhotos, defaultHomeDoc as homeDoc, missingHomeSections } from "./templates";
 
 describe("addMissingHomeSections", () => {
   it("adds nothing to the current default home page", () => {
@@ -196,5 +196,43 @@ describe("addMissingHomeSections", () => {
     const next = addMissingHomeSections({ ...full, sections: [hero] });
     expect(next.sections[0]!.id).toBe(hero.id);
     expect(next.sections.length).toBe(6);
+  });
+});
+
+describe("applyHomePhotos", () => {
+  it("has nothing to add to the default home page, which already has the photos", () => {
+    const doc = homeDoc();
+    expect(doc.sections[0]!.props.variant).toBe("scene");
+    expect(applyHomePhotos(doc)).toBe(doc);
+    expect(normalizeDoc(doc).sections[0]!.props.variant).toBe("scene");
+  });
+
+  it("changes the hero layout and starter slides, and keeps words, own pictures and order", () => {
+    const old = structuredClone(homeDoc());
+    const hero = old.sections.find((s) => s.type === "hero")!;
+    hero.props.variant = "care";
+    hero.props.headline = { en: "My own words" };
+    const slides = old.sections.find((s) => s.type === "slider")!.props.slides as Array<Record<string, unknown>>;
+    for (const s of slides) delete s.image;
+    const own = { url: "/api/v1/cms/images/mine.webp", alt: "Mine" };
+    slides[1]!.image = own;
+    slides[2]!.cta = { label: { en: "Go" }, href: "/somewhere" };
+
+    const next = applyHomePhotos(old);
+    expect(next.sections.map((s) => s.id)).toEqual(old.sections.map((s) => s.id));
+    expect(next.sections[0]!.props).toMatchObject({ variant: "scene", headline: { en: "My own words" } });
+    const after = next.sections.find((s) => s.type === "slider")!.props.slides as Array<Record<string, unknown>>;
+    expect(after[0]!.image).toMatchObject({ url: "/cms/slide-video-visit.webp" });
+    expect(after[1]!.image).toEqual(own);
+    expect(after[2]!.image).toBeUndefined();
+    expect(applyHomePhotos(next)).toBe(next);
+  });
+
+  it("leaves a hero with the admin's own photo or video alone", () => {
+    for (const variant of ["split", "video"]) {
+      const doc = structuredClone(homeDoc());
+      doc.sections[0]!.props.variant = variant;
+      expect(applyHomePhotos(doc)).toBe(doc);
+    }
   });
 });

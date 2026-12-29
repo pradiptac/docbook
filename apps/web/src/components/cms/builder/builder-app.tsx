@@ -67,6 +67,7 @@ import {
   SECTION_GROUP_LABELS,
   checkDoc,
   addMissingHomeSections,
+  applyHomePhotos,
   createSection,
   getSectionDef,
   missingHomeSections,
@@ -262,6 +263,7 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
   const errors = issues.filter((i) => i.level === "error");
   const selected = doc.sections.find((s) => s.id === selectedId) ?? null;
   const isHomePage = meta.category === "home" || slug === "frontpage";
+  const photosReady = useMemo(() => isHomePage && applyHomePhotos(doc) !== doc, [isHomePage, doc]);
   const missingHome = useMemo(() => (isHomePage ? missingHomeSections(doc) : []), [isHomePage, doc]);
 
   const flash = useCallback((text: string, tone?: "error") => {
@@ -653,6 +655,25 @@ export function BuilderApp({ initial }: { initial: BuilderInitial }) {
                     className="mt-2 inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-xs font-semibold text-white hover:bg-teal-800"
                   >
                     Add them
+                  </button>
+                </div>
+              ) : null}
+              {photosReady && !showingB ? (
+                <div className="m-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-[13px] text-sky-950">
+                  <p className="font-medium">A new look with photos is ready</p>
+                  <p className="mt-1 text-sky-900/80">
+                    A moving clinic photo behind the hero, and photos in the slider. Your words, buttons and own pictures
+                    stay. You can undo it, and nothing changes for visitors until you publish.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      update((d) => applyHomePhotos(d));
+                      flash("New look added. Not published yet.");
+                    }}
+                    className="mt-2 inline-flex h-8 items-center rounded-md bg-sky-700 px-3 text-xs font-semibold text-white hover:bg-sky-800"
+                  >
+                    Use the new look
                   </button>
                 </div>
               ) : null}

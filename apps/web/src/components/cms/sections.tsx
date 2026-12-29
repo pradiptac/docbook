@@ -1,5 +1,6 @@
 import { HUE_TILE, hueFor } from "@/lib/hues";
 import { BgVideo } from "./bg-video";
+import { HeroScene } from "./hero-scene";
 import { Suspense, cache, type ComponentType, type ReactNode } from "react";
 import { SPOT_FOR_SPECIALITY } from "@/components/illustrations/medical-spots";
 import { connection } from "next/server";
@@ -327,6 +328,26 @@ function Hero({ s, ctx }: { s: Section; ctx: RenderCtx }) {
       </SectionShell>
     );
   }
+  if (variant === "scene") {
+    const own = image(s.props.image);
+    const video = str(s.props.videoUrl);
+    const playable = video.endsWith(".mp4") || video.endsWith(".webm");
+    return (
+      <SectionShell section={s} ctx={ctx} className="cms-scene-hero isolate overflow-hidden" bleed>
+        <HeroScene
+          photo={own ?? undefined}
+          video={playable ? video : undefined}
+          motion={bool(s.props.sceneMotion, true) && s.design.animation !== "none"}
+          card={bool(s.props.sceneCard, true)}
+        />
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+          <div className="xl:max-w-[36rem]">
+            <HeroCopy s={s} ctx={ctx} center={false} />
+          </div>
+        </div>
+      </SectionShell>
+    );
+  }
   if (variant === "gradient") {
     return (
       <SectionShell section={s} ctx={ctx} className="isolate overflow-hidden" bleed>
@@ -424,16 +445,16 @@ async function SpecialityTiles({ s }: { s: Section }) {
           <li key={id} className="db-flash" style={{ ["--i" as string]: i }}>
             <Link
               href={`/specialities/${encodeURIComponent(slug)}`}
-              className="db-press group flex h-full min-h-[5rem] items-center gap-3 cms-rounded bg-white p-4 text-[var(--cms-ink)] ring-1 ring-[var(--cms-accent)]/10 transition-colors hover:bg-[var(--cms-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
+              className="db-press group flex h-full min-h-[5rem] items-center gap-2.5 cms-rounded bg-white p-3 text-[var(--cms-ink)] ring-1 ring-[var(--cms-accent)]/10 transition-colors hover:bg-[var(--cms-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)]"
             >
               {SPOT_FOR_SPECIALITY[slug] ? (
-                <MedicalSpot name={SPOT_FOR_SPECIALITY[slug]!} className="size-12 shrink-0" />
+                <MedicalSpot name={SPOT_FOR_SPECIALITY[slug]!} className="size-10 shrink-0 sm:size-12" />
               ) : (
                 <span className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full", HUE_TILE[hueFor(slug)])}>
                   <Icon className="size-5" aria-hidden />
                 </span>
               )}
-              <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{name}</span>
+              <span className="min-w-0 flex-1 text-sm font-semibold leading-snug [overflow-wrap:anywhere] sm:text-[15px]">{name}</span>
             </Link>
           </li>
         ))}
@@ -537,7 +558,9 @@ async function TrustCountersInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
   const medicalIcons = str(s.props.iconStyle, "medical") === "medical";
   return (
     <SectionShell section={s} ctx={ctx}>
-      <SectionHeading section={s} ctx={ctx} fallbackKey="discover.trustTitle" subtitleFallbackKey="discover.trustSubtitle" />
+      {/* One figure alone would leave half the row empty: it sits beside the heading. */}
+      <div className={cn(shown.length === 1 && "sm:grid sm:grid-cols-2 sm:items-center sm:gap-6 [&>dl]:grid-cols-1")}>
+      <SectionHeading section={s} ctx={ctx} fallbackKey="discover.trustTitle" subtitleFallbackKey="discover.trustSubtitle" className={shown.length === 1 ? "sm:mb-0" : undefined} />
       <dl
         className={cn(
           "grid gap-3 text-left",
@@ -580,6 +603,7 @@ async function TrustCountersInner({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           );
         })}
       </dl>
+      </div>
     </SectionShell>
   );
 }
@@ -738,7 +762,7 @@ function SliderSection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           const motionName = str(it.motion, "none") as MotionName;
           const motion = (MOTION_NAMES as readonly string[]).includes(motionName) ? motionName : null;
           const picture = img ? (
-            <CmsImg img={img} sizes="(min-width: 1024px) 480px, 90vw" className="aspect-[4/3] w-full cms-rounded object-cover" />
+            <CmsImg img={img} sizes="(min-width: 1024px) 480px, 90vw" className={cn("aspect-[4/3] w-full object-cover", layout === "single" ? "md:aspect-[5/4] md:h-full" : "cms-rounded")} />
           ) : motion ? (
             <MedicalMotion name={motion} />
           ) : (
@@ -774,10 +798,14 @@ function SliderSection({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           return layout === "single" ? (
             <div
               key={str(it._id, String(i))}
-              className={cn("grid items-center gap-6 cms-rounded px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:py-10", tone)}
+              className={cn(
+                "grid items-center gap-6 cms-rounded",
+                img ? "overflow-hidden md:grid-cols-2 md:gap-0" : "px-6 py-8 sm:px-10 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:py-10",
+                tone,
+              )}
             >
-              {text}
-              <div className="order-first mx-auto w-full max-w-[16rem] md:order-none md:max-w-none">{picture}</div>
+              {img ? <div className="px-6 pb-8 sm:px-10 md:py-10">{text}</div> : text}
+              <div className={cn("order-first mx-auto w-full md:order-none", img ? "h-full" : "max-w-[16rem] md:max-w-none")}>{picture}</div>
             </div>
           ) : (
             <div key={str(it._id, String(i))} className="flex h-full flex-col gap-4 cms-rounded bg-white p-5 ring-1 ring-black/5">

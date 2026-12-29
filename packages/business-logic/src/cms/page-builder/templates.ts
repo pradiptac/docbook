@@ -1,5 +1,5 @@
 import { createSection, normalizeDoc, DEFAULT_THEME } from "./normalize";
-import { homeFaqStarter } from "./starters";
+import { homeFaqStarter, sliderStarter } from "./starters";
 import type { PageDoc, Section } from "./types";
 
 function make(type: string, patch?: (s: Section) => void): Section {
@@ -14,7 +14,9 @@ export function defaultHomeDoc(legacyBodyHtml?: string | null): PageDoc {
   // Patients first: search, everyday needs, specialities and doctors; the
   // invitation to doctors and clinics follows the patient content.
   const sections: Section[] = [
-    make("hero"),
+    make("hero", (s) => {
+      s.props.variant = "scene";
+    }),
     make("trustCounters"),
     make("consultTiles"),
     make("specialityTicker"),
@@ -93,6 +95,53 @@ export function addMissingHomeSections(doc: PageDoc): PageDoc {
     sections.splice(insertAt, 0, fresh);
   }
   return { ...doc, sections };
+}
+
+/** The home hero layouts that shipped as the default before the moving clinic photo. */
+const OLDER_HEROES = new Set(["care", "gradient"]);
+
+const starterSlidePhotos = () => {
+  const slides = sliderStarter().slides;
+  return new Map(
+    (Array.isArray(slides) ? (slides as Array<Record<string, unknown>>) : []).map((s) => [
+      `${(s.cta as { href?: string } | undefined)?.href}`,
+      s.image,
+    ]),
+  );
+};
+
+/** Starter slides that still show the drawing they came with, so a photo can replace it. */
+function slideWithPhoto(slide: unknown, photos: Map<string, unknown>): unknown {
+  const s = slide as Record<string, unknown> | null;
+  if (!s || typeof s !== "object" || s.image) return slide;
+  const photo = photos.get(`${(s.cta as { href?: string } | null | undefined)?.href}`);
+  return photo ? { ...s, image: photo } : slide;
+}
+
+/**
+ * The home page with the moving clinic photo in the hero and photos in the
+ * slider. All words, buttons, pictures the admin uploaded and the order of
+ * sections stay. Returns the same doc when there is nothing to change.
+ */
+export function applyHomePhotos(doc: PageDoc): PageDoc {
+  const photos = starterSlidePhotos();
+  let changed = false;
+  const sections = doc.sections.map((s) => {
+    if (s.type === "hero" && OLDER_HEROES.has(String(s.props.variant ?? "care"))) {
+      changed = true;
+      return { ...s, props: { ...s.props, variant: "scene" } };
+    }
+    if (s.type === "slider" && Array.isArray(s.props.slides)) {
+      const before = s.props.slides as unknown[];
+      const slides = before.map((slide) => slideWithPhoto(slide, photos));
+      if (slides.some((slide, i) => slide !== before[i])) {
+        changed = true;
+        return { ...s, props: { ...s.props, slides: slides as typeof s.props.slides } };
+      }
+    }
+    return s;
+  });
+  return changed ? { ...doc, sections } : doc;
 }
 
 export type StarterTemplate = {

@@ -93,6 +93,8 @@ export const bn: MessageTree = {
     searchTry: "চেষ্টা করুন “{term}”",
     moreSpecialities: "আরও বিশেষত্ব",
     pauseTicker: "স্ক্রল থামান",
+    pauseScene: "ছবির নড়াচড়া থামান",
+    playScene: "ছবির নড়াচড়া চালান",
     pauseSlides: "স্লাইড থামান",
     playSlides: "স্লাইড চালান",
     goToSlide: "স্লাইড {n}-এ যান",
