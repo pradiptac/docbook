@@ -87,7 +87,7 @@ function ReviewCard({ review }: { review: ProviderReview }) {
       {review.comment ? <p className="text-sm leading-relaxed text-foreground/85">{review.comment}</p> : null}
 
       {reply && !editing ? (
-        <div className="rounded-xl border-l-2 border-brand bg-brand-soft/60 px-3.5 py-2.5">
+        <div className="rounded-xl bg-brand-soft/60 px-3.5 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-brand">Your public reply</p>
             <button type="button" onClick={() => setEditing(true)} className="text-xs font-medium text-muted-foreground hover:text-foreground">

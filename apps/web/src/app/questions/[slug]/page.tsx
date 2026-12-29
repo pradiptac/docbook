@@ -164,7 +164,7 @@ async function Content({ params }: { params: Params }) {
                     {t("qa.answeredOn", { date: shortDate(a.createdAt) })}
                   </time>
                 </header>
-                <div className={cn(i === 0 && "speak-answer", "mt-4 whitespace-pre-line border-l-2 border-brand/30 pl-4 text-[15px] leading-relaxed text-foreground")}>{a.body}</div>
+                <div className={cn(i === 0 && "speak-answer", "mt-4 whitespace-pre-line rounded-xl bg-brand-soft/40 px-4 py-3 text-[15px] leading-relaxed text-foreground")}>{a.body}</div>
                 <footer className="mt-4 flex flex-wrap gap-2">
                   <Link href={`/book/${a.doctor.slug}`} className="uv-btn-primary h-10 gap-2 rounded-xl px-4 text-sm font-semibold">
                     <CalendarPlus className="size-4" aria-hidden />
