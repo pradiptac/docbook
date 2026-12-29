@@ -625,7 +625,8 @@ export async function uploadLabReport(
   if (!labReportUploadAllowed(row.status as LabStatus)) {
     fail("INVALID_STATE", row.status === "BOOKED" ? "Mark the sample as collected before uploading the report." : "This order can't take a report now.", 409);
   }
-  const { sniffRecordMime, addHealthRecord } = await import("../engagement/health-record");
+  const { addHealthRecord } = await import("../engagement/health-record");
+  const { sniffRecordMime } = await import("../storage/upload-safety");
   let mime: string;
   try {
     mime = sniffRecordMime(file.body);

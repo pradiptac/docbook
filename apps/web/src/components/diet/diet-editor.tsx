@@ -29,6 +29,7 @@ import type {
 import { DateField } from "@/components/forms/date-field";
 import { HUE_TILE, type Hue } from "@/lib/hues";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/ui/ask";
 
 type Draft = {
   templateKey: string;
@@ -746,11 +747,12 @@ export function useDietStatus(
     () => async (p: DietPlanDoctorView, status: "done" | "stopped") => {
       if (
         status === "stopped" &&
-        !window.confirm(
+        !(await askConfirm(
           p.sentAt
             ? `Stop ${p.title}? The patient will be told.`
             : `Stop ${p.title}?`,
-        )
+          { confirmLabel: "Stop" },
+        ))
       )
         return;
       const r = await fetch(`/api/v1/doctors/me/diet/${p.id}/status`, {

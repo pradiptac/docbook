@@ -10,6 +10,7 @@ import { HUE_TILE, type Hue } from "@/lib/hues";
 import { formatDateKey } from "@/lib/format-ist";
 import { cn } from "@/lib/utils";
 import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+import { askConfirm } from "@/components/ui/ask";
 
 const COLUMNS: DataListColumn[] = [
   { id: "title", header: "Challenge" },
@@ -80,9 +81,10 @@ export function RunChallengesBoard({
 
   async function stop(id: string) {
     if (
-      !window.confirm(
+      !(await askConfirm(
         "Stop this challenge? Patients keep the days they ticked.",
-      )
+          { confirmLabel: "Stop" },
+      ))
     )
       return;
     setBusy(true);

@@ -16,6 +16,7 @@ import { formatDate } from "@/lib/format-ist";
 import { EmptyState } from "@/components/ui/empty-state";
 import { REF_STATUS, URGENCY } from "@/components/engagement/referral-status";
 import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+import { askConfirm } from "@/components/ui/ask";
 
 const COLUMNS: DataListColumn[] = [
   { id: "patient", header: "Patient" },
@@ -174,7 +175,7 @@ function ReferralCard({
     }
   }
   async function withdraw() {
-    if (!window.confirm("Withdraw this referral?")) return;
+    if (!(await askConfirm("Withdraw this referral?", { confirmLabel: "Withdraw", destructive: true }))) return;
     const res = await fetch(`/api/v1/doctors/me/referrals/${r.id}`, {
       method: "DELETE",
     });

@@ -61,7 +61,7 @@ Travel partners and trip plan (medical tourism): `partner` is the caller's own t
 
 ## Requests and responses
 
-- Request and response bodies are JSON (`content-type: application/json`). File uploads use `multipart/form-data`.
+- Request and response bodies are JSON (`content-type: application/json`). File uploads use `multipart/form-data`. Every document and photo is checked by its content, not its name: photos are redrawn, and a PDF that holds scripts, start commands or other files is refused with 400 `UNSAFE_FILE` (`FILE_LOCKED` for a password, `INVALID_FILE` when damaged, `INVALID_FILE_TYPE` for anything else).
 - Money is in paise (integers), for example `consultationFeePaise`.
 - Private responses send `cache-control: private, no-store`.
 

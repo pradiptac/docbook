@@ -11,11 +11,12 @@ import { cancelLabBookingByLab, cancelMyLabBooking, createLabBooking, updateLabB
 import { embedFrameAncestors, embedOriginAllowed, normalizeEmbedDomains } from "../embed/widget";
 import { createMemoryReachStore, flushListingEvents, isBotUserAgent, recordListingEvents, resetReachCaches } from "../reach/events";
 import { checkupDueDate, dueWellnessReminders } from "../wellness/reminders";
+import { testPdf } from "../storage/test-pdf";
 
 // Wed 30 Dec 2026, 09:00 IST.
 const NOW = new Date("2026-12-30T03:30:00Z");
 const CHROME = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
-const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+const PDF = testPdf();
 
 process.env.DOCBOOK_UPLOAD_DIR = mkdtempSync(path.join(tmpdir(), "docbook-labs-"));
 

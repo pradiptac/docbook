@@ -10,6 +10,7 @@ import { HUE_TILE } from "@/lib/hues";
 import { formatDateKey } from "@/lib/format-ist";
 import { cn } from "@/lib/utils";
 import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+import { askConfirm } from "@/components/ui/ask";
 
 const COLUMNS: DataListColumn[] = [
   { id: "title", header: "Title" },
@@ -130,8 +131,8 @@ export function OwnTipsBoard({
         type="button"
         disabled={busy}
         aria-label={`Remove ${t.title}`}
-        onClick={() => {
-          if (window.confirm("Remove this tip?"))
+        onClick={async () => {
+          if (await askConfirm("Remove this tip?", { confirmLabel: "Remove", destructive: true }))
             void send(
               `/api/v1/me/tips/${t.id}?scope=${scope}`,
               "DELETE",

@@ -9,6 +9,7 @@ import type {
 } from "@docbook/business-logic";
 import { formatDate } from "@/lib/format-ist";
 import { REF_STATUS, URGENCY } from "@/components/engagement/referral-status";
+import { askConfirm } from "@/components/ui/ask";
 
 /** Consult: refer this patient to another doctor on DoctorX. */
 export function ReferralPanel({
@@ -35,7 +36,7 @@ export function ReferralPanel({
   }, [load]);
 
   async function withdraw(id: string) {
-    if (!window.confirm("Withdraw this referral?")) return;
+    if (!(await askConfirm("Withdraw this referral?", { confirmLabel: "Withdraw", destructive: true }))) return;
     const r = await fetch(`/api/v1/doctors/me/referrals/${id}`, {
       method: "DELETE",
     });

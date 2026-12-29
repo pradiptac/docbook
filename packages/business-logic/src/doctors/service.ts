@@ -18,6 +18,7 @@ import { ensureFreeSubscription } from "../subscriptions/service";
 import { slugifyDoctorName, withSlugSuffix } from "./slug";
 import { rememberOldSlug } from "../profiles/public-slug";
 import { assertNoHoursClash } from "../schedules/clashes";
+import { safeUpload } from "../storage/upload-safety";
 
 const doctorInclude = {
   department: true,
@@ -448,12 +449,6 @@ export async function saveAvailability(
 }
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const ALLOWED_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "application/pdf",
-]);
 
 export async function uploadDoctorDocument(
   db: PrismaClient,
@@ -493,13 +488,6 @@ export async function uploadDoctorDocument(
           : "jpg";
     uploadFileName = input.fileName.replace(/\.[^.]+$/, "") + `.${ext}`;
   } else {
-    if (!ALLOWED_TYPES.has(input.contentType)) {
-      throw new AuthorizationError(
-        "INVALID_FILE_TYPE",
-        "Only JPEG, PNG, WebP, or PDF files are allowed.",
-        400,
-      );
-    }
     if (input.body.byteLength === 0 || input.body.byteLength > MAX_UPLOAD_BYTES) {
       throw new AuthorizationError(
         "INVALID_FILE_SIZE",
@@ -507,6 +495,10 @@ export async function uploadDoctorDocument(
         400,
       );
     }
+    // The bytes decide the type; what the browser says about the file is not trusted.
+    const safe = await safeUpload(input);
+    uploadBody = safe.body;
+    uploadContentType = safe.contentType;
   }
 
   const store = getObjectStore();

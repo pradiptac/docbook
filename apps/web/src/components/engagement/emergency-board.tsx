@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { EmergencyPerson } from "@docbook/business-logic";
 import { formatDate, formatIstDateTime } from "@/lib/format-ist";
+import { askConfirm } from "@/components/ui/ask";
 
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const CONDITIONS = [
@@ -137,8 +138,8 @@ export function EmergencyBoard({
       },
       "Saved. Print the card or keep the QR on your phone.",
     );
-  const rotate = () => {
-    if (!window.confirm("Make a new link? The old QR code will stop working."))
+  const rotate = async () => {
+    if (!(await askConfirm("Make a new link? The old QR code will stop working.", { confirmLabel: "Make a new link" })))
       return;
     void call(
       "/api/v1/me/emergency-cards/rotate",

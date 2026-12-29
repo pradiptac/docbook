@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { formatDateKey } from "@/lib/format-ist";
 import { DateField } from "@/components/forms/date-field";
 import { DataList } from "@/components/ui/data-list/data-list";
+import { askConfirm } from "@/components/ui/ask";
 
 type Kind = "insurer" | "tpa" | "government";
 type Policy = {
@@ -119,7 +120,7 @@ export function InsuranceManager({
   }
 
   async function remove(p: Policy) {
-    if (!window.confirm(`Remove the ${p.providerName} policy?`)) return;
+    if (!(await askConfirm(`Remove the ${p.providerName} policy?`, { confirmLabel: "Remove", destructive: true }))) return;
     setError(null);
     const res = await fetch(`/api/v1/me/insurance/${encodeURIComponent(p.id)}`, { method: "DELETE" });
     if (!res.ok) {

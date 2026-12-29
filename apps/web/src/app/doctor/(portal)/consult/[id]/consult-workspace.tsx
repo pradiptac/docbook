@@ -42,6 +42,7 @@ import { VoiceMessagePanel } from "@/components/consult/voice-message-panel";
 import { ProcedurePanel } from "@/components/procedures/procedure-panel";
 import { ExercisePanel } from "@/components/exercises/exercise-panel";
 import { DietPanel } from "@/components/diet/diet-panel";
+import { askConfirm, askText } from "@/components/ui/ask";
 
 type RxLine = {
   medicineName: string;
@@ -332,7 +333,7 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
   }
 
   async function saveTemplate() {
-    const name = window.prompt("Name this template (e.g. Viral fever adult)");
+    const name = await askText("Name this template (e.g. Viral fever adult)");
     if (!name?.trim()) return;
     const res = await fetch("/api/v1/me/rx-templates", {
       method: "POST",
@@ -374,12 +375,12 @@ export function ConsultWorkspace({ initial }: { initial: Workspace }) {
     setLines((prev) => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   }
 
-  function repeatLast() {
+  async function repeatLast() {
     setStartedFrom((cur) => cur ?? { from: "repeat", templateId: null });
     const last = ws.lastPrescription;
     if (!last) return;
     const hasLines = lines.some((l) => l.medicineName.trim());
-    if (hasLines && !window.confirm("Replace the medicines you have written with the last prescription?")) return;
+    if (hasLines && !(await askConfirm("Replace the medicines you have written with the last prescription?", { confirmLabel: "Replace" }))) return;
     setLines(last.items.map((it) => ({ ...EMPTY, ...it, quantity: "" })));
     if (!diagnosis.trim() && last.diagnosis) setDiagnosis(last.diagnosis);
     if (!rxNotes.trim() && last.advice) setRxNotes(last.advice);

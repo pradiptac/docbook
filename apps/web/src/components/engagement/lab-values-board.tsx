@@ -13,6 +13,7 @@ import { formatDateKey } from "@/lib/format-ist";
 import { DataList } from "@/components/ui/data-list/data-list";
 import { DateField } from "@/components/forms/date-field";
 import { TrendLine } from "@/components/engagement/trend-line";
+import { askConfirm } from "@/components/ui/ask";
 
 const FLAG: Record<LabFlag, { label: string; chip: string; stroke: string }> = {
   normal: {
@@ -52,6 +53,7 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
   const [date, setDate] = useState(today);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resultError, setResultError] = useState<string | null>(null);
 
   const load = useCallback(async (m: string) => {
     const res = await fetch(
@@ -65,8 +67,23 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
     return () => clearTimeout(id);
   }, [load, member]);
 
+  /** Why the typed result can't be saved, or null. */
+  function resultProblem(text: string, key = test): string | null {
+    const s = data?.tests[key];
+    if (!s) return null;
+    if (!/^\d+(\.\d+)?$/.test(text))
+      return `Enter the ${s.label} result as a number, for example ${s.min} to ${s.max}.`;
+    const n = Number(text);
+    return n < s.min || n > s.max
+      ? `${s.label} must be between ${s.min} and ${s.max} ${s.unit}. Check the number and the unit.`
+      : null;
+  }
+
   async function add(e: React.FormEvent) {
     e.preventDefault();
+    const problem = resultProblem(value);
+    setResultError(problem);
+    if (problem) return;
     setBusy(true);
     setError(null);
     try {
@@ -92,7 +109,7 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
   }
 
   async function remove(id: string) {
-    if (!window.confirm("Remove this result?")) return;
+    if (!(await askConfirm("Remove this result?", { confirmLabel: "Remove", destructive: true }))) return;
     const res = await fetch(`/api/v1/me/lab-values/${id}`, {
       method: "DELETE",
     });
@@ -134,13 +151,16 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
         ) : null}
       </div>
 
-      <form onSubmit={add} className="flex flex-wrap items-end gap-2">
+      <form onSubmit={add} className="flex flex-wrap items-start sm:items-end gap-2">
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
           Test
           <select
-            className="uv-input h-9 w-auto text-sm"
+            className="uv-input h-10 w-auto text-sm"
             value={test}
-            onChange={(e) => setTest(e.target.value)}
+            onChange={(e) => {
+              setTest(e.target.value);
+              setResultError(value ? resultProblem(value, e.target.value) : null);
+            }}
           >
             {Object.entries(data?.tests ?? {}).map(([k, t]) => (
               <option key={k} value={k}>
@@ -154,9 +174,18 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
           <input
             required
             inputMode="decimal"
-            className="uv-input h-9 w-28 text-sm"
+            className="uv-input h-10 w-28 text-sm tabular-nums aria-invalid:border-destructive"
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            placeholder={spec ? `${spec.min}–${spec.max}` : undefined}
+            aria-invalid={resultError ? true : undefined}
+            aria-describedby={resultError ? "lab-result-error" : undefined}
+            onChange={(e) => {
+              const typed = e.target.value.replace(",", ".");
+              const clean = typed.replace(/[^\d.]/g, "").slice(0, 8);
+              setValue(clean);
+              setResultError(typed.trim() !== clean ? "Only numbers can go in the result." : null);
+            }}
+            onBlur={() => value && setResultError(resultProblem(value))}
           />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
@@ -164,6 +193,7 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
           <DateField
             value={date}
             max={today()}
+            label="The test date"
             onChange={setDate}
             aria-label="Test date"
           />
@@ -171,12 +201,17 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
         <button
           type="submit"
           disabled={busy}
-          className="uv-btn-primary h-9 text-sm"
+          className="uv-btn-primary h-10 text-sm"
         >
           <Plus className="size-4" aria-hidden />
           {busy ? "Saving…" : "Add result"}
         </button>
       </form>
+      {resultError ? (
+        <p id="lab-result-error" role="alert" className="text-xs text-destructive">
+          {resultError}
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="text-xs text-destructive">
           {error}

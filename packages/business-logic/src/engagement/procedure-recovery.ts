@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { istWallToUtc, utcToIstParts } from "../appointments/time";
-import { RECORD_MAX_BYTES, sniffRecordMime } from "./health-record";
+import { RECORD_MAX_BYTES } from "./health-record";
 import { notifyUser } from "./inbox";
 import {
   procedureTemplate,
@@ -12,6 +12,7 @@ import {
   recordStoreForKey,
   recordStoreForUpload,
 } from "../storage/record-store";
+import { safeUpload } from "../storage/upload-safety";
 
 /**
  * Plan J2: recovery at home. A short daily check-in for the days the doctor
@@ -439,7 +440,7 @@ export async function attachCheckinPhoto(
   if (!c) fail("CONFLICT", "Save today's check-in first.", 409);
   if (file.body.byteLength > Math.min(PHOTO_MAX, RECORD_MAX_BYTES))
     fail("FILE_TOO_LARGE", "Photos can be up to 5 MB.", 413);
-  const contentType = sniffRecordMime(file.body);
+  const { body: safeBody, contentType } = await safeUpload(file);
   if (!contentType.startsWith("image/"))
     fail("UNSUPPORTED_FILE", "Send a photo (JPG, PNG or WebP).", 415);
   const { store, folder } = await recordStoreForUpload(db, "other");
@@ -447,7 +448,7 @@ export async function attachCheckinPhoto(
     folder: `${folder}/procedures/${planId}`,
     fileName: `day-${day}-${now.getTime()}.${contentType.split("/")[1]?.replace("jpeg", "jpg") ?? "img"}`,
     contentType,
-    body: file.body,
+    body: safeBody,
   });
   const saved = await db.procedureCheckin.update({
     where: { id: c.id },

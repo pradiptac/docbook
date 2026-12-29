@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { DateField } from "@/components/forms/date-field";
+import { istDateKey } from "@/lib/format-ist";
 import { Baby, CalendarDays, Plus, ShieldAlert, User, X } from "lucide-react";
 
 export type HealthFacts = {
@@ -40,23 +42,6 @@ export function dobToDisplay(iso: string | null) {
   return `${d}/${m}/${y}`;
 }
 
-/** "07/03/1990" → "1990-03-07"; "" → null; anything else → undefined (invalid). */
-function dobFromDisplay(text: string): string | null | undefined {
-  const t = text.trim();
-  if (!t) return null;
-  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
-  if (!m) return undefined;
-  const iso = `${m[3]}-${m[2]!.padStart(2, "0")}-${m[1]!.padStart(2, "0")}`;
-  const d = new Date(`${iso}T00:00:00Z`);
-  if (
-    Number.isNaN(d.getTime()) ||
-    d.toISOString().slice(0, 10) !== iso ||
-    d > new Date()
-  )
-    return undefined;
-  return iso;
-}
-
 /**
  * Allergies, sex, date of birth and pregnancy: the facts the prescription
  * safety checks use. Shared by the patient's health page and the consult.
@@ -75,7 +60,8 @@ export function HealthFactsForm({
   const [allergies, setAllergies] = useState(value.allergies);
   const [draft, setDraft] = useState("");
   const [sex, setSex] = useState(value.sex ?? "");
-  const [dob, setDob] = useState(dobToDisplay(value.dateOfBirth));
+  const [dob, setDob] = useState(value.dateOfBirth ?? "");
+  const [dobProblem, setDobProblem] = useState<string | null>(null);
   const [pregnancy, setPregnancy] = useState(value.pregnancy ?? "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -89,19 +75,14 @@ export function HealthFactsForm({
   }
 
   async function save() {
-    const iso = dobFromDisplay(dob);
-    if (iso === undefined)
-      return setMsg({
-        ok: false,
-        text: "Write the date of birth as dd/mm/yyyy.",
-      });
+    if (dobProblem) return setMsg(null);
     const pending = draft.trim() ? [...allergies, draft.trim()] : allergies;
     setBusy(true);
     setMsg(null);
     const err = await onSave({
       allergies: pending,
       sex: sex || null,
-      dateOfBirth: iso,
+      dateOfBirth: dob || null,
       pregnancy: sex === "male" ? null : pregnancy || null,
     });
     setBusy(false);
@@ -191,7 +172,7 @@ export function HealthFactsForm({
             Sex
           </span>
           <select
-            className="uv-input h-9 text-sm"
+            className="uv-input h-10 text-sm"
             value={sex}
             onChange={(e) => setSex(e.target.value)}
           >
@@ -207,13 +188,18 @@ export function HealthFactsForm({
             <CalendarDays className="size-3.5 text-hue-teal" aria-hidden />
             Date of birth
           </span>
-          <input
-            className="uv-input h-9 text-sm tabular-nums"
+          <DateField
             value={dob}
-            onChange={(e) => setDob(e.target.value)}
-            placeholder="dd/mm/yyyy"
-            inputMode="numeric"
-            maxLength={10}
+            onChange={setDob}
+            onValidity={(problem) => {
+              setDobProblem(problem);
+              setMsg(null);
+            }}
+            min="1900-01-01"
+            max={istDateKey()}
+            label="Date of birth"
+            aria-label="Date of birth"
+            clearable
           />
         </label>
         {sex !== "male" ? (

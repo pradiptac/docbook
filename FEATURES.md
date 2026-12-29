@@ -10,7 +10,7 @@ DoctorX is a doctor booking and care platform for India. Patients find doctors a
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.16.0**. |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.16.1**. |
 | Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.30.3** (Android versionCode **39**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
@@ -95,7 +95,7 @@ Signed-in patients use the patient portal at `/patient`. A patient can manage fa
 
 | Feature | What it does | Web | Mobile | API | From |
 | --- | --- | --- | --- | --- | --- |
-| Health record | Allergies, conditions, vitals, reports and lab results in one place. Reads values from uploaded PDF lab reports and shows lab trends. "Ask my doctor about this report". | `/patient/health` | `health` | `/me/health-records`, `/me/health-profile`, `/me/lab-values`, `/me/report-reviews` | #52, #106, #110, Plan E1 |
+| Health record | Allergies, conditions, vitals, reports and lab results in one place. Reads values from uploaded PDF lab reports and shows lab trends. Uploads with hidden code or attached files are refused. "Ask my doctor about this report". | `/patient/health` | `health` | `/me/health-records`, `/me/health-profile`, `/me/lab-values`, `/me/report-reviews` | #52, #106, #110, Plan E1 |
 | Health timeline | Family timeline of visits, prescriptions and reports, with sharing. | `/patient/timeline` | Web view | `/me/timeline` | #83 |
 | Prescriptions | Signed, verifiable prescriptions on the doctor's letterhead, in your language, with reminders and pharmacy sharing. | `/patient/prescriptions` | `prescriptions` | `/prescriptions`, `/prescriptions/{id}/pdf` | #100–#104 |
 | ABHA health ID | Link your ABHA number, manage care contexts and consents (ABDM). | `/patient/abha` | `abha` | `/patients/me/abha`, `/patients/me/abdm/*` | MVP |

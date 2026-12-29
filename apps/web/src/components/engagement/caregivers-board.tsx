@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { CaregiverLinkDto } from "@docbook/business-logic";
 import { formatDate } from "@/lib/format-ist";
+import { askConfirm } from "@/components/ui/ask";
 
 type Props = {
   helpers: CaregiverLinkDto[];
@@ -75,7 +76,7 @@ export function CaregiversBoard({ helpers, caringFor, relations }: Props) {
     body?: unknown,
     confirmText?: string,
   ) {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await askConfirm(confirmText))) return;
     setBusy(key);
     setError(null);
     const r = await call(url, method, body);

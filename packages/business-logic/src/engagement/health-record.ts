@@ -2,26 +2,12 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { recordStoreForKey, recordStoreForUpload } from "../storage/record-store";
 import { dateOnly, istDateString } from "./dates";
+import { safeUpload } from "../storage/upload-safety";
 
 export const RECORD_MAX_BYTES = 10 * 1024 * 1024;
 export const RECORD_QUOTA_BYTES = 200 * 1024 * 1024;
 export const RECORD_KINDS = ["lab_report", "scan", "prescription", "bill", "discharge", "other"] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
-
-/** Magic-byte check: PDF, JPEG, PNG or WebP only. */
-export function sniffRecordMime(body: Buffer): "application/pdf" | "image/jpeg" | "image/png" | "image/webp" {
-  if (body.byteLength >= 4 && body.subarray(0, 4).toString("latin1") === "%PDF") return "application/pdf";
-  if (body.byteLength >= 3 && body[0] === 0xff && body[1] === 0xd8 && body[2] === 0xff) return "image/jpeg";
-  if (body.byteLength >= 8 && body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
-    return "image/png";
-  if (
-    body.byteLength >= 12 &&
-    body.subarray(0, 4).toString("latin1") === "RIFF" &&
-    body.subarray(8, 12).toString("latin1") === "WEBP"
-  )
-    return "image/webp";
-  throw new AuthorizationError("INVALID_FILE_TYPE", "Upload a PDF, JPG, PNG or WebP file.", 400);
-}
 
 async function assertFamilyMember(db: PrismaClient, userId: string, familyMemberId?: string | null) {
   if (!familyMemberId) return null;
@@ -94,7 +80,6 @@ export async function addHealthRecord(
   if (input.body.byteLength > RECORD_MAX_BYTES) {
     throw new AuthorizationError("FILE_TOO_LARGE", "Files can be up to 10 MB.", 413);
   }
-  const contentType = sniffRecordMime(input.body);
   const used = await recordStorageUsed(db, ownerUserId);
   if (used + input.body.byteLength > RECORD_QUOTA_BYTES) {
     throw new AuthorizationError(
@@ -107,12 +92,13 @@ export async function addHealthRecord(
     input.source === "clinic" ? input.familyMemberId ?? null : await assertFamilyMember(db, ownerUserId, input.familyMemberId);
   const kind = RECORD_KINDS.includes(input.kind as RecordKind) ? (input.kind as RecordKind) : "other";
   const recordDate = input.recordDate && /^\d{4}-\d{2}-\d{2}$/.test(input.recordDate) ? input.recordDate : istDateString();
+  const { body, contentType } = await safeUpload(input);
   const { store, folder } = await recordStoreForUpload(db, kind);
   const stored = await store.put({
     folder: `${folder}/${ownerUserId}`,
     fileName: input.fileName.slice(-80) || "record",
     contentType,
-    body: input.body,
+    body,
   });
   const row = await db.healthRecord.create({
     data: {

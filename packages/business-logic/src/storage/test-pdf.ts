@@ -1,0 +1,13 @@
+/** For tests: the smallest PDF a reader opens. `note` makes each file different. */
+export const testPdf = (note = "") =>
+  Buffer.from(
+    [
+      "%PDF-1.4",
+      `% ${note}`,
+      "1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj",
+      "2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj",
+      "3 0 obj <</Type /Page /Parent 2 0 R /MediaBox [0 0 200 200]>> endobj",
+      "trailer <</Root 1 0 R /Size 4>>",
+      "%%EOF\n",
+    ].join("\n"),
+  );

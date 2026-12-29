@@ -202,11 +202,18 @@ export async function addLabValue(
   const spec: LabTestSpec | undefined = LAB_TESTS[test];
   if (!spec)
     throw new AuthorizationError("VALIDATION_ERROR", "Choose a test.", 400);
-  const value = Number(input.value);
-  if (!Number.isFinite(value) || value < spec.min || value > spec.max) {
+  const typed = String(input.value ?? "").trim();
+  if (!/^\d+(\.\d+)?$/.test(typed))
     throw new AuthorizationError(
       "VALIDATION_ERROR",
-      `${spec.label} looks out of range. Check the unit (${spec.unit}).`,
+      `Enter the ${spec.label} result as a number, for example ${spec.min} to ${spec.max}.`,
+      400,
+    );
+  const value = Number(typed);
+  if (value < spec.min || value > spec.max) {
+    throw new AuthorizationError(
+      "VALIDATION_ERROR",
+      `${spec.label} must be between ${spec.min} and ${spec.max} ${spec.unit}. Check the number and the unit.`,
       400,
     );
   }

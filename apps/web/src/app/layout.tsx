@@ -9,6 +9,7 @@ import { JsMotion } from "@/components/motion/js-motion";
 import { OfflineNotice } from "@/components/layout/offline-notice";
 import { RouteProgress } from "@/components/motion/route-progress";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
+import { AskHost } from "@/components/ui/ask";
 import { DocumentLang } from "@/components/i18n/document-lang";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { TEXT_INIT_SCRIPT } from "@/lib/text-size";
@@ -127,6 +128,7 @@ async function LocaleTree({ children }: { children: ReactNode }) {
           <AnalyticsLoader />
         </Suspense>
         {children}
+        <AskHost />
       </ThemeProvider>
     </LocaleProvider>
   );

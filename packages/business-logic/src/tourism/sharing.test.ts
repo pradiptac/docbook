@@ -37,6 +37,7 @@ import {
   requestDataExport,
 } from "../privacy/service";
 import { logTourismOpening } from "./record-access";
+import { testPdf } from "../storage/test-pdf";
 
 /* Record sharing through readHealthRecordFile, on the real database and object
  * store. Everything made here carries this prefix and is removed. */
@@ -56,7 +57,7 @@ vi.mock("../settings/service", async (original) => {
 });
 /** Words that must never reach the timeline, the audit log or staff. */
 const SECRET = "Qwzliver";
-const FILE = Buffer.from(`%PDF-1.4 ${run}`);
+const FILE = testPdf(run);
 const OPENED = "opened";
 const DENIED = "404 NOT_FOUND Record not found.";
 

@@ -29,6 +29,7 @@ import {
 } from "@/components/joints/joint-styles";
 import { cn } from "@/lib/utils";
 import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
+import { DateField } from "@/components/forms/date-field";
 
 const COLUMNS: DataListColumn[] = [
   { id: "patient", header: "Patient" },
@@ -382,14 +383,13 @@ review: { v: r.reviewLabel, sort: r.reviewDay },
           <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-3">
             <label className="flex flex-col gap-1 text-sm font-medium sm:max-w-xs">
               Review {r.name} on
-              <input
-                type="date"
+              <DateField
                 value={review}
                 min={v.reviewMin}
                 max={v.reviewMax}
-                onChange={(e) => setReview(e.target.value)}
+                onChange={setReview}
                 aria-label="Review date"
-                className="uv-input h-10 text-sm"
+                label="The review date"
               />
             </label>
             <p className="text-xs text-muted-foreground">
@@ -635,14 +635,14 @@ review: { v: r.reviewLabel, sort: r.reviewDay },
           </div>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground sm:max-w-xs">
             Review date (optional)
-            <input
-              type="date"
+            <DateField
               value={startReview}
               min={v.reviewMin}
               max={v.reviewMax}
-              onChange={(e) => setStartReview(e.target.value)}
+              onChange={setStartReview}
               aria-label="Review date"
-              className="uv-input h-10 text-sm text-foreground"
+              label="The review date"
+              clearable
             />
           </label>
           <p className="text-xs text-muted-foreground">

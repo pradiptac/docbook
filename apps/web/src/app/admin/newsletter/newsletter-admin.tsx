@@ -6,6 +6,7 @@ import { Eye, Loader2, Mail, Megaphone, Newspaper, Send, UserCheck, UserMinus, U
 import { DataList, type DataListColumn } from "@/components/ui/data-list/data-list";
 import { StatusChip } from "@/components/community/status-chip";
 import { shortDate } from "@/components/community/format";
+import { askConfirm } from "@/components/ui/ask";
 
 const COLUMNS: DataListColumn[] = [
   { id: "subject", header: "Email" },
@@ -141,7 +142,7 @@ export function NewsletterAdmin({ overview, digestEnabled, digestDay }: { overvi
               disabled={Boolean(busy)}
               onClick={() =>
                 run("digest-send", async () => {
-                  if (!window.confirm(`Send this month's digest to ${overview.digestAudience} subscribers?`)) return;
+                  if (!(await askConfirm(`Send this month's digest to ${overview.digestAudience} subscribers?`, { confirmLabel: "Send" }))) return;
                   await api("/api/v1/admin/newsletter/digest", "POST");
                   setNotice("Digest queued. It goes out in batches over the next few minutes.");
                   router.refresh();
@@ -198,7 +199,7 @@ export function NewsletterAdmin({ overview, digestEnabled, digestDay }: { overvi
               disabled={Boolean(busy) || !update.subject.trim() || !update.body.trim()}
               onClick={() =>
                 run("update-send", async () => {
-                  if (!window.confirm(`Send "${update.subject}" to ${overview.productAudience} people?`)) return;
+                  if (!(await askConfirm(`Send "${update.subject}" to ${overview.productAudience} people?`, { confirmLabel: "Send" }))) return;
                   await api("/api/v1/admin/newsletter/updates", "POST", update);
                   setUpdate({ subject: "", body: "" });
                   setNotice("Update queued. It goes out in batches over the next few minutes.");
