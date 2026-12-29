@@ -114,7 +114,7 @@ export function SiteHeaderBar({
 
         <nav
           aria-label="Site"
-          className="hidden items-center gap-1.5 text-sm md:flex"
+          className="hidden min-w-0 items-center gap-1.5 whitespace-nowrap text-sm md:flex [&>a]:shrink-0"
         >
           <Link
             href="/search"
@@ -124,22 +124,23 @@ export function SiteHeaderBar({
             {t("nav.findCare")}
           </Link>
           {variant === "marketing" && !area ? (
-            <>
+            /* One line high: a link that does not fit (long languages) drops out of view instead of breaking the bar. */
+            <div className="hidden h-8 min-w-0 shrink flex-wrap justify-end gap-x-1.5 overflow-hidden lg:flex">
               <Link
                 href="/questions"
-                className="hidden h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground lg:inline-flex"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground"
               >
                 {icons ? <MessageCircleHeart className={cn(navIcon, "text-hue-lavender")} aria-hidden /> : null}
                 {t("qa.navLabel")}
               </Link>
               <Link
                 href="/health"
-                className="hidden h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground lg:inline-flex"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-muted-foreground transition-colors duration-150 hover:bg-foreground/[.04] hover:text-foreground"
               >
                 {icons ? <BookHeart className={cn(navIcon, "text-hue-peach")} aria-hidden /> : null}
                 {t("articles.navLabel")}
               </Link>
-            </>
+            </div>
           ) : null}
           {variant === "marketing" && !area ? <ProvidersMenu /> : null}
           <LanguageSwitcher compact />

@@ -96,6 +96,7 @@ export function sliderStarter(): Record<string, FieldValue> {
     slides: [
       {
         _id: "s1",
+        image: { url: "/cms/slide-video-visit.webp", alt: "A mother and her daughter smile at a phone during a video visit", width: 1000, height: 750, focalX: 50, focalY: 40 },
         art: "video",
         motion: "videoCall",
         tone: "sky",
@@ -109,6 +110,7 @@ export function sliderStarter(): Record<string, FieldValue> {
       },
       {
         _id: "s2",
+        image: { url: "/cms/slide-home-sample.webp", alt: "A lab technician greets a woman at her front door", width: 1000, height: 750, focalX: 50, focalY: 40 },
         art: "lab",
         motion: "labBubbles",
         tone: "mint",
@@ -122,6 +124,7 @@ export function sliderStarter(): Record<string, FieldValue> {
       },
       {
         _id: "s3",
+        image: { url: "/cms/slide-tell-doctor.webp", alt: "A doctor listens while a patient explains a shoulder problem", width: 1000, height: 750, focalX: 50, focalY: 40 },
         art: "find",
         motion: "heartbeat",
         tone: "peach",
@@ -135,6 +138,7 @@ export function sliderStarter(): Record<string, FieldValue> {
       },
       {
         _id: "s4",
+        image: { url: "/cms/slide-read-together.webp", alt: "A couple read together on a tablet over tea", width: 1000, height: 750, focalX: 50, focalY: 40 },
         art: "library",
         motion: "brainCalm",
         tone: "mint",

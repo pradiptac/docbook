@@ -93,6 +93,8 @@ export const mr: MessageTree = {
     searchTry: "वापरून पहा “{term}”",
     moreSpecialities: "आणखी विशेषता",
     pauseTicker: "स्क्रोल थांबवा",
+    pauseScene: "चित्राची हालचाल थांबवा",
+    playScene: "चित्राची हालचाल सुरू करा",
     pauseSlides: "स्लाइड थांबवा",
     playSlides: "स्लाइड चालू करा",
     goToSlide: "स्लाइड {n} वर जा",

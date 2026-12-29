@@ -93,6 +93,8 @@ export const te: MessageTree = {
     searchTry: "ప్రయత్నించండి “{term}”",
     moreSpecialities: "మరిన్ని స్పెషాలిటీలు",
     pauseTicker: "స్క్రోల్ ఆపండి",
+    pauseScene: "చిత్ర కదలికను ఆపండి",
+    playScene: "చిత్ర కదలికను ప్రారంభించండి",
     pauseSlides: "స్లైడ్‌లు ఆపండి",
     playSlides: "స్లైడ్‌లు నడపండి",
     goToSlide: "స్లైడ్ {n}కి వెళ్లండి",

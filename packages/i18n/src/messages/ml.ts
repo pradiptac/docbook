@@ -93,6 +93,8 @@ export const ml: MessageTree = {
     searchTry: "ശ്രമിക്കൂ “{term}”",
     moreSpecialities: "കൂടുതൽ സ്പെഷ്യാലിറ്റികൾ",
     pauseTicker: "സ്ക്രോൾ നിർത്തുക",
+    pauseScene: "ചിത്രത്തിന്റെ ചലനം നിർത്തുക",
+    playScene: "ചിത്രത്തിന്റെ ചലനം തുടങ്ങുക",
     pauseSlides: "സ്ലൈഡുകൾ നിർത്തുക",
     playSlides: "സ്ലൈഡുകൾ പ്ലേ ചെയ്യുക",
     goToSlide: "സ്ലൈഡ് {n}-ലേക്ക് പോകുക",

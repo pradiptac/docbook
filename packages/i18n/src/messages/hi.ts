@@ -93,6 +93,8 @@ export const hi: MessageTree = {
     searchTry: "आज़माएँ “{term}”",
     moreSpecialities: "और विशेषज्ञताएँ",
     pauseTicker: "स्क्रॉल रोकें",
+    pauseScene: "चित्र की गति रोकें",
+    playScene: "चित्र की गति चलाएँ",
     pauseSlides: "स्लाइड रोकें",
     playSlides: "स्लाइड चलाएँ",
     goToSlide: "स्लाइड {n} पर जाएँ",

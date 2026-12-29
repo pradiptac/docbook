@@ -93,6 +93,8 @@ export const pa: MessageTree = {
     searchTry: "ਅਜ਼ਮਾਓ “{term}”",
     moreSpecialities: "ਹੋਰ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ",
     pauseTicker: "ਸਕ੍ਰੋਲ ਰੋਕੋ",
+    pauseScene: "ਤਸਵੀਰ ਦੀ ਹਿਲਜੁਲ ਰੋਕੋ",
+    playScene: "ਤਸਵੀਰ ਦੀ ਹਿਲਜੁਲ ਚਲਾਓ",
     pauseSlides: "ਸਲਾਈਡ ਰੋਕੋ",
     playSlides: "ਸਲਾਈਡ ਚਲਾਓ",
     goToSlide: "ਸਲਾਈਡ {n} ’ਤੇ ਜਾਓ",

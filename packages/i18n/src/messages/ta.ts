@@ -93,6 +93,8 @@ export const ta: MessageTree = {
     searchTry: "முயற்சிக்கவும் “{term}”",
     moreSpecialities: "மேலும் சிறப்புப் பிரிவுகள்",
     pauseTicker: "ஸ்க்ரோலை நிறுத்து",
+    pauseScene: "படத்தின் அசைவை நிறுத்து",
+    playScene: "படத்தின் அசைவை இயக்கு",
     pauseSlides: "ஸ்லைடுகளை நிறுத்து",
     playSlides: "ஸ்லைடுகளை இயக்கு",
     goToSlide: "ஸ்லைடு {n}-க்குச் செல்",

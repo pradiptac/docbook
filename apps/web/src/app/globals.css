@@ -2399,3 +2399,37 @@ html[data-simple] .uv-app-shell :focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* Home hero with a moving photo: a band on top on phones, the right side on computers. */
+.cms-scene {
+  inset: 0 0 auto 0;
+  height: 17rem;
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+}
+.cms-page main > section.cms-scene-hero { padding-top: 15.5rem; padding-bottom: 2.5rem; }
+.cms-scene-drift { transform-origin: 80% 40%; animation: cms-scene-drift 24s ease-in-out infinite alternate; }
+@keyframes cms-scene-drift {
+  from { transform: scale(1); }
+  to { transform: scale(1.07) translate3d(-1%, 0.6%, 0); }
+}
+@media (min-width: 640px) {
+  .cms-scene { height: 24rem; }
+  .cms-page main > section.cms-scene-hero { padding-top: 21rem; }
+}
+@media (min-width: 1280px) {
+  .cms-scene {
+    inset: 0 0 0 auto;
+    height: auto;
+    width: max(66%, 60rem);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / .16) 12%, rgb(0 0 0 / .6) 27%, #000 42%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / .16) 12%, rgb(0 0 0 / .6) 27%, #000 42%);
+  }
+  .cms-page main > section.cms-scene-hero { padding-block: 6rem; }
+  .cms-scene-card { animation: cms-scene-card 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s both; }
+}
+@keyframes cms-scene-card {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+[data-theme="docbook-dark"] .cms-scene { filter: brightness(0.62) saturate(0.95); }

@@ -93,6 +93,8 @@ export const kn: MessageTree = {
     searchTry: "ಪ್ರಯತ್ನಿಸಿ “{term}”",
     moreSpecialities: "ಇನ್ನಷ್ಟು ವಿಶೇಷತೆಗಳು",
     pauseTicker: "ಸ್ಕ್ರೋಲ್ ನಿಲ್ಲಿಸಿ",
+    pauseScene: "ಚಿತ್ರದ ಚಲನೆ ನಿಲ್ಲಿಸಿ",
+    playScene: "ಚಿತ್ರದ ಚಲನೆ ಪ್ರಾರಂಭಿಸಿ",
     pauseSlides: "ಸ್ಲೈಡ್ ನಿಲ್ಲಿಸಿ",
     playSlides: "ಸ್ಲೈಡ್ ಆರಂಭಿಸಿ",
     goToSlide: "ಸ್ಲೈಡ್ {n}ಗೆ ಹೋಗಿ",

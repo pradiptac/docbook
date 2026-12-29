@@ -47,16 +47,16 @@ async function NeedTiles({ s }: { s: Section }) {
           <li key={str(it._id, String(i))} style={{ ["--i" as string]: i }}>
             <Link
               href={href}
-              className="db-press group flex h-full min-h-[8.5rem] flex-col justify-between gap-4 cms-rounded bg-white p-4 ring-1 ring-[var(--cms-ink)]/[.07] transition-[box-shadow,background-color] duration-200 hover:bg-[#fbfdfc] hover:ring-[var(--cms-accent)]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)] sm:p-5"
+              className="db-press group flex h-full min-h-20 items-center gap-2.5 cms-rounded bg-white p-3 ring-1 ring-[var(--cms-ink)]/[.07] transition-[box-shadow,background-color] duration-200 hover:bg-[#fbfdfc] hover:ring-[var(--cms-accent)]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cms-accent)] sm:gap-4 sm:p-4"
             >
               {SPOT_FOR_ICON[str(it.icon)] ? (
-                <MedicalSpot name={SPOT_FOR_ICON[str(it.icon)]!} className="size-14" />
+                <MedicalSpot name={SPOT_FOR_ICON[str(it.icon)]!} className="size-11 shrink-0 sm:size-14" />
               ) : (
-                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-[var(--cms-accent-soft)] text-[var(--cms-accent-ink)] transition-colors duration-200 group-hover:bg-[var(--cms-accent)] group-hover:text-white">
+                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--cms-accent-soft)] text-[var(--cms-accent-ink)] transition-colors duration-200 group-hover:bg-[var(--cms-accent)] group-hover:text-white">
                   <CmsIcon name={it.icon} className="size-5" />
                 </span>
               )}
-              <span className="flex flex-col gap-1">
+              <span className="flex min-w-0 flex-col gap-1">
                 <span className="text-[15px] font-medium leading-snug text-[var(--cms-ink)] sm:text-base">
                   <CmsText value={it.title} />
                 </span>
@@ -110,7 +110,7 @@ export function CareNeeds({ s, ctx }: { s: Section; ctx: RenderCtx }) {
         fallback={
           <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-hidden>
             {Array.from({ length: 8 }, (_, i) => (
-              <li key={i} className="db-shimmer min-h-[8.5rem] rounded-2xl" />
+              <li key={i} className="db-shimmer min-h-20 rounded-2xl" />
             ))}
           </ul>
         }
