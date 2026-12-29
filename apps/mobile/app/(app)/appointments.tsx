@@ -19,7 +19,7 @@ import {
 } from "@/components/ui";
 import { api } from "@/lib/api";
 import { SavedCopyNote } from "@/components/offline";
-import { formatIst, formatIstTime, rupees, statusLabel } from "@/lib/format";
+import { formatIst, formatIstTime, rupees, statusLabel, visitIsOver } from "@/lib/format";
 import {
   appointmentNeedsPayment,
   isAwaitingPayment,
@@ -58,8 +58,9 @@ function AppointmentsScreenSigned() {
 
   const { upcoming, past } = useMemo(() => {
     const rows = visits.data ?? [];
-    const up = rows.filter((r) => UPCOMING.has(r.status)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-    const done = rows.filter((r) => !UPCOMING.has(r.status)).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+    const coming = (r: AppointmentDto) => UPCOMING.has(r.status) && !visitIsOver(r);
+    const up = rows.filter(coming).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const done = rows.filter((r) => !coming(r)).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
     return { upcoming: up, past: done };
   }, [visits.data]);
   const rows = tab === "upcoming" ? upcoming : past;
@@ -136,7 +137,7 @@ function AppointmentsScreenSigned() {
                   <Text style={{ fontWeight: "700", color: colors.ink, fontSize: 16, flex: 1 }} numberOfLines={1}>
                     {row.doctor?.displayName ?? "Doctor"}
                   </Text>
-                  <Pill label={statusLabel(row.status)} tone={isAwaitingPayment(row) ? "amber" : statusTone(row.status)} />
+                  <Pill label={statusLabel(row.status, visitIsOver(row))} tone={isAwaitingPayment(row) ? "amber" : statusTone(row.status)} />
                 </View>
                 <Text style={{ color: colors.ink }}>
                   {formatIst(row.startsAt)}

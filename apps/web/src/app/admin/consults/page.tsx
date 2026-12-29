@@ -111,7 +111,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ status?: stri
                   <td className="px-4 py-2.5 text-right tabular-nums">{r.waitMin != null ? `${r.waitMin} min` : "—"}</td>
                   <td className="px-4 py-2.5 text-xs">{r.paymentStatus?.toLowerCase().replace(/_/g, " ") ?? "—"}</td>
                   <td className="px-4 py-2.5">
-                    <ConsultStatusBadge status={r.status} />
+                    <ConsultStatusBadge status={r.status} free={r.feePaise === 0} />
                   </td>
                 </tr>
               ))

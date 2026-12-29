@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Clock, Video } from "lucide-react";
+import { VisitStatusBadge } from "@/components/visits/visit-status-badge";
+import { visitIsOver } from "@/lib/visit-time";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -124,7 +126,7 @@ export function TelemedicineBookingsPanel({
               <p className="truncate font-heading text-base font-semibold text-foreground sm:text-lg">
                 {counterpart}
               </p>
-              <StatusBadge status={row.status} />
+              {perspective === "patient" ? <VisitStatusBadge status={row.status} over={visitIsOver(row)} /> : <StatusBadge status={row.status} />}
             </div>
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <Clock className="size-4 text-hue-teal" aria-hidden />
@@ -143,7 +145,7 @@ export function TelemedicineBookingsPanel({
             ) : null}
           </div>
         </div>
-        {canJoin(row.status) ? (
+        {canJoin(row.status) && !visitIsOver(row) ? (
           <button
             type="button"
             className={buttonVariants({ variant: "brand", className: "w-full sm:w-auto" })}

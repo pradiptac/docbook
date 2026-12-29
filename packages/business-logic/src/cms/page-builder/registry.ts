@@ -95,6 +95,22 @@ export const SLIDE_MOTION_OPTIONS = [
   { value: "brainCalm", label: "Calm brain" },
 ];
 
+/** Moving medical objects beside the moving photo hero (see apps/web hero-objects.tsx). */
+export const HERO_OBJECT_OPTIONS = [
+  { value: "heart", label: "Heart (beats)" },
+  { value: "lungs", label: "Lungs (breathe)" },
+  { value: "stethoscope", label: "Stethoscope (swings)" },
+  { value: "pills", label: "Medicines" },
+  { value: "thermometer", label: "Thermometer" },
+  { value: "tooth", label: "Tooth" },
+  { value: "brain", label: "Brain" },
+  { value: "glasses", label: "Glasses (eye care)" },
+  { value: "dna", label: "DNA" },
+  { value: "shield", label: "Shield" },
+  { value: "testTube", label: "Lab test tube" },
+  { value: "bag", label: "Doctor's bag" },
+];
+
 /** Every section type the builder offers. Order here is the order in "Add section". */
 export const SECTION_DEFS: SectionDef[] = [
   // ── Heroes ────────────────────────────────────────────────────────────
@@ -128,6 +144,25 @@ export const SECTION_DEFS: SectionDef[] = [
         default: true,
       },
       { kind: "toggle", key: "sceneCard", label: "Small \"slot booked\" card on the photo (moving photo layout)", default: true },
+      {
+        kind: "list",
+        key: "sceneObjects",
+        label: "Moving medical icons (moving photo layout)",
+        help: "They sit in the empty space at the far left, on computers with room for them. Change, reorder, add or delete them here; delete all to hide them.",
+        itemLabel: "Icon",
+        titleKey: "object",
+        max: 5,
+        starter: [{ object: "heart" }, { object: "lungs" }, { object: "stethoscope" }, { object: "pills" }],
+        fields: [
+          { kind: "select", key: "object", label: "Icon", default: "heart", options: HERO_OBJECT_OPTIONS },
+          {
+            kind: "image",
+            key: "image",
+            label: "Your own picture instead",
+            help: "A square picture with a see-through background (PNG or WebP) looks best. It floats gently.",
+          },
+        ],
+      },
       { kind: "toggle", key: "showBrand", label: "Show platform name above headline (video layout)", default: true },
       eyebrow,
       {

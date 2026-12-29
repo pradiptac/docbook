@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Inbox, ShieldAlert } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listTourismPartnersForReview, requireRoles, TOURISM_PARTNER_REVIEW_STATUSES, type TourismPartnerReviewStatus } from "@docbook/business-logic";
+import { PartnerLink } from "@/components/tourism/partner-link";
 import { PartnerReviewCard } from "@/components/tourism/partner-review";
 import { PageHeader } from "@/components/ui/page-header";
 import { getTranslator } from "@/lib/i18n/server-t";
@@ -33,6 +34,7 @@ async function Content({ searchParams }: Props) {
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-hue-amber" aria-hidden />
         {t("tourism.partner.reviewIntro")}
       </p>
+      <PartnerLink url={`${process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? ""}/for-travel-partners`} />
       <nav aria-label={t("tourism.partner.title")} className="flex flex-wrap gap-2">
         {TOURISM_PARTNER_REVIEW_STATUSES.map((s) => (
           <Link

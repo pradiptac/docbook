@@ -339,6 +339,7 @@ function Hero({ s, ctx }: { s: Section; ctx: RenderCtx }) {
           video={playable ? video : undefined}
           motion={bool(s.props.sceneMotion, true) && s.design.animation !== "none"}
           card={bool(s.props.sceneCard, true)}
+          objects={items(s.props.sceneObjects).map((it) => ({ object: str(it.object, "heart"), url: image(it.image)?.url }))}
         />
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
           <div className="xl:max-w-[36rem]">

@@ -68,6 +68,8 @@ export type FieldDef =
       fields: FieldDef[];
       max: number;
       min?: number;
+      /** Items of a new section, and of a saved one from before this field. An emptied list stays empty. */
+      starter?: Array<Record<string, string>>;
     })
   | (FieldBase & {
       /** Pick from live data (specialities, cities, doctors …). */

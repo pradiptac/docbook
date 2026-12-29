@@ -33,6 +33,7 @@ export function AppointmentActions({
   doctorName,
   startsAt,
   today,
+  over = false,
   options,
 }: {
   appointmentId: string;
@@ -41,6 +42,8 @@ export function AppointmentActions({
   doctorName: string;
   startsAt: string;
   today: string;
+  /** The visit time has passed. */
+  over?: boolean;
   options: ChangeOptions | null;
 }) {
   const router = useRouter();
@@ -188,7 +191,7 @@ export function AppointmentActions({
             {t("engage.vcReschedule")}
           </button>
         ) : null}
-        {["CONFIRMED", "PENDING_CONFIRMATION", "CHECKED_IN"].includes(status) ? (
+        {!over && ["CONFIRMED", "PENDING_CONFIRMATION", "CHECKED_IN"].includes(status) ? (
           <a
             href={`/api/v1/me/visits/${appointmentId}/calendar`}
             download

@@ -6,7 +6,7 @@ import { VITAL_SPECS, type AppointmentDto, type VitalDto, type VitalType } from 
 import { Button, IconTile, ListRow, Notice, Pill, RowGroup, StateView, statusTone, type IconName } from "@/components/ui";
 import { InboxBell } from "@/components/tab-bar";
 import { api } from "@/lib/api";
-import { dayChipLabel, formatCalendarDate, formatIstDate, formatIstTime, istIsoDate, istYmdOf, statusLabel } from "@/lib/format";
+import { dayChipLabel, formatCalendarDate, formatIstDate, formatIstTime, istIsoDate, istYmdOf, statusLabel, visitIsOver } from "@/lib/format";
 import { isAwaitingPayment } from "@/lib/payments";
 import { colors, hueFor, hues, radius, shadow, spacing, type, type Hue } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
@@ -81,7 +81,7 @@ export default function HomeScreen() {
   if (simple.on) return <SimpleHome />;
   const now = Date.now();
   const upcoming = (visits.data ?? [])
-    .filter((a) => UPCOMING.has(a.status) && new Date(a.endsAt).getTime() > now - 3_600_000)
+    .filter((a) => UPCOMING.has(a.status) && !visitIsOver(a, now))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const next = upcoming[0];
   const due = (followUps.data ?? []).slice(0, 2);

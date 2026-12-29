@@ -60,7 +60,7 @@ async function Content() {
                 {r.unread ? (
                   <span className="rounded-full bg-brand px-1.5 text-[10px] font-semibold text-on-brand">{r.unread}</span>
                 ) : null}
-                <ConsultStatusBadge status={r.status} />
+                <ConsultStatusBadge status={r.status} free={r.feePaise === 0} />
                 <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
               </Link>
             </li>

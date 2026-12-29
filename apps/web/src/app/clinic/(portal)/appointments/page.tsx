@@ -16,6 +16,8 @@ import {
 } from "@/lib/clinic-portal";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { QueueBoard } from "./queue-board";
+import { UnmarkedVisitsPanel } from "@/components/appointments/unmarked-visits-panel";
+import { loadUnmarkedVisits } from "@/lib/unmarked-visits";
 import { DateField } from "@/components/forms/date-field";
 import { BookForPatient, type BookingPlace } from "@/components/appointments/book-for-patient";
 
@@ -120,6 +122,7 @@ async function Content({
     );
   }
   const initial = rows.map(toQueueAppointmentDto);
+  const unmarked = await loadUnmarkedVisits(prisma, { clinicBranch: { clinicId: membership.clinicId } });
 
   const associations = await prisma.clinicDoctorAssociation.findMany({
     where: {
@@ -193,6 +196,8 @@ async function Content({
         </button>
         <BookForPatient places={bookingPlaces} defaultDate={date} showDoctor />
       </form>
+
+      <UnmarkedVisitsPanel {...unmarked} showDoctor />
 
       <QueueBoard
         initial={initial}

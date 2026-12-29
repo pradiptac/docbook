@@ -696,6 +696,9 @@ export async function transitionQueueAppointment(
 
   await assertCanManageAppointment(db, actorUserId, appointment);
 
+  const now = new Date();
+  // Once its time is over, staff may record a visit straight away as attended.
+  const over = appointment.endsAt.getTime() <= now.getTime();
   const transitions: Record<
     QueueAction,
     { from: AppointmentStatus[]; to: AppointmentStatus }
@@ -710,7 +713,7 @@ export async function transitionQueueAppointment(
       to: "IN_CONSULTATION",
     },
     complete: {
-      from: ["IN_CONSULTATION"],
+      from: over ? ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"] : ["IN_CONSULTATION"],
       to: "COMPLETED",
     },
     no_show: { from: ["CONFIRMED", "CHECKED_IN"], to: "NO_SHOW" },
@@ -725,14 +728,14 @@ export async function transitionQueueAppointment(
     );
   }
 
-  const now = new Date();
   const apptDay = todayIstDateString(appointment.startsAt);
   const today = todayIstDateString(now);
   if (action === "check_in" || action === "no_show") {
-    if (apptDay !== today) {
+    // A missed visit can also be marked after its day, so none stays open for ever.
+    if (action === "check_in" ? apptDay !== today : apptDay > today) {
       throw new AuthorizationError(
         "QUEUE_WRONG_DAY",
-        "Check-in and no-show are only allowed on the appointment's IST date.",
+        "Check-in is only allowed on the visit date, and no-show not before it.",
         400,
       );
     }
@@ -778,7 +781,8 @@ export async function transitionQueueAppointment(
       }
     }
     if (action === "complete") {
-      completedAt = new Date();
+      // Marked on a later day: the visit itself ended back then.
+      completedAt = apptDay < today ? appointment.endsAt : new Date();
     }
 
     const updated = await tx.appointment.update({

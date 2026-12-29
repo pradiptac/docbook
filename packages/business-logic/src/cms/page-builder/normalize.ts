@@ -122,7 +122,7 @@ export function fieldDefault(f: FieldDef): FieldValue {
     case "url":
       return "";
     case "list":
-      return [];
+      return f.starter ? normalizeField(f, f.starter) : [];
     case "data":
       return f.multiple ? ([] as unknown as FieldValue) : "";
   }
@@ -150,6 +150,7 @@ export function normalizeField(f: FieldDef, v: unknown): FieldValue {
     case "url":
       return safeHref(v);
     case "list": {
+      if (v === undefined && f.starter) return fieldDefault(f);
       if (!Array.isArray(v)) return [];
       return v.slice(0, f.max).filter(isObj).map((item) => {
         const out: Record<string, unknown> = { _id: str(item._id, 40) || newId("i") };

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Pause, Play } from "lucide-react";
 import { useT } from "@/components/i18n/locale-provider";
 import { cn } from "@/lib/utils";
+import { HeroObjects, type HeroObject } from "./hero-objects";
 
 type Photo = { url: string; alt: string; width: number; height: number; focalX?: number; focalY?: number };
 
@@ -15,7 +16,19 @@ const CLINIC_VIDEO = "/cms/hero-clinic.mp4";
  * same scene; phones, and photos without a video, get a slow drift. It stays
  * still with reduced motion or data saver, and the visitor can pause it.
  */
-export function HeroScene({ photo, video, motion, card }: { photo?: Photo; video?: string; motion: boolean; card: boolean }) {
+export function HeroScene({
+  photo,
+  video,
+  motion,
+  card,
+  objects,
+}: {
+  photo?: Photo;
+  video?: string;
+  motion: boolean;
+  card: boolean;
+  objects: HeroObject[];
+}) {
   const t = useT();
   const pic = photo ?? CLINIC;
   const src = video ?? (photo ? undefined : CLINIC_VIDEO);
@@ -80,6 +93,7 @@ export function HeroScene({ photo, video, motion, card }: { photo?: Photo; video
           />
         ) : null}
       </div>
+      <HeroObjects items={objects} move={allowed} paused={paused} />
       {card ? <BookedCard /> : null}
       {allowed ? (
         <button

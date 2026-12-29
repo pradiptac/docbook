@@ -176,7 +176,7 @@ export default function ConsultNowScreen() {
                 onChange={setOffer}
               />
             ) : null}
-            <Notice icon="shield-checkmark-outline">{t("consult.step2", { min: d.acceptTimeoutMin })}</Notice>
+            <Notice icon="shield-checkmark-outline">{t(choice?.feePaise === 0 ? "consult.step2Free" : "consult.step2", { min: d.acceptTimeoutMin })}</Notice>
             <ErrorText>{error}</ErrorText>
             {openId ? <Button label={t("consult.openIt")} variant="ghost" onPress={() => router.replace(`/consult/${openId}`)} /> : null}
             <Button

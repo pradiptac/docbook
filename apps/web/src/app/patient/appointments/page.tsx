@@ -11,11 +11,12 @@ import {
 } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { VisitStatusBadge } from "@/components/visits/visit-status-badge";
 import { AppointmentActions } from "./appointment-actions";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { QueuePosition } from "@/components/engagement/queue-position";
 import { formatIstDateTime } from "@/lib/format-ist";
+import { comingFirst, visitIsOver } from "@/lib/visit-time";
 
 const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 const istDay = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -42,7 +43,8 @@ async function Content() {
   }
 
   const rows = await listPatientAppointments(prisma, ctx.me.user.id);
-  const appointments = rows.map(toAppointmentDto);
+  const open = ["HELD", "PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"];
+  const appointments = comingFirst(rows.map(toAppointmentDto), (a) => open.includes(a.status));
   // What the patient may change on each upcoming visit (policy + refund).
   const changeable = appointments.filter((a) => ["HELD", "PENDING_CONFIRMATION", "CONFIRMED"].includes(a.status));
   const options = Object.fromEntries(
@@ -84,7 +86,7 @@ async function Content() {
                 </p>
                 <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   <span>{formatIst(a.startsAt)}</span>
-                  <StatusBadge status={a.status} />
+                  <VisitStatusBadge status={a.status} over={visitIsOver(a)} />
                   {a.modality === "TELEMEDICINE" ? <span>Video</span> : null}
                   {a.modality === "HOME_VISIT" ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-hue-peach-soft px-2 py-0.5 text-xs font-medium text-hue-peach">
@@ -124,9 +126,10 @@ async function Content() {
                 doctorName={a.doctor.displayName ?? a.doctor.slug}
                 startsAt={a.startsAt}
                 today={todayIst()}
+                over={visitIsOver(a)}
                 options={options[a.id] ?? null}
               />
-              {["CONFIRMED", "CHECKED_IN", "HELD"].includes(a.status) ? (
+              {["CONFIRMED", "CHECKED_IN", "HELD"].includes(a.status) && !visitIsOver(a) ? (
                 <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
                   <Link href={`/patient/check-in/${a.id}`} className="uv-btn-secondary h-9 text-sm">
                     {t("engage.ciOpen")}

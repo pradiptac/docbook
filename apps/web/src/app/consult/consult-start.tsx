@@ -290,7 +290,7 @@ export function ConsultStart({
           )}
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="size-3.5 text-brand" aria-hidden />
-            {t("consult.step2", { min: timeoutMin })}
+            {t(choice?.feePaise === 0 ? "consult.step2Free" : "consult.step2", { min: timeoutMin })}
           </span>
         </div>
         {error ? (

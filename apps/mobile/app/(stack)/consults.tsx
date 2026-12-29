@@ -36,7 +36,7 @@ export default function ConsultsScreen() {
               key={r.id}
               icon="chatbubbles-outline"
               title={r.doctorName ? `${r.topic} · ${r.doctorName}` : r.topic}
-              subtitle={`${t(STATUS_KEY[r.status])} · ${formatIstShort(r.createdAt)} · ${r.feePaise > 0 ? rupees(r.feePaise) : "Free"}`}
+              subtitle={`${t(r.feePaise === 0 && r.status === "EXPIRED" ? "consult.statusExpiredFree" : STATUS_KEY[r.status])} · ${formatIstShort(r.createdAt)} · ${r.feePaise > 0 ? rupees(r.feePaise) : "Free"}`}
               badge={r.unread || undefined}
               onPress={() => router.push(`/consult/${r.id}`)}
             />

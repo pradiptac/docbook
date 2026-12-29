@@ -235,4 +235,16 @@ describe("applyHomePhotos", () => {
       expect(applyHomePhotos(doc)).toBe(doc);
     }
   });
+
+  it("gives a hero saved before the moving icons the starter ones, and keeps an emptied list empty", () => {
+    const names = (doc: ReturnType<typeof normalizeDoc>) =>
+      (doc.sections[0]!.props.sceneObjects as Array<{ object: string; image: unknown }>).map((o) => o.object);
+    const doc = homeDoc();
+    expect(names(doc)).toEqual(["heart", "lungs", "stethoscope", "pills"]);
+    const hero = doc.sections[0]!;
+    const { sceneObjects: _gone, ...older } = hero.props;
+    expect(names(normalizeDoc({ ...doc, sections: [{ ...hero, props: older }] }))).toEqual(["heart", "lungs", "stethoscope", "pills"]);
+    expect(names(normalizeDoc({ ...doc, sections: [{ ...hero, props: { ...older, sceneObjects: [] } }] }))).toEqual([]);
+    expect(names(normalizeDoc({ ...doc, sections: [{ ...hero, props: { ...older, sceneObjects: [{ object: "../x" }] } }] }))).toEqual(["heart"]);
+  });
 });

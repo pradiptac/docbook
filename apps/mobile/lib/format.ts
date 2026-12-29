@@ -110,14 +110,16 @@ export function dayChipLabel(ymd: string) {
 }
 
 /** Friendly status label for an appointment status code. */
-export function statusLabel(status: string) {
+export function statusLabel(status: string, over = false) {
+  if (over && ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"].includes(status)) return "Not marked by the clinic yet";
+  if (over && ["HELD", "PENDING_CONFIRMATION"].includes(status)) return "Expired";
   const map: Record<string, string> = {
     HELD: "Awaiting payment",
     PENDING_CONFIRMATION: "Awaiting confirmation",
     CONFIRMED: "Confirmed",
     CHECKED_IN: "Checked in",
     IN_CONSULTATION: "With the doctor",
-    COMPLETED: "Completed",
+    COMPLETED: "Attended",
     CANCELLED: "Cancelled",
     NO_SHOW: "Missed",
     EXPIRED: "Expired",
@@ -128,4 +130,9 @@ export function statusLabel(status: string) {
 /** IST calendar date (YYYY-MM-DD) of an instant. */
 export function istYmdOf(iso: string) {
   return ymdFmt.format(new Date(iso));
+}
+
+/** True one hour after the visit's planned end, even if nobody marked it as done. */
+export function visitIsOver(v: { endsAt: string }, now = Date.now()): boolean {
+  return new Date(v.endsAt).getTime() + 3_600_000 <= now;
 }
