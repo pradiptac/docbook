@@ -24,6 +24,7 @@ import { useT } from "@/components/i18n/locale-provider";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { signOutAction } from "@/app/patient/actions";
 import { cn } from "@/lib/utils";
+import { AdminSearch } from "@/components/admin/admin-search";
 import { NavGroups } from "./side-nav";
 import { AppStoreButtons } from "@/components/marketing/store-buttons";
 import { NotificationBell } from "@/components/engagement/notification-bell";
@@ -95,6 +96,7 @@ export function SiteHeaderBar({
           size="sm"
         />
 
+        {area === "admin" && user ? <AdminSearch features={navFeatures ?? []} /> : null}
         {variant === "app" && area && area !== "admin" ? (
           <form
             action="/search"

@@ -1794,6 +1794,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/search",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: records matching `q`, or without `q` the parts inside admin pages, for the Ctrl+K search."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/seo-pages",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
