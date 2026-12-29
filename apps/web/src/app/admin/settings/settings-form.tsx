@@ -114,13 +114,13 @@ function SettingChips({ value, choices, onChange }: { value: string; choices: st
 }
 
 /** A label around one input, or a named group around several. */
-function FieldBox({ group, children }: { group?: string; children: ReactNode }) {
+function FieldBox({ id, group, children }: { id: string; group?: string; children: ReactNode }) {
   return group ? (
-    <div role="group" aria-label={group} className="flex flex-col gap-1.5">
+    <div id={id} role="group" aria-label={group} className="flex flex-col gap-1.5">
       {children}
     </div>
   ) : (
-    <label className="flex flex-col gap-1.5">{children}</label>
+    <label id={id} className="flex flex-col gap-1.5">{children}</label>
   );
 }
 
@@ -255,7 +255,7 @@ export function SettingsForm({
       ))}
       <div className="flex flex-col gap-4">
         {editableFields.map((f) => (
-          <FieldBox key={f.key} group={choices?.[f.key] ? (SETTINGS_FIELD_LABELS[f.key] ?? f.key) : undefined}>
+          <FieldBox key={f.key} id={`setting-${f.key}`} group={choices?.[f.key] ? (SETTINGS_FIELD_LABELS[f.key] ?? f.key) : undefined}>
             <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
               {SETTINGS_FIELD_LABELS[f.key] ?? f.key}
               <SourceBadge source={f.source} />

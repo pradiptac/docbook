@@ -2433,3 +2433,10 @@ html[data-simple] .uv-app-shell :focus-visible {
   to { opacity: 1; transform: none; }
 }
 [data-theme="docbook-dark"] .cms-scene { filter: brightness(0.62) saturate(0.95); }
+
+/* The part of an admin page that the Ctrl+K search has just opened. */
+.db-found {
+  border-radius: 0.75rem;
+  outline: 2px solid var(--primary);
+  outline-offset: 8px;
+}

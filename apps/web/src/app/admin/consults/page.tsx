@@ -20,7 +20,7 @@ const LABEL: Record<string, string> = {
   CANCELLED: "Cancelled",
 };
 
-async function Content({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+async function Content({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/admin/consults");
   try {
@@ -120,12 +120,12 @@ async function Content({ searchParams }: { searchParams: Promise<{ status?: stri
         </table>
       </div>
 
-      <PriceEditor initial={prices.specialities} defaultFeePaise={c.defaultFeePaise} />
+      <PriceEditor key={sp.q ?? ""} search={typeof sp.q === "string" ? sp.q.slice(0, 80) : ""} initial={prices.specialities} defaultFeePaise={c.defaultFeePaise} />
     </div>
   );
 }
 
-export default function AdminConsultsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default function AdminConsultsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   return (
     <Suspense fallback={<p className="text-muted-foreground">Loading consults…</p>}>
       <Content searchParams={searchParams} />
