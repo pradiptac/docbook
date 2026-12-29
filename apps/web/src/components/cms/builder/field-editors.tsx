@@ -441,8 +441,10 @@ export function DataPicker({ def, value, onChange }: { def: Extract<FieldDef, { 
   );
 }
 
-function itemTitle(item: Record<string, unknown>, key: string, locale: Locale): string {
-  const v = item[key];
+function itemTitle(item: Record<string, unknown>, def: Extract<FieldDef, { kind: "list" }>, locale: Locale): string {
+  const v = item[def.titleKey];
+  const field = def.fields.find((f) => f.key === def.titleKey);
+  if (field?.kind === "select") return field.options.find((o) => o.value === v)?.label ?? "";
   if (typeof v === "string") return v;
   if (typeof v === "number") return String(v);
   const l = asLocalized(v);
@@ -468,11 +470,12 @@ function ListField({ def, value, onChange, ctx }: { def: Extract<FieldDef, { kin
   return (
     <div>
       <FieldLabel hint={`${list.length}/${def.max}`}>{def.label}</FieldLabel>
+      {def.help ? <p className="mb-1.5 text-[11px] text-neutral-500">{def.help}</p> : null}
       <ul className="flex flex-col gap-1.5">
         {list.map((item, i) => {
           const id = (item._id as string) ?? String(i);
           const open = openId === id;
-          const title = itemTitle(item, def.titleKey, ctx.locale) || `${def.itemLabel} ${i + 1}`;
+          const title = itemTitle(item, def, ctx.locale) || `${def.itemLabel} ${i + 1}`;
           return (
             <li key={id} className={cn("rounded-xl border bg-white", open ? "border-teal-500/50 shadow-sm" : "border-neutral-200")}>
               <div className="flex items-center gap-1 p-1.5">

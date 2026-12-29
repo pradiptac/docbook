@@ -1538,6 +1538,9 @@ export type MessageTree = {
     prefAnnouncements: string;
     vxTileHint: string;
     vcReschedule: string;
+    visitAttended: string;
+    visitMissed: string;
+    visitNotMarked: string;
     vcCancel: string;
     vcKeep: string;
     vcPickTime: string;
@@ -1596,6 +1599,7 @@ export type MessageTree = {
     pickSpeciality: string;
     step1: string;
     step2: string;
+    step2Free: string;
     step3: string;
     step4: string;
     startTitle: string;
@@ -1615,11 +1619,14 @@ export type MessageTree = {
     waitingTitle: string;
     waitingBody: string;
     refundBy: string;
+    closesBy: string;
     cancel: string;
+    cancelFree: string;
     pendingPayment: string;
     completePayment: string;
     expiredTitle: string;
     expiredBody: string;
+    expiredFree: string;
     cancelledTitle: string;
     tryAgain: string;
     withDoctor: string;
@@ -1643,6 +1650,7 @@ export type MessageTree = {
     statusActive: string;
     statusCompleted: string;
     statusExpired: string;
+    statusExpiredFree: string;
     statusCancelled: string;
     statusPending: string;
     noConsults: string;
@@ -4709,6 +4717,9 @@ export const en: MessageTree = {
     prefAnnouncements: "News from my clinics",
     vxTileHint: "Child vaccine schedule",
     vcReschedule: "Reschedule",
+    visitAttended: "Attended",
+    visitMissed: "Missed",
+    visitNotMarked: "Not marked by the clinic yet",
     vcCancel: "Cancel visit",
     vcKeep: "Keep visit",
     vcPickTime: "Pick a new time",
@@ -4767,6 +4778,7 @@ export const en: MessageTree = {
     pickSpeciality: "Or choose a speciality",
     step1: "Pick a concern and pay",
     step2: "A doctor joins within {min} minutes, or you get a full refund",
+    step2Free: "A doctor joins within {min} minutes. This consult is free",
     step3: "Chat, share photos and get your prescription",
     step4: "Free follow-up messages with the same doctor",
     startTitle: "Start your consult",
@@ -4786,11 +4798,14 @@ export const en: MessageTree = {
     waitingTitle: "Finding a doctor for you",
     waitingBody: "Online {speciality} doctors have been told. Add details below while you wait.",
     refundBy: "No doctor by {time}? You get a full refund automatically.",
+    closesBy: "No doctor by {time}? The request closes by itself. There is nothing to pay.",
     cancel: "Cancel and refund",
+    cancelFree: "Cancel request",
     pendingPayment: "Waiting for your payment",
     completePayment: "Complete payment",
     expiredTitle: "Sorry, no doctor was free in time",
     expiredBody: "We've refunded you in full. Please try again shortly, or book a visit.",
+    expiredFree: "Your request is closed. Please try again shortly, or book a visit.",
     cancelledTitle: "Consult cancelled",
     tryAgain: "Start a new consult",
     withDoctor: "Consult with {name}",
@@ -4814,6 +4829,7 @@ export const en: MessageTree = {
     statusActive: "In progress",
     statusCompleted: "Completed",
     statusExpired: "Refunded",
+    statusExpiredFree: "No doctor joined",
     statusCancelled: "Cancelled",
     statusPending: "Payment pending",
     noConsults: "No consults yet.",

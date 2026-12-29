@@ -67,6 +67,7 @@ import { WeekCard } from "@/components/engagement/week-view";
 import { DailyTipCard } from "@/components/engagement/daily-tip-card";
 import { CheckinHomeCard } from "@/components/checkin/checkin-home-card";
 import { HUE_TILE, hueAt, type Hue } from "@/lib/hues";
+import { visitIsOver } from "@/lib/visit-time";
 
 /** Quick-link tile: icon tile beside the label and hint. */
 const TILE_ROW = "uv-tile flex-row items-center gap-3";
@@ -137,7 +138,7 @@ async function PatientHomeContent() {
 
   const upcoming = (await listPatientAppointments(prisma, ctx.me.user.id))
     .map(toAppointmentDto)
-    .filter((a) => a.status === "CONFIRMED" || a.status === "HELD")
+    .filter((a) => (a.status === "CONFIRMED" || a.status === "HELD") && !visitIsOver(a))
     .slice(0, 3);
 
   // Health overview from the patient's own latest readings; no reading, no tile.

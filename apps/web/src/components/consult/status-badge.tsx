@@ -11,13 +11,13 @@ const STYLE: Record<string, { key: string; cls: string }> = {
   CANCELLED: { key: "consult.statusCancelled", cls: "bg-muted text-muted-foreground" },
 };
 
-export function ConsultStatusBadge({ status }: { status: string }) {
+export function ConsultStatusBadge({ status, free = false }: { status: string; /** Nothing was paid, so nothing was refunded. */ free?: boolean }) {
   const t = useT();
   const s = STYLE[status] ?? STYLE.CANCELLED!;
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${s.cls}`}>
       {status === "ACTIVE" ? <span className="size-1.5 animate-pulse rounded-full bg-current motion-reduce:animate-none" aria-hidden /> : null}
-      {t(s.key as Parameters<typeof t>[0])}
+      {t((free && status === "EXPIRED" ? "consult.statusExpiredFree" : s.key) as Parameters<typeof t>[0])}
     </span>
   );
 }

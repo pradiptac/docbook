@@ -99,7 +99,7 @@ export default function ConsultRoomScreen() {
           {r ? (
             <>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <Pill label={t(STATUS_KEY[r.status])} tone={r.status === "ACTIVE" ? "mint" : r.status === "QUEUED" || r.status === "PENDING_PAYMENT" ? "amber" : "grey"} />
+                <Pill label={t(r.feePaise === 0 && r.status === "EXPIRED" ? "consult.statusExpiredFree" : STATUS_KEY[r.status])} tone={r.status === "ACTIVE" ? "mint" : r.status === "QUEUED" || r.status === "PENDING_PAYMENT" ? "amber" : "grey"} />
                 <Muted>
                   {r.topic} · {r.feePaise > 0 ? rupees(r.feePaise) : "Free"}
                 </Muted>
@@ -119,8 +119,8 @@ export default function ConsultRoomScreen() {
                 <Panel style={{ gap: 6 }}>
                   <Text style={{ color: colors.ink, fontWeight: "700", fontSize: 16 }}>{t("consult.waitingTitle")}</Text>
                   <Muted>{t("consult.waitingBody", { speciality: r.speciality.name })}</Muted>
-                  {r.expiresAt ? <Text style={{ color: colors.primary, fontSize: 13 }}>{t("consult.refundBy", { time: formatIstTime(r.expiresAt) })}</Text> : null}
-                  {r.canCancel ? <Button variant="ghost" label={t("consult.cancel")} loading={busy === "cancel"} onPress={() => void run("cancel", () => api.cancelConsult(id))} /> : null}
+                  {r.expiresAt ? <Text style={{ color: colors.primary, fontSize: 13 }}>{t(r.feePaise === 0 ? "consult.closesBy" : "consult.refundBy", { time: formatIstTime(r.expiresAt) })}</Text> : null}
+                  {r.canCancel ? <Button variant="ghost" label={t(r.feePaise === 0 ? "consult.cancelFree" : "consult.cancel")} loading={busy === "cancel"} onPress={() => void run("cancel", () => api.cancelConsult(id))} /> : null}
                 </Panel>
               ) : null}
 
@@ -129,7 +129,7 @@ export default function ConsultRoomScreen() {
                   <Text style={{ color: colors.ink, fontWeight: "700", fontSize: 16 }}>
                     {r.status === "EXPIRED" ? t("consult.expiredTitle") : t("consult.cancelledTitle")}
                   </Text>
-                  {r.status === "EXPIRED" ? <Muted>{t("consult.expiredBody")}</Muted> : null}
+                  {r.status === "EXPIRED" ? <Muted>{t(r.feePaise === 0 ? "consult.expiredFree" : "consult.expiredBody")}</Muted> : null}
                   {r.payment?.refundedPaise ? <Text style={{ color: colors.primary }}>Refund of {rupees(r.payment.refundedPaise)} started.</Text> : null}
                   {r.role === "patient" ? <Button label={t("consult.tryAgain")} onPress={() => router.replace("/consult")} /> : null}
                 </Panel>

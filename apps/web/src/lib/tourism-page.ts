@@ -6,13 +6,14 @@ import { getCurrentUserContext } from "@/lib/session";
 
 /**
  * Signed-in person on a medical tourism page. The switch comes first, so a
- * closed page looks like a missing one to everybody.
+ * closed page looks like a missing one to everybody. `signedOut` is where a
+ * visitor goes instead of the sign-in form.
  */
-export async function requireTourismUser(path: string) {
+export async function requireTourismUser(path: string, signedOut = `/login?next=${encodeURIComponent(path)}`) {
   await connection();
   if (!(await getTourismConfig(prisma)).enabled) notFound();
   const ctx = await getCurrentUserContext();
-  if (!ctx) redirect(`/login?next=${encodeURIComponent(path)}`);
+  if (!ctx) redirect(signedOut);
   return ctx;
 }
 

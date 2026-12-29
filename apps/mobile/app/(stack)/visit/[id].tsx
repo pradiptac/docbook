@@ -27,7 +27,7 @@ import {
   statusTone,
 } from "@/components/ui";
 import { api } from "@/lib/api";
-import { formatCalendarDate, formatIst, formatIstShort, istIsoDate, istYmdOf, rupees, statusLabel } from "@/lib/format";
+import { formatCalendarDate, formatIst, formatIstShort, istIsoDate, istYmdOf, rupees, statusLabel, visitIsOver } from "@/lib/format";
 import {
   appointmentNeedsPayment,
   isAwaitingPayment,
@@ -178,7 +178,7 @@ export default function VisitScreen() {
             <Panel>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Text style={{ flex: 1, fontSize: 19, fontWeight: "700", color: colors.ink }}>{doctorName}</Text>
-                <Pill label={statusLabel(appt.status)} tone={isAwaitingPayment(appt) ? "amber" : statusTone(appt.status)} />
+                <Pill label={statusLabel(appt.status, visitIsOver(appt))} tone={isAwaitingPayment(appt) ? "amber" : statusTone(appt.status)} />
               </View>
               {summary?.doctor.speciality ? <Muted>{summary.doctor.speciality}</Muted> : null}
               <Text style={{ color: colors.ink, fontSize: 16 }}>{formatIst(appt.startsAt)}</Text>
@@ -248,7 +248,7 @@ export default function VisitScreen() {
                     onPress={() => void run("video", () => joinVideoVisit(appt.id), "Could not join the video visit.")}
                   />
                 ) : null}
-                {CHECK_IN_OPEN.has(appt.status) ? (
+                {CHECK_IN_OPEN.has(appt.status) && !visitIsOver(appt) ? (
                   <Button label="Pre-visit check-in" variant="ghost" onPress={() => router.push(`/check-in/${appt.id}`)} />
                 ) : null}
               </View>

@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
+  getTourismConfig,
   cmsPagePublicPath,
   getDirectory,
   listPublicArticleSlugs,
@@ -19,6 +20,7 @@ function siteUrl() {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const base = siteUrl();
+  const tourism = await getTourismConfig(prisma).catch(() => ({ enabled: false }));
 
   // Plan K1: upcoming published health camps, talks and classes.
   const events = await prisma.healthEvent
@@ -66,6 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/search`, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/for-doctors`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/for-clinics`, changeFrequency: "monthly", priority: 0.6 },
+    ...(tourism.enabled ? [{ url: `${base}/for-travel-partners`, changeFrequency: "monthly" as const, priority: 0.5 }] : []),
     { url: `${base}/find-by-problem`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/check`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/consult`, changeFrequency: "daily", priority: 0.8 },

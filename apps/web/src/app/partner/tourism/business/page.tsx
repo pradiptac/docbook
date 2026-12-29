@@ -12,7 +12,8 @@ import { requireTourismUser } from "@/lib/tourism-page";
 export const metadata: Metadata = { title: "Your travel business" };
 
 async function Content() {
-  const ctx = await requireTourismUser("/partner/tourism/business");
+  // The public page says what this is, with sign-up and sign-in side by side.
+  const ctx = await requireTourismUser("/partner/tourism/business", "/for-travel-partners");
   const userId = ctx.me.user.id;
   const { t } = await getTranslator();
   // An admin signed in as them does not see their business or documents here.

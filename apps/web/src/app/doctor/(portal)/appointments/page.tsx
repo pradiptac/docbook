@@ -19,6 +19,8 @@ import { BookForPatient, type BookingPlace } from "@/components/appointments/boo
 import { getTranslator } from "@/lib/i18n/server-t";
 import { DoctorDayBar } from "@/components/engagement/doctor-day-bar";
 import { WaitStatsStrip } from "@/components/visits/wait-stats";
+import { UnmarkedVisitsPanel } from "@/components/appointments/unmarked-visits-panel";
+import { loadUnmarkedVisits } from "@/lib/unmarked-visits";
 import { AffectedVisitsPanel } from "@/components/visits/affected-visits-panel";
 import {
   QueueBoard,
@@ -76,6 +78,8 @@ async function Content({
     doctorProfileId: doctor.id,
     label: loc.name,
   }));
+
+  const unmarked = canQueue ? await loadUnmarkedVisits(prisma, { doctorProfileId: doctor.id }) : { rows: [], total: 0 };
 
   const affected = await listAffectedVisits(prisma, doctor.userId);
 
@@ -136,6 +140,8 @@ async function Content({
       <WaitStatsStrip scope={{ doctorProfileId: doctor.id }} />
 
       <AffectedVisitsPanel visits={affected} />
+
+      <UnmarkedVisitsPanel {...unmarked} />
 
       {canIntake ? <IntakePanel key={date} initial={intakeVisits} /> : null}
 

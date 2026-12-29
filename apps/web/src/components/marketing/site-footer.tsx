@@ -48,7 +48,10 @@ const COLUMNS: Array<{
   },
 ];
 
+const TRAVEL_PARTNERS = { href: "/for-travel-partners", label: "tourism.partner.title" } as const;
+
 export function SiteFooter({
+  travelPartners = false,
   platformName,
   tagline,
   logoUrl,
@@ -57,6 +60,8 @@ export function SiteFooter({
   appStoreUrl,
   androidApkUrl,
 }: {
+  /** Show the link for hotels, transport and other travel partners. */
+  travelPartners?: boolean;
   platformName?: string;
   /** Admin `general.tagline`; blank falls back to home.footerTagline. */
   tagline?: string | null;
@@ -104,7 +109,7 @@ export function SiteFooter({
               {t(col.title)}
             </p>
             <ul className="flex flex-col gap-2">
-              {col.links.map((link) => (
+              {(travelPartners && col.title === "home.footerProviders" ? [...col.links, TRAVEL_PARTNERS] : col.links).map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}

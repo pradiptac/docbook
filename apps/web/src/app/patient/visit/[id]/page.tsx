@@ -14,7 +14,6 @@ import { patientRxLocale } from "@/lib/rx-language";
 import { RxLanguagePicker } from "@/components/prescriptions/rx-language-picker";
 import { fmtDateTime } from "@/lib/status";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { RemindMeButton } from "@/components/engagement/remind-me-button";
 import { FeelingCheck } from "@/components/engagement/feeling-check";
 import { ThankYouCard } from "@/components/thanks/thank-you-card";
@@ -28,6 +27,8 @@ import { HandoutList } from "@/components/handouts/handout-list";
 import { ReadAloud } from "@/components/accessibility/read-aloud";
 import { listPatientHandouts, patientVisitVoice } from "@docbook/business-logic";
 import { VoiceMessageCard } from "@/components/handouts/voice-message-card";
+import { VisitStatusBadge } from "@/components/visits/visit-status-badge";
+import { visitIsOver } from "@/lib/visit-time";
 import { QueuePosition } from "@/components/engagement/queue-position";
 import { todayIstDateString } from "@docbook/business-logic";
 
@@ -76,6 +77,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
     : null;
   const visitCode = v?.prescription ? (await currentVerifyCodes(prisma, [v.prescription.id])).get(v.prescription.id) : undefined;
   const done = v.status === "COMPLETED";
+  const over = visitIsOver(v);
   // Plan E3: prescribed medicines the household already keeps at home.
   const atHome: Record<string, AlreadyHave> = v.prescription
     ? await alreadyHaveAtHome(prisma, ctx.me.user.id, v.prescription.items.map((i) => i.medicineName)).catch(() => ({}))
@@ -104,7 +106,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
             <h1 className="truncate font-heading text-2xl font-semibold tracking-tight">{v.doctor.name}</h1>
             {v.doctor.speciality ? <p className="text-sm text-muted-foreground">{v.doctor.speciality}</p> : null}
           </div>
-          <StatusBadge status={v.status} />
+          <VisitStatusBadge status={v.status} over={over} />
         </div>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
@@ -126,7 +128,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
         <QueuePosition appointmentId={v.id} variant="card" />
       ) : null}
 
-      {!done ? (
+      {!over && ["HELD", "PENDING_CONFIRMATION", "CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"].includes(v.status) ? (
         <div className="uv-panel flex flex-wrap items-center justify-between gap-3 p-4">
           <p className="text-sm text-muted-foreground">{t("engage.visitNotDone")}</p>
           <div className="flex flex-wrap gap-2">

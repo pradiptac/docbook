@@ -126,6 +126,7 @@ export async function visitSummary(db: PrismaClient, userId: string, appointment
     id: appt.id,
     status: appt.status,
     startsAt: appt.startsAt.toISOString(),
+    endsAt: appt.endsAt.toISOString(),
     patientName: appt.familyMember?.fullName ?? null,
     place: appt.clinicBranch ?? appt.practiceLocation ?? null,
     doctor: {

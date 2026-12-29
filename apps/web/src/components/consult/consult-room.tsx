@@ -184,7 +184,7 @@ export function ConsultRoom({ consultId, initial }: { consultId: string; initial
             {room.topic} · {room.speciality.name} · {inr(room.feePaise)}
           </p>
         </div>
-        <ConsultStatusBadge status={room.status} />
+        <ConsultStatusBadge status={room.status} free={room.feePaise === 0} />
         {room.status === "ACTIVE" && isDoctor ? (
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void startCall("audio")} disabled={busy !== null} className="uv-btn-secondary h-9 gap-1.5 px-3 text-sm">
@@ -328,6 +328,8 @@ function Attachment({ file }: { file: NonNullable<Message["file"]> }) {
 
 function StateBanner({ room, busy, onCancel }: { room: Room; busy: string | null; onCancel: () => void }) {
   const t = useT();
+  // A free consult has nothing to refund, so it must not promise one.
+  const free = room.feePaise === 0;
   if (room.status === "PENDING_PAYMENT" && room.role === "patient") {
     return (
       <div className="uv-panel flex flex-wrap items-center gap-3 p-4">
@@ -360,14 +362,14 @@ function StateBanner({ room, busy, onCancel }: { room: Room; busy: string | null
             {room.expiresAt ? (
               <p className="inline-flex items-center gap-1.5 text-xs text-brand">
                 <ShieldCheck className="size-3.5" aria-hidden />
-                {t("consult.refundBy", { time: istTime(room.expiresAt) })}
+                {t(free ? "consult.closesBy" : "consult.refundBy", { time: istTime(room.expiresAt) })}
               </p>
             ) : null}
           </div>
         </div>
         {room.canCancel ? (
           <button type="button" onClick={onCancel} disabled={busy !== null} className="uv-btn-secondary h-9 px-4 text-sm">
-            {t("consult.cancel")}
+            {t(free ? "consult.cancelFree" : "consult.cancel")}
           </button>
         ) : null}
       </div>
@@ -380,7 +382,7 @@ function StateBanner({ room, busy, onCancel }: { room: Room; busy: string | null
         <XCircle className="size-6 text-muted-foreground" aria-hidden />
         <div className="flex flex-1 flex-col gap-0.5">
           <p className="font-semibold">{room.status === "EXPIRED" ? t("consult.expiredTitle") : t("consult.cancelledTitle")}</p>
-          {room.status === "EXPIRED" ? <p className="text-sm text-muted-foreground">{t("consult.expiredBody")}</p> : null}
+          {room.status === "EXPIRED" ? <p className="text-sm text-muted-foreground">{t(free ? "consult.expiredFree" : "consult.expiredBody")}</p> : null}
           {refunded > 0 ? <p className="text-xs text-brand">Refund of {inr(refunded)} started.</p> : null}
         </div>
         {room.role === "patient" ? (

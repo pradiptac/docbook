@@ -89,8 +89,8 @@ export function publicRouteFor(pathname: string, search?: URLSearchParams | null
   if (pathname === "/lab-tests" || pathname === "/lab-tests/") return { kind: "labsIndex" };
   // Health checkups are lab packages: the page exists only while labs are on.
   if (pathname === "/health-checkups" || pathname === "/health-checkups/") return { kind: "labsIndex" };
-  // Medical tourism: signed-in pages that exist only while it is switched on.
-  if (/^\/(patient\/medical-tourism|coordinator\/tourism|partner\/tourism|admin\/travel-partners|doctor\/shared-records|(doctor|clinic)\/travel-requests)(\/|$)/.test(pathname)) return { kind: "tourism" };
+  // Medical tourism: pages that exist only while it is switched on.
+  if (/^\/(for-travel-partners|patient\/medical-tourism|coordinator\/tourism|partner\/tourism|admin\/travel-partners|doctor\/shared-records|(doctor|clinic)\/travel-requests)(\/|$)/.test(pathname)) return { kind: "tourism" };
   let m = ONE.exec(pathname);
   if (m) {
     const section = m[1] as keyof typeof ONE_KIND;
