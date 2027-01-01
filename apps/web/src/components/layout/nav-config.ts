@@ -97,7 +97,7 @@ import {
 export type NavArea = "doctor" | "clinic" | "admin" | "patient" | "coordinator" | "partner";
 
 /** Nav entries behind an admin on/off setting. */
-export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "reach" | "labPortal" | "simple" | "tourism" | "tourismDesk" | "tourismRecords" | "tourismRequests" | "tourismPartner" | "tourismBusiness";
+export type NavFeature = "carePlans" | "referrals" | "labs" | "wellness" | "activity" | "reach" | "labPortal" | "simple" | "tourism" | "tourismDesk" | "tourismRecords" | "tourismRequests" | "tourismPartner" | "tourismBusiness";
 
 /** Plan H1: the short patient menu in Simple mode, in this order, as one open list. */
 const SIMPLE_PATIENT_HREFS = [
@@ -435,6 +435,7 @@ export const PATIENT_NAV: NavGroup[] = [
       { href: "/patient/sugar", label: "Steady sugar", labelKey: "engage.sgTitle", icon: Droplet },
       { href: "/patient/joints", label: "Easy joints", labelKey: "engage.jtTitle", icon: Bone },
       { href: "/patient/diary", label: "Health diary", icon: NotebookPen },
+      { href: "/patient/activity", label: "Activity", labelKey: "activity.title", icon: Footprints, feature: "activity" },
       { href: "/patient/goals", label: "Health goals", icon: Target },
       { href: "/patient/challenges", label: "Health challenges", icon: TrophyIcon },
       { href: "/patient/checkups", label: "Yearly check-ups", icon: CalendarCheckIcon },

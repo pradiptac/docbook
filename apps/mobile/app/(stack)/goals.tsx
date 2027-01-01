@@ -26,7 +26,7 @@ const KIND: Record<
   GoalKind,
   {
     icon:
-      "barbell-outline" | "heart-outline" | "water-outline" | "journal-outline";
+      "barbell-outline" | "heart-outline" | "water-outline" | "journal-outline" | "footsteps-outline" | "timer-outline";
     hue: Hue;
   }
 > = {
@@ -34,6 +34,8 @@ const KIND: Record<
   bp: { icon: "heart-outline", hue: "rose" },
   sugar: { icon: "water-outline", hue: "sky" },
   diary: { icon: "journal-outline", hue: "mint" },
+  steps: { icon: "footsteps-outline", hue: "teal" },
+  active: { icon: "timer-outline", hue: "peach" },
 };
 
 /** Patient: health goals with weekly progress and a streak. */
@@ -94,6 +96,8 @@ export default function GoalsScreen() {
     bp: "Top number, e.g. 130",
     sugar: "Fasting sugar, e.g. 110",
     diary: "Days a week, 1 to 7",
+    steps: "Steps a day, e.g. 5000",
+    active: "Active minutes a week, e.g. 90",
   };
 
   return (

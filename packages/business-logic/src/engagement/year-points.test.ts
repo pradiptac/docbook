@@ -49,6 +49,7 @@ describe("care points", () => {
       feedback: 5,
       reading: 2,
       diary: 2,
+      activity: 2,
       vaccine: 10,
       programme: 30,
       quiz: 5,

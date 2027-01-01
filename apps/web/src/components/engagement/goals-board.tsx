@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import {
   Droplet,
   Flame,
+  Footprints,
   HeartPulse,
   NotebookPen,
   Plus,
   Scale,
   Target,
+  Timer,
   Trophy,
 } from "lucide-react";
 import type { GoalDto, GoalKind, GoalsView } from "@docbook/business-logic";
@@ -39,9 +41,19 @@ const META: Record<
     tone: "bg-hue-lavender-soft text-hue-lavender",
     bar: "bg-hue-lavender",
   },
+  steps: {
+    icon: Footprints,
+    tone: "bg-hue-teal-soft text-hue-teal",
+    bar: "bg-hue-teal",
+  },
+  active: {
+    icon: Timer,
+    tone: "bg-hue-peach-soft text-hue-peach",
+    bar: "bg-hue-peach",
+  },
 };
 
-function GoalCard({
+export function GoalCard({
   g,
   onEnd,
   busy,
@@ -140,6 +152,8 @@ export function GoalsBoard({ view }: { view: GoalsView }) {
     dia: "80",
     sugar: "110",
     days: "5",
+    steps: "5000",
+    active: "90",
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -155,7 +169,9 @@ export function GoalsBoard({ view }: { view: GoalsView }) {
           ? { kind, target: f.sys, target2: f.dia }
           : kind === "sugar"
             ? { kind, target: f.sugar }
-            : { kind, target: f.days };
+            : kind === "steps" || kind === "active"
+              ? { kind, target: f[kind] }
+              : { kind, target: f.days };
     const res = await fetch("/api/v1/me/goals", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -282,6 +298,17 @@ export function GoalsBoard({ view }: { view: GoalsView }) {
                 >
                   {[100, 110, 120, 130, 140].map((v) => (
                     <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+            ) : kind === "steps" || kind === "active" ? (
+              <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                {kind === "steps" ? "Steps a day" : "Minutes a week"}
+                <select value={f[kind]} onChange={(e) => setF({ ...f, [kind]: e.target.value })} className={field}>
+                  {(kind === "steps" ? [3000, 4000, 5000, 6000, 7500, 8000, 10000] : [30, 60, 90, 120, 150, 200, 300]).map((v) => (
+                    <option key={v} value={v}>
+                      {v.toLocaleString("en-IN")}
+                    </option>
                   ))}
                 </select>
               </label>

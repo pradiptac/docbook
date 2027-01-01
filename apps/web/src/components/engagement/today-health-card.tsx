@@ -13,6 +13,8 @@ const BAR: Record<string, string> = {
   bp: "bg-hue-rose",
   sugar: "bg-hue-amber",
   diary: "bg-hue-lavender",
+  steps: "bg-hue-teal",
+  active: "bg-hue-peach",
 };
 
 /** Home card: today's diary nudge with the streak, and progress on up to two goals. */

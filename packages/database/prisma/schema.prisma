@@ -19,24 +19,24 @@ model SchemaMeta {
 // --- Better Auth ---
 
 model User {
-  id              String    @id
-  name            String
-  email           String
-  emailVerified   Boolean   @default(false)
-  image           String?
+  id                  String    @id
+  name                String
+  email               String
+  emailVerified       Boolean   @default(false)
+  image               String?
   /// Private store key of a photo the person uploaded themselves; `image` then points at /api/v1/me/photo.
-  imageObjectKey  String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  phone           String?
+  imageObjectKey      String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  phone               String?
   /// Set when the phone was proven by OTP; only then can OTP sign-in reach this account.
-  phoneVerifiedAt DateTime?
+  phoneVerifiedAt     DateTime?
   /// UI locale preference (en, hi, ta, …). Cookie used when signed out.
-  preferredLocale String?
+  preferredLocale     String?
   /// Colour theme id (docbook-teal, calm-blue, …); shared by web and mobile. Null = default.
   preferredColorTheme String?
-  sessions        Session[]
-  accounts        Account[]
+  sessions            Session[]
+  accounts            Account[]
 
   roles                   UserRole[]
   patientProfile          PatientProfile?
@@ -68,6 +68,8 @@ model User {
   followUps               FollowUp[]
   healthRecords           HealthRecord[]
   vitalReadings           VitalReading[]
+  activityDays            ActivityDay[]
+  activitySessions        ActivitySession[]
   medicineReminders       MedicineReminder[]
   instantConsults         InstantConsult[]
   healthQuestions         HealthQuestion[]
@@ -252,6 +254,8 @@ model PatientFamilyMember {
   instantConsults    InstantConsult[]
   growthMeasurements GrowthMeasurement[]
   milestoneChecks    MilestoneCheck[]
+  activityDays       ActivityDay[]
+  activitySessions   ActivitySession[]
 
   @@index([patientProfileId])
   /// Partial unique for SELF is enforced in SQL migration
@@ -4478,13 +4482,60 @@ model HealthDiaryEntry {
   @@map("health_diary_entry")
 }
 
+/// Health tracker: one person's totals for one IST day. `personKey` is the
+/// family member's id, or the account's own id, so the day is unique per person.
+model ActivityDay {
+  id             String   @id @default(cuid())
+  userId         String
+  familyMemberId String?
+  personKey      String
+  date           DateTime @db.Date
+  steps          Int?
+  distanceM      Int?
+  calories       Int?
+  /// manual; phone sync adds more later
+  source         String   @default("manual")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyMember PatientFamilyMember? @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+
+  @@unique([personKey, date])
+  @@index([userId, date])
+  @@map("activity_day")
+}
+
+/// Health tracker: one workout.
+model ActivitySession {
+  id             String   @id @default(cuid())
+  userId         String
+  familyMemberId String?
+  personKey      String
+  date           DateTime @db.Date
+  /// A name from Settings (activity.workout_types), kept as it was.
+  kind           String
+  minutes        Int
+  /// 1 easy, 2 medium, 3 hard
+  effort         Int
+  source         String   @default("manual")
+  createdAt      DateTime @default(now())
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyMember PatientFamilyMember? @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+
+  @@index([personKey, date])
+  @@index([userId, date])
+  @@map("activity_session")
+}
+
 /// A personal health goal (Plan D1). One active goal per kind.
 model HealthGoal {
   id         String    @id @default(cuid())
   userId     String
-  /// weight | bp | sugar | diary
+  /// weight | bp | sugar | diary | steps | active
   kind       String
-  /// weight kg, systolic mmHg, fasting sugar mg/dL, or diary days a week
+  /// weight kg, systolic mmHg, fasting sugar mg/dL, diary days a week, steps a day, or active minutes a week
   target     Float
   /// diastolic mmHg for bp
   target2    Float?

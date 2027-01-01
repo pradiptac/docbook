@@ -6369,6 +6369,55 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/me/activity",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Steps, workouts and readings for `?days=7|30|90`, for the account holder or `?member=`. 404 while the health tracker is off."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/activity",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Save a day's totals: `{ date, steps?, distanceKm?, calories?, member? }`. Replaces that day."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/activity",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Remove a day's totals: `?date=&member=`."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/activity/sessions",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Add a workout: `{ date, kind, minutes, effort: 1|2|3, member? }`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/activity/sessions/{id}",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Remove a workout."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/me/affected-visits",
     "area": "Me (signed-in user)",
     "access": "Signed-in session (DOCTOR, SUPER_ADMIN)",
@@ -7332,7 +7381,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "roles": [
       "PATIENT"
     ],
-    "summary": "Health goals with this week's progress and streak."
+    "summary": "Health goals with this week's progress and streak. `?activity=1` adds steps and active-minutes goals."
   },
   {
     "method": "POST",
@@ -7343,7 +7392,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "roles": [
       "PATIENT"
     ],
-    "summary": "Set a goal: `{ kind: weight|bp|sugar|diary, target, target2?, current? }`."
+    "summary": "Set a goal: `{ kind: weight|bp|sugar|diary|steps|active, target, target2?, current? }`."
   },
   {
     "method": "DELETE",

@@ -1942,7 +1942,31 @@ export function createApiClient(options: ApiClientOptions) {
     },
 
     async getGoals() {
-      return request<GoalsView>("/api/v1/me/goals");
+      return request<GoalsView>("/api/v1/me/goals?activity=1");
+    },
+
+    /** Health tracker. Answers 404 while an admin keeps it switched off. */
+    async getActivity(input: { days?: 7 | 30 | 90; member?: string | null } = {}) {
+      const q = new URLSearchParams({ days: String(input.days ?? 7), ...(input.member ? { member: input.member } : {}) });
+      return request<ActivityView>(`/api/v1/me/activity?${q.toString()}`);
+    },
+
+    async saveActivityDay(input: {
+      date: string;
+      steps?: string;
+      distanceKm?: string;
+      calories?: string;
+      member?: string | null;
+    }) {
+      return request<{ ok: true }>("/api/v1/me/activity", json("PUT", input));
+    },
+
+    async addWorkout(input: { date: string; kind: string; minutes: number; effort: number; member?: string | null }) {
+      return request<{ id: string }>("/api/v1/me/activity/sessions", json("POST", input));
+    },
+
+    async deleteWorkout(id: string) {
+      return request<{ ok: true }>(`/api/v1/me/activity/sessions/${enc(id)}`, json("DELETE"));
     },
 
     async createGoal(input: { kind: GoalKind; target: number; target2?: number | null; current?: number | null }) {
@@ -3096,7 +3120,31 @@ export type DiaryView = {
   symptoms: Array<{ key: string; label: string }>;
 };
 
-export type GoalKind = "weight" | "bp" | "sugar" | "diary";
+export type GoalKind = "weight" | "bp" | "sugar" | "diary" | "steps" | "active";
+
+export type ActivityPoint = {
+  date: string;
+  steps: number | null;
+  distanceKm: number | null;
+  calories: number | null;
+  minutes: number;
+};
+type ActivitySummary = { avgSteps: number | null; stepDays: number; totalMinutes: number; activeDays: number };
+export type ActivityView = {
+  days: number;
+  today: string;
+  member: string | null;
+  people: Array<{ id: string; name: string }>;
+  workoutTypes: string[];
+  todayPoint: ActivityPoint;
+  points: ActivityPoint[];
+  summary: ActivitySummary;
+  before: ActivitySummary;
+  sessions: Array<{ id: string; date: string; kind: string; minutes: number; effort: number }>;
+  readings: Array<{ type: string; date: string; value: number; value2: number | null }>;
+  saved: Array<{ date: string; steps: number | null; distanceKm: number | null; calories: number | null }>;
+  suggested: { steps: number; active: number } | null;
+};
 
 export type Goal = {
   id: string;
