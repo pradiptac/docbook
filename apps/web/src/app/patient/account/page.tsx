@@ -7,7 +7,7 @@ import { PatientPage as PageShell } from "@/components/layout/patient-page";
 import { signOutAction } from "../actions";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { getTranslator } from "@/lib/i18n/server-t";
-import { NameEditor } from "./name-editor";
+import { AccountIdentity } from "@/components/account/account-identity";
 import { prisma } from "@docbook/database";
 import { getSimpleMode } from "@docbook/business-logic";
 import { ColorThemePicker } from "@/components/theme/theme-switcher";
@@ -36,18 +36,10 @@ async function Content() {
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
           {t("patient.accountTitle")}
         </h1>
-        <p className="text-sm text-muted-foreground">{ctx.me.user.email}</p>
+        {ctx.me.user.emailIsPlaceholder ? null : <p className="text-sm text-muted-foreground">{ctx.me.user.email}</p>}
       </div>
 
-      <section className="uv-fade-up-delay uv-panel overflow-hidden p-1">
-        <div className="uv-list-row px-3">
-          <div className="min-w-0 flex-1">
-            <p className="uv-label text-muted-foreground">
-              {t("patient.name")}
-            </p>
-            <NameEditor initialName={ctx.me.user.name} />
-          </div>
-        </div>
+      <AccountIdentity me={ctx.me}>
         <div className="uv-list-row px-3">
           <div className="min-w-0 flex-1">
             <p className="uv-label text-muted-foreground">
@@ -75,7 +67,7 @@ async function Content() {
             </p>
           </div>
         </div>
-      </section>
+      </AccountIdentity>
 
       {ctx.roles.includes("PATIENT") ? (
         <SimpleModeSettings {...(await getSimpleMode(prisma, ctx.me.user.id).then((s) => ({ initialOn: s.on, by: s.by })).catch(() => ({ initialOn: false, by: null })))} />

@@ -427,6 +427,52 @@ export function createApiClient(options: ApiClientOptions) {
       );
     },
 
+    /** Before signing up: one code by email, another by SMS. `needed` says which ones to ask for. */
+    async requestSignUpCodes(input: { email: string; phone?: string }) {
+      return request<{ needed: { email: boolean; phone: boolean }; debugEmailCode?: string; debugPhoneCode?: string }>(
+        "/api/v1/auth/register/code",
+        json("POST", input),
+      );
+    },
+
+    async registerWithCodes(input: {
+      name: string;
+      email: string;
+      password: string;
+      phone?: string;
+      emailCode?: string;
+      phoneCode?: string;
+    }) {
+      return request<{ user: { id: string } }>("/api/v1/auth/register", json("POST", input));
+    },
+
+    /** Forgotten password. `login` is an email or a verified mobile number. */
+    async requestPasswordReset(login: string) {
+      return request<{ by: "email" | "phone"; debugCode?: string }>("/api/v1/auth/password-reset", json("POST", { login }));
+    },
+
+    async resetPassword(input: { login: string; code: string; password: string }) {
+      return request<{ ok: true }>("/api/v1/auth/password-reset", json("PUT", input));
+    },
+
+    /** Own photo; a doctor passes `doctor` to change the one patients see. */
+    async setMyPhoto(form: FormData, doctor = false) {
+      return request<unknown>(doctor ? "/api/v1/doctors/me/photo" : "/api/v1/me/photo", { method: "PUT", body: form });
+    },
+
+    async removeMyPhoto(doctor = false) {
+      return request<unknown>(doctor ? "/api/v1/doctors/me/photo" : "/api/v1/me/photo", { method: "DELETE" });
+    },
+
+    /** Code to prove the account's email or a mobile number, then the code back. */
+    async requestContactCode(kind: "email" | "phone", value: string) {
+      return request<{ email?: string; phone?: string; debugCode?: string }>(`/api/v1/me/${kind}`, json("POST", { [kind]: value }));
+    },
+
+    async confirmContact(kind: "email" | "phone", value: string, code: string) {
+      return request<unknown>(`/api/v1/me/${kind}`, json("PUT", { [kind]: value, code }));
+    },
+
     async requestOtp(input: {
       phone: string;
       purpose?: "login" | "register";

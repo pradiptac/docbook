@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useT } from "@/components/i18n/locale-provider";
 import { setRegisterPrefill } from "@/lib/register-prefill";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -15,6 +17,7 @@ import {
 
 export function LoginForm({ nextPath }: { nextPath?: string | null }) {
   const router = useRouter();
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -112,6 +115,9 @@ export function LoginForm({ nextPath }: { nextPath?: string | null }) {
           placeholder="••••••••"
         />
       </label>
+      <Link href="/forgot-password" className="-mt-2 self-end text-sm font-medium text-brand-ink underline-offset-4 hover:underline">
+        {t("auth.forgotPassword")}
+      </Link>
       {error ? (
         <p className={`${authErrorClass} db-shake`} role="alert">
           {error}

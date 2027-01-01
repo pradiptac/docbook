@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { requestPhoneOtp, takeRateLimitAsync } from "@docbook/business-logic";
+import { assertPhoneCanSignIn, requestPhoneOtp, takeRateLimitAsync } from "@docbook/business-logic";
 import { requestOtpSchema } from "@docbook/validation";
 import { jsonError } from "@/lib/api-auth";
 import { clientIpFromHeaders } from "@/lib/client-ip";
@@ -36,6 +36,8 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Unknown number: no SMS, and the app opens "create account" instead.
+    await assertPhoneCanSignIn(prisma, parsed.data.phone);
     const result = await requestPhoneOtp(prisma, parsed.data);
     return Response.json(result, { headers: { "cache-control": "no-store" } });
   } catch (error) {

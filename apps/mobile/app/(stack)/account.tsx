@@ -1,12 +1,11 @@
 import { router } from "expo-router";
-import { Text } from "react-native";
 import { useState } from "react";
 import { Button, ChipRow, ListRow, Muted, Panel, RowGroup, ScrollScreen, SectionTitle } from "@/components/ui";
 import { LOCALES, LOCALE_LABELS, useLocale, useT } from "@/lib/i18n/locale";
 import { useSession } from "@/lib/session";
 import { useSimpleMode } from "@/lib/simple-mode";
 import { ErrorText, ToggleRow } from "@/components/ui";
-import { colors } from "@/lib/theme";
+import { AccountIdentity } from "@/components/account-identity";
 import { ThemePicker } from "@/components/theme-picker";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -18,7 +17,7 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 export default function AccountScreen() {
-  const { me, roles, signOut } = useSession();
+  const { roles, signOut } = useSession();
   const { locale, setLocale } = useLocale();
   const t = useT();
   const [signingOut, setSigningOut] = useState(false);
@@ -27,9 +26,8 @@ export default function AccountScreen() {
 
   return (
     <ScrollScreen>
+      <AccountIdentity />
       <Panel>
-        <Text style={{ fontWeight: "700", fontSize: 18, color: colors.ink }}>{me?.user.name}</Text>
-        <Text style={{ color: colors.muted }}>{me?.user.email}</Text>
         <Muted>{roles.map((r) => ROLE_LABEL[r] ?? r).join(" · ")}</Muted>
         {roles.includes("PATIENT") ? <Muted>{t("common.patientsAlwaysFree")}</Muted> : null}
       </Panel>

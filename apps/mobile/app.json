@@ -3,7 +3,7 @@
     "name": "DoctorX",
     "slug": "docbook",
     "scheme": "docbook",
-    "version": "0.30.3",
+    "version": "0.31.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "in.docbook.app",
-      "versionCode": 39,
+      "versionCode": 40,
       "adaptiveIcon": {
         "backgroundColor": "#0f766e",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -55,6 +55,14 @@
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#e8f5f1"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DoctorX uses a photo you choose as your profile photo.",
+          "cameraPermission": "DoctorX uses the camera for video visits with your doctor.",
+          "microphonePermission": "DoctorX uses the microphone for video visits with your doctor."
         }
       ],
       "expo-sharing",

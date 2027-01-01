@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { clearRegisterPrefill } from "@/lib/register-prefill";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Gift, UserPlus } from "lucide-react";
+import { CalendarCheck, Gift, Mail, RotateCw, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import {
   clampIndianMobileInput,
   isValidIndianMobile,
@@ -19,6 +19,7 @@ export function RegisterForm({
   note,
   referralCode = null,
   prefillEmail = "",
+  prefillPhone = "",
   fromLogin = false,
   clearPrefill = false,
 }: {
@@ -27,6 +28,8 @@ export function RegisterForm({
   nextPath?: string | null;
   /** Email typed on the sign-in page that has no account yet. */
   prefillEmail?: string;
+  /** Mobile number typed on the sign-in page that has no account yet. */
+  prefillPhone?: string;
   /** Came here because sign-in found no account for that email. */
   fromLogin?: boolean;
   /** Friend's invite code from `?ref=`; claimed when the account is made. */
@@ -42,8 +45,15 @@ export function RegisterForm({
   const [step, setStep] = useState<Step>("name");
   const [name, setName] = useState("");
   const [email, setEmail] = useState(prefillEmail);
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(prefillPhone);
   const [password, setPassword] = useState("");
+  /** Codes the server sent: one to the email, a different one to the mobile. */
+  const [needed, setNeeded] = useState<{ email: boolean; phone: boolean }>({ email: false, phone: false });
+  const [codes, setCodes] = useState({ email: "", phone: "" });
+  const [debug, setDebug] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  /** What the current codes were sent to, so going back and forth does not send more. */
+  const [sentFor, setSentFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [prevStepIndex, setPrevStepIndex] = useState(0);
@@ -81,7 +91,43 @@ export function RegisterForm({
       return;
     }
     setError(null);
-    setStep("password");
+    if (sentFor === `${trimmedEmail}|${trimmedPhone}`) setStep("password");
+    else void sendCodes();
+  }
+
+  async function sendCodes(again = false) {
+    setError(null);
+    setNotice(null);
+    setPending(true);
+    try {
+      const to = { email: email.trim(), phone: phone.trim() };
+      const res = await fetch("/api/v1/auth/register/code", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: to.email, ...(to.phone ? { phone: to.phone } : {}) }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        code?: string;
+        message?: string;
+        needed?: { email: boolean; phone: boolean };
+        debugEmailCode?: string;
+        debugPhoneCode?: string;
+      } | null;
+      if (!res.ok || !body?.needed) {
+        setError(body?.code === "PHONE_TAKEN" ? t("auth.phoneTaken") : (body?.message ?? t("auth.registrationFailed")));
+        return;
+      }
+      setNeeded(body.needed);
+      setCodes({ email: "", phone: "" });
+      setDebug([body.debugEmailCode, body.debugPhoneCode].filter(Boolean).join(" · ") || null);
+      setSentFor(`${to.email}|${to.phone}`);
+      if (again) setNotice(t("auth.codesSentAgain"));
+      setStep("password");
+    } catch {
+      setError(t("auth.registrationFailed"));
+    } finally {
+      setPending(false);
+    }
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -106,6 +152,8 @@ export function RegisterForm({
           email: email.trim(),
           password,
           ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+          ...(needed.email ? { emailCode: codes.email } : {}),
+          ...(needed.phone ? { phoneCode: codes.phone } : {}),
           ...(referralCode ? { referralCode } : {}),
         }),
       });
@@ -143,7 +191,7 @@ export function RegisterForm({
           <span className="min-w-0">
             <span className="block font-medium text-foreground">New here? Let&apos;s create your account</span>
             <span className="block text-muted-foreground">
-              There is no account for <span className="font-medium break-all text-foreground">{prefillEmail}</span> yet.
+              There is no account for <span className="font-medium break-all text-foreground">{prefillEmail || prefillPhone}</span> yet.
               {forBooking ? " Your selected slot is kept, and booking continues right after." : " It takes about a minute."}
             </span>
           </span>
@@ -265,6 +313,7 @@ export function RegisterForm({
             type="button"
             className="uv-btn-primary mt-1 min-h-12 touch-manipulation"
             onClick={nextFromContact}
+            disabled={pending}
           >
             {t("common.continue")}
           </button>
@@ -283,6 +332,56 @@ export function RegisterForm({
 
       {step === "password" ? (
         <>
+          {needed.email || needed.phone ? (
+            <div className="flex flex-col gap-3 rounded-2xl bg-hue-sky-soft p-3">
+              <p className="flex items-start gap-2 text-sm text-foreground">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-hue-sky" aria-hidden />
+                <span className="min-w-0 break-words">
+                  {t("auth.codesHint", { to: [needed.email && email.trim(), needed.phone && phone.trim()].filter(Boolean).join(", ") })}
+                </span>
+              </p>
+              <div className={needed.email && needed.phone ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"}>
+                {(["email", "phone"] as const)
+                  .filter((k) => needed[k])
+                  .map((k, i) => (
+                    <label key={k} className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+                      <span className="flex items-center gap-1.5">
+                        {k === "email" ? <Mail className="size-4 text-hue-sky" aria-hidden /> : <Smartphone className="size-4 text-hue-mint" aria-hidden />}
+                        {t(k === "email" ? "auth.emailCode" : "auth.mobileCode")}
+                      </span>
+                      <input
+                        name={`${k}-code`}
+                        required
+                        autoFocus={i === 0}
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        className="uv-field min-h-12 w-full text-base tabular-nums"
+                        placeholder={t("patient.contactCode")}
+                        value={codes[k]}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(/\D/g, "");
+                          setCodes((c) => ({ ...c, [k]: v }));
+                        }}
+                      />
+                    </label>
+                  ))}
+              </div>
+              {debug ? <p className="text-xs text-muted-foreground">Dev codes: {debug}</p> : null}
+              <div className="flex flex-wrap items-center gap-x-3 text-sm" aria-live="polite">
+                <button
+                  type="button"
+                  disabled={pending}
+                  className="inline-flex min-h-9 items-center gap-1.5 font-medium text-brand-ink underline-offset-4 hover:underline disabled:opacity-50"
+                  onClick={() => void sendCodes(true)}
+                >
+                  <RotateCw className="size-3.5" aria-hidden />
+                  {t("auth.resendCodes")}
+                </button>
+                {notice ? <span className="text-muted-foreground">{notice}</span> : null}
+              </div>
+            </div>
+          ) : null}
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t("auth.password")}
             <input
@@ -291,7 +390,7 @@ export function RegisterForm({
               required
               minLength={8}
               autoComplete="new-password"
-              autoFocus
+              autoFocus={!needed.email && !needed.phone}
               className="uv-field min-h-12 text-base"
               placeholder="At least 8 characters"
               value={password}
@@ -311,7 +410,7 @@ export function RegisterForm({
           ) : null}
           <button
             type="submit"
-            disabled={pending || password.length < 8}
+            disabled={pending || password.length < 8 || (needed.email && codes.email.length !== 6) || (needed.phone && codes.phone.length !== 6)}
             className="uv-btn-primary mt-1 min-h-12 touch-manipulation"
           >
             {pending ? t("auth.creating") : t("auth.createFreeAccount")}

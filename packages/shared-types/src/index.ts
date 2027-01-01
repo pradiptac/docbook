@@ -49,7 +49,14 @@ export type MeResponse = {
     email: string;
     emailVerified: boolean;
     phone: string | null;
+    /** Proven by a code sent to it. */
+    phoneVerified: boolean;
+    /** True when `email` is a stand-in we made for a mobile sign-in, not a real address. */
+    emailIsPlaceholder: boolean;
+    /** A doctor's profile photo, else the person's own. May be a path on this site. */
     image: string | null;
+    /** The person has a photo of their own on the account. */
+    hasOwnPhoto: boolean;
     preferredLocale: string | null;
   };
   roles: UserRole[];

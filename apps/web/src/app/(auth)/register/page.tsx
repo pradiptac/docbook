@@ -39,6 +39,7 @@ async function RegisterFormWithNext({
       nextPath={nextPath}
       referralCode={referralCode}
       prefillEmail={prefillEmail}
+      prefillPhone={prefill?.phone ?? ""}
       fromLogin={prefill?.from === "login"}
       clearPrefill={Boolean(prefill)}
     />

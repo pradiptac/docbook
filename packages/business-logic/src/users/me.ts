@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { isPlaceholderEmail } from "./account-identity";
 import type { MeResponse, UserRole } from "@docbook/shared-types";
 
 export async function getMePayload(
@@ -24,7 +25,13 @@ export async function getMePayload(
       email: user.email,
       emailVerified: user.emailVerified,
       phone: user.phone,
-      image: user.image,
+      phoneVerified: Boolean(user.phone && user.phoneVerifiedAt),
+      emailIsPlaceholder: isPlaceholderEmail(user.email),
+      // A doctor is shown with the photo their patients see.
+      image: user.doctorProfile?.photoObjectKey
+        ? `/api/v1/doctors/me/photo?v=${encodeURIComponent(user.doctorProfile.photoObjectKey.slice(-12))}`
+        : user.image,
+      hasOwnPhoto: Boolean(user.image),
       preferredLocale: user.preferredLocale,
     },
     roles: user.roles.map((r) => r.role as UserRole),
