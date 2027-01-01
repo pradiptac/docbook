@@ -194,6 +194,7 @@ export const kn: MessageTree = {
     enterValidEmail: "ಸರಿಯಾದ ಇಮೇಲ್ ನಮೂದಿಸಿ.",
     enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "ನೋಂದಣಿ ವಿಫಲವಾಗಿದೆ.",
+    phoneTaken: "ಈ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಈಗಾಗಲೇ ಬೇರೆ ಖಾತೆಯಲ್ಲಿದೆ. ಆ ಖಾತೆಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಬೇರೆ ಸಂಖ್ಯೆ ನೀಡಿ ಅಥವಾ ಖಾಲಿ ಬಿಡಿ.",
     phoneOptional: "ಫೋನ್ (ಐಚ್ಛಿಕ)",
     continueGoogle: "Google ನೊಂದಿಗೆ ಮುಂದುವರಿಸಿ",
     alreadyHaveAccount: "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?",

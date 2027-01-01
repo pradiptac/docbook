@@ -194,6 +194,7 @@ export const ml: MessageTree = {
     enterValidEmail: "ശരിയായ ഇമെയിൽ നൽകുക.",
     enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "രജിസ്ട്രേഷൻ പരാജയപ്പെട്ടു.",
+    phoneTaken: "ഈ മൊബൈൽ നമ്പർ മറ്റൊരു അക്കൗണ്ടിൽ ഇതിനകം ഉണ്ട്. ആ അക്കൗണ്ടിൽ സൈൻ ഇൻ ചെയ്യുക, മറ്റൊരു നമ്പർ നൽകുക അല്ലെങ്കിൽ ഒഴിച്ചിടുക.",
     phoneOptional: "ഫോൺ (ഓപ്ഷണൽ)",
     continueGoogle: "Google ഉപയോഗിച്ച് തുടരുക",
     alreadyHaveAccount: "ഇതിനകം അക്കൗണ്ടുണ്ടോ?",

@@ -24,7 +24,7 @@ export function SnapRow({ children, labelKey, brand }: { children: ReactNode; la
         role="region"
         aria-label={label}
         tabIndex={0}
-        className="cms-snap -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-4 focus-visible:outline-none"
+        className="cms-snap -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth scroll-px-4 px-4 pb-4 focus-visible:outline-none"
       >
         {children}
       </div>

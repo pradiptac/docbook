@@ -194,6 +194,7 @@ export const ta: MessageTree = {
     enterValidEmail: "சரியான மின்னஞ்சலை உள்ளிடுங்கள்.",
     enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "பதிவு தோல்வியடைந்தது.",
+    phoneTaken: "இந்த மொபைல் எண் ஏற்கனவே வேறொரு கணக்கில் உள்ளது. அந்தக் கணக்கில் உள்நுழையவும், வேறு எண்ணைத் தரவும் அல்லது காலியாக விடவும்.",
     phoneOptional: "தொலைபேசி (விருப்பம்)",
     continueGoogle: "Google மூலம் தொடரவும்",
     alreadyHaveAccount: "ஏற்கனவே கணக்கு உள்ளதா?",

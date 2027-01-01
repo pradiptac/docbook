@@ -194,6 +194,7 @@ export const hi: MessageTree = {
     enterValidEmail: "सही ईमेल लिखें।",
     enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "रजिस्ट्रेशन नहीं हो सका।",
+    phoneTaken: "यह मोबाइल नंबर पहले से किसी और खाते में है। उस खाते में साइन इन करें, दूसरा नंबर दें या इसे खाली छोड़ें।",
     phoneOptional: "फ़ोन (वैकल्पिक)",
     continueGoogle: "Google से जारी रखें",
     alreadyHaveAccount: "पहले से अकाउंट है?",

@@ -194,6 +194,7 @@ export const pa: MessageTree = {
     enterValidEmail: "ਸਹੀ ਈਮੇਲ ਲਿਖੋ.",
     enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਅਸਫਲ.",
+    phoneTaken: "ਇਹ ਮੋਬਾਈਲ ਨੰਬਰ ਪਹਿਲਾਂ ਹੀ ਕਿਸੇ ਹੋਰ ਖਾਤੇ ਵਿੱਚ ਹੈ। ਉਸ ਖਾਤੇ ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰੋ, ਦੂਜਾ ਨੰਬਰ ਦਿਓ ਜਾਂ ਖਾਲੀ ਛੱਡੋ।",
     phoneOptional: "ਫ਼ੋਨ (ਵਿਕਲਪਿਕ)",
     continueGoogle: "Google ਨਾਲ ਜਾਰੀ ਰੱਖੋ",
     alreadyHaveAccount: "ਪਹਿਲਾਂ ਤੋਂ ਖਾਤਾ ਹੈ?",

@@ -111,13 +111,16 @@ export function RegisterForm({
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
+          code?: string;
           message?: string;
           details?: { fieldErrors?: Record<string, string[] | undefined> };
         } | null;
         const fieldMsg = body?.details?.fieldErrors
           ? Object.values(body.details.fieldErrors).flat().find(Boolean)
           : undefined;
-        setError(fieldMsg || body?.message || t("auth.registrationFailed"));
+        setError(body?.code === "PHONE_TAKEN" ? t("auth.phoneTaken") : fieldMsg || body?.message || t("auth.registrationFailed"));
+        // The email and mobile are on the step before; take the person there.
+        if (body?.code === "PHONE_TAKEN" || body?.code === "EMAIL_OR_PHONE_TAKEN") setStep("contact");
         return;
       }
       const next = safeCallbackPath(nextPath, "");
