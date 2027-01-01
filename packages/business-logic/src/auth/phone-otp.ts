@@ -25,7 +25,7 @@ function normalizePhone(phone: string) {
 
 export async function requestPhoneOtp(
   db: PrismaClient,
-  input: { phone: string; purpose?: "login" | "register" | "caregiver"; body?: (code: string, smsBrand: string) => string },
+  input: { phone: string; purpose?: "login" | "register" | "caregiver" | "account" | "reset"; body?: (code: string, smsBrand: string) => string },
 ) {
   const phone = normalizePhone(input.phone);
   const purpose = input.purpose ?? "login";
@@ -74,7 +74,7 @@ export async function requestPhoneOtp(
 
 export async function verifyPhoneOtp(
   db: PrismaClient,
-  input: { phone: string; code: string; purpose?: "login" | "register" | "caregiver" },
+  input: { phone: string; code: string; purpose?: "login" | "register" | "caregiver" | "account" | "reset" },
 ) {
   const phone = normalizePhone(input.phone);
   const purpose = input.purpose ?? "login";

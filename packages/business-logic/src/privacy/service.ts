@@ -1,3 +1,5 @@
+import { codeKeysOf } from "../users/account-identity";
+import { getObjectStore } from "../storage/object-store";
 import type { PrismaClient } from "@docbook/database";
 import { Prisma } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
@@ -256,6 +258,7 @@ export async function processErasureRequest(
   options: { guard?: boolean } = {},
 ) {
   const now = new Date();
+  let photoKey: string | null = null;
   const files = await db.$transaction(
     async (tx) => {
       const [request] = await tx.$queryRaw<
@@ -284,6 +287,7 @@ export async function processErasureRequest(
       // Nothing that points at the person can be added until this is done.
       await tx.$queryRaw`SELECT 1 FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
       if (options.guard) await assertCanErase(tx, userId, actor, now);
+      photoKey = (await tx.user.findUnique({ where: { id: userId }, select: { imageObjectKey: true } }))?.imageObjectKey ?? null;
       await eraseAccount(tx, userId, now);
       const erased = await eraseTourismData(tx, userId, actor, now);
 
@@ -316,6 +320,7 @@ export async function processErasureRequest(
     },
     { timeout: 30_000 },
   );
+  if (photoKey) await getObjectStore().delete(photoKey).catch(() => undefined);
   if (files) await deleteTourismFiles(db, actorId ?? files.userId, files.rows);
   return { id: requestId, status: "COMPLETED" as const };
 }
@@ -341,7 +346,7 @@ async function eraseAccount(
   await tx.session.deleteMany(ofUser);
   await tx.account.deleteMany(ofUser);
   await tx.userDevice.deleteMany(ofUser);
-  await tx.verification.deleteMany({ where: { identifier: { in: contacts } } });
+  await tx.verification.deleteMany({ where: { identifier: { in: [...contacts, ...codeKeysOf(userId, user.email)] } } });
   await tx.phoneOtpChallenge.deleteMany({ where: { phone: { in: phones } } });
   await tx.userRole.deleteMany({
     where: { userId, role: "TOURISM_COORDINATOR" },
@@ -437,6 +442,7 @@ async function eraseAccount(
       phone: null,
       phoneVerifiedAt: null,
       image: null,
+      imageObjectKey: null,
     },
   });
 }

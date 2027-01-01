@@ -24,6 +24,8 @@ model User {
   email           String
   emailVerified   Boolean   @default(false)
   image           String?
+  /// Private store key of a photo the person uploaded themselves; `image` then points at /api/v1/me/photo.
+  imageObjectKey  String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   phone           String?

@@ -1,5 +1,6 @@
 "use client";
 
+import { setRegisterPrefill } from "@/lib/register-prefill";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -35,6 +36,13 @@ export function OtpLoginForm({ nextPath }: { nextPath?: string | null }) {
         body: JSON.stringify({ phone: e164, purpose: "login" }),
       });
       const data = await res.json().catch(() => ({}));
+      if (data.code === "ACCOUNT_NOT_FOUND") {
+        // New here: no SMS was sent. Open "create account" with the number filled in.
+        setRegisterPrefill({ email: "", phone: local, from: "login" });
+        const next = safeCallbackPath(nextPath, "");
+        router.push(next ? `/register?${new URLSearchParams({ next })}` : "/register");
+        return;
+      }
       if (!res.ok) {
         setError(data.message ?? "Could not send OTP.");
         return;

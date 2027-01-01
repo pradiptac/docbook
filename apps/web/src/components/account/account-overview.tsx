@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { getCurrentUserContext } from "@/lib/session";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { NameEditor } from "@/app/patient/account/name-editor";
+import { AccountIdentity } from "./account-identity";
 import { signOutAction } from "@/app/patient/actions";
 import { cn } from "@/lib/utils";
 
@@ -110,32 +110,17 @@ export async function AccountOverview({ area, nextPath }: { area: AccountArea; n
   const roles = ctx.roles as readonly string[];
   if (!AREA_ROLES[area].some((r) => roles.includes(r))) redirect("/forbidden");
   const portals = PORTALS.filter((p) => p.area !== area && (p.roles.length === 0 || p.roles.some((r) => roles.includes(r))));
-  const initials = (ctx.me.user.name || ctx.me.user.email)
-    .split(/[\s@.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="uv-fade-up flex items-center gap-4">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-hue-teal-soft text-lg font-semibold text-hue-teal">
-          {initials}
-        </span>
+      <div className="uv-fade-up">
         <div className="min-w-0">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Account</h1>
-          <p className="truncate text-sm text-muted-foreground">{ctx.me.user.email}</p>
+          <p className="truncate text-sm text-muted-foreground">{ctx.me.user.emailIsPlaceholder ? ctx.me.user.phone : ctx.me.user.email}</p>
         </div>
       </div>
 
-      <section className="uv-fade-up-delay uv-panel overflow-hidden p-1">
-        <div className="uv-list-row px-3">
-          <div className="min-w-0 flex-1">
-            <p className="uv-label text-muted-foreground">Name</p>
-            <NameEditor initialName={ctx.me.user.name} />
-          </div>
-        </div>
+      <AccountIdentity me={ctx.me} area={area}>
         <div className="uv-list-row px-3">
           <div className="min-w-0 flex-1">
             <p className="uv-label text-muted-foreground">Roles</p>
@@ -148,7 +133,7 @@ export async function AccountOverview({ area, nextPath }: { area: AccountArea; n
             </div>
           </div>
         </div>
-      </section>
+      </AccountIdentity>
 
       <section className="uv-fade-up-delay uv-panel flex flex-col gap-2 p-4">
         <div>

@@ -1,16 +1,21 @@
 import { z } from "zod";
 import { optionalPhoneSchema, phoneNumberSchema } from "./phone";
 
+export const newPasswordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters.")
+  .max(128)
+  .regex(/[A-Za-z]/, "Password must include a letter.")
+  .regex(/[0-9]/, "Password must include a number.");
+
 export const registerBodySchema = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.string().trim().email().max(255),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters.")
-    .max(128)
-    .regex(/[A-Za-z]/, "Password must include a letter.")
-    .regex(/[0-9]/, "Password must include a number."),
+  password: newPasswordSchema,
   phone: optionalPhoneSchema,
+  /** Codes from POST /auth/register/code; needed for each one it says it sent. */
+  emailCode: z.string().trim().max(8).optional(),
+  phoneCode: z.string().trim().max(8).optional(),
   /** Invite code from a friend's refer-and-earn link. */
   referralCode: z
     .string()

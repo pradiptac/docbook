@@ -1,3 +1,4 @@
+import { toE164IndianMobile } from "@docbook/validation";
 import { prisma } from "@docbook/database";
 import { provisionNewUser } from "@docbook/business-logic";
 import { expo } from "@better-auth/expo";
@@ -56,6 +57,12 @@ export const auth = betterAuth({
           "phone" in user ? { data: { ...user, phoneVerifiedAt: null } } : undefined,
       },
       create: {
+        // One number, one account, however it was typed.
+        before: async (user) => {
+          const typed = (user as { phone?: unknown }).phone;
+          const phone = typeof typed === "string" ? toE164IndianMobile(typed) : null;
+          return phone ? { data: { ...user, phone } } : undefined;
+        },
         after: async (user) => {
           await provisionNewUser(prisma, {
             id: user.id,

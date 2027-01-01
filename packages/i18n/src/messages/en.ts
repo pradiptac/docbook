@@ -192,6 +192,20 @@ export type MessageTree = {
     enterValidPhone: string;
     registrationFailed: string;
     phoneTaken: string;
+    emailCode: string;
+    mobileCode: string;
+    codesHint: string;
+    resendCodes: string;
+    codesSentAgain: string;
+    forgotPassword: string;
+    resetTitle: string;
+    resetSupport: string;
+    emailOrMobile: string;
+    resetCodeSent: string;
+    newPassword: string;
+    savePassword: string;
+    passwordChanged: string;
+    noAccountYet: string;
     phoneOptional: string;
     continueGoogle: string;
     alreadyHaveAccount: string;
@@ -467,6 +481,20 @@ export type MessageTree = {
     name: string;
     editName: string;
     nameInvalid: string;
+    mobileNumber: string;
+    emailAddress: string;
+    contactNone: string;
+    contactVerified: string;
+    contactUnverified: string;
+    contactVerify: string;
+    contactChange: string;
+    contactAdd: string;
+    contactSendCode: string;
+    contactCode: string;
+    contactCodeSent: string;
+    contactFailed: string;
+    password: string;
+    passwordHint: string;
     roles: string;
     familyMembers: string;
     familyMembersHint: string;
@@ -3379,6 +3407,20 @@ export const en: MessageTree = {
       "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "Registration failed.",
     phoneTaken: "This mobile number is already used by another account. Sign in to that account, use a different number, or leave it blank.",
+    emailCode: "Code from your email",
+    mobileCode: "Code from your mobile",
+    codesHint: "We sent a 6-digit code to {to}. Codes work for 10 minutes.",
+    resendCodes: "Send the codes again",
+    codesSentAgain: "New codes are on their way.",
+    forgotPassword: "Forgot password?",
+    resetTitle: "Set a new password",
+    resetSupport: "We send a code to your email or verified mobile number.",
+    emailOrMobile: "Email or mobile number",
+    resetCodeSent: "Enter the code we sent to {to} and choose a new password.",
+    newPassword: "New password",
+    savePassword: "Save new password",
+    passwordChanged: "Your password is changed and every device is signed out. Sign in with the new one.",
+    noAccountYet: "There is no account for {who} yet.",
     phoneOptional: "Phone (optional)",
     continueGoogle: "Continue with Google",
     alreadyHaveAccount: "Already have an account?",
@@ -3671,6 +3713,20 @@ export const en: MessageTree = {
     name: "Name",
     editName: "Edit",
     nameInvalid: "Enter a name between 1 and 80 characters.",
+    mobileNumber: "Mobile number",
+    emailAddress: "Email",
+    contactNone: "Not added",
+    contactVerified: "Verified",
+    contactUnverified: "Not verified",
+    contactVerify: "Verify",
+    contactChange: "Change",
+    contactAdd: "Add",
+    contactSendCode: "Send code",
+    contactCode: "6-digit code",
+    contactCodeSent: "We sent a code to {to}. It works for 10 minutes.",
+    contactFailed: "Something went wrong. Check your connection and try again.",
+    password: "Password",
+    passwordHint: "Change it with a code we send you",
     roles: "Roles",
     familyMembers: "Family members",
     familyMembersHint: "Manage who you can book for",

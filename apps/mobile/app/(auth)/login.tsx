@@ -20,11 +20,13 @@ import { authClient } from "@/lib/auth-client";
 import { safeReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/session";
 import { persistSessionToken } from "@/lib/session-cookie";
+import { useT } from "@/lib/i18n/locale";
 import { colors } from "@/lib/theme";
 
 type Mode = "email" | "phone";
 
 export default function LoginScreen() {
+  const t = useT();
   const { me, completeSignIn, loading } = useSession();
   const params = useLocalSearchParams<{ next?: string }>();
   const next = safeReturnPath(params.next) ?? "/(app)";
@@ -87,6 +89,12 @@ export default function LoginScreen() {
       setOtpSent(true);
       setDebugCode(res.debugCode ?? null);
     } catch (err) {
+      if (err instanceof ApiClientError && err.code === "ACCOUNT_NOT_FOUND") {
+        // New here: no SMS was sent. Open "create account" with the number filled in.
+        const q = new URLSearchParams({ phone: clampIndianMobileInput(phone), ...(params.next ? { next: params.next } : {}) });
+        router.push(`/(auth)/register?${q.toString()}`);
+        return;
+      }
       fail(err, "Could not send OTP.");
     } finally {
       setBusy(false);
@@ -215,6 +223,9 @@ export default function LoginScreen() {
             onPress={() => void onEmailSubmit()}
             loading={busy}
           />
+          <Link href="/(auth)/forgot-password" style={{ color: colors.primary, paddingVertical: 8 }}>
+            {t("auth.forgotPassword")}
+          </Link>
         </>
       ) : (
         <>

@@ -1,12 +1,15 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
+  checkSignUpCodes,
+  finishSignUp,
   assertNoClientRoleEscalation,
   claimReferral,
   takeRateLimitAsync,
 } from "@docbook/business-logic";
 import { registerBodySchema, toE164IndianMobile } from "@docbook/validation";
 import { APIError } from "better-auth/api";
+import { jsonError } from "@/lib/api-auth";
 import { auth } from "@/lib/auth";
 import { clientIpFromHeaders } from "@/lib/client-ip";
 
@@ -86,23 +89,14 @@ export async function POST(request: Request) {
   }
 
   // Kept as +91XXXXXXXXXX like everywhere else, so one number is one account
-  // however it was typed. Older accounts may still hold the bare 10 digits.
+  // however it was typed.
   const phone = parsed.data.phone ? toE164IndianMobile(parsed.data.phone) : null;
-  const phoneTaken = async () =>
-    Boolean(
-      phone &&
-        (await prisma.user.findFirst({ where: { phone: { in: [phone, phone.slice(3)] } }, select: { id: true } })),
-    );
-  const phoneTakenResponse = () =>
-    Response.json(
-      {
-        code: "PHONE_TAKEN",
-        message:
-          "This mobile number is already used by another account. Sign in to that account, use a different number, or leave it blank.",
-      },
-      { status: 422, headers: { "cache-control": "no-store" } },
-    );
-  if (await phoneTaken()) return phoneTakenResponse();
+  let proven: { email: boolean; phone: boolean };
+  try {
+    proven = await checkSignUpCodes(prisma, { ...parsed.data, phone });
+  } catch (error) {
+    return jsonError(error);
+  }
 
   try {
     const result = await auth.api.signUpEmail({
@@ -114,6 +108,8 @@ export async function POST(request: Request) {
       },
       headers: request.headers,
     });
+
+    await finishSignUp(prisma, result.user.id, parsed.data.email, proven);
 
     // Friend's invite code: a bad or blocked code never stops the sign-up.
     let referral: string | null = null;
@@ -138,9 +134,8 @@ export async function POST(request: Request) {
     if (error instanceof APIError) {
       const status = error.statusCode ?? 400;
       // Our own database refused the row, which the library words as
-      // "Failed to create user": say what happened, or that it was not them.
+      // "Failed to create user": say that it was not them.
       if (error.body?.code === "FAILED_TO_CREATE_USER") {
-        if (await phoneTaken()) return phoneTakenResponse();
         console.error("Sign-up could not save the account", error);
         return Response.json(
           {

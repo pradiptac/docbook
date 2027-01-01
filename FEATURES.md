@@ -10,8 +10,8 @@ DoctorX is a doctor booking and care platform for India. Patients find doctors a
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.16.2**. |
-| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.30.3** (Android versionCode **39**). |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.17.0**. |
+| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.31.0** (Android versionCode **40**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
 | Lists | Every table and record list on the web has search, export to a spreadsheet file (CSV, all matching rows), pages with a chosen page size, and a choice of columns that is remembered in that browser. Card lists can also be shown as a table. |
@@ -59,7 +59,9 @@ Anyone can use these pages without signing in.
 | Shared links | Read-only pages a patient shares: emergency card, health summary, medicine list. | `/share/emergency/[token]`, `/share/health/[token]`, `/share/medicines/[token]` | — | `/me/share-links` | Plan D1, Plan E3, #110 |
 | Picture dose chart | Printable picture chart of when to take each medicine. | `/dose-chart/[id]` | `dose-chart/[id]` | `/prescriptions/{id}/dose-chart` | Plan H2, #130 |
 | For doctors / for clinics / how it works | Join pages (hero editable in CMS) and a plain guide. | `/for-doctors`, `/for-clinics`, `/how-it-works` | — | `/cms/*` | #85 |
-| Sign up and sign in | Patient sign-up, separate doctor and clinic sign-up, password or OTP sign-in. | `/register`, `/register/doctor`, `/register/clinic`, `/login` | `login`, `register` | `/auth/*`, `/api/auth/*` | MVP, #48 |
+| Sign up and sign in | Patient sign-up, separate doctor and clinic sign-up, password or OTP sign-in. Signing up sends one code to the email and another to the mobile number, and both must be right before the account is made. A mobile number without an account gets no SMS; the person goes to sign-up with it filled in. | `/register`, `/register/doctor`, `/register/clinic`, `/login` | `login`, `register` | `/auth/register/code`, `/auth/*`, `/api/auth/*` | MVP, #48, #201 |
+| Forgotten password | New password with a code to the email or verified mobile number. Every device is signed out. | `/forgot-password` | `forgot-password` | `/auth/password-reset` | #201 |
+| Own photo, email and mobile | On every Account page: a cropped profile photo, a verified mark for email and mobile, and adding, changing or verifying them with a code. Doctors change the photo patients see; clinic owners also change the logo. | `/patient/account`, `/doctor/account`, `/clinic/account`, `/admin/account`, `/partner/account`, `/coordinator/account` | `account` | `/me/photo`, `/me/email`, `/me/phone` | #201 |
 | Support | Contact form that opens a support ticket. | `/support` | — | `/support/tickets` | #19 |
 | App download | Android APK download link and app buttons in the footer and menu. | `/download/android` (file download) | — | `/app-link/sms` | #49, #65 |
 | CMS pages | Pages built in the CMS page builder. | `/pages/[slug]` | — | `/cms/*` | #43–#45 |

@@ -1,11 +1,11 @@
 /**
- * Hand an email from the sign-in form to the sign-up form without putting it
+ * Hand an email or mobile number from the sign-in form to the sign-up form without putting it
  * in the address bar. A short-lived cookie scoped to /register carries it; the
  * register page reads it on the server and the form deletes it right away.
  */
 export const REGISTER_PREFILL_COOKIE = "docbook_register_prefill";
 
-export type RegisterPrefill = { email: string; from: "login" | "invite" };
+export type RegisterPrefill = { email: string; phone?: string; from: "login" | "invite" };
 
 /** Browser only. */
 export function setRegisterPrefill(prefill: RegisterPrefill) {
@@ -25,8 +25,9 @@ export function parseRegisterPrefill(raw: string | undefined): RegisterPrefill |
   try {
     const v = JSON.parse(decodeURIComponent(raw)) as Partial<RegisterPrefill>;
     const email = typeof v.email === "string" ? v.email.trim() : "";
-    if (!/^[^\s@]{1,64}@[^\s@]{1,190}$/.test(email)) return null;
-    return { email, from: v.from === "invite" ? "invite" : "login" };
+    const phone = typeof v.phone === "string" && /^[6-9]\d{9}$/.test(v.phone) ? v.phone : undefined;
+    if (email ? !/^[^\s@]{1,64}@[^\s@]{1,190}$/.test(email) : !phone) return null;
+    return { email, phone, from: v.from === "invite" ? "invite" : "login" };
   } catch {
     return null;
   }

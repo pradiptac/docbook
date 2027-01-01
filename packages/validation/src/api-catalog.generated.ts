@@ -2455,12 +2455,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "POST",
+    "path": "/api/v1/auth/password-reset",
+    "area": "Auth",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Forgotten password: sends a code to `login`, an email or a verified mobile number."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/auth/password-reset",
+    "area": "Auth",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Saves the new `password` with the `code`, and signs every device out."
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/auth/register",
     "area": "Auth",
     "access": "Public",
     "kind": "public",
     "roles": [],
     "summary": "Register auth"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/register/code",
+    "area": "Auth",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Before signing up: sends one code to the email and another to the mobile number. `needed` says which ones POST /auth/register will ask for."
   },
   {
     "method": "POST",
@@ -7072,6 +7099,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Payments in the chosen period (`range`, or `from`/`to`) as CSV for the doctor's accountant."
   },
   {
+    "method": "POST",
+    "path": "/api/v1/me/email",
+    "area": "Me (signed-in user)",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Email a code to verify the account address. `email` is read only when the account has no real address yet."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/email",
+    "area": "Me (signed-in user)",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Mark the address verified with its `code`."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/me/embed",
     "area": "Me (signed-in user)",
@@ -8000,6 +8045,51 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "The signed-in doctor's payout statement as CSV."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/phone",
+    "area": "Me (signed-in user)",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Send a code to a mobile number (`phone`) to put on the signed-in account."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/phone",
+    "area": "Me (signed-in user)",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Save the number with its `code`; it is then marked verified."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/photo",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "The signed-in person's own photo."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/photo",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Replace it (multipart `file`; JPG, PNG or WebP up to 10 MB, redrawn before it is kept)."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/photo",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Remove it; the account shows initials again."
   },
   {
     "method": "GET",
