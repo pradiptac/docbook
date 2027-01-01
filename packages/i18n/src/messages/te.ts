@@ -194,6 +194,7 @@ export const te: MessageTree = {
     enterValidEmail: "సరైన ఇమెయిల్ నమోదు చేయండి.",
     enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "నమోదు విఫలమైంది.",
+    phoneTaken: "ఈ మొబైల్ నంబర్ ఇప్పటికే మరొక ఖాతాలో ఉంది. ఆ ఖాతాలో సైన్ ఇన్ చేయండి, వేరే నంబర్ ఇవ్వండి లేదా ఖాళీగా వదిలేయండి.",
     phoneOptional: "ఫోన్ (ఐచ్ఛికం)",
     continueGoogle: "Googleతో కొనసాగించు",
     alreadyHaveAccount: "ఇప్పటికే ఖాతా ఉందా?",

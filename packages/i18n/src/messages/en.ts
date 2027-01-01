@@ -191,6 +191,7 @@ export type MessageTree = {
     enterValidEmail: string;
     enterValidPhone: string;
     registrationFailed: string;
+    phoneTaken: string;
     phoneOptional: string;
     continueGoogle: string;
     alreadyHaveAccount: string;
@@ -3377,6 +3378,7 @@ export const en: MessageTree = {
     enterValidPhone:
       "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "Registration failed.",
+    phoneTaken: "This mobile number is already used by another account. Sign in to that account, use a different number, or leave it blank.",
     phoneOptional: "Phone (optional)",
     continueGoogle: "Continue with Google",
     alreadyHaveAccount: "Already have an account?",

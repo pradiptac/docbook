@@ -194,6 +194,7 @@ export const gu: MessageTree = {
     enterValidEmail: "સાચું ઇમેઇલ લખો.",
     enterValidPhone: "Enter a valid 10-digit Indian mobile (starts with 6–9), or leave it blank.",
     registrationFailed: "નોંધણી નિષ્ફળ.",
+    phoneTaken: "આ મોબાઇલ નંબર પહેલેથી બીજા ખાતામાં છે. તે ખાતામાં સાઇન ઇન કરો, બીજો નંબર આપો અથવા ખાલી રાખો.",
     phoneOptional: "ફોન (વૈકલ્પિક)",
     continueGoogle: "Google સાથે ચાલુ રાખો",
     alreadyHaveAccount: "પહેલેથી એકાઉન્ટ છે?",

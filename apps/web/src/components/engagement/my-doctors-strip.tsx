@@ -33,7 +33,7 @@ export function MyDoctorsStrip({
         <h2 className="text-base font-semibold">{title}</h2>
         <p className="text-xs text-muted-foreground">{hint}</p>
       </div>
-      <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0">
         {doctors.map((d) => (
           <li
             key={d.doctorProfileId}

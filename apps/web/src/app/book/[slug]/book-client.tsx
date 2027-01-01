@@ -888,7 +888,7 @@ export function BookClient({
             <div
               role="listbox"
               aria-label="Appointment date"
-              className="-mx-5 flex snap-x snap-proximity gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6"
+              className="-mx-5 flex snap-x snap-proximity gap-2 overflow-x-auto scroll-px-5 px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6"
             >
               {days.map((d, i) => {
                 const active = d === date;
