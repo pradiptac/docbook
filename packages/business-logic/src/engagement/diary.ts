@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
+import { getActivityConfig, ownActivitySince } from "./activity";
 import { dateOnly, istDateString } from "./dates";
 import { notifyUser } from "./inbox";
 
@@ -286,8 +287,15 @@ export const GOAL_KINDS = {
   bp: { label: "Keep blood pressure down", unit: "mmHg" },
   sugar: { label: "Keep fasting sugar in range", unit: "mg/dL" },
   diary: { label: "Keep a daily diary", unit: "days a week" },
+  steps: { label: "Walk more steps", unit: "steps a day" },
+  active: { label: "Be active every week", unit: "minutes a week" },
 } as const;
 export type GoalKind = keyof typeof GOAL_KINDS;
+
+/** These need the health tracker, which an admin can switch off. */
+const ACTIVITY_GOALS: GoalKind[] = ["steps", "active"];
+/** A week of the steps goal counts with this many days on target. */
+const STEP_DAYS_A_WEEK = 5;
 
 const WEEKS_SHOWN = 8;
 
@@ -345,7 +353,8 @@ export function weightReached(
 }
 
 function weekNeed(kind: GoalKind, target: number): number {
-  if (kind === "diary") return Math.round(target);
+  if (kind === "diary" || kind === "active") return Math.round(target);
+  if (kind === "steps") return STEP_DAYS_A_WEEK;
   return kind === "weight" ? 1 : 2;
 }
 
@@ -366,6 +375,8 @@ function validTarget(kind: GoalKind, raw: Record<string, unknown>) {
   }
   if (kind === "sugar")
     range(t, 70, 180, "Target fasting sugar should be 70 to 180 mg/dL.");
+  if (kind === "steps") range(t, 1000, 40_000, "Steps a day should be 1,000 to 40,000.");
+  if (kind === "active") range(t, 10, 2000, "Active minutes a week should be 10 to 2,000.");
   if (kind === "diary" && (!Number.isInteger(t) || t < 1 || t > 7))
     fail("VALIDATION_ERROR", "Choose 1 to 7 days a week.");
   return {
@@ -382,6 +393,7 @@ export async function createGoal(
 ) {
   const kind = String(raw.kind ?? "") as GoalKind;
   if (!(kind in GOAL_KINDS)) fail("VALIDATION_ERROR", "Choose a goal.");
+  if (ACTIVITY_GOALS.includes(kind) && !(await getActivityConfig(db)).enabled) fail("VALIDATION_ERROR", "Choose a goal.");
   const { target, target2 } = validTarget(kind, raw);
   let startValue: number | null = null;
   if (kind === "weight") {
@@ -447,6 +459,7 @@ export type GoalDto = {
   kind: GoalKind;
   label: string;
   unit: string;
+  target: number;
   targetText: string;
   currentText: string | null;
   /** 0–100 toward the target (weight), share of on-target readings, or days this week. */
@@ -460,15 +473,22 @@ export type GoalDto = {
   endedAt: string | null;
 };
 
-/** Active goals with this week's progress, plus the last few that ended. */
+/**
+ * Active goals with this week's progress, plus the last few that ended.
+ * Steps and active-minutes goals are left out unless `activity` is set: app
+ * versions from before the health tracker cannot draw them.
+ */
 export async function goalsView(
   db: PrismaClient,
   userId: string,
   now = new Date(),
+  opts: { activity?: boolean } = {},
 ) {
+  const tracker = Boolean(opts.activity) && (await getActivityConfig(db)).enabled;
   const goals = await db.healthGoal.findMany({
     where: {
       userId,
+      ...(tracker ? {} : { kind: { notIn: ACTIVITY_GOALS } }),
       OR: [
         { endedAt: null },
         { endedAt: { gte: new Date(now.getTime() - 90 * DAY) } },
@@ -492,8 +512,9 @@ export async function goalsView(
   const since = new Date(
     Date.parse(`${weeks[0]}T00:00:00Z`) - 330 * 60_000 - 7 * DAY,
   );
-  const needVitals = goals.some((g) => g.kind !== "diary");
-  const [vitals, diary] = await Promise.all([
+  const isActivity = (k: string) => (ACTIVITY_GOALS as string[]).includes(k);
+  const needVitals = goals.some((g) => g.kind !== "diary" && !isActivity(g.kind));
+  const [vitals, diary, activity] = await Promise.all([
     needVitals
       ? db.vitalReading.findMany({
           where: {
@@ -517,6 +538,9 @@ export async function goalsView(
           where: { userId, date: { gte: dateOnly(weeks[0]!) } },
           select: { date: true },
         })
+      : Promise.resolve([]),
+    goals.some((g) => isActivity(g.kind))
+      ? ownActivitySince(db, userId, weeks[0]!, today)
       : Promise.resolve([]),
   ]);
   const byType = (t: string): Reading[] =>
@@ -542,8 +566,12 @@ export async function goalsView(
         ? diary.map((d) => d.date.toISOString().slice(0, 10))
         : byType(kind).map((r) => dayOf(r.takenAt));
     const counts = new Map<string, number>();
-    for (const d of kind === "diary" ? days : days)
+    for (const d of days)
       counts.set(weekStart(d), (counts.get(weekStart(d)) ?? 0) + 1);
+    for (const p of activity) {
+      const add = kind === "steps" ? Number((p.steps ?? 0) >= g.target) : kind === "active" ? p.minutes : 0;
+      if (add) counts.set(weekStart(p.date), (counts.get(weekStart(p.date)) ?? 0) + add);
+    }
     const need = weekNeed(kind, g.target);
     const startWeek = weekStart(istDateString(g.startedAt));
     const met = new Map(
@@ -604,6 +632,19 @@ export async function goalsView(
       hint = recent.length
         ? `${progress}% of this week's fasting readings on target.`
         : "Log a fasting sugar reading twice this week.";
+    } else if (kind === "steps" || kind === "active") {
+      const n = counts.get(thisWeek) ?? 0;
+      const left = need - n;
+      progress = Math.min(100, Math.round((n / need) * 100));
+      onTrack = n >= need;
+      if (kind === "steps") {
+        const s = activity.find((p) => p.date === today)?.steps ?? 0;
+        currentText = `${s.toLocaleString("en-IN")} steps today · ${n} of ${need} days on target`;
+        hint = onTrack ? "This week's done. Keep it going." : `${left} more day${left === 1 ? "" : "s"} on target this week.`;
+      } else {
+        currentText = `${n} of ${need} minutes this week`;
+        hint = onTrack ? "This week's done. Keep it going." : `${left} more minute${left === 1 ? "" : "s"} this week.`;
+      }
     } else {
       const n = counts.get(thisWeek) ?? 0;
       currentText = `${n} of ${need} days this week`;
@@ -614,7 +655,7 @@ export async function goalsView(
         : `${need - n} more day${need - n === 1 ? "" : "s"} this week.`;
     }
     let achievedAt = g.achievedAt;
-    if (reached && !achievedAt && !g.endedAt && kind !== "diary") {
+    if (reached && !achievedAt && !g.endedAt && kind !== "diary" && !isActivity(kind)) {
       achievedAt = now;
       const won = await db.healthGoal.updateMany({
         where: { id: g.id, achievedAt: null },
@@ -638,6 +679,7 @@ export async function goalsView(
       kind,
       label: spec.label,
       unit: spec.unit,
+      target: g.target,
       targetText:
         kind === "bp"
           ? `Under ${g.target}/${g.target2} mmHg`
@@ -645,7 +687,11 @@ export async function goalsView(
             ? `Fasting under ${g.target} mg/dL`
             : kind === "weight"
               ? `${g.target} kg (from ${g.startValue} kg)`
-              : `${g.target} days a week`,
+              : kind === "steps"
+                ? `${g.target.toLocaleString("en-IN")} steps a day`
+                : kind === "active"
+                  ? `${g.target} minutes a week`
+                  : `${g.target} days a week`,
       currentText,
       progress,
       onTrack,
@@ -660,7 +706,7 @@ export async function goalsView(
   return {
     active: out.filter((g) => !g.endedAt),
     ended: out.filter((g) => g.endedAt).slice(0, 4),
-    kinds: (Object.keys(GOAL_KINDS) as GoalKind[]).map((k) => ({
+    kinds: (Object.keys(GOAL_KINDS) as GoalKind[]).filter((k) => tracker || !isActivity(k)).map((k) => ({
       kind: k,
       label: GOAL_KINDS[k].label,
       taken: out.some((g) => g.kind === k && !g.endedAt),
@@ -680,7 +726,7 @@ export async function todayHealth(
       where: { userId, date: { gte: dateOnly(istDateString(now, -60)) } },
       select: { date: true },
     }),
-    goalsView(db, userId, now),
+    goalsView(db, userId, now, { activity: true }),
   ]);
   const days = recent.map((r) => r.date.toISOString().slice(0, 10));
   const today = istDateString(now);

@@ -372,6 +372,8 @@ async function eraseAccount(
   });
   await tx.healthShareLink.updateMany({ ...ofUser, data: { label: null } });
   await tx.emergencyCard.deleteMany({ where: { ownerUserId: userId } });
+  await tx.activityDay.deleteMany(ofUser);
+  await tx.activitySession.deleteMany(ofUser);
   await tx.caregiverLink.updateMany({
     where: { endedAt: null, OR: [{ caregiverUserId: userId }, ofPatient] },
     data: { status: "ENDED", endedAt: now, doseAlerts: false },

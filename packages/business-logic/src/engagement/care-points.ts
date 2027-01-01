@@ -2,6 +2,8 @@ import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getSystemSetting } from "../settings/service";
+import { getActivityConfig } from "./activity";
+import { istDateString } from "./dates";
 import { notifyUser } from "./inbox";
 import { homePlanEarnings } from "./home-plans";
 import { checkinEarnings } from "./daily-checkin";
@@ -40,6 +42,7 @@ export function pointsTable(perVisit: number) {
     feedback: Math.max(1, Math.round(perVisit / 4)),
     reading: Math.max(1, Math.round(perVisit / 10)),
     diary: Math.max(1, Math.round(perVisit / 10)),
+    activity: Math.max(1, Math.round(perVisit / 10)),
     vaccine: Math.max(1, Math.round(perVisit / 2)),
     programme: Math.round(perVisit * 1.5),
     quiz: Math.max(1, Math.round(perVisit / 4)),
@@ -72,6 +75,7 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
   feedback: "Shared visit feedback",
   reading: "Logged a reading",
   diary: "Kept your health diary",
+  activity: "An active day",
   vaccine: "Vaccine recorded",
   programme: "Finished a health programme",
   quiz: "Answered the weekly health quiz",
@@ -96,10 +100,27 @@ export const EARN_LABEL: Record<EarnReason | "redeemed", string> = {
   redeemed: "Turned into a discount code",
 };
 
+/** The account holder's active days that were written down on the day or the day after. */
+async function honestActivityDays(db: PrismaClient, userId: string, since: Date): Promise<string[]> {
+  const cfg = await getActivityConfig(db);
+  if (!cfg.enabled || !cfg.points) return [];
+  const where = { personKey: userId, date: { gte: since } };
+  const select = { date: true, createdAt: true } as const;
+  const [days, sessions] = await Promise.all([
+    db.activityDay.findMany({ where: { ...where, steps: { gt: 0 } }, select }),
+    db.activitySession.findMany({ where, select }),
+  ]);
+  const iso = (r: { date: Date }) => r.date.toISOString().slice(0, 10);
+  const honest = [...days, ...sessions].filter((r) => istDateString(r.createdAt, -1) <= iso(r));
+  return [...new Set(honest.map(iso))].sort();
+}
+
 /** Readings earn on at most this many days a month. */
 export const READING_DAYS_PER_MONTH = 10;
 /** Diary days earn on at most this many days a month (entries are today or yesterday only). */
 export const DIARY_DAYS_PER_MONTH = 10;
+/** Days with activity earn on at most this many days a month. */
+export const ACTIVITY_DAYS_PER_MONTH = 10;
 const DAY = 86_400_000;
 const IST_MS = 330 * 60_000;
 const istDay = (d: Date) =>
@@ -267,7 +288,7 @@ export async function syncCarePoints(
   const earnedBefore = await db.carePointEntry.findMany({
     where: {
       userId,
-      reason: { in: ["reading", "vaccine", "diary"] },
+      reason: { in: ["reading", "vaccine", "diary", "activity"] },
       createdAt: { gte: since },
     },
     select: { reason: true, refId: true, createdAt: true },
@@ -283,6 +304,12 @@ export async function syncCarePoints(
     earnedBefore.filter((e) => e.reason === "diary").map((e) => e.refId),
   ))
     add("diary", d, new Date(`${d}T06:30:00Z`));
+  for (const d of earningReadingDays(
+    await honestActivityDays(db, userId, since),
+    ACTIVITY_DAYS_PER_MONTH,
+    earnedBefore.filter((e) => e.reason === "activity").map((e) => e.refId),
+  ))
+    add("activity", d, new Date(`${d}T06:30:00Z`));
   const readingDaysEarned = earnedBefore
     .filter((e) => e.reason === "reading")
     .map((e) => e.refId);
@@ -523,13 +550,15 @@ export async function sendCarePoints(db: PrismaClient, now = new Date()) {
   ]);
   // Plan diaries and home plans earn points too, so people active only there are synced as well.
   const recent = { updatedAt: { gte: since } };
-  const [jd, md, bd, qd, cd, hd, ex, dp] = await Promise.all([
+  const [jd, md, bd, qd, cd, hd, ad, as, ex, dp] = await Promise.all([
     db.jointDay.groupBy({ by: ["userId"], where: recent }),
     db.mindDay.groupBy({ by: ["userId"], where: recent }),
     db.breatheDay.groupBy({ by: ["userId"], where: recent }),
     db.quitDay.groupBy({ by: ["userId"], where: recent }),
     db.dailyCheckinDay.groupBy({ by: ["userId"], where: recent }),
     db.healthDiaryEntry.groupBy({ by: ["userId"], where: recent }),
+    db.activityDay.groupBy({ by: ["userId"], where: recent }),
+    db.activitySession.groupBy({ by: ["userId"], where: { createdAt: { gte: since } } }),
     db.exercisePlan.findMany({
       where: { logs: { some: recent } },
       select: { patientUserId: true },
@@ -543,7 +572,7 @@ export async function sendCarePoints(db: PrismaClient, now = new Date()) {
     ...a.map((x) => x.patientUserId),
     ...r.map((x) => x.patientUserId),
     ...v.map((x) => x.ownerUserId),
-    ...[jd, md, bd, qd, cd, hd].flatMap((rows) => rows.map((x) => x.userId)),
+    ...[jd, md, bd, qd, cd, hd, ad, as].flatMap((rows) => rows.map((x) => x.userId)),
     ...[ex, dp].flatMap((rows) => rows.map((x) => x.patientUserId)),
   ]);
   let synced = 0;

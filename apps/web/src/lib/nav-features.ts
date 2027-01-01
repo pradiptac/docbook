@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { getLabsConfig, getOffersConfig, getSimpleMode, getTourismConfig, canBeTourismCoordinator, getTourismPartnerStatus, hasTourismRecords, hasTourismRequests, isLabStaff } from "@docbook/business-logic";
+import { getActivityConfig, getLabsConfig, getOffersConfig, getSimpleMode, getTourismConfig, canBeTourismCoordinator, getTourismPartnerStatus, hasTourismRecords, hasTourismRequests, isLabStaff } from "@docbook/business-logic";
 import type { NavArea, NavFeature } from "@/components/layout/nav-config";
 
 /** One lookup per request: the header and the side menu both ask. */
@@ -38,6 +38,7 @@ export async function loadNavFeatures(area: NavArea = "patient", userId: string 
     if (c?.referralEnabled) on.push("referrals");
     if (labs?.labsEnabled) on.push("labs");
     if (labs?.wellnessEnabled) on.push("wellness");
+    if ((await getActivityConfig(prisma).catch(() => null))?.enabled) on.push("activity");
     if (userId && (await getSimpleMode(prisma, userId).catch(() => null))?.on) on.push("simple");
   } else if (area === "doctor") {
     if (labs?.reachEnabled) on.push("reach");

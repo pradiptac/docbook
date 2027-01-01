@@ -235,7 +235,7 @@ function MoreScreenSigned() {
   // Care plan and referral rows show only when those features are on.
   const [offers, setOffers] = useState<{ plans: boolean; refer: boolean }>({ plans: false, refer: false });
   // Lab tests and wellness reminders show only when those features are on.
-  const [care, setCare] = useState<{ labs: boolean; wellness: boolean }>({ labs: false, wellness: false });
+  const [care, setCare] = useState({ labs: false, wellness: false, activity: false });
   useEffect(() => {
     if (workspace !== "patient") return;
     let live = true;
@@ -248,8 +248,9 @@ function MoreScreenSigned() {
     void Promise.all([
       api.listLabTests({ limit: 1 }).then((r) => r.enabled).catch(() => false),
       api.getWellnessReminders().then((r) => r.enabled).catch(() => false),
-    ]).then(([labs, wellness]) => {
-      if (live) setCare({ labs, wellness });
+      api.getActivity().then(() => true).catch(() => false),
+    ]).then(([labs, wellness, activity]) => {
+      if (live) setCare({ labs, wellness, activity });
     });
     return () => {
       live = false;
@@ -289,6 +290,12 @@ function MoreScreenSigned() {
           {offers.refer ? (
             <ListRow icon="gift-outline" title={t("offers.referTitle")} onPress={() => router.push("/refer")} />
           ) : null}
+        </RowGroup>
+      ) : null}
+
+      {workspace === "patient" && care.activity ? (
+        <RowGroup title={t("activity.title")}>
+          <ListRow icon="footsteps-outline" title={t("activity.title")} subtitle={t("activity.hint")} onPress={() => router.push("/activity")} />
         </RowGroup>
       ) : null}
 

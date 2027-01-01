@@ -3207,6 +3207,60 @@ export type MessageTree = {
     privacyDeclinedTitle: string;
     privacyDeclinedBody: string;
   };
+  activity: {
+    title: string;
+    hint: string;
+    me: string;
+    forWhom: string;
+    lastDays: string;
+    stepsToday: string;
+    avgSteps: string;
+    activeMinutes: string;
+    activeDays: string;
+    ofDays: string;
+    compared: string;
+    addDay: string;
+    addWorkout: string;
+    date: string;
+    steps: string;
+    distance: string;
+    calories: string;
+    workout: string;
+    minutes: string;
+    effort: string;
+    easy: string;
+    medium: string;
+    hard: string;
+    save: string;
+    saved: string;
+    failed: string;
+    noDays: string;
+    noWorkouts: string;
+    readings: string;
+    noReadings: string;
+    goals: string;
+    startGoal: string;
+    goalSteps: string;
+    goalActive: string;
+    goalWhy: string;
+    allGoals: string;
+    daysList: string;
+    workoutsList: string;
+    remove: string;
+    removeAsk: string;
+    goalLine: string;
+    note: string;
+    bpTop: string;
+    bpBottom: string;
+    w_walk: string;
+    w_run: string;
+    w_cycle: string;
+    w_yoga: string;
+    w_gym: string;
+    w_swim: string;
+    w_dance: string;
+    w_sport: string;
+  };
 };
 
 export const en: MessageTree = {
@@ -6439,5 +6493,59 @@ export const en: MessageTree = {
     dataCopyReadyBody: "Open Privacy to download it within 7 days.",
     privacyDeclinedTitle: "An answer to your privacy request",
     privacyDeclinedBody: "Open Privacy to read it.",
+  },
+  activity: {
+    title: "Activity",
+    hint: "Steps and workouts, next to your readings.",
+    me: "Me",
+    forWhom: "For",
+    lastDays: "{n} days",
+    stepsToday: "Steps today",
+    avgSteps: "Average steps a day",
+    activeMinutes: "Active minutes",
+    activeDays: "Active days",
+    ofDays: "of {n} days",
+    compared: "{change} vs the {n} days before",
+    addDay: "Add a day",
+    addWorkout: "Add a workout",
+    date: "Date",
+    steps: "Steps",
+    distance: "Distance (km)",
+    calories: "Calories burned",
+    workout: "Workout",
+    minutes: "Minutes",
+    effort: "How hard",
+    easy: "Easy",
+    medium: "Medium",
+    hard: "Hard",
+    save: "Save",
+    saved: "Saved.",
+    failed: "Could not save. Please try again.",
+    noDays: "Nothing for these days yet. Add today's steps to start.",
+    noWorkouts: "No workouts in these days.",
+    readings: "Your readings",
+    noReadings: "No readings in these days.",
+    goals: "Activity goals",
+    startGoal: "Start this goal",
+    goalSteps: "{n} steps a day",
+    goalActive: "{n} active minutes a week",
+    goalWhy: "Picked from your last two weeks. Start small.",
+    allGoals: "See all goals",
+    daysList: "Days",
+    workoutsList: "Workouts",
+    remove: "Remove",
+    removeAsk: "Remove this entry?",
+    goalLine: "Goal {n}",
+    note: "This page is your own record, not a medical check. If you feel unwell, talk to your doctor.",
+    bpTop: "Top number",
+    bpBottom: "Bottom number",
+    w_walk: "Walk",
+    w_run: "Run",
+    w_cycle: "Cycle",
+    w_yoga: "Yoga",
+    w_gym: "Gym",
+    w_swim: "Swim",
+    w_dance: "Dance",
+    w_sport: "Sport",
   },
 };

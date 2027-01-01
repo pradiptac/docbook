@@ -59,6 +59,7 @@ const NATIVE: Array<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/events\/?$/, () => "/events"],
   [/^\/patient\/week/, () => "/week"],
   [/^\/patient\/points/, () => "/year"],
+  [/^\/patient\/activity/, () => "/activity"],
   [/^\/patient\/goals/, () => "/goals"],
   [/^\/patient\/emergency/, () => "/emergency-card"],
   [/^\/patient\/refer/, () => "/refer"],

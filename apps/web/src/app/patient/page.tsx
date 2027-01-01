@@ -35,6 +35,7 @@ import {
   reviewYear,
   syncCarePoints,
   todayHealth,
+  getActivityConfig,
   getSimpleMode,
   listVitals,
   VITAL_TYPES,
@@ -121,12 +122,13 @@ async function PatientHomeContent() {
     (await loadPlatformBranding()).platformName?.trim() || "DoctorX";
 
   const isPatient = ctx.roles.includes("PATIENT");
-  const [myDoctors, followUps, familyDueList, pointsCfg, tourismOn, today] = await Promise.all([
+  const [myDoctors, followUps, familyDueList, pointsCfg, tourismOn, activityOn, today] = await Promise.all([
     listMyDoctors(prisma, ctx.me.user.id, 10),
     listPatientFollowUps(prisma, ctx.me.user.id),
     familyDue(prisma, ctx.me.user.id).catch(() => []),
     getPointsConfig(prisma),
     getTourismConfig(prisma).then((c) => c.enabled).catch(() => false),
+    getActivityConfig(prisma).then((c) => c.enabled).catch(() => false),
     isPatient ? todayHealth(prisma, ctx.me.user.id).catch(() => null) : Promise.resolve(null),
   ]);
   const points = pointsCfg.enabled ? await syncCarePoints(prisma, ctx.me.user.id).then(() => pointsBalance(prisma, ctx.me.user.id)).catch(() => null) : null;
@@ -357,7 +359,7 @@ async function PatientHomeContent() {
         </section>
       </div>
 
-      <PatientQuickLinks t={t} tourismOn={tourismOn} />
+      <PatientQuickLinks t={t} tourismOn={tourismOn} activityOn={activityOn} />
 
       {today ? <TodayHealthCard data={today} /> : null}
       {isPatient ? <WeekCard /> : null}

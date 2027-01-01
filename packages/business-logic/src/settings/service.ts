@@ -1,3 +1,4 @@
+import { validateActivitySetting } from "../engagement/activity-settings";
 import type { Prisma, PrismaClient } from "@docbook/database";
 import { EMAIL_ADDRESS_RE, getEmailProvider } from "../notifications/provider";
 import { validateSeoSetting } from "../seo/validate";
@@ -444,6 +445,7 @@ export function validateSettingValue(
   if (key.startsWith("careplan.") || key.startsWith("referral.") || key.startsWith("offers.") || key.startsWith("points.")) return validateOffersSetting(key, v);
   if (key.startsWith("labs.") || key.startsWith("reach.") || key.startsWith("wellness.")) return validateLabsSetting(key, v);
   if (key === "tourism.enabled" || key.startsWith("tourism.partner_")) return v === "true" || v === "false" ? null : "Choose on or off.";
+  if (key.startsWith("activity.")) return validateActivitySetting(key, v);
   if (key.startsWith("tourism.fee_")) return validateTourismFeeSetting(key, v);
   if (key === "tourism.pilot_cities" || key === "tourism.max_open_cases") return validateTourismPilotSetting(key, v);
   if (key.startsWith("seo.")) return validateSeoSetting(key, v);
@@ -619,6 +621,9 @@ export const SETTINGS_DEFS = {
     { key: "reach.enabled" },
     { key: "reach.slots_per_page" },
     { key: "wellness.enabled" },
+    { key: "activity.enabled" },
+    { key: "activity.points" },
+    { key: "activity.workout_types" },
     { key: "tourism.enabled" },
     { key: "tourism.pilot_cities" },
     { key: "tourism.max_open_cases" },

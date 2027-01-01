@@ -1,6 +1,6 @@
 # DoctorX health tracker: plan
 
-Status: proposal. Nothing is built until it is agreed.
+Status: Phase 1 is built (web 0.18.0, mobile 0.32.0). Phases 2 to 4 wait for a go-ahead.
 
 ## Goal
 

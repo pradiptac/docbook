@@ -10,7 +10,7 @@ import { GoalsBoard } from "@/components/engagement/goals-board";
 async function Content() {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login?next=/patient/goals");
-  const view = await goalsView(prisma, ctx.me.user.id);
+  const view = await goalsView(prisma, ctx.me.user.id, new Date(), { activity: true });
   return (
     <div className="flex flex-col gap-4">
       <div className="uv-fade-up flex items-start gap-3">

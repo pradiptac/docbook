@@ -27,7 +27,7 @@ export const QUICK_LINK_GROUPS: Array<{ id: string; label: string; icon: LucideI
     label: "My health",
     icon: HeartPulse,
     hue: "mint",
-    pages: ["health", "timeline", "diary", "goals", "checks", "exercises", "diet", "sugar", "joints", "breathe", "mind", "quit"],
+    pages: ["health", "timeline", "diary", "activity", "goals", "checks", "exercises", "diet", "sugar", "joints", "breathe", "mind", "quit"],
   },
   {
     id: "family",
@@ -48,7 +48,7 @@ export const QUICK_LINK_GROUPS: Array<{ id: string; label: string; icon: LucideI
 const MENU = new Map(PATIENT_NAV.flatMap((g) => g.items).map((item) => [item.href, item]));
 
 /** Every patient tool, grouped by what the patient wants to do. */
-export function PatientQuickLinks({ t, tourismOn }: { t: T; tourismOn: boolean }) {
+export function PatientQuickLinks({ t, tourismOn, activityOn }: { t: T; tourismOn: boolean; activityOn: boolean }) {
   return (
     <section aria-labelledby="home-links" className="uv-fade-up-delay flex flex-col gap-3">
       <h2 id="home-links" className="text-base font-semibold">
@@ -60,7 +60,7 @@ export function PatientQuickLinks({ t, tourismOn }: { t: T; tourismOn: boolean }
           const items = group.pages
             .map((page) => MENU.get(`/patient/${page}`))
             .filter((i) => i !== undefined)
-            .filter((i) => i.feature !== "tourism" || tourismOn);
+            .filter((i) => (i.feature !== "tourism" || tourismOn) && (i.feature !== "activity" || activityOn));
           return (
             <section
               key={group.id}
