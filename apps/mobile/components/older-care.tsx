@@ -67,6 +67,8 @@ export function Stat({
     <Panel
       style={{
         flexBasis: "47%",
+        // On a small phone each figure gets its own row rather than breaking in two.
+        minWidth: 140,
         flexGrow: 1,
         flexDirection: "row",
         gap: spacing.sm,

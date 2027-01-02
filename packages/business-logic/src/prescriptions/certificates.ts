@@ -253,6 +253,34 @@ export async function listVisitCertificates(
   return rows.map(certificateDto);
 }
 
+/** Every certificate this doctor has issued, newest first, with who it was for. */
+export async function listDoctorCertificates(
+  db: PrismaClient,
+  doctorUserId: string,
+  take = 1000,
+) {
+  const rows = await db.medicalCertificate.findMany({
+    where: { appointment: { doctor: { userId: doctorUserId } } },
+    orderBy: { createdAt: "desc" },
+    take,
+    include: {
+      appointment: {
+        select: {
+          startsAt: true,
+          patient: { select: { name: true } },
+          familyMember: { select: { fullName: true } },
+        },
+      },
+    },
+  });
+  return rows.map((r) => ({
+    ...certificateDto(r),
+    patient: r.appointment.familyMember?.fullName ?? r.appointment.patient.name,
+    visitAt: r.appointment.startsAt.toISOString(),
+  }));
+}
+export type DoctorCertificate = Awaited<ReturnType<typeof listDoctorCertificates>>[number];
+
 /** Doctor withdraws a certificate; its QR then shows "withdrawn". */
 export async function revokeCertificate(
   db: PrismaClient,

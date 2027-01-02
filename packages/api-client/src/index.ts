@@ -2039,6 +2039,92 @@ export function createApiClient(options: ApiClientOptions) {
 
     /* ---- Plan D: doctor tools ---- */
 
+    /** Your patients, upcoming visits first. */
+    async listMyPatients() {
+      return request<DoctorPatients>("/api/v1/doctors/me/patients");
+    },
+
+    async getMyPatient(key: string) {
+      return request<DoctorPatientFile>(`/api/v1/doctors/me/patients/${enc(key)}`);
+    },
+
+    async getPatientProgress(key: string) {
+      return request<PatientProgressView>(`/api/v1/doctors/me/patients/${enc(key)}/progress`);
+    },
+
+    async getPatientActivity(key: string) {
+      return request<{ activity: PatientActivityView | null }>(`/api/v1/doctors/me/patients/${enc(key)}/activity`);
+    },
+
+    /** Both numbers empty takes the target away. */
+    async setPatientActivityTarget(key: string, input: { steps: string; active: string; note: string }) {
+      return request<{ target: PatientActivityTarget | null }>(`/api/v1/doctors/me/patients/${enc(key)}/activity`, json("PUT", input));
+    },
+
+    async getPatientBook(key: string) {
+      return request<PatientBookView>(`/api/v1/doctors/me/patients/${enc(key)}/book`);
+    },
+
+    async savePatientBook(key: string, input: { tags?: string[]; note?: string }) {
+      return request<unknown>(`/api/v1/doctors/me/patients/${enc(key)}/book`, json("PUT", input));
+    },
+
+    /** Summaries to read before each visit of the day. */
+    async getDoctorPrep(day: "today" | "tomorrow") {
+      return request<{ date: string; briefs: VisitBriefView[] }>(`/api/v1/doctors/me/prep${query({ day })}`);
+    },
+
+    async getVisitBrief(appointmentId: string) {
+      return request<VisitBriefView>(`/api/v1/doctors/me/visit-brief${query({ appointmentId })}`);
+    },
+
+    /** Every certificate you have issued, newest first. */
+    async listMyCertificates() {
+      return request<DoctorCertificateView[]>("/api/v1/doctors/me/certificates");
+    },
+
+    async listVisitCertificates(appointmentId: string) {
+      return request<CertificateView[]>(`/api/v1/doctors/me/certificates${query({ appointmentId })}`);
+    },
+
+    async issueCertificate(input: CertificateInput) {
+      return request<CertificateView>("/api/v1/doctors/me/certificates", json("POST", input));
+    },
+
+    async withdrawCertificate(id: string) {
+      return request<unknown>(`/api/v1/doctors/me/certificates/${enc(id)}`, { method: "DELETE" });
+    },
+
+    certificatePdfUrl(id: string) {
+      return `${baseUrl}/api/v1/certificates/${enc(id)}/pdf`;
+    },
+
+    async listDoctorOpinions() {
+      return request<{ items: DoctorOpinionView[] }>("/api/v1/doctors/me/opinions");
+    },
+
+    async getDoctorOpinion(id: string) {
+      return request<DoctorOpinionView>(`/api/v1/doctors/me/opinions/${enc(id)}`);
+    },
+
+    async answerOpinion(id: string, input: { answer: string; suggestVisit: boolean }) {
+      return request<DoctorOpinionView>(`/api/v1/doctors/me/opinions/${enc(id)}/answer`, json("POST", input));
+    },
+
+    /** The patient is refunded in full. */
+    async declineOpinion(id: string, reason: string) {
+      return request<DoctorOpinionView>(`/api/v1/doctors/me/opinions/${enc(id)}/decline`, json("POST", { reason }));
+    },
+
+    async getOpinionSettings() {
+      return request<OpinionSettingsView>("/api/v1/doctors/me/opinions/settings");
+    },
+
+    /** Null stops offering second opinions. */
+    async setOpinionFee(feePaise: number | null) {
+      return request<OpinionSettingsView>("/api/v1/doctors/me/opinions/settings", json("PUT", { feePaise }));
+    },
+
     async morningBrief() {
       return request<MorningBrief>("/api/v1/doctors/me/morning-brief");
     },
@@ -3234,6 +3320,150 @@ export type EmergencyPerson = {
 export type VisitQuestion = { id: string; text: string; done: boolean; createdAt: string };
 
 export type ThankYouNote = { id: string; body: string; publicOk: boolean; showName: boolean; at: string };
+
+/* ---- Plan S4: the doctor's patients, visit prep, certificates, second opinions ---- */
+
+export type DoctorPatientState = "upcoming" | "due" | "overdue" | "lapsed" | "active";
+export type DoctorPatientRow = {
+  key: string;
+  name: string;
+  phone: string | null;
+  visits: number;
+  lastVisit: string | null;
+  nextVisit: string | null;
+  followUpDue: string | null;
+  state: DoctorPatientState;
+  tags: string[];
+};
+export type DoctorPatients = {
+  patients: DoctorPatientRow[];
+  counts: Record<"all" | Exclude<DoctorPatientState, "active">, number>;
+  tags: { tag: string; count: number }[];
+};
+export type DoctorPatientVisit = {
+  id: string;
+  at: string;
+  status: string;
+  modality: string;
+  token: number | null;
+  place: string | null;
+  symptoms: string | null;
+  chiefComplaint: string | null;
+  assessment: string | null;
+  plan: string | null;
+  medicines: string[];
+};
+export type DoctorPatientFile = {
+  key: string;
+  name: string;
+  bookedBy: string | null;
+  relationship: string | null;
+  age: number | null;
+  phone: string | null;
+  email: string | null;
+  abhaLinked: boolean;
+  allergies: string | null;
+  currentMedicines: string | null;
+  completed: number;
+  noShows: number;
+  followUps: { dueDate: string; note: string | null }[];
+  upcoming: DoctorPatientVisit[];
+  past: DoctorPatientVisit[];
+};
+export type PatientProgressView = {
+  visits: number;
+  series: {
+    type: string;
+    label: string;
+    unit: string;
+    first: number | null;
+    latest: number | null;
+    latest2: number | null;
+    change: number | null;
+    trend: "better" | "worse" | "steady" | null;
+    goal: string | null;
+  }[];
+  adherence: { pct30: number | null } | null;
+};
+export type PatientActivityTarget = { steps: number | null; active: number | null; note: string | null; setAt: string };
+type ActivityWeekHalf = {
+  avgSteps: number | null;
+  totalMinutes: number;
+  activeDays: number;
+  resting: number | null;
+  sleepHours: number | null;
+};
+export type PatientActivityView = {
+  sharing: boolean;
+  summary: {
+    from: string;
+    to: string;
+    week: ActivityWeekHalf;
+    before: ActivityWeekHalf;
+    readings: { total: number; outside: number; targets: "doctor" | "patient" } | null;
+  } | null;
+  target: PatientActivityTarget | null;
+  canSetTarget: boolean;
+};
+export type PatientBookView = {
+  tags: string[];
+  note: string | null;
+  updatedAt: string | null;
+  known: { tag: string; count: number }[];
+  suggested: string[];
+};
+export type VisitBriefView = {
+  appointmentId: string;
+  patientKey: string;
+  patient: string;
+  startsAt: string;
+  status: string;
+  visitNumber: number;
+  headline: string;
+  points: { key: string; tone: "info" | "warn" | "good"; text: string; href?: string }[];
+};
+export type CertificateKind = "SICK_LEAVE" | "FITNESS";
+export type CertificateView = {
+  id: string;
+  appointmentId: string;
+  kind: CertificateKind;
+  title: string;
+  certNumber: string;
+  restFrom: string | null;
+  restTo: string | null;
+  fitFrom: string | null;
+  days: number | null;
+  diagnosis: string | null;
+  remarks: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+};
+export type DoctorCertificateView = CertificateView & { patient: string; visitAt: string };
+export type CertificateInput = {
+  appointmentId: string;
+  kind: CertificateKind;
+  restFrom?: string;
+  restTo?: string;
+  fitFrom?: string;
+  diagnosis?: string;
+  remarks?: string;
+};
+export type DoctorOpinionView = {
+  id: string;
+  status: string;
+  question: string;
+  answer: string | null;
+  suggestVisit: boolean;
+  declineReason: string | null;
+  feePaise: number;
+  doctorSharePaise: number;
+  createdAt: string;
+  dueAt: string | null;
+  answeredAt: string | null;
+  patientName: string;
+  records: { id: string; title: string; kind: string; recordDate: string; contentType: string }[];
+};
+export type OpinionSettingsView = { feePaise: number | null; enabled: boolean; doctorSharePct: number; replyHours: number };
 
 export type MorningBrief = {
   date: string;

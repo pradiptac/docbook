@@ -57,3 +57,14 @@ export function extensionFor(contentType: string) {
   if (contentType === "image/webp") return "webp";
   return "bin";
 }
+
+/** Saves a small text file (a list export) in the cache and opens the share sheet, to keep it or send it on. */
+export async function shareTextFile(fileName: string, text: string, mimeType: string) {
+  const dir = openedFiles();
+  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+  const file = new File(dir, fileName);
+  file.create({ overwrite: true });
+  file.write(text);
+  if (!(await Sharing.isAvailableAsync())) throw new Error("This device can't share files.");
+  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: fileName });
+}
