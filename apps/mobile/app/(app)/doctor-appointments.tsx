@@ -90,6 +90,18 @@ export default function DoctorScheduleScreen() {
                       Consultation
                     </Text>
                   ) : null}
+                  {["CHECKED_IN", "IN_CONSULTATION", "COMPLETED"].includes(row.status) ? (
+                    <Text
+                      style={{ color: colors.primary, fontWeight: "600" }}
+                      onPress={() =>
+                        router.push(
+                          `/visit-certificate?visit=${row.id}&name=${encodeURIComponent(row.familyMember?.fullName ?? row.patient?.name ?? "")}&at=${encodeURIComponent(row.startsAt)}`,
+                        )
+                      }
+                    >
+                      Certificate
+                    </Text>
+                  ) : null}
                   {row.status === "COMPLETED" ? (
                     <Text style={{ color: colors.primary, fontWeight: "600" }} onPress={() => router.push(`/messages/${row.id}`)}>
                       Messages

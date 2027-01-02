@@ -1,16 +1,20 @@
 import { prisma } from "@docbook/database";
 import {
   issueCertificate,
+  listDoctorCertificates,
   listVisitCertificates,
 } from "@docbook/business-logic";
 import { meRoute, readJson } from "@/lib/me-route";
 
-/** Certificates issued for one visit. Query: `appointmentId`. */
+/** Certificates issued for one visit (`?appointmentId=`), or all you have issued, newest first, with the patient and visit. */
 export async function GET(request: Request) {
   const appointmentId =
     new URL(request.url).searchParams.get("appointmentId") ?? "";
   return meRoute(
-    (userId) => listVisitCertificates(prisma, { userId }, appointmentId),
+    (userId) =>
+      appointmentId
+        ? listVisitCertificates(prisma, { userId }, appointmentId)
+        : listDoctorCertificates(prisma, userId),
     { roles: ["DOCTOR"] },
   );
 }

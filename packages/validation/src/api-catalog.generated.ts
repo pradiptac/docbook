@@ -4672,7 +4672,7 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "roles": [
       "DOCTOR"
     ],
-    "summary": "Certificates issued for one visit. Query: `appointmentId`."
+    "summary": "Certificates issued for one visit (`?appointmentId=`), or all you have issued, newest first, with the patient and visit."
   },
   {
     "method": "POST",
@@ -5368,6 +5368,28 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "DOCTOR"
     ],
     "summary": "For the consult screen: medicine adherence, health programmes and lab trends of the visit's patient."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/patients",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "Your patients: visits, next visit, follow-ups due and your tags. Query: `q`, `filter` (all, upcoming, due, overdue, lapsed), `tag`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/doctors/me/patients/{key}",
+    "area": "Doctors",
+    "access": "Signed-in session (DOCTOR)",
+    "kind": "session",
+    "roles": [
+      "DOCTOR"
+    ],
+    "summary": "One patient's file: contact, allergies, follow-ups, and every visit with you, with your notes. Only patients who have booked you."
   },
   {
     "method": "GET",

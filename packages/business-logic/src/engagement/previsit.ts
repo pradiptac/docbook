@@ -1,3 +1,4 @@
+import { patientKeyOf } from "./insights";
 import type { PrismaClient } from "@docbook/database";
 import { campReadingsForVisit } from "./camp-after";
 import { activityForVisit } from "./activity-doctor";
@@ -56,6 +57,8 @@ export type BriefPoint = {
 
 export type VisitBrief = {
   appointmentId: string;
+  /** Opens the patient's file: `<account>:<family member or empty>`. */
+  patientKey: string;
   patient: string;
   startsAt: string;
   status: string;
@@ -447,6 +450,7 @@ export async function visitBrief(
   const warns = points.filter((p) => p.tone === "warn").length;
   return {
     appointmentId: appt.id,
+    patientKey: patientKeyOf(appt.patientUserId, appt.familyMemberId),
     patient: name,
     startsAt: appt.startsAt.toISOString(),
     status: appt.status,
