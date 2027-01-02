@@ -85,6 +85,7 @@ export * from "./administration/doctors";
 export * from "./administration/clinics";
 export * from "./administration/demo-data";
 export * from "./administration/job-alerts";
+export * from "./administration/backups";
 export * from "./analytics/csv";
 export * from "./notifications/provider";
 export * from "./notifications/push-provider";

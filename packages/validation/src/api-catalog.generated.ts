@@ -177,6 +177,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/backups",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: whether backups are up to date, the last test restore, and the last 500 runs. Backups are made and restored on the server only."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/branding/assets",
     "area": "Admin",
     "access": "Signed-in session (SUPER_ADMIN)",

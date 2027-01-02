@@ -22,7 +22,8 @@ cp .env.example .env
 #   NEXT_PUBLIC_APP_URL / BETTER_AUTH_URL (public origin behind Nginx)
 # Optional: RESEND_API_KEY + EMAIL_FROM for real email
 
-scripts/deploy.sh   # pulls main, builds, migrates, starts, waits for health
+scripts/deploy.sh   # pulls main, builds, backs up, migrates, starts, waits for health
+# If the new version is broken: scripts/rollback.sh (see docs/BACKUPS.md)
 # It reads <repo>/.env (or DEPLOY_ENV_FILE) and stops if it is missing, and
 # adds infrastructure/docker/docker-compose.override.yml when present: keep
 # the server's HTTPS/certificate settings there (it is git-ignored), or nginx

@@ -9,6 +9,7 @@ import { sendDueFollowUpReminders } from "./follow-ups";
 import { sendMedicineReminders } from "./medicines";
 import { sendCabinetExpiryAlerts } from "./home-cabinet";
 import { sendCaregiverDoseAlerts } from "./caregivers";
+import { sendBackupAlerts } from "../administration/backups";
 import { sendPulseNotes } from "./activity-doctor";
 import { sendDoctorMorningBriefs } from "./doctor-tools";
 import { sendLowStockNudges } from "../refills/refills";
@@ -88,6 +89,8 @@ export async function runEngagementSweep(
     ["profileNudges", async (d, n) => sendProfileNudges(d, n)],
     // Monday weekly digest and alerts for Super Admins.
     ["adminDigest", async (d, n) => sendAdminDigests(d, n)],
+    // No good backup for 30 hours, or a failed test restore: tell Super Admins once a day.
+    ["backupAlerts", async (d, n) => sendBackupAlerts(d, n)],
     ["referrals", async (d, n) => sendReferralNudges(d, n)],
     ["noShowGuard", async (d, n) => sendNoShowGuard(d, n)],
     ["carePoints", async (d, n) => sendCarePoints(d, n)],

@@ -38,7 +38,8 @@ export function jobAlertConfigFromEnv(
 const KEY_BASELINE = "docbook:job-alert:failed-baseline";
 const KEY_LAST_SENT = "docbook:job-alert:last-sent-at";
 
-async function alertRecipients(db: PrismaClient, override?: string) {
+/** JOB_ALERT_EMAILS, or every Super Admin. */
+export async function alertRecipients(db: PrismaClient, override?: string) {
   if (override) {
     return override
       .split(",")
