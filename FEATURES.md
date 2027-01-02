@@ -10,7 +10,7 @@ DoctorX is a doctor booking and care platform for India. Patients find doctors a
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.21.0**. |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.22.0**. |
 | Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.34.0** (Android versionCode **43**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
@@ -301,6 +301,7 @@ Super Admins use `/admin`.
 | Reference data | Specialities, states, councils, qualifications, departments, languages. | `/admin/specialities`, `/admin/states`, `/admin/councils`, `/admin/qualifications`, `/admin/departments`, `/admin/languages` | — | `/admin/specialities` and siblings | MVP |
 | Messaging | WhatsApp settings and templates, SMS DLT templates, notification templates. | `/admin/whatsapp`, `/admin/dlt`, `/admin/templates` | — | `/admin/dlt/templates`, `/admin/notification-templates` | MVP, #54 |
 | Jobs | Background job queues; retry failed jobs. | `/admin/jobs` | Web view | `/admin/jobs` | MVP |
+| Errors and alerts | Counts errors from the website, browsers and background jobs without personal details; shows whether each part is running; tells Super Admins (notice, email, WhatsApp) when errors rise, payments fail or a part stops. Test alert button. Settings > Alerts. | `/admin/errors` | – | `/admin/errors` | #206 |
 | Backups | Daily database and file backups, one before every update, a weekly test restore, and a notice when one is missing. Restore and going back a version are done on the server (`docs/BACKUPS.md`). | `/admin/backups` | – | `/admin/backups` | #205 |
 | Settings | Branding, payments, email, SMS and WhatsApp, storage (S3), OpenAI, analytics (Google Analytics, Meta Pixel), feature switches, app download link. Razorpay, Resend, Twilio and DLT keys saved here are used when the server has no complete set of its own; each page says whether the server's keys, the saved ones or none are in use. | `/admin/settings` | Web view | `/admin/settings/{category}` | #18, #23, #57, #65, #81, after T7 |
 | Demo data and sandbox | Load demo data; create a disposable partner sandbox. | `/admin/demo-data`, `/admin/sandbox` | — | `/admin/demo-data`, `/admin/sandbox/tenants` | #37, MVP |
@@ -376,7 +377,7 @@ The engagement sweep runs every 5 minutes. Each step sends at most once per even
 | ownerSummaries | Clinic owner summaries |
 | vaccines, pregnancy | Vaccine reminders; pregnancy check-up, scan, test and vaccine windows |
 | newsletter, wellness, reachReports | Monthly patient digest and newsletter sends; water, movement and check-up reminders; monthly sponsored-listing report |
-| profileNudges, adminDigest, backupAlerts | Thursday "finish your profile" nudge below 80 %; Monday admin digest and alerts |
+| profileNudges, adminDigest, backupAlerts, oldErrors | Thursday "finish your profile" nudge below 80 %; Monday admin digest and alerts |
 | referrals, noShowGuard | Referral nudges; confirm-or-cancel request for high-risk visits 2–6 hours before |
 | carePoints, yearInReview, secondOpinions | Award care points; send yearly recaps once; close expired second opinions |
 | programs, moments, weekSummaries, checkReminders | Programme reading reminders after 9 am; birthdays and "one year with Dr X"; Sunday 6 pm "Your week"; "time to check again" |

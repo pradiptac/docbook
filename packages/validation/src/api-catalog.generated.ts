@@ -1079,6 +1079,39 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/errors",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: whether each part of the site is running, the last 200 alerts, and the 500 newest kinds of error with their counts."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/errors/{id}",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: mark an error fixed (it opens again if it comes back), ignored (no alerts) or open."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/errors/test-alert",
+    "area": "Admin",
+    "access": "Session or API key/OAuth (SUPER_ADMIN)",
+    "kind": "bearer",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: send a test alert the way a real one goes out, and say how many were sent. 5 per hour."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/health-alerts",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -2580,6 +2613,15 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "bearer",
     "roles": [],
     "summary": "Medical certificate as a PDF on the visit's letterhead. `?download=1` saves it."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/client-errors",
+    "area": "Client errors",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Website only: a fault in the browser, counted in Admin → Errors. Cleaned of personal details before it is saved; 6 per 10 minutes per address."
   },
   {
     "method": "GET",

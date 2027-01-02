@@ -10,6 +10,7 @@ import { sendMedicineReminders } from "./medicines";
 import { sendCabinetExpiryAlerts } from "./home-cabinet";
 import { sendCaregiverDoseAlerts } from "./caregivers";
 import { sendBackupAlerts } from "../administration/backups";
+import { clearOldErrors, reportError } from "../administration/errors";
 import { sendPulseNotes } from "./activity-doctor";
 import { sendDoctorMorningBriefs } from "./doctor-tools";
 import { sendLowStockNudges } from "../refills/refills";
@@ -91,6 +92,7 @@ export async function runEngagementSweep(
     ["adminDigest", async (d, n) => sendAdminDigests(d, n)],
     // No good backup for 30 hours, or a failed test restore: tell Super Admins once a day.
     ["backupAlerts", async (d, n) => sendBackupAlerts(d, n)],
+    ["oldErrors", async (d, n) => clearOldErrors(d, n)],
     ["referrals", async (d, n) => sendReferralNudges(d, n)],
     ["noShowGuard", async (d, n) => sendNoShowGuard(d, n)],
     ["carePoints", async (d, n) => sendCarePoints(d, n)],
@@ -134,6 +136,7 @@ export async function runEngagementSweep(
     try {
       Object.assign(out, await step(db, now));
     } catch (err) {
+      reportError(db, { source: "jobs", place: `sweep: ${name}`, error: err });
       out[`${name}Error`] = err instanceof Error ? err.message : "failed";
     }
   }

@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { cookies } from "next/headers";
 import { Figtree, Noto_Sans } from "next/font/google";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
+import { ClientErrorListener } from "@/components/layout/client-error-listener";
 import { AnalyticsLoader } from "@/components/analytics/analytics-loader";
 import { JsMotion } from "@/components/motion/js-motion";
 import { OfflineNotice } from "@/components/layout/offline-notice";
@@ -120,6 +121,7 @@ async function LocaleTree({ children }: { children: ReactNode }) {
         <DocumentLang />
         <ImpersonationBanner />
         <JsMotion />
+        <ClientErrorListener />
         <OfflineNotice />
         <Suspense fallback={null}>
           <RouteProgress />

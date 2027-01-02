@@ -6606,3 +6606,62 @@ model BackupRun {
   @@index([kind, createdAt])
   @@map("backup_run")
 }
+
+/// One kind of error, counted. Messages are cleaned first: no emails, numbers or quoted values.
+model AppError {
+  id          String         @id @default(cuid())
+  fingerprint String         @unique
+  /// web | browser | jobs
+  source      String
+  name        String
+  message     String
+  /// Route, page or job step it came from.
+  place       String
+  stack       String?
+  digest      String?
+  version     String?
+  /// OPEN | FIXED (opens again when it comes back) | IGNORED
+  status      String         @default("OPEN")
+  count       Int            @default(0)
+  firstAt     DateTime       @default(now())
+  lastAt      DateTime       @default(now())
+  slots       AppErrorSlot[]
+
+  @@index([status, lastAt])
+  @@map("app_error")
+}
+
+/// How often an error came up in one quarter of an hour.
+model AppErrorSlot {
+  errorId String
+  slot    DateTime
+  count   Int      @default(0)
+  error   AppError @relation(fields: [errorId], references: [id], onDelete: Cascade)
+
+  @@id([errorId, slot])
+  @@index([slot])
+  @@map("app_error_slot")
+}
+
+/// Last sign of life of a part of the system: web, jobs or sweep.
+model Heartbeat {
+  name String   @id
+  at   DateTime
+
+  @@map("heartbeat")
+}
+
+/// A problem Super Admins were told about. openKey is the kind while it lasts, so there is one open alert per kind.
+model SiteAlert {
+  id         String    @id @default(cuid())
+  kind       String
+  openKey    String?   @unique
+  title      String
+  detail     String
+  openedAt   DateTime  @default(now())
+  notifiedAt DateTime  @default(now())
+  closedAt   DateTime?
+
+  @@index([kind, openedAt])
+  @@map("site_alert")
+}

@@ -10,9 +10,16 @@ import {
   expireInstantConsults,
   expireStaleHolds,
   releaseStaleOffers,
+  reportError,
   sweepReferralRewards,
 } from "@docbook/business-logic";
 import type { HoldExpiryJob } from "@docbook/queue";
+
+/** One step failing must not stop the others, but it shows in Admin > Errors. */
+const noted = (step: string) => (error: unknown) => {
+  reportError(prisma, { source: "jobs", place: `minute sweep: ${step}`, error });
+  return null;
+};
 
 export async function processHoldExpiryJob(job: Job<HoldExpiryJob>) {
   const data = job.data;
@@ -34,14 +41,14 @@ export async function processHoldExpiryJob(job: Job<HoldExpiryJob>) {
   const instant = await expireInstantConsults(prisma);
   // Coupons and credit held by orders that will never be paid go back;
   // expired credit is closed; late referral rewards are paid.
-  const offers = await releaseStaleOffers(prisma).catch(() => null);
-  const credits = await expireCredits(prisma).catch(() => null);
-  const referrals = await sweepReferralRewards(prisma).catch(() => null);
+  const offers = await releaseStaleOffers(prisma).catch(noted("offers"));
+  const credits = await expireCredits(prisma).catch(noted("credits"));
+  const referrals = await sweepReferralRewards(prisma).catch(noted("referrals"));
   // Phase C: unpaid lab orders release their slot; listing reach counters are
   // folded into the database and finished campaigns stop serving.
-  const labs = await releaseStaleLabBookings(prisma).catch(() => null);
-  const reach = await flushListingEvents(prisma, getReachStore()).catch(() => null);
-  const reachExpired = reach ? null : await completeFinishedCampaigns(prisma).catch(() => null);
-  const reachCheckouts = await releaseStaleReachCheckouts(prisma).catch(() => null);
+  const labs = await releaseStaleLabBookings(prisma).catch(noted("lab bookings"));
+  const reach = await flushListingEvents(prisma, getReachStore()).catch(noted("listing counts"));
+  const reachExpired = reach ? null : await completeFinishedCampaigns(prisma).catch(noted("finished campaigns"));
+  const reachCheckouts = await releaseStaleReachCheckouts(prisma).catch(noted("listing orders"));
   return { expired, instant, offers, credits, referrals, labs, reach, reachExpired, reachCheckouts, mode: "sweep" as const };
 }

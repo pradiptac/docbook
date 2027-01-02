@@ -86,6 +86,8 @@ export * from "./administration/clinics";
 export * from "./administration/demo-data";
 export * from "./administration/job-alerts";
 export * from "./administration/backups";
+export * from "./administration/errors";
+export * from "./administration/site-alerts";
 export * from "./analytics/csv";
 export * from "./notifications/provider";
 export * from "./notifications/push-provider";

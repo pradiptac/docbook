@@ -1,3 +1,4 @@
+import { reportError } from "../administration/errors";
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@docbook/database";
 import { toE164IndianMobile } from "@docbook/validation";
@@ -142,6 +143,7 @@ async function sendEmailCode(db: PrismaClient, key: string, email: string, optio
     });
   } catch (error) {
     console.error("A code could not be emailed", error);
+    reportError(db, { source: "web", place: "sign-up code by email", error });
     fail("EMAIL_NOT_SENT", "We couldn't send a code to this email. Check the address and try again.", 502);
   }
   return provider.name === "console" && process.env.NODE_ENV !== "production" ? code : undefined;
@@ -243,6 +245,7 @@ export async function requestSignUpCodes(db: PrismaClient, input: { email: strin
       await requestPhoneOtp(db, { phone, purpose: "register" }).catch((error: unknown) => {
         if (error instanceof AuthorizationError) throw error;
         console.error("A sign-up code could not be sent by SMS", error);
+        reportError(db, { source: "web", place: "sign-up code by SMS", error });
         return fail("PHONE_NOT_SENT", "We couldn't send a code to this mobile number. Check it, or leave it blank for now.", 502);
       })
     ).debugCode;

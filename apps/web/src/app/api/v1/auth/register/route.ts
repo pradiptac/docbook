@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
+  reportError,
   checkSignUpCodes,
   finishSignUp,
   assertNoClientRoleEscalation,
@@ -137,6 +138,7 @@ export async function POST(request: Request) {
       // "Failed to create user": say that it was not them.
       if (error.body?.code === "FAILED_TO_CREATE_USER") {
         console.error("Sign-up could not save the account", error);
+        reportError(prisma, { source: "web", place: "POST /api/v1/auth/register", error });
         return Response.json(
           {
             code: "REGISTER_FAILED",

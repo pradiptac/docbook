@@ -42,6 +42,22 @@ retrying failed jobs resets the baseline. Email goes through the platform
 email provider (`RESEND_API_KEY`; console otherwise). Set
 `JOB_ALERT_INTERVAL_MS=0` to turn alerts off.
 
+## Site alerts
+
+The website and the workers both check the site every 2 minutes (from 10 minutes after they start), so each one notices when the other has stopped. Super Admins are told when:
+
+| Problem | When |
+|---|---|
+| Errors rise | At least 10 in an hour, and 3 times more than a usual hour |
+| Payments fail | At least 5 in an hour, and more than went through |
+| Payment messages fail | 3 messages from the payment provider could not be handled in an hour |
+| A part stops | No sign of life from the website or the minute jobs for 10 minutes, or from the reminders for 45 |
+| The database is down | The website cannot reach it for 3 checks (email only) |
+
+One message per problem, again after a day if it goes on. Limits, email addresses and WhatsApp are in Settings > Alerts; WhatsApp needs the `docbook_site_alert` template approved. If the whole server is off, nothing on it can send a message: use an outside uptime checker on `/api/v1/health` for that.
+
+Errors are in Admin > Errors and alerts. Use `reportError(db, { source, place, error })` where code catches an error that someone should know about.
+
 ## Package layout
 
 - `@docbook/queue` — connection + producers (safe to import from business-logic)

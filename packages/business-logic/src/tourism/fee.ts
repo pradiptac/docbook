@@ -1,3 +1,4 @@
+import { reportError } from "../administration/errors";
 import type { Prisma, PrismaClient, TourismFee } from "@docbook/database";
 import { LOCALES } from "@docbook/i18n";
 import { refundHeldPayments } from "../appointments/changes";
@@ -528,6 +529,7 @@ export async function sendTourismFeeRefund(
   } catch (error) {
     // Still due, or being sent: the sweep looks at both.
     console.error("[tourism] fee refund", feeId, error);
+    reportError(db, { source: "web", place: "coordination fee refund", error });
   }
 }
 

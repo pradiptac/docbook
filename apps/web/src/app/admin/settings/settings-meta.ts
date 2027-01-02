@@ -52,6 +52,7 @@ export function settingOptions(key: string): SettingOption[] | null {
     case "analytics.first_party":
     case "analytics.respect_dnt":
     case "analytics.weekly_digest":
+    case "alerts.email":
       return [
         { value: "true", label: "On (default)" },
         { value: "false", label: "Off" },
@@ -224,6 +225,11 @@ export function settingOptions(key: string): SettingOption[] | null {
         { value: "false", label: "No (default): doctors can set a target for any patient of theirs" },
         { value: "true", label: "Yes: only for patients with a care plan" },
       ];
+    case "alerts.whatsapp":
+      return [
+        { value: "false", label: "Off (default)" },
+        { value: "true", label: "On: to Super Admins with a mobile number" },
+      ];
     case "activity.phone_sync":
       return [
         { value: "false", label: "Off (default)" },
@@ -332,6 +338,11 @@ export const SETTINGS_SECTIONS = [
     id: "community",
     label: "Health Q&A and newsletter",
     description: "Public questions, the daily ask limit and the monthly patient digest.",
+  },
+  {
+    id: "alerts",
+    label: "Alerts",
+    description: "Who hears about it when errors rise, payments fail or background jobs stop. Super Admins always get a notice in DoctorX. See Admin → Errors and alerts.",
   },
   {
     id: "analytics",
@@ -510,6 +521,11 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "analytics.meta_pixel_id": "Meta Pixel ID",
   "analytics.first_party": "Count visitors for Admin → Analytics (no cookies, nothing sent to others)",
   "analytics.respect_dnt": "Skip visitors whose browser asks not to be tracked",
+  "alerts.email": "Send alerts by email",
+  "alerts.recipients": "Email alerts to",
+  "alerts.whatsapp": "Send alerts by WhatsApp",
+  "alerts.errors_per_hour": "Alert at this many errors in an hour",
+  "alerts.failed_payments_per_hour": "Alert at this many failed payments in an hour",
   "analytics.retention_days": "Keep visit records for (days)",
   "analytics.weekly_digest": "Weekly email to Super Admins (Monday morning)",
   "analytics.digest_recipients": "Also send the weekly email to",
@@ -575,6 +591,9 @@ export const SETTINGS_FIELD_PLACEHOLDERS: Record<string, string> = {
   "general.android_apk_url": "https://downloads.example.com/doctorx-0.3.1.apk",
   "analytics.ga4_measurement_id": "G-AB12CD34EF",
   "analytics.meta_pixel_id": "123456789012345",
+  "alerts.recipients": "ops@example.com, founders@example.com",
+  "alerts.errors_per_hour": "10",
+  "alerts.failed_payments_per_hour": "5",
   "analytics.retention_days": "395",
   "analytics.digest_recipients": "ops@example.com, founders@example.com",
   "payouts.schedule_note": "Paid every Monday for the week before",
@@ -650,6 +669,10 @@ export const SETTINGS_FIELD_HINTS: Record<string, string> = {
   "tourism.fee_refund_planning": "Whole number, 0 to 100. From the moment a coordinator starts until the plan is confirmed.",
   "tourism.fee_refund_confirmed": "Whole number, 0 to 100. Nothing is paid back once a trip is closed as finished.",
   "analytics.weekly_digest": "Visitors, bookings, revenue and sign-ups for the week, plus alerts such as searches with no results and doctors who cannot be booked.",
+  "alerts.recipients": "Comma separated email addresses. Leave empty to email every Super Admin.",
+  "alerts.whatsapp": "Needs WhatsApp to be set up and the site alert template approved (Admin → WhatsApp).",
+  "alerts.errors_per_hour": "Default 10. The hour must also have three times more errors than usual.",
+  "alerts.failed_payments_per_hour": "Default 5. Only when more payments failed than went through.",
   "analytics.digest_recipients": "Comma separated email addresses, in addition to every Super Admin.",
   "payments.invoice_seller_name": "Your registered company name, printed on invoices. While this is blank, invoices may show only the product name. An invoice PDF is made the first time it is opened and does not change after that.",
   "payments.invoice_seller_gstin": "Printed on invoices and sent with GST e-invoices.",
@@ -674,6 +697,7 @@ export const FORM_SECTIONS = new Set([
   "offers",
   "labs",
   "community",
+  "alerts",
   "analytics",
   "seo",
   "ai",

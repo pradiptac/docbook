@@ -24,6 +24,7 @@ export const WHATSAPP_TEMPLATES = {
   doctor_reply: { name: "docbook_doctor_reply", params: ["doctor", "link"], about: "Doctor replied to your question" },
   feedback_request: { name: "docbook_feedback", params: ["doctor", "link"], about: "How was your visit?" },
   visit_changed: { name: "docbook_visit_changed", params: ["doctor", "new time", "link"], about: "Doctor/clinic moved your visit" },
+  site_alert: { name: "docbook_site_alert", params: ["problem", "link"], about: "Super Admins: something on the site needs attention (switch on in Settings, Alerts)" },
 } as const;
 
 export type WhatsAppTemplateKey = keyof typeof WHATSAPP_TEMPLATES;
