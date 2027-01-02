@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
+import { canBookVideo } from "../doctors/service";
 
 /** Practice locations and active clinic associations a patient can book against. */
 export async function listDoctorBookingContexts(
@@ -37,7 +38,7 @@ export async function listDoctorBookingContexts(
       slug: doctor.slug,
       displayName: doctor.displayName,
       consultationFeePaise: doctor.consultationFeePaise,
-      offersTelemedicine: doctor.offersTelemedicine,
+      offersTelemedicine: await canBookVideo(db, doctor),
       offersHomeVisits: doctor.offersHomeVisits && doctor.homeVisitPincodes.length > 0,
       homeVisitFeePaise: doctor.homeVisitFeePaise ?? doctor.consultationFeePaise,
       homeVisitPincodes: doctor.offersHomeVisits ? doctor.homeVisitPincodes : [],

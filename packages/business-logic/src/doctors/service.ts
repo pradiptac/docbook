@@ -14,7 +14,7 @@ import type {
 import { AuthorizationError } from "../authz/permissions";
 import { processImageUpload } from "../storage/images";
 import { getObjectStore } from "../storage/object-store";
-import { ensureFreeSubscription } from "../subscriptions/service";
+import { ensureFreeSubscription, hasFeature } from "../subscriptions/service";
 import { slugifyDoctorName, withSlugSuffix } from "./slug";
 import { rememberOldSlug } from "../profiles/public-slug";
 import { assertNoHoursClash } from "../schedules/clashes";
@@ -128,10 +128,16 @@ export async function getPublicDoctorBySlug(
   db: PrismaClient,
   slug: string,
 ): Promise<DoctorWithRelations | null> {
-  return db.doctorProfile.findFirst({
+  const doctor = await db.doctorProfile.findFirst({
     where: { slug, verificationStatus: "APPROVED" },
     include: doctorInclude,
   });
+  return doctor && { ...doctor, offersTelemedicine: await canBookVideo(db, doctor) };
+}
+
+/** Video visits need the doctor's switch and a plan that includes them; booking checks the same two. */
+export async function canBookVideo(db: PrismaClient, doctor: { id: string; offersTelemedicine: boolean }): Promise<boolean> {
+  return doctor.offersTelemedicine && (await hasFeature(db, { kind: "doctor", doctorProfileId: doctor.id }, "telemedicine"));
 }
 
 export async function listSpecialities(db: PrismaClient) {
