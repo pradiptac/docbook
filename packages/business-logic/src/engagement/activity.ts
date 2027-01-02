@@ -3,11 +3,12 @@ import { AuthorizationError } from "../authz/permissions";
 import { getSystemSetting } from "../settings/service";
 import { DEFAULT_WORKOUT_TYPES, parseWorkoutTypes } from "./activity-settings";
 import { dateOnly, istDateString } from "./dates";
+import { forgetPhoneItem, phoneHealthView } from "./phone-sync";
 
 /**
  * Health tracker, phase 1: steps, distance, calories and workouts typed by
- * the person, for themselves or a family member. Phone sync comes later and
- * uses the same rows.
+ * the person, for themselves or a family member. Phone sync (phone-sync.ts)
+ * writes the same rows with another source.
  */
 
 const DAY = 86_400_000;
@@ -20,17 +21,18 @@ function fail(code: string, message: string, status = 400): never {
   throw new AuthorizationError(code, message, status);
 }
 
-export type ActivityConfig = { enabled: boolean; points: boolean; types: string[] };
+export type ActivityConfig = { enabled: boolean; /** Phone sync, off unless saved as "true". */ phone: boolean; points: boolean; types: string[] };
 
 /** Settings → Lab tests and reach. Off unless an admin saved exactly "true". */
 export async function getActivityConfig(db: PrismaClient): Promise<ActivityConfig> {
-  const [on, points, types] = await Promise.all([
+  const [on, points, types, phone] = await Promise.all([
     getSystemSetting(db, "activity.enabled"),
     getSystemSetting(db, "activity.points"),
     getSystemSetting(db, "activity.workout_types"),
+    getSystemSetting(db, "activity.phone_sync"),
   ]);
   const list = parseWorkoutTypes(types.value ?? "");
-  return { enabled: on.value === "true", points: points.value !== "false", types: list.length ? list : [...DEFAULT_WORKOUT_TYPES] };
+  return { enabled: on.value === "true", phone: phone.value === "true", points: points.value !== "false", types: list.length ? list : [...DEFAULT_WORKOUT_TYPES] };
 }
 
 async function config(db: PrismaClient): Promise<ActivityConfig> {
@@ -67,6 +69,21 @@ function amount(v: unknown, max: number, message: string): number | null {
   return n;
 }
 
+const PHONE_COUNTS = "Your phone counts this for you. Disconnect it to type this day yourself.";
+
+/** What a connected phone already counted for a day; the next sync would undo a change to it. */
+async function countedByPhone(db: PrismaClient, userId: string, personKey: string, date: string) {
+  if (personKey !== userId) return null;
+  const [row, link] = await Promise.all([
+    db.activityDay.findUnique({ where: { personKey_date: { personKey, date: dateOnly(date) } } }),
+    db.phoneHealthLink.findUnique({ where: { userId }, select: { kinds: true } }),
+  ]);
+  if (!row || !link || row.source === "manual") return null;
+  const on = (kind: string, value: number | null) => (link.kinds.includes(kind) ? value : null);
+  const counted = { steps: on("steps", row.steps), distanceM: on("distance", row.distanceM), calories: on("calories", row.calories) };
+  return Object.values(counted).some((v) => v != null) ? { ...counted, source: row.source } : null;
+}
+
 /** Saves a day's totals, replacing what was there. */
 export async function saveActivityDay(db: PrismaClient, userId: string, raw: Record<string, unknown>, now = new Date()) {
   await config(db);
@@ -80,12 +97,15 @@ export async function saveActivityDay(db: PrismaClient, userId: string, raw: Rec
     steps: steps == null ? null : Math.round(steps),
     distanceM: km == null ? null : Math.round(km * 1000),
     calories: kcal == null ? null : Math.round(kcal),
-    source: "manual",
   };
+  const phone = await countedByPhone(db, userId, who.personKey, date);
+  if (phone && (["steps", "distanceM", "calories"] as const).some((k) => phone[k] != null && phone[k] !== data[k]))
+    fail("VALIDATION_ERROR", PHONE_COUNTS);
+  const source = phone?.source ?? "manual";
   await db.activityDay.upsert({
     where: { personKey_date: { personKey: who.personKey, date: dateOnly(date) } },
-    create: { userId, ...who, date: dateOnly(date), ...data },
-    update: data,
+    create: { userId, ...who, date: dateOnly(date), ...data, source },
+    update: { ...data, source },
   });
   return { ok: true as const, date };
 }
@@ -95,7 +115,14 @@ export async function deleteActivityDay(db: PrismaClient, userId: string, raw: {
   const who = await person(db, userId, raw.member);
   const date = String(raw.date ?? "");
   if (!ISO.test(date)) fail("VALIDATION_ERROR", "Choose a date.");
-  const r = await db.activityDay.deleteMany({ where: { userId, personKey: who.personKey, date: dateOnly(date) } });
+  if (await countedByPhone(db, userId, who.personKey, date)) fail("VALIDATION_ERROR", PHONE_COUNTS);
+  const where = { userId, personKey: who.personKey, date: dateOnly(date) };
+  // Sleep and resting heart rate from the phone stay when only the typed numbers go.
+  const kept = await db.activityDay.updateMany({
+    where: { ...where, OR: [{ sleepMinutes: { not: null } }, { restingPulse: { not: null } }] },
+    data: { steps: null, distanceM: null, calories: null, source: "manual" },
+  });
+  const r = kept.count ? kept : await db.activityDay.deleteMany({ where });
   if (!r.count) fail("NOT_FOUND", "Nothing saved for that day.", 404);
   return { ok: true as const };
 }
@@ -123,8 +150,10 @@ export async function addActivitySession(db: PrismaClient, userId: string, raw: 
 
 export async function deleteActivitySession(db: PrismaClient, userId: string, id: string) {
   await config(db);
-  const r = await db.activitySession.deleteMany({ where: { id, userId } });
-  if (!r.count) fail("NOT_FOUND", "Workout not found.", 404);
+  const s = await db.activitySession.findFirst({ where: { id, userId }, select: { externalId: true } });
+  if (!s) fail("NOT_FOUND", "Workout not found.", 404);
+  await forgetPhoneItem(db, userId, s.externalId);
+  await db.activitySession.deleteMany({ where: { id, userId } });
   return { ok: true as const };
 }
 
@@ -136,6 +165,8 @@ export type ActivityPoint = {
   distanceKm: number | null;
   calories: number | null;
   minutes: number;
+  /** Steps, distance or calories came from a phone health app. */
+  fromPhone: boolean;
 };
 export type ActivitySummary = {
   /** Average of the days that have steps. */
@@ -187,9 +218,25 @@ async function readPoints(db: PrismaClient, personKey: string, from: string, to:
       distanceKm: d?.distanceM == null ? null : d.distanceM / 1000,
       calories: d?.calories ?? null,
       minutes: minutes.get(date) ?? 0,
+      fromPhone: d != null && d.source !== "manual",
     });
   }
-  return { points, sessions: sessions.map((s) => ({ id: s.id, date: key(s.date), kind: s.kind, minutes: s.minutes, effort: s.effort })) };
+  const night = days.flatMap((d) => [
+    ...(d.restingPulse == null ? [] : [{ type: "resting", date: key(d.date), value: d.restingPulse, value2: null }]),
+    ...(d.sleepMinutes == null ? [] : [{ type: "sleep", date: key(d.date), value: Math.round(d.sleepMinutes / 6) / 10, value2: null }]),
+  ]);
+  return {
+    points,
+    night,
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      date: key(s.date),
+      kind: s.kind,
+      minutes: s.minutes,
+      effort: s.effort,
+      fromPhone: s.source !== "manual",
+    })),
+  };
 }
 
 const READING_TYPES = ["bp", "sugar", "weight", "pulse"] as const;
@@ -208,7 +255,7 @@ export async function activityView(
   const from = istDateString(now, -(days - 1));
   // Two weeks are always read: the suggested goal needs them.
   const first = istDateString(now, -Math.max(2 * days - 1, 13));
-  const [all, readings, family, saved] = await Promise.all([
+  const [all, readings, family, saved, heart, phone] = await Promise.all([
     readPoints(db, who.personKey, first, today),
     db.vitalReading.findMany({
       where: {
@@ -232,6 +279,16 @@ export async function activityView(
       where: { personKey: who.personKey, date: { gte: dateOnly(istDateString(now, -ACTIVITY_BACK_DAYS)) } },
       select: { date: true, steps: true, distanceM: true, calories: true },
     }),
+    who.familyMemberId
+      ? []
+      : db.heartRateHour.groupBy({
+          by: ["date"],
+          where: { userId, date: { gte: dateOnly(from) } },
+          _min: { low: true },
+          _max: { high: true },
+          orderBy: { date: "asc" },
+        }),
+    who.familyMemberId ? null : phoneHealthView(db, userId),
   ]);
   const points = all.points.filter((p) => p.date >= from);
   const before = all.points.filter((p) => p.date >= istDateString(now, -(2 * days - 1)) && p.date < from);
@@ -247,7 +304,14 @@ export async function activityView(
     summary: summariseActivity(points),
     before: summariseActivity(before),
     sessions: all.sessions.filter((s) => s.date >= from),
-    readings: readings.map((r) => ({ type: r.type, date: istDateString(r.takenAt), value: r.value, value2: r.value2 })),
+    /** Readings, and from the phone: heart (highest and lowest of the day), resting and sleep (hours). */
+    readings: [
+      ...readings.map((r) => ({ type: r.type, date: istDateString(r.takenAt), value: r.value, value2: r.value2 })),
+      ...all.night.filter((r) => r.date >= from),
+      ...heart.map((h) => ({ type: "heart", date: h.date.toISOString().slice(0, 10), value: h._max.high!, value2: h._min.low })),
+    ],
+    /** Phone sync, for the account holder's own page. */
+    phone,
     firstDay: istDateString(now, -ACTIVITY_BACK_DAYS),
     /** Every day that can still be changed, so the form can start from what is there. */
     saved: saved.map((d) => ({

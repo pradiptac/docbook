@@ -17,7 +17,7 @@ import { syncCarePoints } from "./care-points";
 import { createGoal, goalsView } from "./diary";
 import { istDateString } from "./dates";
 
-const point = (steps: number | null, minutes = 0): ActivityPoint => ({ date: "2026-01-01", steps, minutes, distanceKm: null, calories: null });
+const point = (steps: number | null, minutes = 0): ActivityPoint => ({ date: "2026-01-01", steps, minutes, distanceKm: null, fromPhone: false, calories: null });
 
 /** Settings answered here, so that other tests are not affected. */
 const settings = vi.hoisted((): Record<string, string> => ({ "activity.enabled": "true", "points.enabled": "true" }));

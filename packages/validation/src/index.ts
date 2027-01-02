@@ -52,3 +52,4 @@ export * from "./symptom-check";
 export * from "./doctor-assistant";
 export * from "./privacy";
 export * from "./tourism";
+export * from "./phone-health";

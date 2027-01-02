@@ -1,4 +1,5 @@
 import type { ApiErrorBody, HealthStatus, MeResponse } from "@docbook/shared-types";
+import type { PhoneDay, PhoneKind } from "@docbook/validation";
 import { tourismMethods } from "./tourism";
 
 export type * from "./tourism";
@@ -1965,6 +1966,23 @@ export function createApiClient(options: ApiClientOptions) {
       return request<{ id: string }>("/api/v1/me/activity/sessions", json("POST", input));
     },
 
+    async getPhoneHealth() {
+      return request<PhoneHealthView>("/api/v1/me/activity/phone");
+    },
+
+    async connectPhoneHealth(input: { platform: string; deviceId: string; kinds: PhoneKind[] }) {
+      return request<NonNullable<PhoneHealthView["link"]>>("/api/v1/me/activity/phone", json("PUT", input));
+    },
+
+    /** With `data`, also deletes everything the phone sent. */
+    async disconnectPhoneHealth(data: boolean) {
+      return request<{ ok: true }>(`/api/v1/me/activity/phone${data ? "?data=1" : ""}`, json("DELETE"));
+    },
+
+    async syncPhoneHealth(input: { deviceId: string; days: PhoneDay[] }) {
+      return request<{ days: number }>("/api/v1/me/activity/sync", json("POST", input));
+    },
+
     async deleteWorkout(id: string) {
       return request<{ ok: true }>(`/api/v1/me/activity/sessions/${enc(id)}`, json("DELETE"));
     },
@@ -3128,6 +3146,12 @@ export type ActivityPoint = {
   distanceKm: number | null;
   calories: number | null;
   minutes: number;
+  fromPhone?: boolean;
+};
+export type PhoneHealthView = {
+  enabled: boolean;
+  link: { platform: string; kinds: PhoneKind[]; connectedAt: string; lastSyncAt: string | null } | null;
+  hasData: boolean;
 };
 type ActivitySummary = { avgSteps: number | null; stepDays: number; totalMinutes: number; activeDays: number };
 export type ActivityView = {
@@ -3140,10 +3164,11 @@ export type ActivityView = {
   points: ActivityPoint[];
   summary: ActivitySummary;
   before: ActivitySummary;
-  sessions: Array<{ id: string; date: string; kind: string; minutes: number; effort: number }>;
+  sessions: Array<{ id: string; date: string; kind: string; minutes: number; effort: number | null; fromPhone?: boolean }>;
   readings: Array<{ type: string; date: string; value: number; value2: number | null }>;
   saved: Array<{ date: string; steps: number | null; distanceKm: number | null; calories: number | null }>;
   suggested: { steps: number; active: number } | null;
+  phone?: PhoneHealthView | null;
 };
 
 export type Goal = {

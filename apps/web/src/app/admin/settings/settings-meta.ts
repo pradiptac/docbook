@@ -219,6 +219,11 @@ export function settingOptions(key: string): SettingOption[] | null {
         { value: "false", label: "Off (default)" },
         { value: "true", label: "On: patients can record steps and workouts" },
       ];
+    case "activity.phone_sync":
+      return [
+        { value: "false", label: "Off (default)" },
+        { value: "true", label: "On: patients can connect Health Connect or Apple Health" },
+      ];
     case "activity.points":
       return [
         { value: "true", label: "On: a day with activity earns care points (default)" },
@@ -473,6 +478,7 @@ export const SETTINGS_FIELD_LABELS: Record<string, string> = {
   "reach.slots_per_page": "Sponsored cards on one results page",
   "wellness.enabled": "Wellness reminders (water, movement, checkup)",
   "activity.enabled": "Health tracker",
+  "activity.phone_sync": "Health tracker: phone sync",
   "activity.points": "Health tracker: care points",
   "activity.workout_types": "Health tracker: workouts to choose from",
   "tourism.enabled": "Medical tourism",
@@ -622,6 +628,7 @@ export const SETTINGS_FIELD_HINTS: Record<string, string> = {
   "tourism.pilot_cities": "Choose none to open every city. Trips that exist carry on. Patients can always say they are not sure yet. The list has the cities with a verified doctor or clinic.",
   "tourism.max_open_cases": "New requests stop at this number until a trip is closed or cancelled. Leave it blank for no limit; 0 stops new requests. Trips that exist carry on.",
   "activity.enabled": "Shows the Activity page to patients on the website and in the app. Turning it off hides the page and keeps what people saved.",
+  "activity.phone_sync": "Patients can let the mobile app read steps, workouts, heart rate and sleep from their phone. Needs the health tracker on and an app build with phone sync. Turn it on after the app stores have approved the health permissions.",
   "activity.workout_types": "Names with commas between them, like Walk, Run, Yoga. Leave empty for the built-in list: Walk, Run, Cycle, Yoga, Gym, Swim, Dance, Sport.",
   "tourism.enabled": "Turning it on shows patients the travel for care page and opens the coordinator desk. Patients can then share chosen health records with a verified doctor, or with all verified doctors of a clinic, for up to 180 days; coordinators and admins cannot open them. Coordinators can write requests to verified doctors, clinics and partner labs; nothing is sent until the patient agrees, and providers answer with an estimate the patient can compare and choose. Patients then book on the normal pages and pay the provider as usual. Travel businesses can apply, and you approve them under Travel partners; uploaded proof documents are not scanned for viruses. Coordinators can write to approved partners; nothing is sent until the patient agrees, and patients choose a quote and pay the partner directly. Each trip has a plan with dates and times. Turning it off closes the shared files and hides requests, estimates, quotes and trip plans at once; bookings are not affected, and patients can still see and stop their record sharing. Patients are asked for a DoctorX coordination fee only after you fill in the fee settings below. Keep it off until your coordinators are ready.",
   "tourism.partner_travel_agent": "Works only while medical tourism is on. Closing it stops new applications; approved partners keep working until you suspend them.",

@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, RefreshControl, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import type { ActivityView } from "@docbook/api-client";
 import type { MessageKey } from "@docbook/i18n";
 import { DateInput } from "@/components/life-stage";
 import { Button, ChipRow, ErrorText, Field, Label, LinkButton, Muted, Notice, Panel, ScrollScreen, StateView } from "@/components/ui";
+import { PhoneHealthPanel } from "@/components/phone-health";
 import { TileHeading } from "@/components/visit-extras";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n/locale";
+import { syncThisPhone } from "@/lib/phone-health";
+import { useSession } from "@/lib/session";
 import { colors, hues, type Hue } from "@/lib/theme";
 import { useErrorHandler, useLoad } from "@/lib/use-load";
 
@@ -20,6 +23,7 @@ const BUILT_IN: Record<string, MessageKey> = {
   swim: "activity.w_swim",
   dance: "activity.w_dance",
   sport: "activity.w_sport",
+  workout: "activity.workout",
 };
 const EFFORT: MessageKey[] = ["activity.easy", "activity.medium", "activity.hard"];
 const READING: Record<string, { key: MessageKey; unit: string }> = {
@@ -27,6 +31,9 @@ const READING: Record<string, { key: MessageKey; unit: string }> = {
   sugar: { key: "engage.v_sugar", unit: "mg/dL" },
   weight: { key: "engage.v_weight", unit: "kg" },
   pulse: { key: "engage.v_pulse", unit: "bpm" },
+  resting: { key: "activity.resting", unit: "bpm" },
+  heart: { key: "activity.heart", unit: "bpm" },
+  sleep: { key: "activity.sleep", unit: "h" },
 };
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const num = (n: number) => n.toLocaleString("en-IN");
@@ -42,6 +49,12 @@ export default function ActivityScreen() {
   });
   const [error, setError] = useState<string | null>(null);
   const v = data.data;
+  const userId = useSession().me?.user.id ?? null;
+  // Pull to refresh reads the phone first, when this phone is connected.
+  const pull = async () => {
+    if (userId) await syncThisPhone(userId).catch(() => undefined);
+    await data.reload();
+  };
 
   const workout = (k: string) => {
     const key = BUILT_IN[k.toLowerCase()];
@@ -67,7 +80,7 @@ export default function ActivityScreen() {
     ]);
 
   return (
-    <ScrollScreen>
+    <ScrollScreen refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={() => void pull()} />}>
       <Stack.Screen options={{ title: t("activity.title"), headerTitle: t("activity.title") }} />
       <ChipRow options={([7, 30, 90] as const).map((n) => ({ value: n, label: t("activity.lastDays", { n }) }))} value={days} onChange={setDays} />
       {v?.people.length ? (
@@ -87,6 +100,10 @@ export default function ActivityScreen() {
               <Stat icon="timer-outline" hue="peach" label={t("activity.activeMinutes")} value={v.summary.totalMinutes} />
               <Stat icon="calendar-outline" hue="lavender" label={t("activity.activeDays")} value={v.summary.activeDays} />
             </View>
+
+            {v.phone && userId ? (
+              <PhoneHealthPanel key={v.phone.link?.connectedAt ?? "none"} phone={v.phone} userId={userId} onChanged={() => data.reload({ silent: true })} />
+            ) : null}
 
             <DayForm key={`day-${member}-${v.today}`} view={v} member={member} onSaved={data.reload} />
             <WorkoutForm key={`work-${member}-${v.today}`} view={v} member={member} name={workout} onSaved={data.reload} />
@@ -348,7 +365,16 @@ function WorkoutList({ view, name, onRemove }: { view: ActivityView; name: (k: s
         <View key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.ink, fontWeight: "600" }}>{name(s.kind)}</Text>
-            <Muted>{`${dmy(s.date)} · ${s.minutes} ${t("activity.minutes").toLowerCase()} · ${t(EFFORT[s.effort - 1] ?? EFFORT[1]!)}`}</Muted>
+            <Muted>
+              {[
+                dmy(s.date),
+                `${s.minutes} ${t("activity.minutes").toLowerCase()}`,
+                s.effort ? t(EFFORT[s.effort - 1] ?? EFFORT[1]!) : null,
+                s.fromPhone ? t("activity.fromPhone") : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Muted>
           </View>
           <LinkButton label={t("activity.remove")} tone="muted" onPress={() => onRemove(s.id)} />
         </View>

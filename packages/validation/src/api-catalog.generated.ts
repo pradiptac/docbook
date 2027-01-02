@@ -6395,6 +6395,33 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "summary": "Remove a day's totals: `?date=&member=`."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/me/activity/phone",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Phone sync: whether it is on, the connected phone, and whether synced data is kept."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/activity/phone",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Connect this phone or change what it may read: `{ platform: \"health_connect\"|\"apple_health\", deviceId, kinds }`. 409 when another phone is connected."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/activity/phone",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Disconnect the phone. `?data=1` also deletes everything it sent."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/me/activity/sessions",
     "area": "Me (signed-in user)",
@@ -6415,6 +6442,17 @@ export const API_CATALOG: ApiCatalogEntry[] = [
       "PATIENT"
     ],
     "summary": "Remove a workout."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/me/activity/sync",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session (PATIENT)",
+    "kind": "session",
+    "roles": [
+      "PATIENT"
+    ],
+    "summary": "Whole days from the connected phone: `{ deviceId, days: [{ date, steps?, distanceKm?, calories?, sleepMinutes?, restingPulse?, heart?, workouts?, readings? }] }`, up to 10. Sending a day again changes nothing."
   },
   {
     "method": "GET",

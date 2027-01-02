@@ -12,7 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@docbook/shared-types": "workspace:*"
+    "@docbook/shared-types": "workspace:*",
+    "@docbook/validation": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.9.2",

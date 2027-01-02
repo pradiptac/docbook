@@ -70,6 +70,8 @@ model User {
   vitalReadings           VitalReading[]
   activityDays            ActivityDay[]
   activitySessions        ActivitySession[]
+  heartRateHours          HeartRateHour[]
+  phoneHealthLink         PhoneHealthLink?
   medicineReminders       MedicineReminder[]
   instantConsults         InstantConsult[]
   healthQuestions         HealthQuestion[]
@@ -2608,10 +2610,14 @@ model VitalReading {
   /// The practice the reading was taken for, so that doctor and clinic both see it.
   doctorProfileId  String?
   clinicId         String?
+  /// health_connect | apple_health when the phone sent it, with the phone's own id.
+  source           String?
+  externalId       String?
   createdAt        DateTime @default(now())
 
   owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
 
+  @@unique([ownerUserId, externalId])
   @@index([ownerUserId, type, takenAt])
   @@index([doctorProfileId, ownerUserId, takenAt])
   @@index([clinicId, ownerUserId, takenAt])
@@ -4493,7 +4499,10 @@ model ActivityDay {
   steps          Int?
   distanceM      Int?
   calories       Int?
-  /// manual; phone sync adds more later
+  /// The night before this day, and the resting heart rate. Only phone sync fills these.
+  sleepMinutes   Int?
+  restingPulse   Int?
+  /// Where steps, distance and calories came from: manual | health_connect | apple_health
   source         String   @default("manual")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -4508,25 +4517,65 @@ model ActivityDay {
 
 /// Health tracker: one workout.
 model ActivitySession {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   userId         String
   familyMemberId String?
   personKey      String
-  date           DateTime @db.Date
+  date           DateTime  @db.Date
   /// A name from Settings (activity.workout_types), kept as it was.
   kind           String
   minutes        Int
-  /// 1 easy, 2 medium, 3 hard
-  effort         Int
-  source         String   @default("manual")
-  createdAt      DateTime @default(now())
+  /// 1 easy, 2 medium, 3 hard; null when the phone did not say
+  effort         Int?
+  /// manual | health_connect | apple_health
+  source         String    @default("manual")
+  /// The phone's own id for a synced workout, so the same one is never counted twice.
+  externalId     String?
+  startAt        DateTime?
+  createdAt      DateTime  @default(now())
 
   user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   familyMember PatientFamilyMember? @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, externalId])
   @@index([personKey, date])
   @@index([userId, date])
   @@map("activity_session")
+}
+
+/// Health tracker phase 2: one hour (IST) of the account holder's heart rate. Single beats are never stored.
+model HeartRateHour {
+  userId String
+  date   DateTime @db.Date
+  hour   Int
+  low    Int
+  avg    Int
+  high   Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date, hour])
+  @@map("heart_rate_hour")
+}
+
+/// Health tracker phase 2: the one phone that may send health data for this account.
+model PhoneHealthLink {
+  userId      String    @id
+  /// health_connect | apple_health
+  platform    String
+  /// Made by the app on that phone; another phone is refused until this one is disconnected.
+  deviceId    String
+  /// What the person lets DoctorX read, from PHONE_KINDS.
+  kinds       String[]
+  /// Ids of synced items the person removed here, so they do not come back.
+  skipIds     String[]  @default([])
+  connectedAt DateTime  @default(now())
+  lastSyncAt  DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("phone_health_link")
 }
 
 /// A personal health goal (Plan D1). One active goal per kind.

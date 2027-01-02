@@ -622,6 +622,7 @@ export const SETTINGS_DEFS = {
     { key: "reach.slots_per_page" },
     { key: "wellness.enabled" },
     { key: "activity.enabled" },
+    { key: "activity.phone_sync" },
     { key: "activity.points" },
     { key: "activity.workout_types" },
     { key: "tourism.enabled" },

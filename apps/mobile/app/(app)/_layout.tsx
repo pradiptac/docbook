@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Tabs } from "expo-router";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, AppState, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { OfflineBanner, OfflineScreen } from "@/components/offline";
 import { DocbookTabBar, InboxBell, type PlusAction } from "@/components/tab-bar";
 import type { IconName } from "@/components/ui";
 import { api } from "@/lib/api";
+import { syncOnOpen } from "@/lib/phone-health";
 import { useSession } from "@/lib/session";
 import { colors, wash } from "@/lib/theme";
 import { useWorkspace, type Workspace } from "@/lib/workspace";
@@ -87,6 +88,17 @@ export default function AppLayout() {
       clearInterval(id);
     };
   }, [me, offline]);
+
+  // Steps and the rest from the phone health app, when this phone is connected.
+  const patientId = workspace === "patient" && !offline ? (me?.user.id ?? null) : null;
+  useEffect(() => {
+    if (!patientId) return;
+    void syncOnOpen(patientId);
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") void syncOnOpen(patientId);
+    });
+    return () => sub.remove();
+  }, [patientId]);
 
   if (loading) {
     return (

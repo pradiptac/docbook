@@ -1,6 +1,6 @@
 # DoctorX health tracker: plan
 
-Status: Phase 1 is built (web 0.18.0, mobile 0.32.0). Phases 2 to 4 wait for a go-ahead.
+Status: Phase 1 (web 0.18.0, mobile 0.32.0) and Phase 2 (web 0.19.0, mobile 0.33.0) are built. Phase 2 waits for an app build and the store forms in `docs/STORE_HEALTH_DECLARATIONS.md`. Phases 3 and 4 wait for a go-ahead.
 
 ## Goal
 

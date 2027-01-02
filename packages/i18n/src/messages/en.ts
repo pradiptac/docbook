@@ -3250,6 +3250,29 @@ export type MessageTree = {
     removeAsk: string;
     goalLine: string;
     note: string;
+    phone: string;
+    phoneIntro: string;
+    phoneOpenApp: string;
+    phoneConnect: string;
+    phoneReads: string;
+    phoneUpdated: string;
+    phoneNotYet: string;
+    phoneUpdate: string;
+    phoneStop: string;
+    phoneStopAsk: string;
+    phoneDelete: string;
+    phoneDeleteAsk: string;
+    fromPhone: string;
+    phoneNone: string;
+    phoneInstall: string;
+    phoneDenied: string;
+    phoneOther: string;
+    heart: string;
+    resting: string;
+    sleep: string;
+    highest: string;
+    lowest: string;
+    hours: string;
     bpTop: string;
     bpBottom: string;
     w_walk: string;
@@ -6537,6 +6560,29 @@ export const en: MessageTree = {
     removeAsk: "Remove this entry?",
     goalLine: "Goal {n}",
     note: "This page is your own record, not a medical check. If you feel unwell, talk to your doctor.",
+    phone: "Phone health app",
+    phoneIntro: "Steps, workouts and sleep that your phone or watch already counts can come here by themselves. DoctorX only reads them.",
+    phoneOpenApp: "To connect, open Activity in the DoctorX app on your phone.",
+    phoneConnect: "Connect",
+    phoneReads: "What DoctorX may read",
+    phoneUpdated: "Updated {when}",
+    phoneNotYet: "Not updated yet",
+    phoneUpdate: "Update now",
+    phoneStop: "Disconnect",
+    phoneStopAsk: "Disconnect your phone? What is already here stays.",
+    phoneDelete: "Delete synced data",
+    phoneDeleteAsk: "Delete everything your phone sent to DoctorX? What you typed stays.",
+    fromPhone: "From your phone",
+    phoneNone: "DoctorX cannot read health data on this phone.",
+    phoneInstall: "Install or update Health Connect",
+    phoneDenied: "Nothing was allowed. You can allow it in your phone's health app settings.",
+    phoneOther: "Another phone is connected.",
+    heart: "Heart rate",
+    resting: "Resting heart rate",
+    sleep: "Sleep",
+    highest: "Highest",
+    lowest: "Lowest",
+    hours: "hours",
     bpTop: "Top number",
     bpBottom: "Bottom number",
     w_walk: "Walk",
