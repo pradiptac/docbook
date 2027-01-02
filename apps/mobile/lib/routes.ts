@@ -42,6 +42,8 @@ const NATIVE: Array<[RegExp, (m: RegExpExecArray) => string]> = [
   [/^\/patient\/lab-tests/, () => "/my-lab-tests"],
   [/^\/lab-tests\/cart\?suggestion=([^&#]+)/, (m) => `/lab-cart?suggestion=${m[1]}`],
   [/^\/lab-tests\/cart/, () => "/lab-cart"],
+  [/^\/test-guide\/([^/?#]+)/, (m) => `/test-guide/${m[1]}`],
+  [/^\/test-guide\/?(?:[?#]|$)/, () => "/test-guide"],
   [/^\/lab-tests\/?$/, () => "/lab-tests"],
   [/^\/patient\/reminders/, () => "/wellness"],
   [/^\/patient\/diary/, () => "/diary"],

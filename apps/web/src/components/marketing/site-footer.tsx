@@ -21,6 +21,7 @@ const COLUMNS: Array<{
       { href: "/find-by-problem", label: "discover.findByProblem" },
       { href: "/lab-tests", label: "labs.title" },
       { href: "/health-checkups", label: "labs.healthCheckups" },
+      { href: "/test-guide", label: "testGuide.navLabel" },
       { href: "/cities", label: "discover.allCities" },
       { href: "/login", label: "nav.signIn" },
       { href: "/register", label: "nav.startFree" },

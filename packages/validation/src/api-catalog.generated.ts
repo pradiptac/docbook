@@ -2069,6 +2069,61 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/admin/test-guide",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: every test in the guide, hidden ones too."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/test-guide",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: add a test."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/test-guide/{slug}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: save the whole text of a test."
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/test-guide/{slug}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: show or hide, go back to the built-in text, or record a doctor's review."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/test-guide/{slug}",
+    "area": "Admin",
+    "access": "Signed-in session (SUPER_ADMIN)",
+    "kind": "session",
+    "roles": [
+      "SUPER_ADMIN"
+    ],
+    "summary": "Super Admin: delete a test an admin added."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/admin/tips",
     "area": "Admin",
     "access": "Session or API key/OAuth (SUPER_ADMIN)",
@@ -9674,6 +9729,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "public",
     "roles": [],
     "summary": "Create ticket"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/test-guide",
+    "area": "Test guide",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "Every test in the lab test guide, with its topics."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/test-guide/{slug}",
+    "area": "Test guide",
+    "access": "Public",
+    "kind": "public",
+    "roles": [],
+    "summary": "One test: what it measures, how to prepare, usual ranges and what a result can mean."
   },
   {
     "method": "DELETE",

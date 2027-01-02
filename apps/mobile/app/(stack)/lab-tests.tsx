@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
-import { Stack, router } from "expo-router";
+import { Stack, router, useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { LabCatalogue, LabFilters, LabTestCard } from "@docbook/api-client";
 import { Button, ChipRow, Field, Muted, Notice, Panel, Pill, StateView } from "@/components/ui";
@@ -55,8 +55,9 @@ function Meta({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>["nam
 export default function LabTestsScreen() {
   const t = useT();
   const cart = useLabCart();
-  const [query, setQuery] = useState("");
-  const [q, setQ] = useState("");
+  const { q: asked = "" } = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(asked);
+  const [q, setQ] = useState(asked);
   const [concern, setConcern] = useState("");
   const [city, setCity] = useState("");
   const [kind, setKind] = useState<"" | "TEST" | "PACKAGE">("");

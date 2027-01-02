@@ -647,6 +647,15 @@ export function createApiClient(options: ApiClientOptions) {
       return request<LabCatalogue>(`/api/v1/lab-tests${qs.size ? `?${qs}` : ""}`);
     },
 
+    /** Lab test guide: every test, and one test's page. */
+    async getTestGuide() {
+      return request<TestGuideList>("/api/v1/test-guide");
+    },
+
+    async getTestGuideEntry(slug: string) {
+      return request<TestGuidePage>(`/api/v1/test-guide/${encodeURIComponent(slug)}`);
+    },
+
     /** Concerns that have tests and the cities partner labs are in. */
     async getLabFilters() {
       return request<LabFilters>("/api/v1/lab-tests/filters");
@@ -2944,6 +2953,37 @@ export type LabCatalogue = {
   results: LabTestCard[];
   total: number;
   concern: { slug: string; name: string } | null;
+};
+
+export type TestGuideCard = {
+  slug: string;
+  name: string;
+  aka: string[];
+  group: string;
+  groupLabel: string;
+  sample: string;
+  measures: string;
+  reviewed: boolean;
+};
+
+export type TestGuideList = { tests: TestGuideCard[]; groups: { key: string; label: string; count: number }[] };
+
+export type TestGuidePage = Omit<TestGuideCard, "reviewed"> & {
+  prepare: string;
+  why: string[];
+  ranges: { who: string; value: string }[];
+  high: string[];
+  low: string[];
+  /** The result is positive or negative: `high` means positive and `low` negative. */
+  yesNo?: boolean;
+  seeDoctor: string;
+  sources: string[];
+  review: { doctor: string; slug: string; reviewedAt: string } | null;
+  specialityInfo: { slug: string; name: string } | null;
+  bookingSearch: string | null;
+  trackable: boolean;
+  related: TestGuideCard[];
+  updatedAt: string | null;
 };
 
 export type LabFilters = {

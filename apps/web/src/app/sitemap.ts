@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
 import {
-  getTourismConfig,
+  getTourismConfig, listTestGuideForSitemap,
   cmsPagePublicPath,
   getDirectory,
   listPublicArticleSlugs,
@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       take: 2000,
     })
     .catch(() => []);
+  const testGuide = await listTestGuideForSitemap(prisma).catch(() => []);
   const [doctors, clinics, cmsPages, seoPages, directory, questions, articles, labs] = await Promise.all([
     prisma.doctorProfile.findMany({
       where: { verificationStatus: "APPROVED", isDemo: false },
@@ -167,6 +168,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...questions.map((q) => ({
       url: `${base}/questions/${q.slug}`,
       lastModified: q.updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
+    { url: `${base}/test-guide`, changeFrequency: "weekly" as const, priority: 0.6 },
+    ...testGuide.map((t) => ({
+      url: `${base}/test-guide/${t.slug}`,
+      ...(t.updatedAt ? { lastModified: t.updatedAt } : {}),
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),

@@ -8,6 +8,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import type { LabFlag, LabTestSpec, LabTrend } from "@docbook/business-logic";
 import { formatDateKey } from "@/lib/format-ist";
 import { DataList } from "@/components/ui/data-list/data-list";
@@ -42,7 +43,7 @@ function today() {
 type Family = { id: string; name: string; self: boolean };
 
 /** Type results in from a lab report and see each test's trend. */
-export function LabValuesBoard({ family }: { family: Family[] }) {
+export function LabValuesBoard({ family, guide = {} }: { family: Family[]; /** Test guide page for each test. */ guide?: Record<string, string> }) {
   const [member, setMember] = useState<string>("");
   const [data, setData] = useState<{
     tests: Record<string, LabTestSpec>;
@@ -229,7 +230,13 @@ export function LabValuesBoard({ family }: { family: Family[] }) {
                 className="flex flex-col gap-2 rounded-xl border border-border p-3"
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium">{t.label}</span>
+                  {guide[t.test] ? (
+                    <Link href={`/test-guide/${guide[t.test]}`} className="text-sm font-medium underline decoration-dotted underline-offset-4 hover:text-brand-ink">
+                      {t.label}
+                    </Link>
+                  ) : (
+                    <span className="text-sm font-medium">{t.label}</span>
+                  )}
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${f.chip}`}
                   >

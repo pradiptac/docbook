@@ -440,6 +440,7 @@ model DoctorProfile {
   healthAnswers        HealthAnswer[]
   articlesAuthored     HealthArticle[]             @relation("ArticleAuthorDoctor")
   articlesReviewed     HealthArticle[]             @relation("ArticleReviewerDoctor")
+  testGuideReviewed    TestGuideEdit[]
   labSuggestions       LabSuggestion[]
   reachCampaigns       ReachCampaign[]
   listingStats         ListingStatDay[]
@@ -3291,6 +3292,26 @@ model HealthArticle {
   @@index([authorDoctorId, status])
   @@index([specialityId, status])
   @@map("health_article")
+}
+
+/// What an admin changed on a /test-guide page. The built-in text ships with the
+/// code; a row here replaces it, hides it, adds a new test, or holds a doctor's review.
+model TestGuideEdit {
+  slug             String         @id
+  /// The whole entry when edited or added; null while the built-in text is used.
+  data             Json?
+  hidden           Boolean        @default(false)
+  reviewerDoctorId String?
+  reviewedAt       DateTime?
+  /// Hash of the text the doctor read. A later change to the text ends the review.
+  reviewedHash     String?
+  updatedById      String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  reviewerDoctor   DoctorProfile? @relation(fields: [reviewerDoctorId], references: [id], onDelete: SetNull)
+
+  @@index([reviewerDoctorId])
+  @@map("test_guide_edit")
 }
 
 enum NewsletterStatus {

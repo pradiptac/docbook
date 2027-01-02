@@ -599,6 +599,11 @@ const ADMIN_NAV: NavGroup[] = [
         icon: HeartPulse,
       },
       {
+        href: "/admin/test-guide",
+        label: "Test guide",
+        icon: FlaskConical,
+      },
+      {
         href: "/admin/tips",
         label: "Tips & quizzes",
         icon: Lightbulb,
