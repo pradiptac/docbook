@@ -14,6 +14,7 @@ import {
   isValidIndianMobile,
 } from "@docbook/validation";
 import { DocbookLogo } from "@/components/docbook-logo";
+import { PrivacyPolicyLink } from "@/components/policy-link";
 import { Button, ErrorText, Field, Muted, Screen, Title } from "@/components/ui";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
@@ -329,6 +330,7 @@ export default function RegisterScreen() {
           >
             {t("auth.alreadyHaveAccount")}
           </Link>
+          <PrivacyPolicyLink />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

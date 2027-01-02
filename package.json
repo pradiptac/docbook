@@ -26,6 +26,13 @@
     "typescript": "^5.9.2"
   },
   "pnpm": {
+    "packageExtensions": {
+      "@kingstinct/react-native-healthkit": {
+        "dependencies": {
+          "@expo/config-plugins": "~58.0.15"
+        }
+      }
+    },
     "onlyBuiltDependencies": [
       "@prisma/engines",
       "prisma",

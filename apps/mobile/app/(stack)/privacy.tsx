@@ -2,6 +2,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { MessageKey } from "@docbook/i18n";
+import { PrivacyPolicyLink } from "@/components/policy-link";
 import {
   Button,
   ErrorText,
@@ -115,6 +116,7 @@ export default function PrivacyScreen() {
   return (
     <ScrollScreen>
       <Muted>{t("privacyPage.intro")}</Muted>
+      <PrivacyPolicyLink />
       {note ? <Notice>{note}</Notice> : null}
       <ErrorText>{error}</ErrorText>
       <Panel>

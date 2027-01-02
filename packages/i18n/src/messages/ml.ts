@@ -166,6 +166,7 @@ export const ml: MessageTree = {
     prevDoctors: "മുമ്പത്തെ ഡോക്ടർമാർ",
     nextDoctors: "അടുത്ത ഡോക്ടർമാർ",
     supportLink: "പിന്തുണ",
+    privacyPolicy: "സ്വകാര്യതാ നയം",
     apiDocs: "API ഡോക്യുമെന്റേഷൻ",
     rights: "© DoctorX",
   },

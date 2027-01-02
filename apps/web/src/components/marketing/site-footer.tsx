@@ -44,6 +44,7 @@ const COLUMNS: Array<{
       { href: "/health", label: "articles.navLabel" },
       { href: "/how-it-works", label: "discover.howItWorks" },
       { href: "/support", label: "home.supportLink" },
+      { href: "/privacy", label: "home.privacyPolicy" },
     ],
   },
 ];

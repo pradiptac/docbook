@@ -166,6 +166,7 @@ export const bn: MessageTree = {
     prevDoctors: "আগের ডাক্তার",
     nextDoctors: "পরের ডাক্তার",
     supportLink: "সহায়তা",
+    privacyPolicy: "গোপনীয়তা নীতি",
     apiDocs: "API ডকুমেন্টেশন",
     rights: "© DoctorX",
   },
