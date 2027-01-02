@@ -24,7 +24,7 @@ export function PolicySection({
         </span>
         {title}
       </h2>
-      <div className="flex flex-col gap-3 text-sm leading-relaxed [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_li]:ml-5 [&_li]:list-disc [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5">
+      <div className="flex flex-col gap-3 text-sm leading-relaxed [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&>ul]:flex [&>ul]:flex-col [&>ul]:gap-1.5 [&>ul>li]:ml-5 [&>ul>li]:list-disc">
         {children}
       </div>
     </section>

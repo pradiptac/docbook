@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Activity, Baby, Building2, Cookie, Database, HeartHandshake, Lock, Mail, Share2, Timer, UserCheck } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { getInvoiceSeller } from "@docbook/business-logic";
+import { DEFAULT_PLATFORM_NAME, getInvoiceSeller } from "@docbook/business-logic";
 import { PageShell } from "@/components/layout/page-shell";
 import { PolicySection } from "@/components/privacy/policy-section";
 
@@ -32,8 +32,8 @@ export default async function PrivacyPolicyPage() {
 
       <PolicySection icon={Building2} hue="teal" title="Who we are">
         <p>
-          DoctorX is run by {owner.name}
-          {owner.address ? `, ${owner.address}` : ""}. We decide how the details below are used. Your doctor, clinic or lab also keeps its own
+          {owner.name !== DEFAULT_PLATFORM_NAME ? `DoctorX is run by ${owner.name}${owner.address ? `, ${owner.address}` : ""}. ` : ""}
+          We decide how the details below are used. Your doctor, clinic or lab also keeps its own
           medical records about you, as the law asks of them.
         </p>
       </PolicySection>

@@ -63,6 +63,7 @@ Anyone can use these pages without signing in.
 | Forgotten password | New password with a code to the email or verified mobile number. Every device is signed out. | `/forgot-password` | `forgot-password` | `/auth/password-reset` | #201 |
 | Own photo, email and mobile | On every Account page: a cropped profile photo, a verified mark for email and mobile, and adding, changing or verifying them with a code. Doctors change the photo patients see; clinic owners also change the logo. | `/patient/account`, `/doctor/account`, `/clinic/account`, `/admin/account`, `/partner/account`, `/coordinator/account` | `account` | `/me/photo`, `/me/email`, `/me/phone` | #201 |
 | Support | Contact form that opens a support ticket. | `/support` | — | `/support/tickets` | #19 |
+| Privacy policy and account deletion | Public pages the app stores ask for: what is collected, why, who sees it, and how to delete an account with or without the app. The owner name and contact come from the seller settings. | `/privacy`, `/delete-account` | Link on sign-in, sign-up and Privacy & data | — | Plan S Phase 5 |
 | App download | Android APK download link and app buttons in the footer and menu. | `/download/android` (file download) | — | `/app-link/sms` | #49, #65 |
 | CMS pages | Pages built in the CMS page builder. | `/pages/[slug]` | — | `/cms/*` | #43–#45 |
 
