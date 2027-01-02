@@ -40,6 +40,33 @@ export type MessageTree = {
     qaStaff: string;
     qaAppointments: string;
   };
+  testGuide: {
+    navLabel: string;
+    intro: string;
+    allTopics: string;
+    sample: string;
+    prepare: string;
+    measures: string;
+    why: string;
+    ranges: string;
+    rangesNote: string;
+    high: string;
+    low: string;
+    positive: string;
+    negative: string;
+    seeDoctor: string;
+    alsoCalled: string;
+    bookTest: string;
+    findDoctor: string;
+    trackResult: string;
+    related: string;
+    sources: string;
+    reviewedBy: string;
+    notReviewed: string;
+    disclaimer: string;
+    englishOnly: string;
+    empty: string;
+  };
   home: {
     headline: string;
     support: string;
@@ -3335,6 +3362,33 @@ export const en: MessageTree = {
     qaDoctors: "Doctors",
     qaStaff: "Staff",
     qaAppointments: "Appointments",
+  },
+  testGuide: {
+    navLabel: "Lab test guide",
+    intro: "What each test measures, how to prepare, and what a result can mean.",
+    allTopics: "All topics",
+    sample: "Sample",
+    prepare: "How to prepare",
+    measures: "What it measures",
+    why: "Why it is done",
+    ranges: "Usual range",
+    rangesNote: "Every lab sets its own range, so go by the one on your report. Children, pregnant women and older people can have different ranges.",
+    high: "If it is high",
+    low: "If it is low",
+    positive: "If it is positive",
+    negative: "If it is negative",
+    seeDoctor: "When to see a doctor",
+    alsoCalled: "Also called",
+    bookTest: "Book a test",
+    findDoctor: "Find a doctor",
+    trackResult: "Save my result",
+    related: "Related tests",
+    sources: "Checked against",
+    reviewedBy: "Reviewed by {name} on {date}",
+    notReviewed: "Not yet reviewed by a DoctorX doctor",
+    disclaimer: "This page is for information. It does not replace advice from your doctor.",
+    englishOnly: "The test details are in English for now.",
+    empty: "No tests found.",
   },
   home: {
     headline: "Search doctors and clinics, then book",

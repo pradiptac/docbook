@@ -111,6 +111,7 @@ const TABS: [string, string, string, string?][] = [
 const ACTIONS: [string, string, string, string?][] = [
   ["Add a doctor", "Doctors", "/admin/doctors/new", "new create register"],
   ["Add a clinic", "Clinics & Hospitals", "/admin/clinics/new", "new create register hospital"],
+  ["Add a test to the guide", "Test guide", "/admin/test-guide/new", "new create lab blood test information"],
   ["Write a health article", "Health articles", "/admin/articles/new", "new create blog"],
 ];
 

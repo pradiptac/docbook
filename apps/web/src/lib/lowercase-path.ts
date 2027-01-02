@@ -3,7 +3,7 @@ import { STATIC_SIBLINGS } from "@docbook/business-logic/route-exists";
 /** Sections whose addresses are public, readable names (profiles, places, articles). */
 const LOWERCASE_SECTIONS = new Set([
   "doctor", "clinic", "doctors", "india", "cities", "specialities", "pages", "questions", "health",
-  "lab-tests", "health-checkups", "find-by-problem", "search", "book", "for-doctors", "for-clinics", "for-travel-partners",
+  "lab-tests", "test-guide", "health-checkups", "find-by-problem", "search", "book", "for-doctors", "for-clinics", "for-travel-partners",
   "how-it-works", "newsletter", "events",
 ]);
 

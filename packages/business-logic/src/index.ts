@@ -164,6 +164,7 @@ export * from "./instant-consult";
 export * from "./offers";
 export * from "./community";
 export * from "./labs";
+export * from "./test-guide";
 export * from "./reach";
 export * from "./embed";
 export * from "./wellness";

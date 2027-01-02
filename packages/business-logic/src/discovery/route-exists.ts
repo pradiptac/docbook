@@ -2,6 +2,7 @@ import type { PrismaClient } from "@docbook/database";
 import { Prisma } from "@docbook/database";
 import { getRedisConnection } from "@docbook/queue";
 import { getCityHub } from "./directory";
+import { testGuideExists } from "../test-guide/slugs";
 
 /**
  * Light existence checks for slug-based public pages, used by the request
@@ -22,6 +23,7 @@ export type PublicRoute =
   | { kind: "article"; slug: string }
   | { kind: "labTest"; slug: string }
   | { kind: "labsIndex" }
+  | { kind: "testGuide"; slug: string }
   | { kind: "tourism" }
   | { kind: "speciality"; slug: string }
   | { kind: "embedDoctor"; slug: string }
@@ -67,7 +69,7 @@ function decode(part: string): string | null {
   }
 }
 
-const ONE = /^\/(doctor|clinic|book|pages|questions|health|lab-tests|specialities|events)\/([^/]+)\/?$/;
+const ONE = /^\/(doctor|clinic|book|pages|questions|health|lab-tests|test-guide|specialities|events)\/([^/]+)\/?$/;
 const EVENT_CITY = /^\/events\/in\/([^/]+)\/?$/;
 const TWO = /^\/(doctors|india|lobby)\/([^/]+)\/([^/]+)\/?$/;
 const EMBED = /^\/embed\/book\/([^/]+)\/?$/;
@@ -80,6 +82,7 @@ const ONE_KIND = {
   questions: "question",
   health: "article",
   "lab-tests": "labTest",
+  "test-guide": "testGuide",
   specialities: "speciality",
   events: "event",
 } as const;
@@ -214,6 +217,8 @@ export async function publicRouteExists(db: PrismaClient, route: PublicRoute, no
       return tourismOn(db);
     case "labsIndex":
       return labsOn(db);
+    case "testGuide":
+      return testGuideExists(db, route.slug);
     case "labTest":
       if (!(await labsOn(db))) return false;
       return found(

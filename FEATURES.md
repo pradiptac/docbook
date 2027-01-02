@@ -10,8 +10,8 @@ DoctorX is a doctor booking and care platform for India. Patients find doctors a
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.24.0**. |
-| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.36.0** (Android versionCode **45**). |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.25.0**. |
+| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.37.0** (Android versionCode **46**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
 | Lists | Every table and record list on the web has search, export to a spreadsheet file (CSV, all matching rows), pages with a chosen page size, and a choice of columns that is remembered in that browser. Card lists can also be shown as a table. |
@@ -48,6 +48,7 @@ Anyone can use these pages without signing in.
 | Confirm or cancel link | A link sent before the visit lets the patient confirm or cancel without signing in. | `/v/[token]` | — | `/public/visit-action` | #83 |
 | Instant consult | Chat with an available verified doctor in minutes. Pay once, share photos, get a prescription; full refund if no doctor joins. | `/consult` | `consult/index` | `/consults` | #70 |
 | Lab tests and checkup packages | Browse partner lab tests and full-body checkup packages, add to cart and book home sample collection. **Flag** (labs). | `/lab-tests`, `/lab-tests/[slug]`, `/lab-tests/cart`, `/health-checkups` | `lab-tests`, `lab-cart`; checkups in web view | `/lab-tests`, `/lab-tests/slots` | #73, #83 |
+| Lab test guide | 75 tests explained in our own words, checked against MedlinePlus: what each measures, how to prepare, usual ranges, what a high or low result can mean, and when to see a doctor. Search and topics. Links to booking (when a partner lab offers the test), doctors and the patient's own results. Pages no doctor has reviewed say so and are kept out of search engines. Test details are in English. | `/test-guide`, `/test-guide/[slug]` | `test-guide`, `test-guide/[slug]` | `/test-guide` | Test guide |
 | Health library | Health articles by doctors and editors; "write for us" form. | `/health`, `/health/[slug]`, `/health/write-for-us` | — | `/articles` | #71, #94 |
 | Health Q&A | Ask a health question; verified doctors answer. | `/questions`, `/questions/[slug]`, `/questions/ask` | — | `/questions` | #71 |
 | Camps, talks and classes | Find health camps and classes by city and sign up. | `/events`, `/events/[slug]`, `/events/in/[city]` | `events`, `event` | `/events`, `/events/{id}/signup` | Plan K1, #145 |
@@ -297,6 +298,7 @@ Super Admins use `/admin`.
 | Admin search (Ctrl+K) | One search box on every admin page: pages, tabs and sections inside them, every single setting, and doctors, clinics, users, problems, prices, website pages, articles, coupons and support tickets. Opens the exact place. | All `/admin/*` pages | — | `/admin/search` | #194 |
 | Plans and subscriptions | Subscription plans for doctors and clinics; grant plans. | `/admin/plans`, `/admin/subscriptions` | Web view | `/admin/plans`, `/admin/subscriptions` | MVP |
 | Health content | Problems and body areas, tips and quizzes, health alerts, patient engagement settings. | `/admin/health-concerns`, `/admin/tips`, `/admin/health-alerts`, `/admin/engagement` | — | `/admin/health-concerns`, `/admin/tips`, `/admin/health-alerts`, `/admin/engagement` | #69, Plan I |
+| Test guide | Add a test, edit any text, hide a page, go back to the built-in text, and record which doctor reviewed a page. Changing the text ends the review. | `/admin/test-guide`, `/admin/test-guide/new`, `/admin/test-guide/[slug]` | — | `/admin/test-guide` | Test guide |
 | Q&A, articles, newsletter | Moderate questions, write and publish articles, send newsletters. | `/admin/questions`, `/admin/articles`, `/admin/newsletter` | — | `/admin/questions`, `/admin/articles`, `/admin/newsletter` | #71 |
 | CMS | Page builder with sections, media library, shared blocks, A/B tests, section insights, front page and landing templates. The home hero has a moving photo layout (built-in clinic scene, or your own photo and video) with up to 5 moving medical icons beside the text (12 to choose from, or your own pictures), and the builder offers the photo look for older home pages in one click. | `/admin/cms`, `/admin/cms/frontpage`, `/cms-builder/[slug]`, `/cms-preview/[slug]`, `/admin/landing-preview/[key]` | Web view | `/admin/cms/*` | #42–#45, #76 |
 | SEO | SEO, AEO and GEO settings, SEO pages, sitemap, llms.txt. | `/admin/seo` | — | `/admin/seo/health`, `/admin/seo-pages` | #82 |

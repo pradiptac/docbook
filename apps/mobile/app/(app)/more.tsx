@@ -302,8 +302,9 @@ function MoreScreenSigned() {
         </RowGroup>
       ) : null}
 
-      {workspace === "patient" && (care.labs || care.wellness) ? (
+      {workspace === "patient" ? (
         <RowGroup title={t("labs.eyebrow")}>
+          <ListRow icon="book-outline" title={t("testGuide.navLabel")} subtitle={t("testGuide.intro")} onPress={() => router.push("/test-guide")} />
           {care.labs ? (
             <>
               <ListRow icon="flask-outline" title={t("labs.bookTests")} onPress={() => router.push("/lab-tests")} />

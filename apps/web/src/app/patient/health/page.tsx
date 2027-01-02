@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@docbook/database";
-import { listFamilyMembers, requireRoles } from "@docbook/business-logic";
+import { listFamilyMembers, requireRoles, testGuideByTrackKey } from "@docbook/business-logic";
 import { getCurrentUserContext } from "@/lib/session";
 import { getTranslator } from "@/lib/i18n/server-t";
 import { PatientPage as PageShell } from "@/components/layout/patient-page";
@@ -35,7 +35,7 @@ async function Content() {
       {ctx.roles.includes("PATIENT") ? <HealthFactsCard /> : null}
       {ctx.roles.includes("PATIENT") ? <DoctorReviewsPanel /> : null}
       <HealthRecordBoard family={family} />
-      <LabValuesBoard family={family} />
+      <LabValuesBoard family={family} guide={await testGuideByTrackKey(prisma)} />
     </>
   );
 }

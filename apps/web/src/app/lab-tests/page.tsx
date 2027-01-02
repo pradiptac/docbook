@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { FlaskConical, Home, MapPin, Search, Timer } from "lucide-react";
+import { FlaskConical, Home, MapPin, BookOpen, Search, Timer } from "lucide-react";
 import { prisma } from "@docbook/database";
 import { listLabCatalogue, listLabFilters, type LabTestCard } from "@docbook/business-logic";
 import { Breadcrumbs } from "@/components/discovery/breadcrumbs";
@@ -131,6 +131,10 @@ async function Content({ searchParams }: { searchParams: SP }) {
           </button>
         </form>
       </DiscoveryHero>
+      <Link href="/test-guide" className="inline-flex w-fit items-center gap-2 text-sm font-medium text-brand-ink hover:underline">
+        <BookOpen className="size-4" aria-hidden />
+        {t("testGuide.navLabel")}: {t("testGuide.intro")}
+      </Link>
 
       {filters.concerns.length ? (
         <section className="flex flex-col gap-2.5" aria-labelledby="by-concern">
