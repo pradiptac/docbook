@@ -166,6 +166,7 @@ export const kn: MessageTree = {
     prevDoctors: "ಹಿಂದಿನ ವೈದ್ಯರು",
     nextDoctors: "ಮುಂದಿನ ವೈದ್ಯರು",
     supportLink: "ಬೆಂಬಲ",
+    privacyPolicy: "ಗೌಪ್ಯತಾ ನೀತಿ",
     apiDocs: "API ದಾಖಲೆಗಳು",
     rights: "© DoctorX",
   },

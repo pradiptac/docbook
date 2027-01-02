@@ -138,11 +138,10 @@ On a **physical device**, set `EXPO_PUBLIC_API_URL` to your computer’s LAN URL
 ```bash
 cd apps/mobile
 npx eas-cli@latest login          # or export EXPO_TOKEN
-npx eas-cli@latest init           # writes real extra.eas.projectId into app.json
 npx eas-cli@latest build --profile preview
 ```
 
-Profiles live in `apps/mobile/eas.json` (`development`, `preview`, `production`). Push registration skips the scaffold placeholder projectId until `eas init` replaces it. See [MOBILE.md](./MOBILE.md).
+Profiles live in `apps/mobile/eas.json` (`development`, `preview`, `production`). The app is linked to the Expo project `@pradiptac/docbook`. Store steps are in [STORE_LAUNCH.md](./STORE_LAUNCH.md). See [MOBILE.md](./MOBILE.md).
 
 ---
 

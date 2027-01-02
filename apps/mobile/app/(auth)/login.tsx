@@ -6,6 +6,7 @@ import {
   clampIndianMobileInput,
   toE164IndianMobile,
 } from "@docbook/validation";
+import { PrivacyPolicyLink } from "@/components/policy-link";
 import { DocbookLogo } from "@/components/docbook-logo";
 import {
   Button,
@@ -293,6 +294,7 @@ export default function LoginScreen() {
       >
         <Text style={{ color: colors.muted, fontSize: 15 }}>Browse doctors without signing in</Text>
       </Pressable>
+      <PrivacyPolicyLink />
     </ScrollScreen>
   );
 }

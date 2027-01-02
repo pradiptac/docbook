@@ -11,18 +11,17 @@ The app reads `EXPO_PUBLIC_API_URL` at build time.
 - With no value set, dev builds use `http://localhost:3000` and release builds
   use `https://s3.fastcp.net`.
 
-## Before the first EAS build (owner action)
+## Cloud builds (EAS)
 
-`app.json` still has a placeholder `extra.eas.projectId`
-(`00000000-0000-4000-8000-000000000001`). Push registration is skipped while it
-is there. Run this once, signed in to the Expo account that owns the app:
+The app belongs to the Expo project `@pradiptac/docbook`; its id is in `app.json`.
 
 ```bash
 cd apps/mobile
-npx eas-cli@latest init
+npx eas-cli@latest build -p android --profile preview   # APK for test phones
 ```
 
-It writes the real project id into `app.json`; commit that change.
+Raise `version` and `android.versionCode` in `app.json` before each build: EAS reads them from there.
+Store steps, texts and the phone test list are in `docs/STORE_LAUNCH.md`.
 
 ## Native modules
 

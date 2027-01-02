@@ -166,6 +166,7 @@ export const gu: MessageTree = {
     prevDoctors: "પાછલા ડૉક્ટરો",
     nextDoctors: "આગળના ડૉક્ટરો",
     supportLink: "સહાય",
+    privacyPolicy: "ગોપનીયતા નીતિ",
     apiDocs: "API દસ્તાવેજો",
     rights: "© DoctorX",
   },

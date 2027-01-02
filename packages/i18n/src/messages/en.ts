@@ -163,6 +163,7 @@ export type MessageTree = {
     prevDoctors: string;
     nextDoctors: string;
     supportLink: string;
+    privacyPolicy: string;
     apiDocs: string;
     rights: string;
   };
@@ -3459,6 +3460,7 @@ export const en: MessageTree = {
     prevDoctors: "Previous doctors",
     nextDoctors: "Next doctors",
     supportLink: "Support",
+    privacyPolicy: "Privacy policy",
     apiDocs: "API docs",
     rights: "© DoctorX",
   },

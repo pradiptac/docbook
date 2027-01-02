@@ -166,6 +166,7 @@ export const pa: MessageTree = {
     prevDoctors: "ਪਿਛਲੇ ਡਾਕਟਰ",
     nextDoctors: "ਅਗਲੇ ਡਾਕਟਰ",
     supportLink: "ਸਹਾਇਤਾ",
+    privacyPolicy: "ਪਰਦੇਦਾਰੀ ਨੀਤੀ",
     apiDocs: "API ਦਸਤਾਵੇਜ਼",
     rights: "© DoctorX",
   },

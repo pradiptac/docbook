@@ -3,7 +3,7 @@
     "name": "DoctorX",
     "slug": "docbook",
     "scheme": "docbook",
-    "version": "0.35.0",
+    "version": "0.36.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "in.docbook.app",
-      "versionCode": 44,
+      "versionCode": 45,
       "adaptiveIcon": {
         "backgroundColor": "#0f766e",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -46,7 +46,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "00000000-0000-4000-8000-000000000001"
+        "projectId": "c7e7c303-b5cb-4158-a591-67d629af84ca"
       }
     },
     "plugins": [
@@ -101,7 +101,9 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
-      ]
-    ]
+      ],
+      "expo-asset"
+    ],
+    "owner": "pradiptac"
   }
 }

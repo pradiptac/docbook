@@ -166,6 +166,7 @@ export const ta: MessageTree = {
     prevDoctors: "முந்தைய மருத்துவர்கள்",
     nextDoctors: "அடுத்த மருத்துவர்கள்",
     supportLink: "ஆதரவு",
+    privacyPolicy: "தனியுரிமைக் கொள்கை",
     apiDocs: "API ஆவணங்கள்",
     rights: "© DoctorX",
   },
