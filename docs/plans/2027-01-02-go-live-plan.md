@@ -1,6 +1,6 @@
 # Plan S: get ready for real patients
 
-Status: Phase 1 is built (web 0.21.0). Phases 2 to 5 wait for a go-ahead.
+Status: Phases 1 and 2 are built (web 0.22.0). Phases 3 to 5 wait for a go-ahead.
 
 1. **Safe deploys.** Daily backups, one before every update, a weekly test restore, restore and roll back scripts, Admin → Backups. See `docs/BACKUPS.md`.
 2. **Know when something breaks.** An errors page in Admin; an email or WhatsApp when errors rise, payments fail or background jobs stop.

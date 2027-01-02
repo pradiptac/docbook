@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { reportClientError } from "@/lib/report-client-error";
 
 export default function AppError({
   error,
@@ -12,6 +13,8 @@ export default function AppError({
 }) {
   useEffect(() => {
     console.error(error);
+    // With a digest it came from the server, which has noted it already.
+    if (!error.digest) reportClientError(error);
   }, [error]);
 
   return (

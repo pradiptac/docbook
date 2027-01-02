@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { prisma } from "@docbook/database";
-import { ensureIntegrationKeys, getPaymentProvider, processPaymentWebhook } from "@docbook/business-logic";
+import { ensureIntegrationKeys, getPaymentProvider, processPaymentWebhook, reportError } from "@docbook/business-logic";
 
 /**
  * Razorpay (or sandbox) webhook. Signature verified on the raw body before
@@ -72,6 +72,8 @@ export async function POST(request: Request) {
     );
 
     if (result.status === "FAILED") {
+      // A wrong webhook secret looks like this: people pay and nothing is confirmed.
+      reportError(prisma, { source: "web", place: "POST /api/v1/payments/razorpay/webhook", error: new Error(`Payment message rejected: ${result.reason ?? "not handled"}`) });
       return Response.json(
         {
           code: "WEBHOOK_REJECTED",
@@ -87,6 +89,7 @@ export async function POST(request: Request) {
     return Response.json(result, { status: 200 });
   } catch (error) {
     console.error("webhook processing error", error);
+    reportError(prisma, { source: "web", place: "POST /api/v1/payments/razorpay/webhook", error });
     return Response.json(
       { code: "WEBHOOK_ERROR", message: "Failed to process webhook." },
       { status: 500 },

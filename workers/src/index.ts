@@ -14,7 +14,7 @@ import {
   type WebhookDeliveryJob,
 } from "@docbook/queue";
 import { prisma } from "@docbook/database";
-import { startIntegrationKeys } from "@docbook/business-logic";
+import { beat, reportError, startIntegrationKeys, startSiteWatch } from "@docbook/business-logic";
 import { processEmailRetryJob } from "./processors/email-retry";
 import { processEngagementJob } from "./processors/engagement";
 import { processHoldExpiryJob } from "./processors/hold-expiry";
@@ -71,7 +71,11 @@ async function main() {
     ["engagement", engagementWorker],
   ] as const) {
     w.on("error", (err) => console.error(`[workers] ${name} worker error`, err));
+    w.on("failed", (_job, err) => reportError(prisma, { source: "jobs", place: `queue: ${name}`, error: err }));
   }
+  // Signs of life come from finished jobs, so a worker that runs but does no work counts as stopped.
+  holdWorker.on("completed", () => void beat(prisma, "jobs").catch(() => undefined));
+  engagementWorker.on("completed", () => void beat(prisma, "sweep").catch(() => undefined));
   engagementWorker.on("failed", (job, err) => {
     console.error(
       `[docbook:workers] engagement-sweep ${job?.id} failed`,
@@ -121,9 +125,11 @@ async function main() {
   );
 
   const stopAlerts = startFailedJobAlerts(connection);
+  const stopWatch = startSiteWatch(prisma, "workers");
 
   const shutdown = async () => {
     stopAlerts();
+    stopWatch();
     await Promise.all([
       holdWorker.close(),
       emailWorker.close(),

@@ -467,8 +467,12 @@ export function validateSettingValue(
   if (key === "analytics.first_party" || key === "analytics.respect_dnt") {
     return v === "true" || v === "false" ? null : "Pick on or off.";
   }
+  if (key === "alerts.email" || key === "alerts.whatsapp") return v === "true" || v === "false" ? null : "Pick on or off.";
+  if (key === "alerts.errors_per_hour" || key === "alerts.failed_payments_per_hour") {
+    return /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 10_000 ? null : "Enter a number from 1 to 10000.";
+  }
   if (key === "analytics.weekly_digest") return v === "true" || v === "false" ? null : "Pick on or off.";
-  if (key === "analytics.digest_recipients") {
+  if (key === "analytics.digest_recipients" || key === "alerts.recipients") {
     const list = v.split(",").map((x) => x.trim()).filter(Boolean);
     if (list.length > 20) return "Add up to 20 email addresses.";
     const bad = list.find((x) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(x));
@@ -671,6 +675,13 @@ export const SETTINGS_DEFS = {
     { key: "join.clinic_stats" },
     { key: "join.clinic_signup_title" },
     { key: "join.clinic_signup_note" },
+  ],
+  alerts: [
+    { key: "alerts.email" },
+    { key: "alerts.recipients", envFallback: "JOB_ALERT_EMAILS" },
+    { key: "alerts.whatsapp" },
+    { key: "alerts.errors_per_hour" },
+    { key: "alerts.failed_payments_per_hour" },
   ],
   analytics: [
     { key: "analytics.ga4_measurement_id" },
