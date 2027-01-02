@@ -3273,6 +3273,13 @@ export type MessageTree = {
     highest: string;
     lowest: string;
     hours: string;
+    share: string;
+    shareIntro: string;
+    shareNone: string;
+    targetFrom: string;
+    targetRemove: string;
+    targetRemoveAsk: string;
+    restingUp: string;
     bpTop: string;
     bpBottom: string;
     w_walk: string;
@@ -6583,6 +6590,13 @@ export const en: MessageTree = {
     highest: "Highest",
     lowest: "Lowest",
     hours: "hours",
+    share: "Share with your doctors",
+    shareIntro: "A doctor you turn on sees a short weekly summary: steps, active days, resting heart rate, sleep and readings outside your targets. Nobody watches it all day. In an emergency, call 112.",
+    shareNone: "Doctors you have booked will show here.",
+    targetFrom: "Target from {name}",
+    targetRemove: "Remove target",
+    targetRemoveAsk: "Remove this target from your page?",
+    restingUp: "Your resting heart rate is higher than usual this week. Tell your doctor if you feel unwell.",
     bpTop: "Top number",
     bpBottom: "Bottom number",
     w_walk: "Walk",

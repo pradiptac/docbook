@@ -5318,6 +5318,24 @@ export const API_CATALOG: ApiCatalogEntry[] = [
   },
   {
     "method": "GET",
+    "path": "/api/v1/doctors/me/patients/{key}/activity",
+    "area": "Doctors",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Your patient's last 7 days of activity when they share it, and the target you set. Null while the health tracker is off."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/doctors/me/patients/{key}/activity",
+    "area": "Doctors",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Set an activity target for your patient: `{ steps?, active?, note? }` (steps a day, active minutes a week). Empty numbers remove it."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/doctors/me/patients/{key}/book",
     "area": "Doctors",
     "access": "Signed-in session (DOCTOR)",
@@ -6393,6 +6411,33 @@ export const API_CATALOG: ApiCatalogEntry[] = [
     "kind": "session",
     "roles": [],
     "summary": "Remove a day's totals: `?date=&member=`."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/me/activity/doctors",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Doctors you have seen: whether each sees your weekly activity summary, and the target each set."
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/me/activity/doctors",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Share the weekly activity summary with a doctor, or stop: `{ doctorId, share }`."
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/me/activity/doctors",
+    "area": "Me (signed-in user)",
+    "access": "Signed-in session",
+    "kind": "session",
+    "roles": [],
+    "summary": "Remove a doctor's activity target from your page (`?doctor=`)."
   },
   {
     "method": "GET",

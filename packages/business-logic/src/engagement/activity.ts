@@ -2,6 +2,7 @@ import type { PrismaClient } from "@docbook/database";
 import { AuthorizationError } from "../authz/permissions";
 import { getSystemSetting } from "../settings/service";
 import { DEFAULT_WORKOUT_TYPES, parseWorkoutTypes } from "./activity-settings";
+import { activityDoctors, restingPulseUp } from "./activity-doctor";
 import { dateOnly, istDateString } from "./dates";
 import { forgetPhoneItem, phoneHealthView } from "./phone-sync";
 
@@ -21,18 +22,19 @@ function fail(code: string, message: string, status = 400): never {
   throw new AuthorizationError(code, message, status);
 }
 
-export type ActivityConfig = { enabled: boolean; /** Phone sync, off unless saved as "true". */ phone: boolean; points: boolean; types: string[] };
+export type ActivityConfig = { enabled: boolean; /** Phone sync, off unless saved as "true". */ phone: boolean; points: boolean; types: string[]; /** A doctor can set a target only for a patient with a care plan. */ targetNeedsPlan: boolean };
 
 /** Settings → Lab tests and reach. Off unless an admin saved exactly "true". */
 export async function getActivityConfig(db: PrismaClient): Promise<ActivityConfig> {
-  const [on, points, types, phone] = await Promise.all([
+  const [on, points, types, phone, plan] = await Promise.all([
     getSystemSetting(db, "activity.enabled"),
     getSystemSetting(db, "activity.points"),
     getSystemSetting(db, "activity.workout_types"),
     getSystemSetting(db, "activity.phone_sync"),
+    getSystemSetting(db, "activity.target_needs_plan"),
   ]);
   const list = parseWorkoutTypes(types.value ?? "");
-  return { enabled: on.value === "true", phone: phone.value === "true", points: points.value !== "false", types: list.length ? list : [...DEFAULT_WORKOUT_TYPES] };
+  return { enabled: on.value === "true", phone: phone.value === "true", points: points.value !== "false", types: list.length ? list : [...DEFAULT_WORKOUT_TYPES], targetNeedsPlan: plan.value === "true" };
 }
 
 async function config(db: PrismaClient): Promise<ActivityConfig> {
@@ -198,7 +200,7 @@ export function suggestActivityGoals(points: ActivityPoint[]): { steps: number; 
   };
 }
 
-async function readPoints(db: PrismaClient, personKey: string, from: string, to: string) {
+export async function readActivityDays(db: PrismaClient, personKey: string, from: string, to: string) {
   const range = { personKey, date: { gte: dateOnly(from), lte: dateOnly(to) } };
   const [days, sessions] = await Promise.all([
     db.activityDay.findMany({ where: range }),
@@ -255,8 +257,8 @@ export async function activityView(
   const from = istDateString(now, -(days - 1));
   // Two weeks are always read: the suggested goal needs them.
   const first = istDateString(now, -Math.max(2 * days - 1, 13));
-  const [all, readings, family, saved, heart, phone] = await Promise.all([
-    readPoints(db, who.personKey, first, today),
+  const [all, readings, family, saved, heart, phone, doctors, restingUp] = await Promise.all([
+    readActivityDays(db, who.personKey, first, today),
     db.vitalReading.findMany({
       where: {
         ownerUserId: userId,
@@ -289,6 +291,8 @@ export async function activityView(
           orderBy: { date: "asc" },
         }),
     who.familyMemberId ? null : phoneHealthView(db, userId),
+    who.familyMemberId ? null : activityDoctors(db, userId),
+    who.familyMemberId ? false : restingPulseUp(db, userId, now),
   ]);
   const points = all.points.filter((p) => p.date >= from);
   const before = all.points.filter((p) => p.date >= istDateString(now, -(2 * days - 1)) && p.date < from);
@@ -312,6 +316,10 @@ export async function activityView(
     ],
     /** Phone sync, for the account holder's own page. */
     phone,
+    /** Doctors the account holder has seen: sharing, and the target each set. Null for a family member. */
+    doctors,
+    /** This week's resting heart rate is clearly above the person's usual. */
+    restingUp,
     firstDay: istDateString(now, -ACTIVITY_BACK_DAYS),
     /** Every day that can still be changed, so the form can start from what is there. */
     saved: saved.map((d) => ({
@@ -336,5 +344,5 @@ async function selfRows(db: PrismaClient, userId: string): Promise<string[]> {
 
 /** For goals: the account holder's own steps and active minutes since a day. */
 export async function ownActivitySince(db: PrismaClient, userId: string, from: string, to: string): Promise<ActivityPoint[]> {
-  return (await readPoints(db, userId, from, to)).points;
+  return (await readActivityDays(db, userId, from, to)).points;
 }

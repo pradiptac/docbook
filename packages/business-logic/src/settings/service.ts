@@ -623,6 +623,7 @@ export const SETTINGS_DEFS = {
     { key: "wellness.enabled" },
     { key: "activity.enabled" },
     { key: "activity.phone_sync" },
+    { key: "activity.target_needs_plan" },
     { key: "activity.points" },
     { key: "activity.workout_types" },
     { key: "tourism.enabled" },

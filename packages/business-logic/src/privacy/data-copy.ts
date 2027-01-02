@@ -25,6 +25,7 @@ export async function buildDataCopy(
     activityDays,
     heartHours,
     phoneLink,
+    activityDoctorRows,
     workouts,
     labValues,
     labBookings,
@@ -76,6 +77,7 @@ export async function buildDataCopy(
     db.activityDay.findMany({ where: { userId }, orderBy: { date: "asc" } }),
     db.heartRateHour.findMany({ where: { userId }, orderBy: [{ date: "asc" }, { hour: "asc" }] }),
     db.phoneHealthLink.findUnique({ where: { userId } }),
+    db.activityDoctor.findMany({ where: { userId }, include: { doctorProfile: { select: { displayName: true, user: { select: { name: true } } } } } }),
     db.activitySession.findMany({ where: { userId }, orderBy: { date: "asc" } }),
     db.labValue.findMany({ ...owned, orderBy: { takenOn: "asc" } }),
     db.labBooking.findMany({
@@ -186,6 +188,14 @@ export async function buildDataCopy(
       connectedAt: phoneLink.connectedAt.toISOString(),
       lastSyncAt: phoneLink.lastSyncAt?.toISOString() ?? null,
     },
+    activityDoctors: activityDoctorRows.map((r) => ({
+      doctor: r.doctorProfile.displayName ?? r.doctorProfile.user.name,
+      sharedSince: r.sharedAt?.toISOString() ?? null,
+      targetStepsADay: r.targetSteps,
+      targetActiveMinutesAWeek: r.targetActive,
+      targetNote: r.targetNote,
+      targetSetAt: r.targetSetAt?.toISOString() ?? null,
+    })),
     workouts: workouts.map((w) => ({
       familyMemberId: w.familyMemberId,
       date: iso(w.date),

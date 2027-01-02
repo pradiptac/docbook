@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@docbook/database";
 import { campReadingsForVisit } from "./camp-after";
+import { activityForVisit } from "./activity-doctor";
 import { AuthorizationError } from "../authz/permissions";
 import { formatIstDate } from "../utils/date-format";
 import { istDateString } from "./dates";
@@ -36,6 +37,7 @@ export type BriefKey =
   | "records"
   | "vitals"
   | "diary"
+  | "activity"
   | "checks"
   | "procedure"
   | "camp"
@@ -90,7 +92,7 @@ export async function visitBrief(
       patientUserId: true,
       familyMemberId: true,
       patient: { select: { name: true } },
-      familyMember: { select: { fullName: true } },
+      familyMember: { select: { fullName: true, relationship: true } },
       intake: { select: { symptoms: true, sinceWhen: true, allergies: true } },
     },
   });
@@ -353,6 +355,9 @@ export async function visitBrief(
         }`,
       });
     }
+    // Health tracker: the week's activity, when the patient shares it with this doctor.
+    const activity = appt.familyMemberId && appt.familyMember?.relationship !== "SELF" ? null : await activityForVisit(db, appt, now);
+    if (activity) points.push({ key: "activity", tone: activity.warn ? "warn" : "info", text: activity.text });
     // Plan G2: risk and mood check results the patient chose to share.
     const checks = appt.familyMemberId
       ? []

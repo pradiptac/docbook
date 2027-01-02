@@ -48,6 +48,7 @@ const ICON: Record<BriefKey, typeof Pill> = {
   camp: Tent,
   homeplan: Dumbbell,
   checkin: HandHeart,
+  activity: Footprints,
   falls: Footprints,
   questions: MessageCircleQuestion,
 };

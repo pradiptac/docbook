@@ -9,6 +9,7 @@ import { sendDueFollowUpReminders } from "./follow-ups";
 import { sendMedicineReminders } from "./medicines";
 import { sendCabinetExpiryAlerts } from "./home-cabinet";
 import { sendCaregiverDoseAlerts } from "./caregivers";
+import { sendPulseNotes } from "./activity-doctor";
 import { sendDoctorMorningBriefs } from "./doctor-tools";
 import { sendLowStockNudges } from "../refills/refills";
 import { sendVisitNudges } from "./visits";
@@ -98,6 +99,8 @@ export async function runEngagementSweep(
     ["moments", async (d, n) => sendMoments(d, n)],
     // Plan I4: Sunday 6 pm "Your week" for patients who did something this week.
     ["weekSummaries", async (d, n) => sendWeekSummaries(d, n)],
+    // Health tracker: a gentle note when the resting heart rate is above the person's usual.
+    ["pulseNotes", async (d, n) => sendPulseNotes(d, n)],
     // Plan G2: "time to check again" for risk and mood checks, daytime only.
     ["checkReminders", async (d, n) => sendCheckReminders(d, n)],
     // Plan J1: procedure preparation reminders (stop eating, the evening before).

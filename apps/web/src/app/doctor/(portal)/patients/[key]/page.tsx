@@ -19,10 +19,11 @@ import {
   Video,
 } from "lucide-react";
 import { prisma } from "@docbook/database";
-import { doctorChildHealth, doctorCycle, doctorPregnancy, getMyPatient, getPatientBook, listCareVitals, patientProgress, type MyPatientDetail } from "@docbook/business-logic";
+import { doctorActivity, doctorChildHealth, doctorCycle, doctorPregnancy, getMyPatient, getPatientBook, listCareVitals, patientProgress, type MyPatientDetail } from "@docbook/business-logic";
 import { ChildHealthBoard } from "@/components/child/child-health-board";
 import { DoctorLifeStage } from "@/components/life-stage/doctor-life-stage";
 import { PatientProgressPanel } from "@/components/doctor-tools/patient-progress-panel";
+import { PatientActivityCard } from "@/components/doctor-tools/patient-activity-card";
 import { PatientBookCard } from "@/components/doctor-tools/patient-book-card";
 import { requireActingDoctorPage } from "@/lib/acting-doctor";
 import { formatDateKey, formatIstDateTime } from "@/lib/format-ist";
@@ -186,6 +187,8 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
   const vitals = await listCareVitals(prisma, acting.actorUserId, "doctor", key, { limit: 300 }).catch(() => []);
   // Progress over time is clinical: the doctor sees it, assistants do not.
   const progress = clinical ? await patientProgress(prisma, acting.doctorUserId, key).catch(() => null) : null;
+  // Health tracker: the week the patient shares, and the doctor's target.
+  const activity = clinical ? await doctorActivity(prisma, acting.doctorUserId, key).catch(() => null) : null;
   // Plan E2: the doctor's private tags and note.
   const book = clinical ? await getPatientBook(prisma, acting.doctorUserId, key).catch(() => null) : null;
   // Plan F1: growth chart, milestones and vaccines when the patient is a child.
@@ -271,6 +274,8 @@ async function Content({ params }: { params: Promise<{ key: string }> }) {
       ) : null}
 
       <DoctorLifeStage pregnancy={pregnancy} cycle={cycle} />
+
+      {activity ? <PatientActivityCard patientKey={key} initial={activity} /> : null}
 
       {progress ? <PatientProgressPanel progress={progress} /> : null}
 
