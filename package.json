@@ -16,6 +16,7 @@
     "workers:start": "pnpm --filter @docbook/workers start",
     "format": "prettier --write .",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "test:paths": "node scripts/test-paths.mjs",
     "smoke": "node scripts/smoke.mjs",
     "api:catalog": "node scripts/api-catalog.mjs"
   },

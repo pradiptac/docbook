@@ -311,10 +311,11 @@ export function BookClient({
     });
   }
 
-  async function loadSlots(nextDate: string, preferStartsAt?: string | null) {
+  /** True when the preferred time is still open. */
+  async function loadSlots(nextDate: string, preferStartsAt?: string | null): Promise<boolean> {
     if (!selectedContext) {
       setError("Select a practice location or clinic branch.");
-      return;
+      return false;
     }
     const id = ++requestId.current;
     setError(null);
@@ -328,7 +329,7 @@ export function BookClient({
         selectedContext.practiceLocationId,
         selectedContext.associationId,
       );
-      if (id !== requestId.current) return;
+      if (id !== requestId.current) return false;
       setAvailability(result);
       markEmpty(nextDate, result.slots.length === 0);
       if (preferStartsAt) {
@@ -340,10 +341,12 @@ export function BookClient({
         setSelected(null);
       }
       void ensureFamily();
+      return result.slots.some((s) => s.startsAt === preferStartsAt);
     } catch (err) {
-      if (id !== requestId.current) return;
+      if (id !== requestId.current) return false;
       setAvailability(null);
       setError(err instanceof Error ? err.message : "Could not load slots.");
+      return false;
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -499,8 +502,8 @@ export function BookClient({
         });
         const body = (await res.json().catch(() => null)) as { message?: string } | null;
         if (!res.ok) {
-          setError(body?.message ?? "Could not book this slot.");
-          void loadSlots(date, selectedSlot.startsAt);
+          // Loading clears the message, and a time that went has its own notice.
+          if (await loadSlots(date, selectedSlot.startsAt)) setError(body?.message ?? "Could not book this slot.");
           return;
         }
         trackEvent("book_done", { slug, paid: false });
@@ -533,11 +536,9 @@ export function BookClient({
         | { message?: string }
         | null;
       if (!res.ok) {
-        setError(
-          (body && "message" in body && body.message) ||
-            "Could not hold this slot.",
-        );
-        void loadSlots(date, selectedSlot.startsAt);
+        if (await loadSlots(date, selectedSlot.startsAt)) {
+          setError((body && "message" in body && body.message) || "Could not hold this slot.");
+        }
         return;
       }
       const held = body as AppointmentDto;
