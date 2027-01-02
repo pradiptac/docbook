@@ -6591,3 +6591,18 @@ model TourismItineraryItem {
   @@index([createdByUserId])
   @@map("tourism_itinerary_item")
 }
+
+/// One backup, test restore or restore, written by infrastructure/docker/backup.sh.
+model BackupRun {
+  id        String   @id @default(cuid())
+  /// daily | manual | deploy | before-restore | files | verify | restore
+  kind      String
+  ok        Boolean
+  file      String?
+  bytes     BigInt?
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@index([kind, createdAt])
+  @@map("backup_run")
+}

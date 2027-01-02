@@ -107,6 +107,31 @@ services:
       redis:
         condition: service_healthy
 
+  # Daily database and file backups (docs/BACKUPS.md). Kept outside the
+  # repository so they never end up in an image or in git.
+  backup:
+    profiles: ["prod"]
+    image: postgres:16-alpine
+    container_name: docbook-backup
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    command: ["daemon"]
+    environment:
+      PGHOST: postgres
+      PGUSER: docbook
+      PGPASSWORD: ${POSTGRES_PASSWORD:-docbook}
+      PGDATABASE: docbook
+      BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-14}
+      BACKUP_KEEP_DEPLOY: ${BACKUP_KEEP_DEPLOY:-10}
+      BACKUP_KEEP_FILES: ${BACKUP_KEEP_FILES:-2}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-../../../docbook-backups}:/backups
+      - docbook_uploads:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   nginx:
     profiles: ["prod"]
     image: nginx:1.27-alpine
