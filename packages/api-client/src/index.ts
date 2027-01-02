@@ -1966,6 +1966,14 @@ export function createApiClient(options: ApiClientOptions) {
       return request<{ id: string }>("/api/v1/me/activity/sessions", json("POST", input));
     },
 
+    async shareActivity(doctorId: string, share: boolean) {
+      return request<{ sharing: boolean }>("/api/v1/me/activity/doctors", json("PUT", { doctorId, share }));
+    },
+
+    async dropActivityTarget(doctorId: string) {
+      return request<{ ok: true }>(`/api/v1/me/activity/doctors?doctor=${encodeURIComponent(doctorId)}`, json("DELETE"));
+    },
+
     async getPhoneHealth() {
       return request<PhoneHealthView>("/api/v1/me/activity/phone");
     },
@@ -3148,6 +3156,12 @@ export type ActivityPoint = {
   minutes: number;
   fromPhone?: boolean;
 };
+export type ActivityDoctor = {
+  id: string;
+  name: string;
+  sharing: boolean;
+  target: { steps: number | null; active: number | null; note: string | null; setAt: string } | null;
+};
 export type PhoneHealthView = {
   enabled: boolean;
   link: { platform: string; kinds: PhoneKind[]; connectedAt: string; lastSyncAt: string | null } | null;
@@ -3169,6 +3183,8 @@ export type ActivityView = {
   saved: Array<{ date: string; steps: number | null; distanceKm: number | null; calories: number | null }>;
   suggested: { steps: number; active: number } | null;
   phone?: PhoneHealthView | null;
+  doctors?: ActivityDoctor[] | null;
+  restingUp?: boolean;
 };
 
 export type Goal = {

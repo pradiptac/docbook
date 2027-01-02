@@ -3,8 +3,22 @@ import { Alert, Pressable, RefreshControl, Text, View } from "react-native";
 import { Stack, router } from "expo-router";
 import type { ActivityView } from "@docbook/api-client";
 import type { MessageKey } from "@docbook/i18n";
+import { istDayOf } from "@docbook/validation";
 import { DateInput } from "@/components/life-stage";
-import { Button, ChipRow, ErrorText, Field, Label, LinkButton, Muted, Notice, Panel, ScrollScreen, StateView } from "@/components/ui";
+import {
+  Button,
+  ChipRow,
+  ErrorText,
+  Field,
+  Label,
+  LinkButton,
+  Muted,
+  Notice,
+  Panel,
+  ScrollScreen,
+  StateView,
+  ToggleRow,
+} from "@/components/ui";
 import { PhoneHealthPanel } from "@/components/phone-health";
 import { TileHeading } from "@/components/visit-extras";
 import { api } from "@/lib/api";
@@ -65,6 +79,16 @@ export default function ActivityScreen() {
       .createGoal({ kind, target })
       .then(() => router.push("/goals"))
       .catch((err) => setError(handle(err, t("activity.failed"))));
+  /** A doctor's target takes the place of our own suggestion. */
+  const hasTarget = (kind: "steps" | "active") => (v?.doctors ?? []).some((d) => d.target?.[kind] != null);
+  const save = (work: Promise<unknown>) =>
+    work.then(() => data.reload({ silent: true })).catch((err) => setError(handle(err, t("activity.failed"))));
+  const share = (doctorId: string, on: boolean) => save(api.shareActivity(doctorId, on));
+  const dropTarget = (doctorId: string) =>
+    Alert.alert(t("activity.targetRemoveAsk"), undefined, [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("activity.targetRemove"), style: "destructive", onPress: () => void save(api.dropActivityTarget(doctorId)) },
+    ]);
   const remove = (id: string) =>
     Alert.alert(t("activity.removeAsk"), undefined, [
       { text: t("common.cancel"), style: "cancel" },
@@ -82,7 +106,11 @@ export default function ActivityScreen() {
   return (
     <ScrollScreen refreshControl={<RefreshControl refreshing={data.refreshing} onRefresh={() => void pull()} />}>
       <Stack.Screen options={{ title: t("activity.title"), headerTitle: t("activity.title") }} />
-      <ChipRow options={([7, 30, 90] as const).map((n) => ({ value: n, label: t("activity.lastDays", { n }) }))} value={days} onChange={setDays} />
+      <ChipRow
+        options={([7, 30, 90] as const).map((n) => ({ value: n, label: t("activity.lastDays", { n }) }))}
+        value={days}
+        onChange={setDays}
+      />
       {v?.people.length ? (
         <ChipRow
           wrap
@@ -101,8 +129,18 @@ export default function ActivityScreen() {
               <Stat icon="calendar-outline" hue="lavender" label={t("activity.activeDays")} value={v.summary.activeDays} />
             </View>
 
+            {v.restingUp ? (
+              <Notice tone="amber" icon="heart-outline">
+                {t("activity.restingUp")}
+              </Notice>
+            ) : null}
             {v.phone && userId ? (
-              <PhoneHealthPanel key={v.phone.link?.connectedAt ?? "none"} phone={v.phone} userId={userId} onChanged={() => data.reload({ silent: true })} />
+              <PhoneHealthPanel
+                key={v.phone.link?.connectedAt ?? "none"}
+                phone={v.phone}
+                userId={userId}
+                onChanged={() => data.reload({ silent: true })}
+              />
             ) : null}
 
             <DayForm key={`day-${member}-${v.today}`} view={v} member={member} onSaved={data.reload} />
@@ -119,7 +157,11 @@ export default function ActivityScreen() {
             <Panel style={{ gap: 10 }}>
               <TileHeading icon="timer-outline" hue="peach" title={t("activity.activeMinutes")} />
               {v.summary.totalMinutes ? (
-                <Columns points={v.points.map((p) => ({ date: p.date, value: p.minutes }))} hue="peach" label={t("activity.activeMinutes")} />
+                <Columns
+                  points={v.points.map((p) => ({ date: p.date, value: p.minutes }))}
+                  hue="peach"
+                  label={t("activity.activeMinutes")}
+                />
               ) : (
                 <Muted>{t("activity.noWorkouts")}</Muted>
               )}
@@ -145,21 +187,64 @@ export default function ActivityScreen() {
               )}
             </Panel>
 
-            {v.suggested ? (
+            {v.suggested && !(hasTarget("steps") && hasTarget("active")) ? (
               <Panel style={{ gap: 8 }}>
                 <TileHeading icon="flag-outline" hue="mint" title={t("activity.goals")} />
                 <Muted>{t("activity.goalWhy")}</Muted>
-                <Button
-                  label={t("activity.goalSteps", { n: num(v.suggested.steps) })}
-                  variant="ghost"
-                  onPress={() => void startGoal("steps", v.suggested!.steps)}
-                />
-                <Button
-                  label={t("activity.goalActive", { n: num(v.suggested.active) })}
-                  variant="ghost"
-                  onPress={() => void startGoal("active", v.suggested!.active)}
-                />
+                {hasTarget("steps") ? null : (
+                  <Button
+                    label={t("activity.goalSteps", { n: num(v.suggested.steps) })}
+                    variant="ghost"
+                    onPress={() => void startGoal("steps", v.suggested!.steps)}
+                  />
+                )}
+                {hasTarget("active") ? null : (
+                  <Button
+                    label={t("activity.goalActive", { n: num(v.suggested.active) })}
+                    variant="ghost"
+                    onPress={() => void startGoal("active", v.suggested!.active)}
+                  />
+                )}
                 <LinkButton label={t("activity.allGoals")} onPress={() => router.push("/goals")} />
+              </Panel>
+            ) : null}
+            {v.doctors?.map((d) =>
+              d.target ? (
+                <Panel key={d.id} style={{ gap: 8 }}>
+                  <TileHeading
+                    icon="medkit-outline"
+                    hue="sky"
+                    title={t("activity.targetFrom", { name: d.name })}
+                    hint={dmy(istDayOf(d.target.setAt))}
+                  />
+                  {d.target.note ? <Text style={{ color: colors.ink }}>{d.target.note}</Text> : null}
+                  {d.target.steps ? (
+                    <Button
+                      label={t("activity.goalSteps", { n: num(d.target.steps) })}
+                      variant="ghost"
+                      onPress={() => void startGoal("steps", d.target!.steps!)}
+                    />
+                  ) : null}
+                  {d.target.active ? (
+                    <Button
+                      label={t("activity.goalActive", { n: num(d.target.active) })}
+                      variant="ghost"
+                      onPress={() => void startGoal("active", d.target!.active!)}
+                    />
+                  ) : null}
+                  <LinkButton label={t("activity.targetRemove")} tone="muted" onPress={() => dropTarget(d.id)} />
+                </Panel>
+              ) : null,
+            )}
+            {v.doctors ? (
+              <Panel style={{ gap: 8 }}>
+                <TileHeading icon="medkit-outline" hue="sky" title={t("activity.share")} />
+                <Muted>{t("activity.shareIntro")}</Muted>
+                {v.doctors.length ? (
+                  v.doctors.map((d) => <ToggleRow key={d.id} label={d.name} value={d.sharing} onChange={(on) => void share(d.id, on)} />)
+                ) : (
+                  <Muted>{t("activity.shareNone")}</Muted>
+                )}
               </Panel>
             ) : null}
             <ErrorText>{error}</ErrorText>
@@ -175,7 +260,17 @@ export default function ActivityScreen() {
   );
 }
 
-function Stat({ icon, hue, label, value }: { icon: React.ComponentProps<typeof TileHeading>["icon"]; hue: Hue; label: string; value: number | null }) {
+function Stat({
+  icon,
+  hue,
+  label,
+  value,
+}: {
+  icon: React.ComponentProps<typeof TileHeading>["icon"];
+  hue: Hue;
+  label: string;
+  value: number | null;
+}) {
   return (
     <Panel style={{ flexGrow: 1, flexBasis: "45%" }}>
       <TileHeading icon={icon} hue={hue} title={value == null ? "–" : num(value)} hint={label} />
@@ -338,7 +433,11 @@ function WorkoutForm({
         accessibilityLabel={t("activity.minutes")}
       />
       <Label>{t("activity.effort")}</Label>
-      <ChipRow options={EFFORT.map((k, i) => ({ value: i + 1, label: t(k) }))} value={f.effort} onChange={(effort) => setF({ ...f, effort })} />
+      <ChipRow
+        options={EFFORT.map((k, i) => ({ value: i + 1, label: t(k) }))}
+        value={f.effort}
+        onChange={(effort) => setF({ ...f, effort })}
+      />
       <Label>{t("activity.date")}</Label>
       <DateInput label={t("activity.date")} value={f.date} onChange={(date) => setF({ ...f, date })} />
       {msg?.ok ? <Muted>{msg.text}</Muted> : <ErrorText>{msg?.text ?? null}</ErrorText>}

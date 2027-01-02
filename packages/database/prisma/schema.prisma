@@ -72,6 +72,7 @@ model User {
   activitySessions        ActivitySession[]
   heartRateHours          HeartRateHour[]
   phoneHealthLink         PhoneHealthLink?
+  activityDoctors         ActivityDoctor[]
   medicineReminders       MedicineReminder[]
   instantConsults         InstantConsult[]
   healthQuestions         HealthQuestion[]
@@ -455,6 +456,8 @@ model DoctorProfile {
   handouts             Handout[]
   tourismConsents      TourismConsentGrant[]
   tourismRequests      TourismProviderRequest[]
+
+  activityLinks ActivityDoctor[]
 
   @@index([verificationStatus])
   @@index([isFeatured, promoteRank])
@@ -4576,6 +4579,29 @@ model PhoneHealthLink {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("phone_health_link")
+}
+
+/// Health tracker, phase 3: one person and one doctor they have seen. Holds
+/// whether the weekly summary is shared, and a target the doctor set.
+model ActivityDoctor {
+  userId          String
+  doctorProfileId String
+  /// Set while the person shares; null means the doctor sees nothing.
+  sharedAt        DateTime?
+  /// Steps a day.
+  targetSteps     Int?
+  /// Active minutes a week.
+  targetActive    Int?
+  targetNote      String?
+  targetSetAt     DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctorProfile DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+
+  @@id([userId, doctorProfileId])
+  @@index([doctorProfileId])
+  @@map("activity_doctor")
 }
 
 /// A personal health goal (Plan D1). One active goal per kind.

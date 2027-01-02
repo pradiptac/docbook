@@ -10,8 +10,8 @@ DoctorX is a doctor booking and care platform for India. Patients find doctors a
 
 | Item | Details |
 | --- | --- |
-| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.19.0**. |
-| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.33.0** (Android versionCode **42**). |
+| Web app | `apps/web` (Next.js). Public site, patient portal, doctor portal, clinic portal, admin. Version **0.20.0**. |
+| Mobile app | `apps/mobile` (Expo, Android). Patient, doctor, clinic and admin views. Version **0.34.0** (Android versionCode **43**). |
 | Workers | `workers` (BullMQ on Redis). Reminders, nudges, hold expiry, email retry, outbound webhooks, failed-job alerts. |
 | Languages | 10: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi. |
 | Lists | Every table and record list on the web has search, export to a spreadsheet file (CSV, all matching rows), pages with a chosen page size, and a choice of columns that is remembered in that browser. Card lists can also be shown as a table. |
@@ -142,6 +142,7 @@ Each companion is a daily helper for one condition. Patients start it themselves
 | Health goals | Set a goal, see weekly progress and a streak. | `/patient/goals` | `goals` | `/me/goals` | Plan D1, #114 |
 | Activity (health tracker, phase 1) | Steps, distance, calories and workouts typed by the patient, for themselves or a family member. Charts for 7, 30 or 90 days beside blood pressure, sugar, weight and pulse. Steps and active-minutes goals, care points for an active day. Off until an admin turns on "Health tracker" in Settings → Lab tests and reach; the workout list is a setting too. | `/patient/activity` | `activity` | `/me/activity`, `/me/activity/sessions`, `/me/goals?activity=1` | #202 |
 | Phone sync (health tracker, phase 2) | The mobile app reads steps, distance, calories, workouts, heart rate (hourly low, average, high), resting heart rate and sleep from Health Connect or Apple Health; weight, blood pressure and sugar only when the patient turns each on. Read only, when the app opens or on pull to refresh. Disconnect and "Delete synced data" on web and mobile. Off until an admin turns on "Health tracker: phone sync". Needs an app build; store texts in `docs/STORE_HEALTH_DECLARATIONS.md`. | `/patient/activity` | `activity` | `/me/activity/phone`, `/me/activity/sync` | #203 |
+| Activity for the doctor (health tracker, phase 3) | Patients turn on a weekly summary for each doctor they have booked, and off at any time. The doctor sees average steps, active minutes and days, resting heart rate, sleep and sugar or BP readings outside the saved targets, on the patient page and in the pre-visit summary, and can set an activity target (optionally only for patients with a care plan, a setting). A gentle note to the patient when their resting heart rate is above their usual. Not monitoring, and the pages say so. | `/patient/activity`, `/doctor/patients/[key]` | `activity` | `/me/activity/doctors`, `/doctors/me/patients/{key}/activity` | #204 |
 | Health challenges | Join challenges run by your doctor or clinic. | `/patient/challenges` | `challenges` | `/me/challenges` | Plan I2, #134 |
 | Daily tip and weekly quiz | A short health tip each day and a weekly quiz. | `/patient` | Home | `/me/daily-tip`, `/me/tips` | Plan I1, #133 |
 | Your week | Sunday summary of what you did this week. | `/patient/week` | `week` | `/me/week` | Plan I4, #136 |

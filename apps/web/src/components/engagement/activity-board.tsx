@@ -15,6 +15,7 @@ import {
   Music,
   PersonStanding,
   Smartphone,
+  Stethoscope,
   Plus,
   Target,
   Timer,
@@ -30,7 +31,7 @@ import { useT } from "@/components/i18n/locale-provider";
 import { DateField } from "@/components/forms/date-field";
 import { askConfirm } from "@/components/ui/ask";
 import { DataList } from "@/components/ui/data-list/data-list";
-import { formatDateKey, formatDateTime } from "@/lib/format-ist";
+import { formatDate, formatDateKey, formatDateTime } from "@/lib/format-ist";
 import { DayChart } from "./day-chart";
 import { GoalCard } from "./goals-board";
 
@@ -87,7 +88,7 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
   const router = useRouter();
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ at: "day" | "workout" | "goal" | "list" | "phone"; text: string; ok: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ at: "day" | "workout" | "goal" | "list" | "phone" | "share"; text: string; ok: boolean } | null>(null);
   const [day, setDay] = useState(() => dayForm(view, view.today));
   const [w, setW] = useState({ date: view.today, kind: view.workoutTypes[0] ?? "", minutes: "30", effort: "2" });
   const [list, setList] = useState<"days" | "workouts">("days");
@@ -121,6 +122,15 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
     if (!(await askConfirm(t(deleteData ? "activity.phoneDeleteAsk" : "activity.phoneStopAsk"), { destructive: true }))) return;
     await run("phone", () => send(`/api/v1/me/activity/phone${deleteData ? "?data=1" : ""}`, "DELETE"));
   };
+  const startTarget = async (list: ReturnType<typeof targetsOf>) => {
+    let res = await send("/api/v1/me/goals", "POST", list[0]);
+    if (res.ok && list[1]) res = await send("/api/v1/me/goals", "POST", list[1]);
+    return res;
+  };
+  const dropTarget = async (id: string) => {
+    if (!(await askConfirm(t("activity.targetRemoveAsk"), { destructive: true }))) return;
+    await run("goal", () => send(`/api/v1/me/activity/doctors?doctor=${encodeURIComponent(id)}`, "DELETE"));
+  };
   const removeDay = async (date: string) => {
     if (!(await askConfirm(t("activity.removeAsk"), { destructive: true }))) return;
     const q = new URLSearchParams({ date, ...(member ? { member } : {}) });
@@ -152,15 +162,22 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
       sub: t("activity.ofDays", { n: view.days }),
     },
   ];
+  // A doctor's target takes the place of our own suggestion.
+  const fromDoctor = new Set((view.doctors ?? []).flatMap((d) => (d.target ? targetsOf(d.target).map((g) => g.kind) : [])));
   const stepGoal = view.member ? undefined : goals.find((g) => g.kind === "steps");
   const suggestions = view.suggested
-    ? (["steps", "active"] as const).filter((k) => !goals.some((g) => g.kind === k)).map((k) => ({ kind: k, target: view.suggested![k] }))
+    ? (["steps", "active"] as const)
+        .filter((k) => !goals.some((g) => g.kind === k) && !fromDoctor.has(k))
+        .map((k) => ({ kind: k, target: view.suggested![k] }))
     : [];
   const dayRows = view.points.filter((p) => p.steps != null || p.distanceKm != null || p.calories != null).reverse();
   const r = READING[reading];
   const readingOf = (pick: (x: ActivityView["readings"][number]) => number | null) =>
     days.map((d) => {
-      const v = view.readings.filter((x) => x.type === reading && x.date === d).map(pick).filter((x): x is number => x != null);
+      const v = view.readings
+        .filter((x) => x.type === reading && x.date === d)
+        .map(pick)
+        .filter((x): x is number => x != null);
       return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
     });
   const del = (onClick: () => void) => (
@@ -179,7 +196,13 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
     <div className="flex flex-col gap-4" aria-busy={pending}>
       <div className="flex flex-wrap items-center gap-2">
         {([7, 30, 90] as const).map((n) => (
-          <button key={n} type="button" aria-pressed={view.days === n} onClick={() => open(n, view.member)} className={chip(view.days === n)}>
+          <button
+            key={n}
+            type="button"
+            aria-pressed={view.days === n}
+            onClick={() => open(n, view.member)}
+            className={chip(view.days === n)}
+          >
             {t("activity.lastDays", { n })}
           </button>
         ))}
@@ -212,6 +235,15 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
           </div>
         ))}
       </div>
+
+      {view.restingUp ? (
+        <p role="status" className="uv-panel flex items-center gap-3 p-4 text-sm">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-hue-amber-soft text-hue-amber">
+            <HeartPulse className="size-5" aria-hidden />
+          </span>
+          {t("activity.restingUp")}
+        </p>
+      ) : null}
 
       {view.phone ? <PhonePanel phone={view.phone} busy={busy} onStop={stopPhone} note={note("phone")} /> : null}
 
@@ -316,7 +348,11 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={busy || !w.kind || !w.minutes} className="uv-btn-primary inline-flex h-10 items-center gap-2 px-5">
+            <button
+              type="submit"
+              disabled={busy || !w.kind || !w.minutes}
+              className="uv-btn-primary inline-flex h-10 items-center gap-2 px-5"
+            >
               <Plus className="size-4" aria-hidden />
               {t("activity.save")}
             </button>
@@ -365,7 +401,13 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
               kinds.length > 1 ? (
                 <div className="flex flex-wrap gap-2">
                   {kinds.map((k) => (
-                    <button key={k} type="button" aria-pressed={k === reading} onClick={() => setReading(k)} className={chip(k === reading)}>
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={k === reading}
+                      onClick={() => setReading(k)}
+                      className={chip(k === reading)}
+                    >
                       {t(READING[k]!.key)}
                     </button>
                   ))}
@@ -384,8 +426,16 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
               series={
                 reading === "bp" || reading === "heart"
                   ? [
-                      { label: t(reading === "bp" ? "activity.bpTop" : "activity.highest"), className: "text-hue-rose", values: readingOf((x) => x.value) },
-                      { label: t(reading === "bp" ? "activity.bpBottom" : "activity.lowest"), className: "text-hue-sky", values: readingOf((x) => x.value2) },
+                      {
+                        label: t(reading === "bp" ? "activity.bpTop" : "activity.highest"),
+                        className: "text-hue-rose",
+                        values: readingOf((x) => x.value),
+                      },
+                      {
+                        label: t(reading === "bp" ? "activity.bpBottom" : "activity.lowest"),
+                        className: "text-hue-sky",
+                        values: readingOf((x) => x.value2),
+                      },
                     ]
                   : [{ label: t(r.key), className: r.tone, values: readingOf((x) => x.value) }]
               }
@@ -412,6 +462,54 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
             {goals.map((g) => (
               <GoalCard key={g.id} g={g} />
             ))}
+            {(view.doctors ?? []).flatMap((d) =>
+              d.target
+                ? [
+                    <li key={d.id} className="uv-panel flex items-start gap-3 p-4">
+                      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-hue-sky-soft text-hue-sky">
+                        <Stethoscope className="size-5" aria-hidden />
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                        <div>
+                          <p className="text-xs text-muted-foreground">
+                            {t("activity.targetFrom", { name: d.name })} · {formatDate(d.target.setAt)}
+                          </p>
+                          {targetsOf(d.target).map((g) => (
+                            <p key={g.kind} className="font-semibold">
+                              {t(g.kind === "steps" ? "activity.goalSteps" : "activity.goalActive", { n: num(g.target) })}
+                            </p>
+                          ))}
+                          {d.target.note ? <p className="text-sm">{d.target.note}</p> : null}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {targetsOf(d.target).some((g) => !goals.some((x) => x.kind === g.kind)) ? (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                void run("goal", () =>
+                                  startTarget(targetsOf(d.target!).filter((g) => !goals.some((x) => x.kind === g.kind))),
+                                )
+                              }
+                              className="uv-btn-ghost h-9 px-4 text-sm"
+                            >
+                              {t("activity.startGoal")}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void dropTarget(d.id)}
+                            className="uv-btn-ghost h-9 px-4 text-sm"
+                          >
+                            {t("activity.targetRemove")}
+                          </button>
+                        </div>
+                      </div>
+                    </li>,
+                  ]
+                : [],
+            )}
             {suggestions.map((g) => (
               <li key={g.kind} className="uv-panel flex items-start gap-3 p-4">
                 <span
@@ -421,7 +519,9 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
                   <div>
-                    <p className="font-semibold">{t(g.kind === "steps" ? "activity.goalSteps" : "activity.goalActive", { n: num(g.target) })}</p>
+                    <p className="font-semibold">
+                      {t(g.kind === "steps" ? "activity.goalSteps" : "activity.goalActive", { n: num(g.target) })}
+                    </p>
                     <p className="text-xs text-muted-foreground">{t("activity.goalWhy")}</p>
                   </div>
                   <button
@@ -439,6 +539,40 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
           {note("goal")}
         </section>
       )}
+
+      {view.doctors ? (
+        <section className="uv-panel flex flex-col gap-3 p-4">
+          <Heading icon={Stethoscope} tone="bg-hue-sky-soft text-hue-sky" title={t("activity.share")} />
+          <p className="text-sm text-muted-foreground">{t("activity.shareIntro")}</p>
+          {view.doctors.length ? (
+            <ul className="grid gap-x-6 sm:grid-cols-2">
+              {view.doctors.map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-3 border-t border-border py-3">
+                  <span className="min-w-0 truncate text-sm font-medium">{d.name}</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={d.sharing}
+                    aria-label={d.name}
+                    disabled={busy}
+                    onClick={() =>
+                      void run("share", () => send("/api/v1/me/activity/doctors", "PUT", { doctorId: d.id, share: !d.sharing }))
+                    }
+                    className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${d.sharing ? "bg-brand" : "bg-foreground/15"}`}
+                  >
+                    <span
+                      className={`absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[left] ${d.sharing ? "left-[18px]" : "left-0.5"}`}
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm">{t("activity.shareNone")}</p>
+          )}
+          {note("share")}
+        </section>
+      ) : null}
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -465,7 +599,11 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
             rows={dayRows.map((p) => ({
               id: p.date,
               cells: {
-                date: { v: formatDateKey(p.date), sort: p.date, node: p.fromPhone ? <FromPhone text={formatDateKey(p.date)} /> : undefined },
+                date: {
+                  v: formatDateKey(p.date),
+                  sort: p.date,
+                  node: p.fromPhone ? <FromPhone text={formatDateKey(p.date)} /> : undefined,
+                },
                 steps: { v: p.steps, node: p.steps == null ? undefined : num(p.steps) },
                 km: { v: p.distanceKm },
                 kcal: { v: p.calories, node: p.calories == null ? undefined : num(p.calories) },
@@ -521,6 +659,14 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
       </p>
     </div>
   );
+}
+
+/** A doctor's target as one or two goals. */
+function targetsOf(x: { steps: number | null; active: number | null }) {
+  return [
+    ...(x.steps == null ? [] : [{ kind: "steps" as const, target: x.steps }]),
+    ...(x.active == null ? [] : [{ kind: "active" as const, target: x.active }]),
+  ];
 }
 
 /** Says that a row was counted by the phone, not typed. */
