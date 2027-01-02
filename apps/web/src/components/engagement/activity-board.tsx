@@ -14,6 +14,7 @@ import {
   Info,
   Music,
   PersonStanding,
+  Smartphone,
   Plus,
   Target,
   Timer,
@@ -29,7 +30,7 @@ import { useT } from "@/components/i18n/locale-provider";
 import { DateField } from "@/components/forms/date-field";
 import { askConfirm } from "@/components/ui/ask";
 import { DataList } from "@/components/ui/data-list/data-list";
-import { formatDateKey } from "@/lib/format-ist";
+import { formatDateKey, formatDateTime } from "@/lib/format-ist";
 import { DayChart } from "./day-chart";
 import { GoalCard } from "./goals-board";
 
@@ -42,6 +43,7 @@ const BUILT_IN: Record<string, { key: MessageKey; icon: LucideIcon; tone: string
   swim: { key: "activity.w_swim", icon: Waves, tone: "bg-hue-sky-soft text-hue-sky" },
   dance: { key: "activity.w_dance", icon: Music, tone: "bg-hue-rose-soft text-hue-rose" },
   sport: { key: "activity.w_sport", icon: Volleyball, tone: "bg-hue-mint-soft text-hue-mint" },
+  workout: { key: "activity.workout", icon: Activity, tone: "bg-hue-peach-soft text-hue-peach" },
 };
 const EFFORT: MessageKey[] = ["activity.easy", "activity.medium", "activity.hard"];
 const READING: Record<string, { key: MessageKey; unit: string; tone: string }> = {
@@ -49,6 +51,9 @@ const READING: Record<string, { key: MessageKey; unit: string; tone: string }> =
   sugar: { key: "engage.v_sugar", unit: "mg/dL", tone: "text-hue-amber" },
   weight: { key: "engage.v_weight", unit: "kg", tone: "text-hue-sky" },
   pulse: { key: "engage.v_pulse", unit: "bpm", tone: "text-hue-lavender" },
+  heart: { key: "activity.heart", unit: "bpm", tone: "text-hue-rose" },
+  resting: { key: "activity.resting", unit: "bpm", tone: "text-hue-peach" },
+  sleep: { key: "activity.sleep", unit: "h", tone: "text-hue-lavender" },
 };
 const num = (n: number) => n.toLocaleString("en-IN");
 const label = "flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground";
@@ -82,7 +87,7 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
   const router = useRouter();
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ at: "day" | "workout" | "goal" | "list"; text: string; ok: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ at: "day" | "workout" | "goal" | "list" | "phone"; text: string; ok: boolean } | null>(null);
   const [day, setDay] = useState(() => dayForm(view, view.today));
   const [w, setW] = useState({ date: view.today, kind: view.workoutTypes[0] ?? "", minutes: "30", effort: "2" });
   const [list, setList] = useState<"days" | "workouts">("days");
@@ -112,6 +117,10 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
     </p>
   );
   const member = view.member ?? undefined;
+  const stopPhone = async (deleteData: boolean) => {
+    if (!(await askConfirm(t(deleteData ? "activity.phoneDeleteAsk" : "activity.phoneStopAsk"), { destructive: true }))) return;
+    await run("phone", () => send(`/api/v1/me/activity/phone${deleteData ? "?data=1" : ""}`, "DELETE"));
+  };
   const removeDay = async (date: string) => {
     if (!(await askConfirm(t("activity.removeAsk"), { destructive: true }))) return;
     const q = new URLSearchParams({ date, ...(member ? { member } : {}) });
@@ -203,6 +212,8 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
           </div>
         ))}
       </div>
+
+      {view.phone ? <PhonePanel phone={view.phone} busy={busy} onStop={stopPhone} note={note("phone")} /> : null}
 
       <div className="grid gap-3 lg:grid-cols-2">
         <form
@@ -371,10 +382,10 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
               label={t(r.key)}
               unit={r.unit}
               series={
-                reading === "bp"
+                reading === "bp" || reading === "heart"
                   ? [
-                      { label: t("activity.bpTop"), className: "text-hue-rose", values: readingOf((x) => x.value) },
-                      { label: t("activity.bpBottom"), className: "text-hue-sky", values: readingOf((x) => x.value2) },
+                      { label: t(reading === "bp" ? "activity.bpTop" : "activity.highest"), className: "text-hue-rose", values: readingOf((x) => x.value) },
+                      { label: t(reading === "bp" ? "activity.bpBottom" : "activity.lowest"), className: "text-hue-sky", values: readingOf((x) => x.value2) },
                     ]
                   : [{ label: t(r.key), className: r.tone, values: readingOf((x) => x.value) }]
               }
@@ -454,12 +465,13 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
             rows={dayRows.map((p) => ({
               id: p.date,
               cells: {
-                date: { v: formatDateKey(p.date), sort: p.date },
+                date: { v: formatDateKey(p.date), sort: p.date, node: p.fromPhone ? <FromPhone text={formatDateKey(p.date)} /> : undefined },
                 steps: { v: p.steps, node: p.steps == null ? undefined : num(p.steps) },
                 km: { v: p.distanceKm },
                 kcal: { v: p.calories, node: p.calories == null ? undefined : num(p.calories) },
                 minutes: { v: p.minutes },
-                actions: { v: null, node: del(() => void removeDay(p.date)) },
+                // The next sync would bring a phone day back, so it is removed by disconnecting.
+                actions: { v: null, node: p.fromPhone && view.phone?.link ? undefined : del(() => void removeDay(p.date)) },
               },
             }))}
           />
@@ -489,11 +501,12 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
                           <k.icon className="size-4" aria-hidden />
                         </span>
                         {k.name}
+                        {x.fromPhone ? <FromPhone /> : null}
                       </span>
                     ),
                   },
                   minutes: { v: x.minutes },
-                  effort: { v: t(EFFORT[x.effort - 1] ?? EFFORT[1]!), sort: x.effort },
+                  effort: { v: x.effort ? t(EFFORT[x.effort - 1] ?? EFFORT[1]!) : null, sort: x.effort },
                   actions: { v: null, node: del(() => void removeWorkout(x.id)) },
                 },
               };
@@ -507,6 +520,68 @@ export function ActivityBoard({ view, goals }: { view: ActivityView; goals: Goal
         {t("activity.note")}
       </p>
     </div>
+  );
+}
+
+/** Says that a row was counted by the phone, not typed. */
+function FromPhone({ text }: { text?: string }) {
+  const t = useT();
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {text}
+      <span title={t("activity.fromPhone")} className="grid size-6 place-items-center rounded-md bg-hue-sky-soft text-hue-sky">
+        <Smartphone className="size-3.5" aria-hidden />
+        <span className="sr-only">{t("activity.fromPhone")}</span>
+      </span>
+    </span>
+  );
+}
+
+/** Phone sync as seen from the website: the phone itself connects in the app; stopping and deleting work here too. */
+function PhonePanel({
+  phone,
+  busy,
+  onStop,
+  note,
+}: {
+  phone: NonNullable<ActivityView["phone"]>;
+  busy: boolean;
+  onStop: (deleteData: boolean) => void;
+  note: React.ReactNode;
+}) {
+  const t = useT();
+  if (!phone.enabled && !phone.link && !phone.hasData) return null;
+  return (
+    <section className="uv-panel flex flex-wrap items-center gap-3 p-4">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-hue-sky-soft text-hue-sky">
+        <Smartphone className="size-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1 basis-60">
+        <h2 className="text-sm font-semibold">{t("activity.phone")}</h2>
+        <p className="text-sm text-muted-foreground">
+          {phone.link
+            ? phone.link.lastSyncAt
+              ? t("activity.phoneUpdated", { when: formatDateTime(phone.link.lastSyncAt) })
+              : t("activity.phoneNotYet")
+            : phone.enabled
+              ? `${t("activity.phoneIntro")} ${t("activity.phoneOpenApp")}`
+              : null}
+        </p>
+        {note}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {phone.link ? (
+          <button type="button" disabled={busy} onClick={() => onStop(false)} className="uv-btn-ghost h-9 px-4 text-sm">
+            {t("activity.phoneStop")}
+          </button>
+        ) : null}
+        {phone.hasData ? (
+          <button type="button" disabled={busy} onClick={() => onStop(true)} className="uv-btn-ghost h-9 px-4 text-sm text-destructive">
+            {t("activity.phoneDelete")}
+          </button>
+        ) : null}
+      </div>
+    </section>
   );
 }
 

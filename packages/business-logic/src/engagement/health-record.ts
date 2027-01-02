@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@docbook/database";
+import { forgetPhoneItem } from "./phone-sync";
 import { AuthorizationError } from "../authz/permissions";
 import { recordStoreForKey, recordStoreForUpload } from "../storage/record-store";
 import { dateOnly, istDateString } from "./dates";
@@ -335,7 +336,10 @@ export async function listVitals(
 
 export async function deleteVital(db: PrismaClient, userId: string, id: string) {
   // Readings the care team took stay on the record; patients delete only their own.
-  const res = await db.vitalReading.deleteMany({ where: { id, ownerUserId: userId, recordedByUserId: null } });
+  const own = { id, ownerUserId: userId, recordedByUserId: null };
+  const row = await db.vitalReading.findFirst({ where: own, select: { externalId: true } });
+  await forgetPhoneItem(db, userId, row?.externalId ?? null);
+  const res = await db.vitalReading.deleteMany({ where: own });
   if (!res.count) throw new AuthorizationError("NOT_FOUND", "Reading not found.", 404);
   return { ok: true as const };
 }

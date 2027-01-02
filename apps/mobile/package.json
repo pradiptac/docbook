@@ -1,6 +1,6 @@
 {
   "name": "@docbook/mobile",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -20,9 +20,11 @@
     "@docbook/shared-types": "workspace:*",
     "@docbook/validation": "workspace:*",
     "@expo/vector-icons": "^15.1.1",
+    "@kingstinct/react-native-healthkit": "16.2.0",
     "better-auth": "1.7.30",
     "expo": "~58.1.4",
     "expo-audio": "~58.0.12",
+    "expo-build-properties": "~58.0.12",
     "expo-constants": "^58.0.16",
     "expo-device": "^58.0.5",
     "expo-document-picker": "~58.0.5",
@@ -41,6 +43,8 @@
     "expo-web-browser": "^58.1.0",
     "react": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-health-connect": "5.1.0",
+    "react-native-nitro-modules": "0.37.2",
     "react-native-safe-area-context": "^5.11.1",
     "react-native-screens": "^4.31.0",
     "react-native-webview": "14.0.1"
